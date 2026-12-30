@@ -644,5 +644,12 @@
     "nothingInLibraries": "Nothing in your libraries matches.",
     "noResults": "No results for “{{q}}”",
     "differentSpelling": "Try a different spelling or a shorter query."
+  },
+  "watchTogether": {
+    "title": "Watch together",
+    "enterCode": "Enter the code of a room, or paste its link.",
+    "code": "Room code",
+    "join": "Join",
+    "home": "Go to Home"
   }
 }

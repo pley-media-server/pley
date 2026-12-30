@@ -448,5 +448,10 @@
     "failed": "Import z serwera Plex nie powiódł się",
     "cancelled": "Zatrzymano import z serwera Plex",
     "interrupted": "Przerwano import z serwera Plex"
+  },
+  "together": {
+    "notFound": "Nie ma takiego pokoju albo nie możesz oglądać jego tytułu na tym serwerze.",
+    "full": "Ten pokój jest pełny.",
+    "tooMany": "Jesteś już w zbyt wielu pokojach. Najpierw opuść któryś z nich."
   }
 }

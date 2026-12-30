@@ -68,7 +68,8 @@ details.
 - [Watch history](#watch-history)
 - [Activity & events](#activity--events):
   [Stopping a stream](#stopping-a-stream),
-  [Remote control](#remote-control), [Casting](#casting),
+  [Remote control](#remote-control), [Watch Together](#watch-together),
+  [Casting](#casting),
   [Watch state on other devices](#watch-state-on-other-devices)
 - [Live TV](#live-tv)
 - [Users](#users-admin), [Invitations](#invitations),
@@ -4363,6 +4364,11 @@ MediaRequest, retry_at: Timestamp | null }`, and a `409 declined` is
 | GET | `/api/sessions` | `play` | `PlayingSession[]`: the caller's own sessions whose players are there, oldest first ([Remote control](#remote-control)) |
 | DELETE | `/api/sessions/{id}` | `play` or `activity` | optional body `{ message?: string }` (at most 200 characters, else `400`; only Pley's own apps show it) → `204`: stops a playback session at once |
 | POST | `/api/sessions/{id}/command` | `play` | `{ command: Control, position_ms?: number, offset_ms?: number, stream_index?: number, quality?: string, volume?: number }` → `202`: sends one of the caller's own players a command ([Remote control](#remote-control)) |
+| POST | `/api/rooms` | `play` | `{ item_id: Id, client_id: string, position_ms?: number, playing?: boolean }` → `Room`: a [Watch Together](#watch-together) room for what the caller's player plays, with it as the host |
+| POST | `/api/rooms/{code}/join` | `play` | `{ client_id: string }` → `Room`: adds the caller's player |
+| POST | `/api/rooms/{code}/members/{member}/report` | `play` | `{ state: "ready" \| "buffering" \| "away" \| "leaving", position_ms: number, revision: number }` → `Room`: how the caller's player does, answered with where the room is |
+| POST | `/api/rooms/{code}/members/{member}/command` | `play` | `{ command: "play" \| "pause" \| "seek", position_ms?: number }` → `Room`: the host's alone |
+| DELETE | `/api/rooms/{code}/members/{member}` | `play` | `204`: the caller's player leaves |
 | GET | `/api/remote/devices` | `play` | `RemoteDevice[]`: the caller's own devices that take casts, one each, by name, with `?nearby=1` a home member's Google Cast and AirPlay devices (not to an app other than Pley's own), and with `?household=1` and `profiles`, for one of Pley's own apps, those of the household's other profiles that switch ([Casting](#casting)) |
 | POST | `/api/remote/devices/{id}/cast` | `play` | `{ item_id?: Id, playlist_id?: Id, channel_id?: Id, start_ms?: number, shuffle?: boolean, audio_index?: number, subtitle_index?: number, profile_id?: Id, device_id?: string, pin?: string }` → `202`: sends one of the caller's own devices (`{id}`: its `receiver_id`), or with `profile_id` and `profiles`, for one of Pley's own apps, a device of another of the household's profiles, something to play; `204` once a Google Cast or AirPlay device plays it ([Casting](#casting)) |
 | POST | `/api/remote/devices/{id}/pairing` | `play` | `{ pin?: string }` → `{ digits: number \| null }`: has an AirPlay device show a PIN (without `pin`), with how many digits it has where known (`4` on an Apple TV); `204`: pairs the server with it (with the 4 digits it shows) ([Casting](#casting)) |
@@ -4560,6 +4566,71 @@ profile of the remote that sent it something.
   as a pause there does, until someone there touches a key, the mouse or
   the screen. Kodi's skin still shows its own controls as for any pause
   ([KODI.md](KODI.md)); the Apple apps' players show no notice.
+
+### Watch Together
+
+Several of the server's users watch one title at the same moment, each on
+a player of their own. The server keeps where the room is; each player
+keeps itself there. The web app does; the other apps don't yet.
+
+- **Rooms.** `POST /api/rooms` makes one for a movie, an episode or an
+  extra, with the player that asks as its host, and answers a `code` of 8
+  letters and digits that others join with. A room is for one title and is
+  kept in memory alone: it is gone with its last member, or when the server
+  restarts. It has 32 members at most (`409 room_full`), and one user's
+  players are in 16 rooms at most (`409 too_many_rooms`).
+- **Who joins.** Any user of the server with the code, if they may play the
+  title themselves: their libraries, age limit and labels count as ever.
+  Someone who may not gets the `404` of a code that is no room's, and a
+  member whose access is taken away is out at their next report. Members see
+  each other's names, whether or not they share a home.
+- **Members are players**, not users: each has a `member_id`, which only its
+  own user can report, command or leave with. A player names itself with the
+  `client_id` of its play requests. It is in one room at a time, and joining
+  the same one again, as a page that loads again does, it stays the member
+  it was. A member not heard from for 90 seconds is gone, and one that said
+  `leaving` after 10. When the host goes, the member there longest takes
+  over.
+- **The host is in charge.** Only its player's `play`, `pause` and `seek`
+  are taken (`403` for another member's, `429` past 10 a second). A `pause`
+  says where the host's picture stopped, and a `seek` raises the room's
+  `revision`: players go there however near it is, and name the `revision`
+  they went to in their reports. Another member's own pause is theirs
+  alone: their player reports `away` until they catch up.
+- **Staying in step.** A player reports every 2 seconds, and at once when it
+  runs out of media or has some again. The answer has the room's
+  `position_ms` as it is made, and `at_ms`, when that was by a clock of the
+  server's that starts with it, at any number, and is never set. While the
+  room is `playing` and not `waiting`, it is at `position_ms` plus the time
+  since `at_ms`. A player ignores a state with a lower `at_ms` or `revision`
+  than one it has: answers and events overtake each other.
+- **The server's clock.** A player works out how far the server's clock is
+  from its own, a monotonic one, so a device set to the wrong time changes
+  nothing. Each answer was made after its request was sent and before it
+  came, which bounds the difference on both sides. The web app keeps the
+  tightest bound of each side, loosened by 0.5 ms a second as clocks drift,
+  and takes the middle. Taking each answer to be half its round trip old
+  instead would move the room with every slow answer, and the player's speed
+  with it. Until the bounds are within 60 ms, it reports up to 6 times more,
+  250 ms apart, and keeps its speed. Bounds that contradict each other by
+  over 100 ms mean that a clock stood still, as in a device's sleep: it
+  starts over.
+- **Catching up.** The web app plays up to 5 % faster or slower to make up
+  less than 3 seconds, and seeks past that. Everyone's quality, audio and
+  subtitles are their own.
+- **Waiting.** The room stands still while a member that was in step is
+  `buffering`: back where that member ran out of media, if it is less than 5
+  seconds, which the others still have at hand. After a seek it waits until
+  each has said it is there. It waits 20 seconds for a member at most; then
+  that one is `behind`, and the room plays on. Nobody waits for a member who
+  is `joining`, `behind` or `away`, until it is within 1.5 seconds of the
+  room.
+- **Events.** Each member's user hears `room_changed` (`host_id`,
+  `members`) when someone comes or goes or a member's `state` changes, and
+  `room_state` (`playing`, `waiting`, `position_ms`, `revision`, `at_ms`)
+  when the room plays, pauses, waits or goes elsewhere. Players act on them
+  at once; one that misses an event has it all in the answer to its next
+  report.
 
 ### Casting
 

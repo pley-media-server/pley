@@ -394,5 +394,10 @@
     "failed": "Plex 导入失败",
     "cancelled": "Plex 导入已停止",
     "interrupted": "Plex 导入提前结束"
+  },
+  "together": {
+    "notFound": "没有这个房间，或者你无法在此服务器上观看其内容。",
+    "full": "此房间已满。",
+    "tooMany": "你加入的房间过多，请先离开一个。"
   }
 }

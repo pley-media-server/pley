@@ -39,6 +39,24 @@ again.
 To find a scene, move along the seek bar and look at the pictures. Some videos also
 have **Chapters**.
 
+## Watch together
+
+Watch a movie or an episode at the same moment as others on your server, each on
+your own screen. It works in a browser.
+
+1. Start the video, choose **Watch together** (the two people), then **Start a
+   room**.
+2. Choose **Copy link** and send it, or read out the room code.
+3. The others open the link, or choose **Watch together** in their account menu and
+   type the code.
+
+You play, pause and seek for everyone. If someone's video has to load, the room
+waits for them, for 20 seconds at most. Someone else who pauses stops only their own
+video, and **Catch up** brings them back.
+
+Only people who can watch that title on your server can join. Everyone keeps their
+own quality, subtitles and sound, and the speed stays at normal.
+
 ## Choose the quality
 
 | Quality | When to use it |

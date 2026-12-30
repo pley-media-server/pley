@@ -310,6 +310,13 @@ pub const APP_ROUTES: &[(&str, &str, Need)] = &[
     // remote control of the profile's own players: never another's, an
     // administrator's profile included
     ("POST", "/api/sessions/{id}/command", Need::Scope(Play)),
+    // Watch Together: rooms of the server's users, joined with a code by
+    // whoever may play the title, and only as the profile's own players
+    ("POST", "/api/rooms", Need::Scope(Play)),
+    ("POST", "/api/rooms/{code}/join", Need::Scope(Play)),
+    ("DELETE", "/api/rooms/{code}/members/{member}", Need::Scope(Play)),
+    ("POST", "/api/rooms/{code}/members/{member}/report", Need::Scope(Play)),
+    ("POST", "/api/rooms/{code}/members/{member}/command", Need::Scope(Play)),
     // casting to the profile's own devices, and for one of Pley's own apps
     // allowed `profiles`, to the household's other profiles' devices that
     // switch to it (checked in the handlers); never one outside the
@@ -472,7 +479,7 @@ mod tests {
     fn every_app_route_is_on_a_real_path() {
         // Whether each names a route of api/mod.rs is checked by
         // tests/app_tokens.rs, which reads it.
-        assert_eq!(APP_ROUTES.len(), 148);
+        assert_eq!(APP_ROUTES.len(), 153);
         for (i, (method, path, _)) in APP_ROUTES.iter().enumerate() {
             assert!(["GET", "POST", "PUT", "PATCH", "DELETE"].contains(method), "{method} {path}");
             assert!(path.starts_with("/api/") && !path.ends_with('/'), "{path}");

@@ -674,5 +674,12 @@
     "nothingInLibraries": "Nic w twoich bibliotekach nie pasuje.",
     "noResults": "Brak wyników dla „{{q}}”",
     "differentSpelling": "Spróbuj innej pisowni lub krótszego zapytania."
+  },
+  "watchTogether": {
+    "title": "Oglądaj razem",
+    "enterCode": "Wpisz kod pokoju lub wklej link do niego.",
+    "code": "Kod pokoju",
+    "join": "Dołącz",
+    "home": "Przejdź do strony głównej"
   }
 }

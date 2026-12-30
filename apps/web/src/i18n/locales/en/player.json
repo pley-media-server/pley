@@ -196,5 +196,36 @@
     "gstreamer": "GStreamer is missing. Please install your distribution's GStreamer plugins.",
     "mse": "Media Source Extensions are turned off. In Firefox, turn on media.mediasource.enabled in about:config.",
     "formats": "This browser can't play Pley's streams. In Firefox, turn on media.mediasource.mp4.enabled in about:config."
+  },
+  "together": {
+    "title": "Watch together",
+    "intro": "Watch this with others on this server, each on their own screen. You control playback for everyone.",
+    "start": "Start a room",
+    "code": "Room code",
+    "copyLink": "Copy link",
+    "copied": "Link copied",
+    "notCopied": "The link couldn't be copied",
+    "whoJoins": "Anyone who can watch this on this server can join with the link or the code.",
+    "members": "In this room",
+    "you": "{{name}} (you)",
+    "host": "Controls playback",
+    "leave": "Leave room",
+    "away": "You're paused. The others may be further on.",
+    "catchUp": "Catch up",
+    "waitingFor": "Waiting for {{names}}…",
+    "hostOnly": "{{name}} controls playback in this room",
+    "hostPaused": "{{name}} paused playback",
+    "joined": "{{name}} joined",
+    "left": "{{name}} left",
+    "nowHost": "You control playback now",
+    "over": "This room has ended",
+    "speed": "Everyone in a room plays at normal speed",
+    "cantJoin": "Can't join this room",
+    "state": {
+      "joining": "Joining",
+      "buffering": "Loading",
+      "behind": "Catching up",
+      "away": "Paused"
+    }
   }
 }

@@ -202,5 +202,36 @@
     "gstreamer": "Brakuje GStreamera. Zainstaluj wtyczki GStreamer ze swojej dystrybucji.",
     "mse": "Media Source Extensions są wyłączone. W Firefoksie włącz media.mediasource.enabled w about:config.",
     "formats": "Ta przeglądarka nie odtwarza strumieni Pley. W Firefoksie włącz media.mediasource.mp4.enabled w about:config."
+  },
+  "together": {
+    "title": "Oglądaj razem",
+    "intro": "Oglądaj z innymi osobami na tym serwerze, każdy na swoim ekranie. Ty sterujesz odtwarzaniem dla wszystkich.",
+    "start": "Utwórz pokój",
+    "code": "Kod pokoju",
+    "copyLink": "Kopiuj link",
+    "copied": "Skopiowano link",
+    "notCopied": "Nie udało się skopiować linku",
+    "whoJoins": "Każdy, kto może to oglądać na tym serwerze, może dołączyć za pomocą linku lub kodu.",
+    "members": "W tym pokoju",
+    "you": "{{name}} (Ty)",
+    "host": "Steruje odtwarzaniem",
+    "leave": "Opuść pokój",
+    "away": "U Ciebie wstrzymano. Pozostali mogą być już dalej.",
+    "catchUp": "Dogoń",
+    "waitingFor": "Oczekiwanie: {{names}}…",
+    "hostOnly": "Odtwarzaniem w tym pokoju steruje {{name}}",
+    "hostPaused": "Odtwarzanie wstrzymane przez: {{name}}",
+    "joined": "Dołącza: {{name}}",
+    "left": "Opuszcza pokój: {{name}}",
+    "nowHost": "Teraz Ty sterujesz odtwarzaniem",
+    "over": "Ten pokój został zamknięty",
+    "speed": "W pokoju wszyscy odtwarzają z normalną szybkością",
+    "cantJoin": "Nie można dołączyć do tego pokoju",
+    "state": {
+      "joining": "Dołącza",
+      "buffering": "Ładowanie",
+      "behind": "Dogania",
+      "away": "Wstrzymano"
+    }
   }
 }

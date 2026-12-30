@@ -242,6 +242,8 @@ impl Listener {
             | ServerEvent::UserStateChanged { .. }
             | ServerEvent::SessionStopped { .. }
             | ServerEvent::PlayerCommand { .. }
+            | ServerEvent::RoomChanged { .. }
+            | ServerEvent::RoomState { .. }
             | ServerEvent::Cast { .. }
             | ServerEvent::LiveChannelsChanged
             | ServerEvent::LiveTunersChanged

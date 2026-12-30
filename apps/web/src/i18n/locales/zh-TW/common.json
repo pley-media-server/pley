@@ -394,5 +394,10 @@
     "failed": "Plex 匯入失敗",
     "cancelled": "Plex 匯入已停止",
     "interrupted": "Plex 匯入提前結束"
+  },
+  "together": {
+    "notFound": "沒有這個房間，或者你無法在此伺服器上觀看其內容。",
+    "full": "此房間已滿。",
+    "tooMany": "你加入的房間過多，請先離開一個。"
   }
 }

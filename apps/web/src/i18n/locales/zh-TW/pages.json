@@ -629,5 +629,12 @@
     "nothingInLibraries": "你的媒體庫中沒有相符的項目。",
     "noResults": "「{{q}}」沒有結果",
     "differentSpelling": "試試其他拼寫或更短的關鍵詞。"
+  },
+  "watchTogether": {
+    "title": "一起看",
+    "enterCode": "輸入房間代碼，或貼上房間連結。",
+    "code": "房間代碼",
+    "join": "加入",
+    "home": "前往首頁"
   }
 }

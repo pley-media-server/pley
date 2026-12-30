@@ -644,5 +644,12 @@
     "nothingInLibraries": "Nichts in deinen Mediatheken passt.",
     "noResults": "Keine Ergebnisse für „{{q}}“",
     "differentSpelling": "Versuch eine andere Schreibweise oder einen kürzeren Suchbegriff."
+  },
+  "watchTogether": {
+    "title": "Gemeinsam ansehen",
+    "enterCode": "Gib den Code eines Raums ein oder füge seinen Link ein.",
+    "code": "Raumcode",
+    "join": "Beitreten",
+    "home": "Zur Startseite"
   }
 }

@@ -193,5 +193,36 @@
     "gstreamer": "GStreamerがありません。お使いのディストリビューションのGStreamerプラグインをインストールしてください。",
     "mse": "Media Source Extensionsがオフになっています。Firefoxではabout:configでmedia.mediasource.enabledをオンにしてください。",
     "formats": "このブラウザではPleyのストリームを再生できません。Firefoxではabout:configでmedia.mediasource.mp4.enabledをオンにしてください。"
+  },
+  "together": {
+    "title": "一緒に見る",
+    "intro": "このサーバーのほかの人と、それぞれの画面で一緒に見られます。再生はあなたが全員分を操作します。",
+    "start": "ルームを作成",
+    "code": "ルームコード",
+    "copyLink": "リンクをコピー",
+    "copied": "リンクをコピーしました",
+    "notCopied": "リンクをコピーできませんでした",
+    "whoJoins": "このサーバーでこの作品を見られる人なら、リンクかコードで参加できます。",
+    "members": "このルームのメンバー",
+    "you": "{{name}}（あなた）",
+    "host": "再生を操作中",
+    "leave": "ルームを退出",
+    "away": "一時停止しています。ほかの人は先に進んでいるかもしれません。",
+    "catchUp": "追いつく",
+    "waitingFor": "{{names}}を待っています…",
+    "hostOnly": "このルームの再生は{{name}}が操作しています",
+    "hostPaused": "{{name}}が一時停止しました",
+    "joined": "{{name}}が参加しました",
+    "left": "{{name}}が退出しました",
+    "nowHost": "これからはあなたが再生を操作します",
+    "over": "このルームは終了しました",
+    "speed": "ルームでは全員が標準速度で再生します",
+    "cantJoin": "このルームに参加できません",
+    "state": {
+      "joining": "参加中",
+      "buffering": "読み込み中",
+      "behind": "追いつき中",
+      "away": "一時停止中"
+    }
   }
 }

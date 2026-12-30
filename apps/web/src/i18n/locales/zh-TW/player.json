@@ -193,5 +193,36 @@
     "gstreamer": "缺少 GStreamer。請安裝發行版提供的 GStreamer 外掛程式。",
     "mse": "Media Source Extensions 已關閉。在 Firefox 中，請在 about:config 裡開啟 media.mediasource.enabled。",
     "formats": "此瀏覽器無法播放 Pley 的串流。在 Firefox 中，請在 about:config 裡開啟 media.mediasource.mp4.enabled。"
+  },
+  "together": {
+    "title": "一起看",
+    "intro": "與此伺服器上的其他人一起觀看，各自使用自己的螢幕。由你為所有人控制播放。",
+    "start": "建立房間",
+    "code": "房間代碼",
+    "copyLink": "複製連結",
+    "copied": "已複製連結",
+    "notCopied": "無法複製連結",
+    "whoJoins": "凡是能在此伺服器上觀看此內容的人，都可以透過連結或代碼加入。",
+    "members": "房間成員",
+    "you": "{{name}}（你）",
+    "host": "控制播放",
+    "leave": "離開房間",
+    "away": "你已暫停，其他人可能已經看到後面了。",
+    "catchUp": "跟上進度",
+    "waitingFor": "正在等待 {{names}}…",
+    "hostOnly": "此房間由 {{name}} 控制播放",
+    "hostPaused": "{{name}} 暫停了播放",
+    "joined": "{{name}} 已加入",
+    "left": "{{name}} 已離開",
+    "nowHost": "現在由你控制播放",
+    "over": "此房間已結束",
+    "speed": "房間內所有人都以正常速度播放",
+    "cantJoin": "無法加入此房間",
+    "state": {
+      "joining": "正在加入",
+      "buffering": "正在載入",
+      "behind": "正在跟上",
+      "away": "已暫停"
+    }
   }
 }

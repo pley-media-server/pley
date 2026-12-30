@@ -412,5 +412,10 @@
     "failed": "Plex’ten içe aktarma başarısız oldu",
     "cancelled": "Plex’ten içe aktarma durduruldu",
     "interrupted": "Plex’ten içe aktarma yarıda kesildi"
+  },
+  "together": {
+    "notFound": "Böyle bir oda yok veya bu sunucuda odanın içeriğini izleyemezsiniz.",
+    "full": "Bu oda dolu.",
+    "tooMany": "Zaten çok fazla odadasınız. Önce birinden ayrılın."
   }
 }

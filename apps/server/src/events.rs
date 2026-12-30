@@ -6,6 +6,7 @@ use tokio::sync::broadcast;
 use crate::discover::TitleKind;
 use crate::playback::Control;
 use crate::requests::{RequestStatus, RequestUser};
+use crate::rooms::{RoomMember, RoomState};
 
 /// Whom a request's event is for: the accounts it names (its maker, its
 /// followers) and whether managers get it too
@@ -151,6 +152,26 @@ pub enum ServerEvent {
         quality: Option<&'static str>,
         #[serde(skip_serializing_if = "Option::is_none")]
         volume: Option<u8>,
+    },
+    /// Someone joined or left a Watch Together room, its host changed, or a
+    /// member's player began or stopped keeping up: to the streams of each
+    /// of its members' users ([`crate::rooms`]).
+    RoomChanged {
+        #[serde(skip)]
+        user_id: i64,
+        code: String,
+        host_id: String,
+        members: Vec<RoomMember>,
+    },
+    /// A room plays, pauses, waits for a member or went elsewhere, to the
+    /// same streams: its members' players follow at once, rather than at
+    /// their next report. `position_ms` is as the event is sent.
+    RoomState {
+        #[serde(skip)]
+        user_id: i64,
+        code: String,
+        #[serde(flatten)]
+        state: RoomState,
     },
     /// The user's remote cast a title, a playlist or a Live TV channel to
     /// one of their devices: to that user's streams, whose app holding
@@ -325,6 +346,8 @@ impl ServerEvent {
             | ServerEvent::UserStateChanged { .. }
             | ServerEvent::SessionStopped { .. }
             | ServerEvent::PlayerCommand { .. }
+            | ServerEvent::RoomChanged { .. }
+            | ServerEvent::RoomState { .. }
             | ServerEvent::Cast { .. }
             | ServerEvent::LiveChannelsChanged
             | ServerEvent::LiveTunersChanged
@@ -350,6 +373,8 @@ impl ServerEvent {
             | ServerEvent::UserStateChanged { user_id, .. }
             | ServerEvent::SessionStopped { user_id, .. }
             | ServerEvent::PlayerCommand { user_id, .. }
+            | ServerEvent::RoomChanged { user_id, .. }
+            | ServerEvent::RoomState { user_id, .. }
             | ServerEvent::Cast { user_id, .. }
             | ServerEvent::LiveTakenOver { user_id, .. }
             | ServerEvent::LiveRecordingsChanged { user_id, .. }

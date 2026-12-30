@@ -63,6 +63,7 @@ mod plexmatch;
 mod providers;
 mod remote_control;
 mod requests;
+mod rooms;
 mod scan_changes;
 mod settings_caps;
 mod shared_folders;

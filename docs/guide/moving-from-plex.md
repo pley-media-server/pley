@@ -26,7 +26,8 @@ These stay behind:
 ## What Pley doesn't have
 
 Pley has no sleep timer, theme songs, clips before a movie or emails. You can't
-pause live TV, and people in different homes can't watch together.
+pause live TV, and [watching together](watch/playback.md#watch-together) works only
+in a browser.
 
 ## Before you start
 

@@ -196,5 +196,36 @@
     "gstreamer": "GStreamer fehlt. Installier bitte die GStreamer-Plugins deiner Distribution.",
     "mse": "Media Source Extensions sind ausgeschaltet. Schalte in Firefox media.mediasource.enabled in about:config ein.",
     "formats": "Dieser Browser kann Pleys Streams nicht abspielen. Schalte in Firefox media.mediasource.mp4.enabled in about:config ein."
+  },
+  "together": {
+    "title": "Gemeinsam ansehen",
+    "intro": "Sieh dir das mit anderen auf diesem Server an, jeder auf dem eigenen Bildschirm. Du steuerst die Wiedergabe für alle.",
+    "start": "Raum starten",
+    "code": "Raumcode",
+    "copyLink": "Link kopieren",
+    "copied": "Link kopiert",
+    "notCopied": "Der Link konnte nicht kopiert werden",
+    "whoJoins": "Wer das auf diesem Server ansehen kann, kann mit dem Link oder dem Code beitreten.",
+    "members": "In diesem Raum",
+    "you": "{{name}} (du)",
+    "host": "Steuert die Wiedergabe",
+    "leave": "Raum verlassen",
+    "away": "Bei dir ist pausiert. Die anderen sind vielleicht schon weiter.",
+    "catchUp": "Aufholen",
+    "waitingFor": "Warten auf {{names}} …",
+    "hostOnly": "{{name}} steuert die Wiedergabe in diesem Raum",
+    "hostPaused": "{{name}} hat die Wiedergabe pausiert",
+    "joined": "{{name}} ist beigetreten",
+    "left": "{{name}} hat den Raum verlassen",
+    "nowHost": "Du steuerst jetzt die Wiedergabe",
+    "over": "Dieser Raum ist beendet",
+    "speed": "In einem Raum läuft es für alle in normaler Geschwindigkeit",
+    "cantJoin": "Beitritt zu diesem Raum nicht möglich",
+    "state": {
+      "joining": "Tritt bei",
+      "buffering": "Lädt",
+      "behind": "Holt auf",
+      "away": "Pausiert"
+    }
   }
 }

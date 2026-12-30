@@ -951,6 +951,39 @@ export interface AnalysisStatus {
   total: number;
 }
 
+/** Where a Watch Together room is, as the answer or the event was made. */
+export interface RoomPlace {
+  /** Whether its host has it playing… */
+  playing: boolean;
+  /** …and whether it stands still meanwhile, for a member who waits for media. */
+  waiting: boolean;
+  position_ms: number;
+  /** Goes up with each seek of the host's: players go to `position_ms` at once. */
+  revision: number;
+  /** When that was so, by a clock of the server's that only compares with itself. */
+  at_ms: number;
+}
+
+/** `joining` and `behind` aren't where the room is, which plays on; it waits for `buffering`; `away` paused alone. */
+export type RoomMemberState = "joining" | "ready" | "buffering" | "behind" | "away";
+
+export interface RoomMember {
+  id: string;
+  name: string;
+  state: RoomMemberState;
+}
+
+/** A Watch Together room (docs/API.md), as this player sees it. */
+export interface Room extends RoomPlace {
+  code: string;
+  item_id: Id;
+  /** Which of `members` this player is. */
+  member_id: string;
+  /** Which of them is in charge. */
+  host_id: string;
+  members: RoomMember[];
+}
+
 export type ServerEvent =
   | { type: "scan_started"; library_id: Id }
   | { type: "scan_progress"; library_id: Id; phase: ScanPhase; processed: number; total: number }
@@ -985,6 +1018,10 @@ export type ServerEvent =
       stream_index: number | null;
       quality?: string | null;
     }
+  /** Someone joined or left a Watch Together room this account's player is in, or a member's state changed. */
+  | ({ type: "room_changed"; code: string } & Pick<Room, "host_id" | "members">)
+  /** That room plays, pauses, waits or went elsewhere: its players follow at once. */
+  | ({ type: "room_state"; code: string } & RoomPlace)
   /**
    * The user's remote sent their device of `receiver_id` something to play
    * (`from`: the remote's device name). The desktop app takes casts

@@ -27,6 +27,7 @@ import { SearchPage } from "@/pages/SearchPage";
 import { SetupLayout } from "@/pages/SetupLayout";
 import { SetupPage } from "@/pages/SetupPage";
 import { SetupStartPage } from "@/pages/SetupStartPage";
+import { WatchTogetherPage } from "@/pages/WatchTogetherPage";
 import { loadPlayerPage, playerData } from "@/player/preload";
 
 export const queryClient = new QueryClient({
@@ -163,6 +164,8 @@ const router = createBrowserRouter([
           <Splash />,
         ),
       },
+      // Watch Together: a room's link, or a code typed in.
+      { path: "/watch-together/:code?", element: <WatchTogetherPage /> },
       {
         path: "/play/:id",
         ...onDemand(

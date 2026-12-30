@@ -309,7 +309,8 @@
     "switchServer": "Switch server",
     "openMenu": "Open menu",
     "openMenuWaiting_one": "Open menu, {{count, number}} request waiting",
-    "openMenuWaiting_other": "Open menu, {{count, number}} requests waiting"
+    "openMenuWaiting_other": "Open menu, {{count, number}} requests waiting",
+    "watchTogether": "Watch together"
   },
   "ui": {
     "loading": "Loading"

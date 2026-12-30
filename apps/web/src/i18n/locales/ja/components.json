@@ -295,7 +295,8 @@
     "settings": "設定",
     "switchServer": "サーバーを切り替え",
     "openMenu": "メニューを開く",
-    "openMenuWaiting_other": "メニューを開く、{{count, number}}件のリクエストが待機中"
+    "openMenuWaiting_other": "メニューを開く、{{count, number}}件のリクエストが待機中",
+    "watchTogether": "一緒に見る"
   },
   "ui": {
     "loading": "読み込み中"

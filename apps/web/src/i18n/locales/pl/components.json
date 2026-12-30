@@ -337,7 +337,8 @@
     "openMenuWaiting_one": "Otwórz menu, {{count, number}} prośba oczekuje",
     "openMenuWaiting_few": "Otwórz menu, {{count, number}} prośby oczekują",
     "openMenuWaiting_many": "Otwórz menu, {{count, number}} próśb oczekuje",
-    "openMenuWaiting_other": "Otwórz menu, {{count, number}} prośby oczekuje"
+    "openMenuWaiting_other": "Otwórz menu, {{count, number}} prośby oczekuje",
+    "watchTogether": "Oglądaj razem"
   },
   "ui": {
     "loading": "Wczytywanie"

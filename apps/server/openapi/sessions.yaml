@@ -98,6 +98,151 @@ paths:
               schema: {$ref: '#/components/schemas/Error'}
         default: {$ref: '#/components/responses/Error'}
 
+  /api/rooms:
+    post:
+      operationId: createRoom
+      tags: [Sessions and casting]
+      summary: Start watching together
+      description: |
+        Makes a Watch Together room for a movie, an episode or an extra, with the caller's player as
+        its host. The others join with its `code`.
+
+        A player is in one room at a time: it leaves the one it was in. The room is gone with its
+        last member, or when the server restarts.
+      security: [{session: []}, {app: [play]}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewRoom'}
+      responses:
+        '200':
+          description: The room.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Room'}
+        '409':
+          description: The code is `too_many_rooms`. The account's players are in 16 rooms already.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/rooms/{code}/join:
+    post:
+      operationId: joinRoom
+      tags: [Sessions and casting]
+      summary: Join a room
+      description: |
+        Adds the caller's player to a room. Then play `item_id` from `position_ms`, and report every
+        2 seconds. A player that is in the room already, whose page loaded again, stays the member
+        it was.
+
+        `404` means that there is no such room, or that the caller can't play its title.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - {$ref: '#/components/parameters/RoomCode'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_id]
+              properties:
+                client_id:
+                  type: string
+                  description: The player's own id, as in its play requests, of 1 to 128 characters.
+              examples:
+                - client_id: 5f0c2b7e-tab
+      responses:
+        '200':
+          description: The room, with the caller's player in it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Room'}
+        '409':
+          description: |
+            The code says why:
+
+            - `room_full`: the room has 32 members
+            - `too_many_rooms`: the account's players are in 16 rooms already
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/rooms/{code}/members/{member}:
+    delete:
+      operationId: leaveRoom
+      tags: [Sessions and casting]
+      summary: Leave a room
+      description: |
+        Takes one of the caller's own players out of a room. When it was the host, the member there
+        longest takes over. A room or a member that is gone answers `204` too.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - {$ref: '#/components/parameters/RoomCode'}
+        - {$ref: '#/components/parameters/RoomMemberId'}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/rooms/{code}/members/{member}/report:
+    post:
+      operationId: reportToRoom
+      tags: [Sessions and casting]
+      summary: Say how a member's player does
+      description: |
+        Send it every 2 seconds, and at once when the player runs out of media or has some again.
+        The answer is the room as it is now, which the player follows: it plays or pauses, plays a
+        little faster or slower while it is less than 3 seconds off, and seeks when it is further.
+        While the room plays and doesn't wait, it is at `position_ms` plus the time since `at_ms`.
+
+        A member not heard from for 90 seconds is gone. `404` means that the room or the member is
+        gone, or that the caller can't play its title any more.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - {$ref: '#/components/parameters/RoomCode'}
+        - {$ref: '#/components/parameters/RoomMemberId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RoomReport'}
+      responses:
+        '200':
+          description: The room.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Room'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/rooms/{code}/members/{member}/command:
+    post:
+      operationId: controlRoom
+      tags: [Sessions and casting]
+      summary: Play, pause or seek for everyone
+      description: |
+        Only the host's player does. Anyone else's answers `403`. More than 10 commands a second
+        answer `429`.
+      security: [{session: []}, {app: [play]}]
+      parameters:
+        - {$ref: '#/components/parameters/RoomCode'}
+        - {$ref: '#/components/parameters/RoomMemberId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RoomCommand'}
+      responses:
+        '200':
+          description: The room after it.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Room'}
+        default: {$ref: '#/components/responses/Error'}
+
   /api/remote/devices:
     get:
       operationId: listRemoteDevices
@@ -945,6 +1090,8 @@ components:
         - $ref: '#/components/schemas/UserStateChangedEvent'
         - $ref: '#/components/schemas/SessionStoppedEvent'
         - $ref: '#/components/schemas/PlayerCommandEvent'
+        - $ref: '#/components/schemas/RoomChangedEvent'
+        - $ref: '#/components/schemas/RoomStateEvent'
         - $ref: '#/components/schemas/CastEvent'
         - $ref: '#/components/schemas/LiveChannelsChangedEvent'
         - $ref: '#/components/schemas/LiveTunersChangedEvent'
@@ -970,6 +1117,8 @@ components:
           user_state_changed: '#/components/schemas/UserStateChangedEvent'
           session_stopped: '#/components/schemas/SessionStoppedEvent'
           player_command: '#/components/schemas/PlayerCommandEvent'
+          room_changed: '#/components/schemas/RoomChangedEvent'
+          room_state: '#/components/schemas/RoomStateEvent'
           cast: '#/components/schemas/CastEvent'
           live_channels_changed: '#/components/schemas/LiveChannelsChangedEvent'
           live_tuners_changed: '#/components/schemas/LiveTunersChangedEvent'
@@ -1108,6 +1257,168 @@ components:
           minimum: 0
           maximum: 100
           description: The level for `volume`. Left out for the other commands.
+    RoomChangedEvent:
+      type: object
+      description: >-
+        Someone joined or left a Watch Together room that a player of the account is in, its host
+        changed, or a member's `state` did.
+      required: [type, code, host_id, members]
+      properties:
+        type: {type: string, const: room_changed}
+        code: {type: string, description: Which room.}
+        host_id: {type: string, description: The member in charge.}
+        members:
+          type: array
+          items: {$ref: '#/components/schemas/RoomMember'}
+          description: In the order they joined.
+    RoomStateEvent:
+      type: object
+      description: >-
+        A Watch Together room that a player of the account is in plays, pauses, waits for a member
+        or went elsewhere. The player follows at once.
+      required: [type, code, playing, waiting, position_ms, revision, at_ms]
+      properties:
+        type: {type: string, const: room_state}
+        code: {type: string, description: Which room.}
+        playing: {type: boolean, description: Whether the host has it playing.}
+        waiting: {type: boolean, description: Whether it stands still for a member who waits for media.}
+        position_ms: {type: integer, format: int64, description: Where it is as the event is sent.}
+        revision: {type: integer, format: int64, description: Goes up with each seek.}
+        at_ms: {type: integer, format: int64, description: 'When the event was made, as in `Room`.'}
+    NewRoom:
+      type: object
+      required: [item_id, client_id]
+      properties:
+        item_id: {type: integer, format: int64, description: What it plays.}
+        client_id:
+          type: string
+          description: The player's own id, as in its play requests, of 1 to 128 characters.
+        position_ms:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 86400000
+          default: 0
+          description: Where the player is.
+        playing: {type: boolean, default: true, description: 'Whether it plays, or is paused.'}
+      examples:
+        - item_id: 2041
+          client_id: 5f0c2b7e-tab
+          position_ms: 754000
+          playing: true
+    Room:
+      type: object
+      description: A Watch Together room, as one of its members sees it.
+      required:
+        - code
+        - item_id
+        - member_id
+        - host_id
+        - members
+        - playing
+        - waiting
+        - position_ms
+        - revision
+        - at_ms
+      properties:
+        code:
+          type: string
+          description: >-
+            What others join with: 8 letters and digits. It is read in either case, with or without
+            spaces and dashes.
+        item_id: {type: integer, format: int64, description: What it plays.}
+        member_id: {type: string, description: 'Which of `members` the caller''s player is.'}
+        host_id: {type: string, description: Which of them is in charge.}
+        members:
+          type: array
+          items: {$ref: '#/components/schemas/RoomMember'}
+          description: In the order they joined.
+        playing: {type: boolean, description: Whether the host has it playing.}
+        waiting: {type: boolean, description: Whether it stands still for a member who waits for media.}
+        position_ms:
+          type: integer
+          format: int64
+          description: Where it is as the answer is made. It moves on while `playing` and not `waiting`.
+        revision:
+          type: integer
+          format: int64
+          description: >-
+            Goes up with each seek of the host's. When it does, a player goes to `position_ms`
+            however near it is, and then names it in its reports.
+        at_ms:
+          type: integer
+          format: int64
+          description: >-
+            When the answer was made, in milliseconds by a clock of the server's that starts with it,
+            at any number, and is never set. Of two states of a room, the one with the higher `at_ms` is the newer.
+      examples:
+        - code: K7QWX2MP
+          item_id: 2041
+          member_id: 0f8b7c1e5d2a4b9c8f3e6a7d1b2c4d5e
+          host_id: 0f8b7c1e5d2a4b9c8f3e6a7d1b2c4d5e
+          members:
+            - id: 0f8b7c1e5d2a4b9c8f3e6a7d1b2c4d5e
+              name: Dana
+              state: ready
+          playing: true
+          waiting: false
+          position_ms: 754000
+          revision: 0
+          at_ms: 86400000
+    RoomMember:
+      type: object
+      required: [id, name, state]
+      properties:
+        id: {type: string}
+        name: {type: string, description: The account's name as people see it.}
+        state:
+          type: string
+          enum: [joining, ready, buffering, behind, away]
+          description: |
+            How its player does:
+
+            - `joining`: it isn't where the room is yet
+            - `ready`: it plays along
+            - `buffering`: it waits for media, and the room waits for it, for 20 seconds at most
+            - `behind`: it waits for media, or is far off, and the room plays on
+            - `away`: its member paused it alone
+    RoomReport:
+      type: object
+      required: [state, position_ms, revision]
+      properties:
+        state:
+          type: string
+          enum: [ready, buffering, away, leaving]
+          description: |
+            - `ready`: it has media to play from where it is
+            - `buffering`: it waits for media
+            - `away`: its member paused it alone
+            - `leaving`: its page is closing, or loads again. The member is gone unless it is heard
+              from within 10 seconds
+        position_ms: {type: integer, format: int64, minimum: 0, maximum: 86400000, description: Where it is.}
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The room's `revision` it last followed.
+      examples:
+        - state: ready
+          position_ms: 754120
+          revision: 0
+    RoomCommand:
+      type: object
+      required: [command]
+      properties:
+        command: {type: string, enum: [play, pause, seek]}
+        position_ms:
+          type: [integer, "null"]
+          format: int64
+          minimum: 0
+          maximum: 86400000
+          description: Where `seek` goes, which needs it. With `pause`, where the host's picture stopped.
+      examples:
+        - command: seek
+          position_ms: 1200000
     CastEvent:
       type: object
       description: >-

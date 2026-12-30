@@ -196,5 +196,36 @@
     "gstreamer": "GStreamer eksik. Lütfen dağıtımınızın GStreamer eklentilerini kurun.",
     "mse": "Media Source Extensions kapalı. Firefox’ta about:config içinde media.mediasource.enabled ayarını açın.",
     "formats": "Bu tarayıcı Pley’in yayınlarını oynatamıyor. Firefox’ta about:config içinde media.mediasource.mp4.enabled ayarını açın."
+  },
+  "together": {
+    "title": "Birlikte izle",
+    "intro": "Bunu bu sunucudaki diğer kişilerle, herkes kendi ekranında olacak şekilde izleyin. Oynatmayı herkes için siz kontrol edersiniz.",
+    "start": "Oda aç",
+    "code": "Oda kodu",
+    "copyLink": "Bağlantıyı kopyala",
+    "copied": "Bağlantı kopyalandı",
+    "notCopied": "Bağlantı kopyalanamadı",
+    "whoJoins": "Bunu bu sunucuda izleyebilen herkes bağlantıyla veya kodla katılabilir.",
+    "members": "Bu odadakiler",
+    "you": "{{name}} (siz)",
+    "host": "Oynatmayı kontrol ediyor",
+    "leave": "Odadan ayrıl",
+    "away": "Sizde duraklatıldı. Diğerleri daha ileride olabilir.",
+    "catchUp": "Yetiş",
+    "waitingFor": "Bekleniyor: {{names}}…",
+    "hostOnly": "Bu odada oynatmayı kontrol eden: {{name}}",
+    "hostPaused": "{{name}} oynatmayı duraklattı",
+    "joined": "{{name}} katıldı",
+    "left": "{{name}} ayrıldı",
+    "nowHost": "Oynatmayı artık siz kontrol ediyorsunuz",
+    "over": "Bu oda sona erdi",
+    "speed": "Bir odada herkes normal hızda oynatır",
+    "cantJoin": "Bu odaya katılınamıyor",
+    "state": {
+      "joining": "Katılıyor",
+      "buffering": "Yükleniyor",
+      "behind": "Yetişiyor",
+      "away": "Duraklatıldı"
+    }
   }
 }

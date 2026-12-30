@@ -629,5 +629,12 @@
     "nothingInLibraries": "ライブラリに一致するものはありません。",
     "noResults": "「{{q}}」の検索結果はありません",
     "differentSpelling": "別の綴りや短いキーワードを試してください。"
+  },
+  "watchTogether": {
+    "title": "一緒に見る",
+    "enterCode": "ルームのコードを入力するか、リンクを貼り付けてください。",
+    "code": "ルームコード",
+    "join": "参加",
+    "home": "ホームへ"
   }
 }

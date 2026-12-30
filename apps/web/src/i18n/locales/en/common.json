@@ -412,5 +412,10 @@
     "failed": "Plex import failed",
     "cancelled": "Plex import stopped",
     "interrupted": "Plex import cut short"
+  },
+  "together": {
+    "notFound": "There's no such room, or you can't watch its title on this server.",
+    "full": "This room is full.",
+    "tooMany": "You're in too many rooms already. Leave one first."
   }
 }

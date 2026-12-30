@@ -659,5 +659,12 @@
     "nothingInLibraries": "Rien dans vos bibliothèques ne correspond.",
     "noResults": "Aucun résultat pour « {{q}} »",
     "differentSpelling": "Essayez une autre orthographe ou une recherche plus courte."
+  },
+  "watchTogether": {
+    "title": "Regarder ensemble",
+    "enterCode": "Saisissez le code d’un salon ou collez son lien.",
+    "code": "Code du salon",
+    "join": "Rejoindre",
+    "home": "Aller à l’accueil"
   }
 }

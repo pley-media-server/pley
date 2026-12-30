@@ -430,5 +430,10 @@
     "failed": "Falló la importación de Plex",
     "cancelled": "Importación de Plex detenida",
     "interrupted": "Importación de Plex interrumpida"
+  },
+  "together": {
+    "notFound": "Esta sala no existe o no puedes ver su título en este servidor.",
+    "full": "Esta sala está llena.",
+    "tooMany": "Ya estás en demasiadas salas. Sal primero de una."
   }
 }

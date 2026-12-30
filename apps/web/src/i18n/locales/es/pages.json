@@ -659,5 +659,12 @@
     "nothingInLibraries": "Nada en tus bibliotecas coincide.",
     "noResults": "No hay resultados para «{{q}}»",
     "differentSpelling": "Prueba con otra ortografía o una búsqueda más corta."
+  },
+  "watchTogether": {
+    "title": "Ver juntos",
+    "enterCode": "Introduce el código de una sala o pega su enlace.",
+    "code": "Código de la sala",
+    "join": "Unirse",
+    "home": "Ir a Inicio"
   }
 }

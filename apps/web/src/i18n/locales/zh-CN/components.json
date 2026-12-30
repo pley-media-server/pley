@@ -295,7 +295,8 @@
     "settings": "设置",
     "switchServer": "切换服务器",
     "openMenu": "打开菜单",
-    "openMenuWaiting_other": "打开菜单，{{count, number}} 个请求等待中"
+    "openMenuWaiting_other": "打开菜单，{{count, number}} 个请求等待中",
+    "watchTogether": "一起看"
   },
   "ui": {
     "loading": "加载中"

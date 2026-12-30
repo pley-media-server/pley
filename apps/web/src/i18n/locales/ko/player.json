@@ -193,5 +193,36 @@
     "gstreamer": "GStreamer가 없습니다. 배포판의 GStreamer 플러그인을 설치하세요.",
     "mse": "Media Source Extensions가 꺼져 있습니다. Firefox에서는 about:config에서 media.mediasource.enabled를 켜세요.",
     "formats": "이 브라우저에서는 Pley 스트림을 재생할 수 없습니다. Firefox에서는 about:config에서 media.mediasource.mp4.enabled를 켜세요."
+  },
+  "together": {
+    "title": "함께 보기",
+    "intro": "이 서버의 다른 사람들과 각자의 화면에서 함께 보세요. 재생은 내가 모두를 위해 제어합니다.",
+    "start": "방 만들기",
+    "code": "방 코드",
+    "copyLink": "링크 복사",
+    "copied": "링크를 복사했습니다",
+    "notCopied": "링크를 복사하지 못했습니다",
+    "whoJoins": "이 서버에서 이 작품을 볼 수 있는 사람은 링크나 코드로 참여할 수 있습니다.",
+    "members": "이 방의 멤버",
+    "you": "{{name}}(나)",
+    "host": "재생 제어",
+    "leave": "방 나가기",
+    "away": "일시정지했습니다. 다른 사람들은 더 앞서 있을 수 있습니다.",
+    "catchUp": "따라잡기",
+    "waitingFor": "기다리는 중: {{names}}…",
+    "hostOnly": "이 방의 재생 제어: {{name}}",
+    "hostPaused": "재생을 일시정지함: {{name}}",
+    "joined": "참여함: {{name}}",
+    "left": "나감: {{name}}",
+    "nowHost": "이제 내가 재생을 제어합니다",
+    "over": "이 방이 종료되었습니다",
+    "speed": "방에서는 모두 보통 속도로 재생합니다",
+    "cantJoin": "이 방에 참여할 수 없습니다",
+    "state": {
+      "joining": "참여 중",
+      "buffering": "불러오는 중",
+      "behind": "따라잡는 중",
+      "away": "일시정지됨"
+    }
   }
 }

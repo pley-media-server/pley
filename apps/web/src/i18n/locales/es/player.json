@@ -199,5 +199,36 @@
     "gstreamer": "Falta GStreamer. Instala los complementos de GStreamer de tu distribución.",
     "mse": "Las Media Source Extensions están desactivadas. En Firefox, activa media.mediasource.enabled en about:config.",
     "formats": "Este navegador no puede reproducir las transmisiones de Pley. En Firefox, activa media.mediasource.mp4.enabled en about:config."
+  },
+  "together": {
+    "title": "Ver juntos",
+    "intro": "Mira esto con otras personas de este servidor, cada una en su pantalla. Tú controlas la reproducción para todos.",
+    "start": "Crear una sala",
+    "code": "Código de la sala",
+    "copyLink": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "notCopied": "No se pudo copiar el enlace",
+    "whoJoins": "Quien pueda ver esto en este servidor puede unirse con el enlace o el código.",
+    "members": "En esta sala",
+    "you": "{{name}} (tú)",
+    "host": "Controla la reproducción",
+    "leave": "Salir de la sala",
+    "away": "Estás en pausa. Puede que los demás vayan más adelante.",
+    "catchUp": "Ponerse al día",
+    "waitingFor": "Esperando a {{names}}…",
+    "hostOnly": "{{name}} controla la reproducción en esta sala",
+    "hostPaused": "{{name}} pausó la reproducción",
+    "joined": "{{name}} se unió",
+    "left": "{{name}} salió",
+    "nowHost": "Ahora controlas tú la reproducción",
+    "over": "Esta sala ha terminado",
+    "speed": "En una sala, todos reproducen a velocidad normal",
+    "cantJoin": "No puedes unirte a esta sala",
+    "state": {
+      "joining": "Uniéndose",
+      "buffering": "Cargando",
+      "behind": "Poniéndose al día",
+      "away": "En pausa"
+    }
   }
 }

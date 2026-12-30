@@ -323,7 +323,8 @@
     "openMenu": "Abrir menú",
     "openMenuWaiting_one": "Abrir menú, {{count, number}} solicitud pendiente",
     "openMenuWaiting_many": "Abrir menú, {{count, number}} solicitudes pendientes",
-    "openMenuWaiting_other": "Abrir menú, {{count, number}} solicitudes pendientes"
+    "openMenuWaiting_other": "Abrir menú, {{count, number}} solicitudes pendientes",
+    "watchTogether": "Ver juntos"
   },
   "ui": {
     "loading": "Cargando"

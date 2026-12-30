@@ -295,7 +295,8 @@
     "settings": "설정",
     "switchServer": "서버 전환",
     "openMenu": "메뉴 열기",
-    "openMenuWaiting_other": "메뉴 열기, 대기 중인 요청 {{count, number}}개"
+    "openMenuWaiting_other": "메뉴 열기, 대기 중인 요청 {{count, number}}개",
+    "watchTogether": "함께 보기"
   },
   "ui": {
     "loading": "불러오는 중"

@@ -57,6 +57,8 @@ pub struct Inner {
     /// The Google Cast devices on the local network, and the casts playing
     /// on them.
     pub(crate) nearby: Arc<crate::nearby::NearbyDevices>,
+    /// Watch Together's rooms (see [`crate::rooms`]).
+    pub rooms: Arc<crate::rooms::Rooms>,
     /// When library work runs (see [`crate::schedule`]).
     pub schedule: Arc<Scheduler>,
     pub markers: Arc<MarkerService>,
@@ -249,6 +251,7 @@ impl AppState {
                 jellyfin_remotes: Default::default(),
                 receivers: Default::default(),
                 nearby: Default::default(),
+                rooms: crate::rooms::Rooms::new(events.clone()),
                 schedule,
                 markers,
                 trickplay,
@@ -281,6 +284,7 @@ impl AppState {
     pub fn start_background_tasks(&self) {
         self.transcoder.start();
         self.sessions.spawn_reaper(self.transcoder.clone(), self.plays.clone(), self.events.clone());
+        self.rooms.start();
         self.markers.start();
         self.resources.start(self.stopping.clone());
         self.schedule.start(self.stopping.clone());

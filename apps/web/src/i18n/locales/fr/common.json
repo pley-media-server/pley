@@ -430,5 +430,10 @@
     "failed": "Échec de l’import depuis Plex",
     "cancelled": "Import depuis Plex arrêté",
     "interrupted": "Import depuis Plex interrompu"
+  },
+  "together": {
+    "notFound": "Ce salon n’existe pas, ou vous ne pouvez pas regarder son titre sur ce serveur.",
+    "full": "Ce salon est complet.",
+    "tooMany": "Vous êtes déjà dans trop de salons. Quittez-en un d’abord."
   }
 }

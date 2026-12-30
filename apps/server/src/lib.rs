@@ -66,6 +66,7 @@ pub mod ratings;
 pub mod related;
 pub mod requests;
 pub mod resources;
+pub mod rooms;
 pub mod rows;
 pub mod schedule;
 pub mod search;

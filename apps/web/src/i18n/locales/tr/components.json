@@ -309,7 +309,8 @@
     "switchServer": "Sunucu değiştir",
     "openMenu": "Menüyü aç",
     "openMenuWaiting_one": "Menüyü aç, {{count, number}} istek bekliyor",
-    "openMenuWaiting_other": "Menüyü aç, {{count, number}} istek bekliyor"
+    "openMenuWaiting_other": "Menüyü aç, {{count, number}} istek bekliyor",
+    "watchTogether": "Birlikte izle"
   },
   "ui": {
     "loading": "Yükleniyor"

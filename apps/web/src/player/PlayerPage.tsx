@@ -5,10 +5,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, TriangleAlert } from "lucide-react";
 import { errorMessage } from "@/api/client";
 import { keys, useItem } from "@/api/hooks";
-import type { Id } from "@/api/types";
+import { joinRoom } from "@/api/rooms";
+import type { Id, Room } from "@/api/types";
 import { castOf } from "@/lib/castReceiver";
 import { decodeId, idParam } from "@/lib/ids";
 import { androidPlayer } from "@/lib/shell";
+import { roomError } from "@/lib/roomError";
 import { itemUrl } from "@/lib/urls";
 import { loadQueue } from "@/lib/videoQueue";
 import { VideoPlayer } from "./VideoPlayer";
@@ -43,6 +45,29 @@ function Loading() {
   );
 }
 
+/**
+ * The Watch Together room in the address (`?room=`) as the page opens: this
+ * player joins it before it starts, for where to start. A room made or left
+ * later is the player's own to put there.
+ */
+function useRoomJoined(): { room: Room | null; joining: boolean; failed: unknown } {
+  const [params] = useSearchParams();
+  const [code] = useState(() => params.get("room"));
+  const [joined, setJoined] = useState<{ room: Room | null; failed: unknown } | null>(null);
+  useEffect(() => {
+    if (!code) return;
+    let gone = false;
+    joinRoom(code).then(
+      (room) => !gone && setJoined({ room, failed: null }),
+      (failed: unknown) => !gone && setJoined({ room: null, failed }),
+    );
+    return () => {
+      gone = true;
+    };
+  }, [code]);
+  return { room: joined?.room ?? null, joining: !!code && !joined, failed: joined?.failed ?? null };
+}
+
 const PLAYABLE = new Set(["movie", "episode", "extra"]);
 
 export function PlayerPage() {
@@ -59,7 +84,9 @@ export function PlayerPage() {
     const q = loadQueue(queueKey);
     return q && queueIndex != null && q.ids[queueIndex] === itemId ? { queue: q, index: queueIndex } : null;
   }, [queueKey, queueIndex, itemId]);
-  const startMs = num(params.get("t")) ?? 0;
+  const together = useRoomJoined();
+  const room = together.room && params.get("room") === together.room.code && together.room.item_id === itemId ? together.room : null;
+  const startMs = room?.position_ms ?? num(params.get("t")) ?? 0;
   const fileId = decodeId(params.get("file"));
   const audio = num(params.get("audio"));
   const sub = num(params.get("sub"));
@@ -85,7 +112,8 @@ export function PlayerPage() {
     if (idx > 0) void navigate(-1);
     else void navigate(fallback, { replace: true });
   };
-  const handOff = !!native && !params.has("web") && !!data && PLAYABLE.has(data.kind) && data.files.length > 0;
+  // Rooms are the web player's: the app's own doesn't follow one.
+  const handOff = !!native && !params.has("web") && !params.has("room") && !!data && PLAYABLE.has(data.kind) && data.files.length > 0;
   useEffect(() => {
     if (!handOff || !native || !data) return;
     const title = data.kind === "episode" && data.grandparent_title ? `${data.grandparent_title} · ${data.title}` : data.title;
@@ -101,7 +129,10 @@ export function PlayerPage() {
   }, [handOff, data?.id]);
 
   if (!Number.isFinite(itemId) || itemId <= 0) return <Navigate to="/" replace />;
-  if (item.isPending || handOff || outdated) return <Loading />;
+  if (item.isPending || handOff || outdated || together.joining) return <Loading />;
+  if (together.failed && params.has("room")) {
+    return <PlayerMessage title={t("together.cantJoin")} message={roomError(together.failed)} onBack={() => back(itemUrl(itemId))} />;
+  }
   // A failed background refetch (e.g. after watch state changed) keeps the
   // previous data: don't tear down a playing video because of it.
   if (!data) {
@@ -123,6 +154,7 @@ export function PlayerPage() {
       audio={audio}
       sub={sub}
       queue={queue}
+      room={room}
     />
   );
 }

@@ -412,5 +412,10 @@
     "failed": "Plex-Import fehlgeschlagen",
     "cancelled": "Plex-Import gestoppt",
     "interrupted": "Plex-Import abgebrochen"
+  },
+  "together": {
+    "notFound": "Diesen Raum gibt es nicht, oder du kannst seinen Titel auf diesem Server nicht ansehen.",
+    "full": "Dieser Raum ist voll.",
+    "tooMany": "Du bist schon in zu vielen Räumen. Verlasse zuerst einen."
   }
 }

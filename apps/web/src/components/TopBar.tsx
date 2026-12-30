@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { LogOut, Menu as MenuIcon, RefreshCw, Search, Server, Settings, UserRound, Users, X } from "lucide-react";
+import { Clapperboard, LogOut, Menu as MenuIcon, RefreshCw, Search, Server, Settings, UserRound, Users, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useActivity, useLibraries, useLogout, useProfiles } from "@/api/hooks";
 import { useRequestSummary } from "@/api/requests";
@@ -186,6 +186,15 @@ function UserMenu() {
               {t("topBar.switchProfile")}
             </MenuItem>
           ) : null}
+          <MenuItem
+            icon={<Clapperboard />}
+            onClick={() => {
+              close();
+              void navigate("/watch-together");
+            }}
+          >
+            {t("topBar.watchTogether")}
+          </MenuItem>
           <MenuItem
             icon={<UserRound />}
             onClick={() => {

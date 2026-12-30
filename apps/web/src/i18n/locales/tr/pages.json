@@ -644,5 +644,12 @@
     "nothingInLibraries": "Kütüphanelerinizde eşleşen bir şey yok.",
     "noResults": "“{{q}}” için sonuç yok",
     "differentSpelling": "Farklı bir yazım ya da daha kısa bir arama deneyin."
+  },
+  "watchTogether": {
+    "title": "Birlikte izle",
+    "enterCode": "Bir odanın kodunu girin veya bağlantısını yapıştırın.",
+    "code": "Oda kodu",
+    "join": "Katıl",
+    "home": "Ana sayfaya git"
   }
 }

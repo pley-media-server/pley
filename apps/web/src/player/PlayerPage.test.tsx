@@ -3,19 +3,19 @@ import { Route, Routes, useNavigate } from "react-router";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { keys } from "@/api/hooks";
-import type { ItemDetail } from "@/api/types";
+import type { ItemDetail, Room } from "@/api/types";
 import { castState } from "@/lib/castReceiver";
 import { encodeId } from "@/lib/ids";
 import { itemUrl } from "@/lib/urls";
 import { makeItem } from "@/test/fixtures";
-import { LocationDisplay, mockApi, renderWithProviders, testQueryClient } from "@/test/render";
+import { apiError, LocationDisplay, mockApi, renderWithProviders, testQueryClient } from "@/test/render";
 import { PlayerPage } from "./PlayerPage";
 
 // The web player needs a real video element; here it only shows that it's
 // there, and the subtitles it starts with (it reads them once, as it mounts).
 const mounted = vi.hoisted(() => [] as (number | null)[]);
 vi.mock("./VideoPlayer", () => ({
-  VideoPlayer: ({ item }: { item: ItemDetail }) => {
+  VideoPlayer: ({ item, startMs, room }: { item: ItemDetail; startMs: number; room?: Room | null }) => {
     const [sub] = useState(() => {
       const first = item.files[0]?.selected_subtitle ?? null;
       mounted.push(first);
@@ -24,6 +24,7 @@ vi.mock("./VideoPlayer", () => ({
     return (
       <div data-testid="web-player">
         {item.title} · {sub ?? "off"}
+        {room ? ` · ${room.code} at ${startMs}` : null}
       </div>
     );
   },
@@ -188,5 +189,30 @@ describe("PlayerPage and the tracks a title starts with", () => {
     );
     expect(await screen.findByTestId("web-player")).toHaveTextContent("Pilot · 2");
     answer(withSubtitle(2));
+  });
+});
+
+describe("a Watch Together room in the address", () => {
+  const open = (join: () => unknown) => {
+    const requests = mockApi({ "GET /api/items/7": () => detail(), "POST /api/rooms/K7QWX2MP/join": join });
+    renderWithProviders(
+      <Routes>
+        <Route path="/play/:id" element={<PlayerPage />} />
+      </Routes>,
+      { route: `/play/${encodeId(7)}?room=K7QWX2MP&t=1000` },
+    );
+    return requests;
+  };
+
+  it("is joined before the player starts, where the room is", async () => {
+    const requests = open(() => ({ code: "K7QWX2MP", item_id: 7, position_ms: 754_000 }));
+    expect(await screen.findByTestId("web-player")).toHaveTextContent("K7QWX2MP at 754000");
+    expect(requests.find((r) => r.path === "/api/rooms/K7QWX2MP/join")?.body).toEqual({ client_id: expect.any(String) as string });
+  });
+
+  it("says so when there is no such room", async () => {
+    open(() => apiError(404, "not_found", "no such room"));
+    expect(await screen.findByText("Can't join this room")).toBeInTheDocument();
+    expect(screen.queryByTestId("web-player")).not.toBeInTheDocument();
   });
 });

@@ -295,7 +295,8 @@
     "settings": "設定",
     "switchServer": "切換伺服器",
     "openMenu": "開啟選單",
-    "openMenuWaiting_other": "開啟選單，{{count, number}} 個請求等待中"
+    "openMenuWaiting_other": "開啟選單，{{count, number}} 個請求等待中",
+    "watchTogether": "一起看"
   },
   "ui": {
     "loading": "載入中"

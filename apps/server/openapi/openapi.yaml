@@ -192,6 +192,18 @@ components:
       required: true
       description: The id, a whole number.
       schema: {type: integer, format: int64}
+    RoomCode:
+      name: code
+      in: path
+      required: true
+      description: The room's `code`, which is text.
+      schema: {type: string}
+    RoomMemberId:
+      name: member
+      in: path
+      required: true
+      description: The `member_id` that the player got as it made or joined the room.
+      schema: {type: string}
     offset:
       name: offset
       in: query

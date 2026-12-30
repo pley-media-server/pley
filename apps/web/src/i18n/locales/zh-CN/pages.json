@@ -629,5 +629,12 @@
     "nothingInLibraries": "你的媒体库中没有匹配项。",
     "noResults": "“{{q}}”没有结果",
     "differentSpelling": "试试其他拼写或更短的关键词。"
+  },
+  "watchTogether": {
+    "title": "一起看",
+    "enterCode": "输入房间代码，或粘贴房间链接。",
+    "code": "房间代码",
+    "join": "加入",
+    "home": "前往首页"
   }
 }

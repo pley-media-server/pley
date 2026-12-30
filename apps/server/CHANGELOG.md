@@ -9,6 +9,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Watch Together, in the web player: start a room for a movie or an episode
+  and share its link or code, and others on the server watch along on their
+  own screens. You play, pause and seek for everyone, and the room waits for
+  whoever is still loading. The account menu has Watch together, for a code.
+
 ## [0.2.1] - 2026-12-30
 
 ### Added

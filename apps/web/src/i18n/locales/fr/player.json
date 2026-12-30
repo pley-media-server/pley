@@ -199,5 +199,36 @@
     "gstreamer": "GStreamer est absent. Installez les plugins GStreamer de votre distribution.",
     "mse": "Les Media Source Extensions sont désactivées. Dans Firefox, activez media.mediasource.enabled dans about:config.",
     "formats": "Ce navigateur ne peut pas lire les flux de Pley. Dans Firefox, activez media.mediasource.mp4.enabled dans about:config."
+  },
+  "together": {
+    "title": "Regarder ensemble",
+    "intro": "Regardez ce titre avec d’autres personnes de ce serveur, chacune sur son écran. Vous contrôlez la lecture pour tout le monde.",
+    "start": "Créer un salon",
+    "code": "Code du salon",
+    "copyLink": "Copier le lien",
+    "copied": "Lien copié",
+    "notCopied": "Le lien n’a pas pu être copié",
+    "whoJoins": "Toute personne qui peut regarder ce titre sur ce serveur peut rejoindre le salon avec le lien ou le code.",
+    "members": "Dans ce salon",
+    "you": "{{name}} (vous)",
+    "host": "Contrôle la lecture",
+    "leave": "Quitter le salon",
+    "away": "Vous êtes en pause. Les autres sont peut-être plus loin.",
+    "catchUp": "Rattraper",
+    "waitingFor": "En attente de {{names}}…",
+    "hostOnly": "{{name}} contrôle la lecture dans ce salon",
+    "hostPaused": "{{name}} a mis la lecture en pause",
+    "joined": "{{name}} a rejoint le salon",
+    "left": "{{name}} a quitté le salon",
+    "nowHost": "Vous contrôlez maintenant la lecture",
+    "over": "Ce salon est terminé",
+    "speed": "Dans un salon, la lecture est à vitesse normale pour tout le monde",
+    "cantJoin": "Impossible de rejoindre ce salon",
+    "state": {
+      "joining": "Arrive",
+      "buffering": "Chargement",
+      "behind": "Rattrape",
+      "away": "En pause"
+    }
   }
 }
