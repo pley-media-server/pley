@@ -3,8 +3,10 @@ package app.pley.android.player.session
 import app.pley.android.data.LocalFile
 import app.pley.android.data.LocalMedia
 import app.pley.android.fixtures.FixtureIds
+import app.pley.android.model.ItemDetail
 import app.pley.android.model.PlaybackMode
 import app.pley.android.model.ProgressState
+import app.pley.android.model.StreamKind
 import app.pley.android.player.PlayRequest
 import app.pley.android.player.PlayerPhase
 import kotlinx.coroutines.runBlocking
@@ -23,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class SeekWithoutIndexTest {
-    private val h = SessionHarness()
+    private var h = SessionHarness()
 
     @After
     fun close() = h.close()
@@ -40,6 +42,14 @@ class SeekWithoutIndexTest {
         assertFalse(h.engine.source!!.hls)
         shows()
         return c
+    }
+
+    /** A movie with two audio tracks and picture subtitles, on a TV that plays it as it is. */
+    private fun movieWithTracks(): ItemDetail {
+        h.close()
+        h = SessionHarness(caps = TestCaps.hdrTv())
+        h.engine.indexed = false
+        return Catalogue.movieWithTracks(h.api)
     }
 
     /** What was loaded last shows. */
@@ -280,6 +290,83 @@ class SeekWithoutIndexTest {
         h.advance(4_000)
         assertTrue(h.engine.source!!.hls)
         assertEquals(TARGET, h.engine.prepared.last().startMs)
+    }
+
+    @Test
+    fun `an audio track picked while a seek waits is the stream's too`() {
+        val movie = movieWithTracks()
+        val audio = movie.files.first().streams.filter { it.kind == StreamKind.Audio }
+        val c = h.play(PlayRequest(movie.id, startMs = 0))
+        assertFalse(h.engine.source!!.hls)
+        shows()
+        h.advance(10_000)
+        h.warmupMs = 3_000
+        c.seekTo(TARGET)
+        h.advance(1_000)
+        c.selectAudio(audio[1].index.toLong())
+        h.advance(1_000)
+        assertFalse("the file plays on, with the other track", h.engine.source!!.hls)
+        assertEquals(1 to audio[1].language, h.engine.audioChoices.last())
+        h.advance(3_000)
+        assertTrue(h.engine.source!!.hls)
+        assertEquals(TARGET, h.engine.prepared.last().startMs)
+        assertEquals(audio[1].index, h.playbackRequests().last().audioIndex)
+        assertEquals("the stream made with the track before is let go", 2, h.deletes().size)
+    }
+
+    @Test
+    fun `picture subtitles picked while a seek waits are burned into the stream`() {
+        val movie = movieWithTracks()
+        val picture = movie.files.first().streams.first { it.kind == StreamKind.Subtitle && it.textBased == false }
+        val c = h.play(PlayRequest(movie.id, startMs = 0))
+        assertFalse(h.engine.source!!.hls)
+        shows()
+        h.warmupMs = 3_000
+        c.seekTo(TARGET)
+        h.advance(1_000)
+        c.selectSubtitle(picture.index.toLong())
+        h.advance(4_000)
+        assertEquals(TARGET, h.engine.prepared.last().startMs)
+        assertEquals(picture.index, h.playbackRequests().last().subtitleIndex)
+    }
+
+    @Test
+    fun `a track refused with the seek it waited for leaves the file playing`() {
+        val movie = movieWithTracks()
+        val audio = movie.files.first().streams.filter { it.kind == StreamKind.Audio }
+        val c = h.play(PlayRequest(movie.id, startMs = 0))
+        assertFalse(h.engine.source!!.hls)
+        shows()
+        h.advance(10_000)
+        h.warmupMs = 3_000
+        c.seekTo(TARGET)
+        h.advance(1_000)
+        h.api.streamsRefusedWith = 503
+        c.selectAudio(audio[1].index.toLong())
+        h.advance(1_000)
+        assertEquals("This file can't be skipped through", c.state.value.notice)
+        assertEquals(PlayerPhase.Playing, c.state.value.phase)
+        assertEquals(1, h.engine.prepared.size)
+        assertEquals(12_000L, c.state.value.positionMs)
+    }
+
+    @Test
+    fun `paused, a seek that waits stays paused, and Play goes on from where it goes`() {
+        val c = playing()
+        h.advance(10_000)
+        c.pause()
+        h.warmupMs = 3_000
+        c.seekTo(TARGET)
+        h.advance(1_000)
+        // Play/Pause goes by it: Buffering would make it pause again.
+        assertEquals(PlayerPhase.Paused, c.state.value.phase)
+        assertEquals(TARGET, c.state.value.positionMs)
+        c.play()
+        h.settle()
+        assertEquals(PlayerPhase.Buffering, c.state.value.phase)
+        h.advance(3_000)
+        assertEquals(TARGET, h.engine.prepared.last().startMs)
+        assertTrue(h.engine.prepared.last().playWhenReady)
     }
 
     @Test
