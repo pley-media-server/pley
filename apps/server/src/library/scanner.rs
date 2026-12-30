@@ -890,7 +890,12 @@ impl Scanner {
                         None => plexmatches.entry(library_id).or_default(),
                         Some(_) => plexmatches.get_mut(&library_id).unwrap_or(&mut part),
                     };
-                    PlexMatches::read(&walked.plexmatch_files, cache, scope.is_none(), &had)
+                    // One in a folder that couldn't be read may be there.
+                    let would_list = |path: &Path| match &scope {
+                        Some(scope) => scope.holds(path) && !walked.maybe_unavailable(path),
+                        None => true,
+                    };
+                    PlexMatches::read(&walked.plexmatch_files, cache, would_list, &had)
                 } else {
                     PlexMatches::default()
                 };
@@ -3487,6 +3492,7 @@ fn nfo_changes(rows: Vec<NfoRow>, files: Vec<(i64, String)>, sidecars: &Sidecars
         }
     }
     let unavailable = |path: &Path| cx.unavailable.iter().any(|p| path.starts_with(p));
+    let unavailable_in = |folder: &Path| cx.unavailable.iter().any(|p| p.starts_with(folder));
     let no_files = Vec::new();
 
     let mut changes = Vec::new();
@@ -3553,6 +3559,8 @@ fn nfo_changes(rows: Vec<NfoRow>, files: Vec<(i64, String)>, sidecars: &Sidecars
             (None, None) => continue,
             // Not gone: its folder couldn't be read this time.
             (Some(seen), None) if (cx.read || seen.hint.is_some()) && unavailable(Path::new(&seen.path)) => continue,
+            // Nor what the season folders' files said of the show.
+            (Some(seen), None) if seen.hint.is_some() && folder.is_some_and(unavailable_in) => continue,
             _ => {}
         }
 

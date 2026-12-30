@@ -174,9 +174,10 @@ fn hinted_key(name: &EpisodeName, hint: Option<&ShowHint>, shared: &HashSet<Stri
 
 /// Folders whose `.plexmatch` files name the same show by its ids
 /// (`hinted`) take the key of one of them: of the show those ids were given
-/// to before, else of the first. The files of a show whose own folder isn't
-/// among them are known by what they last said. A show matched by hand is
-/// known by that match, whatever its files say.
+/// to before, else of the first. That show's key may be the name of a folder
+/// that no longer says so: it is left to that one. The files of a show whose
+/// own folder isn't among them are known by what they last said. A show
+/// matched by hand is known by that match, whatever its files say.
 fn join_hinted(folders: &mut [Folder], shows: &[KnownShow], hinted: &HashMap<PathBuf, ItemIds>) {
     if hinted.is_empty() {
         return;
@@ -212,6 +213,11 @@ fn join_hinted(folders: &mut [Folder], shows: &[KnownShow], hinted: &HashMap<Pat
             (show.filter(|s| s.hinted_ids().is_some_and(|had| same(&had, ids)) && says(s)), i)
         })
         .collect();
+    // The names of folders whose files say nothing, and of no other.
+    let (saying, silent): (Vec<_>, Vec<_>) = folders.iter().partition(|folder| hinted.contains_key(&folder.path));
+    let saying: HashSet<&str> = saying.into_iter().map(|folder| folder.key.as_str()).collect();
+    let silent: HashSet<String> =
+        silent.into_iter().map(|folder| &folder.key).filter(|key| !saying.contains(key.as_str())).cloned().collect();
     order.sort_by_key(|(show, i)| (show.is_none(), show.map(|s| s.id), folders[*i].path.clone()));
     for (show, i) in order {
         let ids = &hinted[&folders[i].path];
@@ -219,8 +225,8 @@ fn join_hinted(folders: &mut [Folder], shows: &[KnownShow], hinted: &HashMap<Pat
         match first {
             Some(n) => folders[i].key = known[*n].1.clone(),
             None => {
-                if let Some(show) = show {
-                    folders[i].key = name_key_of(&show.key).to_owned();
+                if let Some(key) = show.map(|show| name_key_of(&show.key)).filter(|key| !silent.contains(*key)) {
+                    folders[i].key = key.to_owned();
                 }
                 each_id(ids).for_each(|id| having.entry(id).or_default().push(known.len()));
                 known.push((ids.clone(), folders[i].key.clone()));
@@ -822,6 +828,28 @@ mod tests {
         let kept = ["show:part two:0", "show:part two:0", "show:other:0"];
         assert_eq!(joined(&known("/a/Part Two"), &both, Some(7)), kept);
         assert_eq!(joined(&known("/b/Part Two"), &both[..1], None), kept);
+    }
+
+    /// A show of several folders has the key of one and is named after
+    /// another, whichever's episode was saved first. Once the files of the
+    /// folder that made the key say nothing, the others leave it to that one.
+    #[test]
+    fn a_show_is_left_to_the_folder_that_made_its_key() {
+        let hint = ShowHint { ids: NfoIds { tvdb: Some(1), ..Default::default() }, ..Default::default() };
+        let plexmatch = Some(serde_json::to_string(&hint).unwrap());
+        for own in ["/a/Part One", "/a/Part Two", "/a/Part Three"] {
+            let shows = [KnownShow { plexmatch: plexmatch.clone(), ..show(7, "show:part one:0", own) }];
+            let mut folders: Vec<Folder> = ["Part One", "Part Two", "Part Three"]
+                .map(|name| {
+                    let path = PathBuf::from(format!("/a/{name}"));
+                    Folder { path, key: name_key(name, None, None), current: Some(7) }
+                })
+                .into();
+            let hinted = ["/a/Part Two", "/a/Part Three"].map(|path| (PathBuf::from(path), tvdb(1)));
+            join_hinted(&mut folders, &shows, &hinted.into());
+            let keys: Vec<&str> = folders.iter().map(|folder| folder.key.as_str()).collect();
+            assert_eq!(keys, ["show:part one:0", "show:part three:0", "show:part three:0"], "named after {own}");
+        }
     }
 
     #[test]

@@ -123,7 +123,8 @@ fn path_key(path: &str) -> Option<String> {
     (!names.is_empty() && !names.contains(&"..")).then(|| names.join("/").to_lowercase())
 }
 
-/// `file` from `folder` down, with `/` between its names.
+/// `file` from `folder` down, with `/` between its names, its accents
+/// composed: as people type them, not as a Mac's disk may have them.
 fn path_from(folder: &Path, file: &Path) -> Option<String> {
     let names: Option<Vec<&str>> = file
         .strip_prefix(folder)
@@ -134,7 +135,7 @@ fn path_from(folder: &Path, file: &Path) -> Option<String> {
             _ => None,
         })
         .collect();
-    Some(names?.join("/"))
+    Some(crate::util::composed(&names?.join("/")))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -242,6 +243,11 @@ impl Pattern {
                 return None;
             }
             let number = number.checked_add(token.offset).filter(|number| *number >= 0)?;
+            // As far as an `ep` line's go.
+            let most = if token.kind == TokenKind::Season { 9_999 } else { 99_999 };
+            if number > most {
+                return None;
+            }
             match token.kind {
                 TokenKind::Season => season = season.or(Some(number)),
                 TokenKind::Episode => episode = episode.or(Some(number)),
@@ -278,7 +284,7 @@ impl PlexMatch {
     /// Of a hint given more than once, the first counts.
     fn parse(bytes: &[u8]) -> Self {
         let mut out = Self::default();
-        let Some(text) = nfo::decode(bytes) else { return out };
+        let Some(text) = nfo::decode(bytes).map(|text| crate::util::composed(&text)) else { return out };
         for line in text.lines().map(str::trim).filter(|line| !line.starts_with('#')) {
             let Some((name, value)) = line.split_once(':') else { continue };
             let value = value.trim();
@@ -350,12 +356,11 @@ impl PlexMatch {
     }
 
     /// The number it gives the file at `path`, from its folder down: a line
-    /// for that file, else the first pattern that takes it.
-    fn number(&self, path: &str) -> Option<Number> {
-        self.episodes
-            .get(&path.to_lowercase())
-            .copied()
-            .or_else(|| self.patterns.iter().find_map(|pattern| pattern.number(path)))
+    /// for that file, else the first pattern that takes it. Bonus material
+    /// (`extra`) only by a line, as a pattern takes its name with the others'.
+    fn number(&self, path: &str, extra: bool) -> Option<Number> {
+        let line = self.episodes.get(&path.to_lowercase()).copied();
+        line.or_else(|| self.patterns.iter().filter(|_| !extra).find_map(|pattern| pattern.number(path)))
     }
 }
 
@@ -392,7 +397,7 @@ struct Show {
 #[derive(Debug, Default)]
 pub(super) struct PlexMatches {
     files: BTreeMap<PathBuf, Arc<PlexMatch>>,
-    /// The folders whose file came or changed since it was last read.
+    /// The folders whose file came, changed or went since it was last read.
     changed: BTreeSet<PathBuf>,
     /// The folders with episodes in them.
     episodes_in: BTreeSet<PathBuf>,
@@ -402,13 +407,26 @@ pub(super) struct PlexMatches {
 
 impl PlexMatches {
     /// Reads the files a walk `listed`, those that changed since `cache`,
-    /// which it leaves up to date: `whole` when the walk was of all of the
-    /// library. One that can't be read says what it said before.
-    pub fn read(listed: &HashMap<PathBuf, (i64, i64)>, cache: &mut Cache, whole: bool, had: &Had) -> Self {
-        if whole {
-            cache.retain(|path, _| listed.contains_key(path));
-        }
+    /// which it leaves up to date: a file that isn't listed is gone when the
+    /// walk `would_list` it. One that can't be read says what it said before.
+    pub fn read(
+        listed: &HashMap<PathBuf, (i64, i64)>,
+        cache: &mut Cache,
+        would_list: impl Fn(&Path) -> bool,
+        had: &Had,
+    ) -> Self {
         let mut out = Self::default();
+        let gone = |path: &Path| !listed.contains_key(path) && would_list(path);
+        cache.retain(|path, _| {
+            let gone = gone(path);
+            if gone {
+                out.changed.extend(path.parent().map(Path::to_path_buf));
+            }
+            !gone
+        });
+        // As far as the database can tell.
+        let went = had.shows.iter().filter(|(folder, _)| gone(&folder.join(".plexmatch")));
+        out.changed.extend(went.map(|(folder, _)| folder.clone()));
         for (path, &(size, mtime)) in listed {
             let Some(folder) = path.parent().map(Path::to_path_buf) else { continue };
             if cache.get(path).is_none_or(|(s, m, _)| (*s, *m) != (size, mtime)) {
@@ -439,7 +457,7 @@ impl PlexMatches {
             .map(|(dir, file)| (dir.as_path(), &**file))
     }
 
-    /// Whether a file in the show folder `folder` came or changed.
+    /// Whether a file in the show folder `folder` came, changed or went.
     pub fn changed_in(&self, folder: &Path) -> bool {
         self.changed
             .range::<Path, _>((Bound::Included(folder), Bound::Unbounded))
@@ -544,6 +562,12 @@ impl PlexMatches {
     /// What the files say of the episode's file `file`, named under `root`:
     /// the nearest file's word counts.
     pub fn hint(&self, file: &Path, root: &Path) -> Option<FileHint> {
+        self.hint_of(file, root, false)
+    }
+
+    /// The same of bonus material (`extra`), which is an episode only when a
+    /// line says so.
+    fn hint_of(&self, file: &Path, root: &Path, extra: bool) -> Option<FileHint> {
         if self.files.is_empty() {
             return None;
         }
@@ -553,14 +577,14 @@ impl PlexMatches {
         let top = folder.as_deref().unwrap_or(root);
         for dir in file.parent()?.ancestors().take_while(|dir| dir.starts_with(top) && *dir != root) {
             let Some(found) = self.files.get(dir).filter(|_| !show.others.contains(dir)) else { continue };
-            hint.number = hint.number.or_else(|| found.number(&path_from(dir, file)?));
+            hint.number = hint.number.or_else(|| found.number(&path_from(dir, file)?, extra));
             hint.season = hint.season.or_else(|| Some((found.season?, dir.to_path_buf())));
         }
         (hint != FileHint::default()).then_some(hint)
     }
 
     /// Gives the episodes of `media` what the files say of them. Bonus
-    /// material that a file gives a number is an episode.
+    /// material that a line gives a number is an episode.
     pub fn assign(&mut self, media: &mut [FoundFile]) {
         if self.files.is_empty() {
             return;
@@ -571,8 +595,8 @@ impl PlexMatches {
             .filter_map(|file| file.path.parent().map(Path::to_path_buf))
             .collect();
         for file in media.iter_mut().filter(|file| file.kind == LibraryKind::Shows) {
-            let Some(hint) = self.hint(&file.path, file.naming_root()) else { continue };
             let was_extra = file.extra.is_some();
+            let Some(hint) = self.hint_of(&file.path, file.naming_root(), was_extra) else { continue };
             if was_extra && hint.number.is_none() {
                 continue;
             }
@@ -641,12 +665,12 @@ mod tests {
         let ids = &read.show.ids;
         assert_eq!((ids.tmdb, ids.tvdb, ids.imdb.as_deref()), (Some(4242), Some(290001), Some("tt4000001")));
         assert_eq!(read.episodes.len(), 1);
-        assert_eq!(read.number("season 01/landfall: part 1.MKV"), at(Some(1), 1, None));
+        assert_eq!(read.number("season 01/landfall: part 1.MKV", false), at(Some(1), 1, None));
 
         // As Sonarr on Windows writes them, wherever they are read.
         let read = PlexMatch::parse(b"Title: Harbour Lights (2015)\r\nEpisode: S01E03: Season 1\\Dusk.mkv\r\n");
         assert_eq!((read.show.title.as_deref(), read.show.year), (Some("Harbour Lights"), Some(2015)));
-        assert_eq!(read.number("Season 1/Dusk.mkv"), at(Some(1), 3, None));
+        assert_eq!(read.number("Season 1/Dusk.mkv", false), at(Some(1), 3, None));
         assert_eq!(PlexMatch::parse(b"title: Harbour Lights (US)").show.title.as_deref(), Some("Harbour Lights (US)"));
 
         assert_eq!(PlexMatch::parse(b"imdbid: tt4000001").show.ids.imdb.as_deref(), Some("tt4000001"));
@@ -772,13 +796,32 @@ mod tests {
     }
 
     #[test]
+    fn numbers_go_as_far_as_a_lines_do() {
+        let of = |text: &str, path: &str| PlexMatch::parse(text.as_bytes()).number(path, false);
+        assert_eq!(of("pattern: S{s} - {ep,+24}", "S2 - 3.mkv"), at(Some(2), 27, None));
+        assert_eq!(of("pattern: S{s,+9998} - {ep}", "S2 - 3.mkv"), None);
+        assert_eq!(of("pattern: S{s} - {ep,+99999}", "S2 - 3.mkv"), None);
+    }
+
+    /// A Mac's disk may have a name's accents apart from their letters.
+    #[test]
+    fn accents_match_however_they_are_written() {
+        let (typed, on_disk) = ("Mare\u{e9} haute.mkv", "Mare\u{65}\u{301} haute.mkv");
+        for (line, file) in [(typed, on_disk), (on_disk, typed), (on_disk, on_disk)] {
+            let hints = files(&[("/tv/Show", &format!("ep: S01E03: {line}"))]);
+            assert_eq!(numbered(&hints, &format!("/tv/Show/{file}")), (1, Some(3), None));
+        }
+    }
+
+    #[test]
     fn a_file_is_read_again_only_when_it_changed() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(".plexmatch");
         std::fs::write(&path, "tmdbid: 1").unwrap();
         let mut cache = Cache::new();
         let mut read = |listed: (i64, i64)| {
-            let hints = PlexMatches::read(&HashMap::from([(path.clone(), listed)]), &mut cache, true, &Had::default());
+            let hints =
+                PlexMatches::read(&HashMap::from([(path.clone(), listed)]), &mut cache, |_| true, &Had::default());
             (hints.show_hint(dir.path()).and_then(|hint| hint.ids.tmdb), hints.changed_in(dir.path()))
         };
         assert_eq!(read((9, 1)), (Some(1), true));
@@ -789,7 +832,14 @@ mod tests {
         std::fs::remove_file(&path).unwrap();
         assert_eq!(read((9, 3)), (Some(2), false));
         let none = Had::default();
-        assert!(PlexMatches::read(&HashMap::new(), &mut cache, true, &none).files.is_empty() && cache.is_empty());
+        assert!(PlexMatches::read(&HashMap::new(), &mut cache, |_| true, &none).files.is_empty() && cache.is_empty());
+
+        // Gone, unless it is where the walk didn't look.
+        for looked in [false, true] {
+            let mut cache = Cache::from([(path.clone(), (9, 1, Arc::new(PlexMatch::parse(b"tmdbid: 7"))))]);
+            let hints = PlexMatches::read(&HashMap::new(), &mut cache, |_| looked, &none);
+            assert_eq!((hints.changed_in(dir.path()), cache.is_empty()), (looked, looked));
+        }
 
         // By a server that just started too, as the database has it.
         let show = dir.path();
@@ -799,7 +849,7 @@ mod tests {
             files: vec![(show.join("Low Tide.mkv"), "S02E03-E04".into()), (show.join("Dusk.mkv"), "S05".into())],
         };
         let listed = HashMap::from([(path.clone(), (9, 3))]);
-        let hints = PlexMatches::read(&listed, &mut cache, true, &had);
+        let hints = PlexMatches::read(&listed, &mut cache, |_| true, &had);
         assert_eq!(hints.show_hint(show).and_then(|hint| hint.ids.tmdb), Some(2));
         let root = show.parent().unwrap();
         let hint = |name: &str| hints.hint(&show.join(name), root).unwrap();
@@ -807,7 +857,7 @@ mod tests {
         assert_eq!((hint("Dusk.mkv").number, hint("Dusk.mkv").season.map(|(n, _)| n)), (None, Some(5)));
         // Until it can be read again.
         std::fs::write(&path, "tmdbid: 3").unwrap();
-        let hints = PlexMatches::read(&listed, &mut cache, true, &none);
+        let hints = PlexMatches::read(&listed, &mut cache, |_| true, &none);
         assert_eq!(hints.show_hint(show).and_then(|hint| hint.ids.tmdb), Some(3));
     }
 
@@ -852,7 +902,7 @@ mod tests {
                 let read = PlexMatch::parse(text.as_bytes());
                 assert!(read.patterns.len() <= MAX_PATTERNS && read.episodes.len() <= MAX_EPISODES);
                 for path in ["a.mkv", "S01E01/99999-1.mkv", "é/((.mkv"] {
-                    let _ = read.number(path);
+                    let _ = read.number(path, false);
                 }
             },
         );

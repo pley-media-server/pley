@@ -396,6 +396,93 @@ async fn a_folder_without_its_file_leaves_the_show_it_was_joined_to() {
     settled(&app, &["Harbor Lights 1x1 Harbor Lights S01E01.mkv", "Quay Street 2x1 Quay Street S02E01.mkv"]).await;
 }
 
+/// The same when only that file's change is looked at, as the folder watcher
+/// has it: the show's other folders say what they are all the same.
+#[tokio::test]
+async fn a_folders_file_that_goes_is_noticed_by_itself() {
+    let (app, _, admin) = world().await;
+    let folders = ["Odd A", "Odd B", "Odd C"];
+    for (i, folder) in folders.into_iter().enumerate() {
+        app.media_file(&format!("shows/{folder}/01.mkv"), 1000 + i);
+        write(&app, &format!("shows/{folder}/.plexmatch"), &format!("tmdbid: 101\nseason: {}\n", i + 1));
+    }
+    let library = app.library(&admin, "Shows", "shows", "shows").await;
+    settled(&app, &["Harbor Lights 1x1 01.mkv", "Harbor Lights 2x1 01.mkv", "Harbor Lights 3x1 01.mkv"]).await;
+
+    // The one the show is named after.
+    probed(&app).await;
+    let first = app.media_path("shows/Odd A/.plexmatch");
+    std::fs::remove_file(&first).unwrap();
+    app.state.scanner.enqueue_changes(library, vec![first.into()]);
+    app.wait_for_scans().await;
+    settled(&app, &["Harbor Lights 2x1 01.mkv", "Harbor Lights 3x1 01.mkv", "Odd A 1x1 01.mkv"]).await;
+}
+
+/// Bonus material keeps its place beside the episodes that a pattern
+/// numbers, whose names begin alike; a line that names it makes it one.
+#[tokio::test]
+async fn a_pattern_leaves_bonus_material_alone() {
+    let (app, _, admin) = world().await;
+    app.media_file("shows/Harbor Lights/01 - Landfall.mkv", 1000);
+    app.media_file("shows/Harbor Lights/01 - Landfall-trailer.mkv", 1001);
+    app.media_file("shows/Harbor Lights/02 - Storm-behindthescenes.mkv", 1002);
+    let hints = "shows/Harbor Lights/.plexmatch";
+    write(&app, hints, "tmdbid: 101\nseason: 1\npattern: {ep} - *\n");
+    let library = app.library(&admin, "Shows", "shows", "shows").await;
+    settled(&app, &["Harbor Lights 1x1 01 - Landfall.mkv"]).await;
+    let extras = "SELECT count(*) FROM items WHERE kind = 'extra'";
+    let count: i64 = sqlx::query_scalar(extras).fetch_one(&app.state.db.read).await.unwrap();
+    assert_eq!(count, 2);
+
+    write(&app, hints, "tmdbid: 101\nseason: 1\npattern: {ep} - *\nep: SP01: 02 - Storm-behindthescenes.mkv\n");
+    probed(&app).await;
+    rescan(&app, &admin, library).await;
+    settled(&app, &["Harbor Lights 0x1 02 - Storm-behindthescenes.mkv", "Harbor Lights 1x1 01 - Landfall.mkv"]).await;
+}
+
+/// A show that only its season folders' files name stays what it is while
+/// none of them can be read, and isn't looked up by its folder's name.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_show_stays_matched_while_its_season_folders_cant_be_read() {
+    use std::os::unix::fs::PermissionsExt;
+    let (app, mock, admin) = world().await;
+    app.media_file("shows/Box/The Long Tide/01.mkv", 1000);
+    write(&app, "shows/Box/The Long Tide/.plexmatch", "tmdbid: 101\nseason: 1\n");
+    let library = app.library(&admin, "Shows", "shows", "shows").await;
+    let expected = ["Harbor Lights 1x1 01.mkv"];
+    settled(&app, &expected).await;
+    let show = show_id(&app, "Harbor Lights").await;
+    watch(&app, &admin, show).await;
+    let before = kept(&app, show).await;
+    probed(&app).await;
+
+    let season = app.media_path("shows/Box/The Long Tide");
+    let mode = |mode: u32| std::fs::set_permissions(&season, std::fs::Permissions::from_mode(mode)).unwrap();
+    mode(0o000);
+    // Whoever runs as root reads it all the same.
+    if std::fs::read_dir(&season).is_ok() {
+        mode(0o755);
+        return;
+    }
+    let searched = mock.requested("/tmdb/search/tv");
+    rescan(&app, &admin, library).await;
+    mode(0o755);
+    settled(&app, &expected).await;
+    assert_eq!((show_id(&app, "Harbor Lights").await, kept(&app, show).await), (show, before.clone()));
+    assert_eq!(mock.requested("/tmdb/search/tv"), searched, "not looked up by its folder's name");
+
+    rescan(&app, &admin, library).await;
+    settled(&app, &expected).await;
+    assert_eq!(kept(&app, show).await, before);
+
+    // Its file gone from a folder that can be read, it is.
+    std::fs::remove_file(app.media_path("shows/Box/The Long Tide/.plexmatch")).unwrap();
+    probed(&app).await;
+    rescan(&app, &admin, library).await;
+    settled(&app, &["Box 1x1 01.mkv"]).await;
+}
+
 #[tokio::test]
 async fn a_season_that_comes_with_a_file_speaks_for_itself_alone() {
     let (app, _, admin) = world().await;

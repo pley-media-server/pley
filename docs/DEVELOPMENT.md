@@ -159,11 +159,13 @@ and mixed libraries, whether NFO files are read or not:
   over 1 MiB.
 - **`ep`** takes `S01E02`, `S01E02-E03`, `SP01` for a special, or `2` for the
   folder's season, then the file's path from the `.plexmatch` file's folder.
+  Bonus material (`-trailer` and the like) that a line names is an episode.
 - **`pattern`** is matched to that path too, whose extension it may leave out.
   `*` stands for any part of a name. Its numbers are `{season}` (`{s}`,
   `{se}`), `{ep}` (`{e}`, `{episode}`), `{special}` (`{sp}`), and `{see}` for
   both written together (`214`). A number may have a range, some added or taken
-  away, and at most so many digits: `{ep,1-12,+24,l2}`.
+  away, and at most so many digits: `{ep,1-12,+24,l2}`. It leaves bonus
+  material alone.
 - **Where**: the nearest file counts. When the show's folder doesn't name the
   show, the season folders' files do if each of them has one and they agree;
   one that names another show than the rest is left out. A file directly in a
@@ -176,7 +178,8 @@ and mixed libraries, whether NFO files are read or not:
 - **Changes** apply at the next scan, to the episodes already there too. What
   was watched moves with an episode to a number that was free. When episodes
   take each other's numbers it stays with the numbers, as when files are
-  renamed. A file that can't be read says what it said before.
+  renamed. A file that can't be read says what it said before, and so does one
+  in a season's folder that can't be.
 
 ### .strm files
 
