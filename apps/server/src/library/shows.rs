@@ -134,6 +134,10 @@ pub(super) struct KnownShow {
     pub nfo_ids: Option<String>,
     /// What its `.plexmatch` files said then.
     pub plexmatch: Option<String>,
+    /// Matched by hand (Fix Match), to the title of `matched`.
+    pub rematched: bool,
+    #[sqlx(flatten)]
+    pub matched: ItemIds,
 }
 
 impl KnownShow {
@@ -153,14 +157,16 @@ impl KnownShow {
 
 /// [`name_key`] for a folder with an episode of `name`, as its `.plexmatch`
 /// files have it: under the title they give, unless the folder's is the
-/// same (folders of that name without such files are the same show's), and
-/// without a TMDB id in its name when they give another.
-fn hinted_key(name: &EpisodeName, hint: Option<&ShowHint>) -> String {
+/// same or other folders have its name and no such files (`shared` has the
+/// keys of those: they are the same show's), and without a TMDB id in its
+/// name when they give another.
+fn hinted_key(name: &EpisodeName, hint: Option<&ShowHint>, shared: &HashSet<String>) -> String {
     let Some(hint) = hint else { return name_key(&name.show, name.show_year, name.show_tmdb_id) };
     let tmdb = name.show_tmdb_id.filter(|id| hint.ids.tmdb.is_none_or(|hinted| hinted == *id));
     match &hint.title {
         Some(title) if tmdb.is_none() && normalize_key(title) != normalize_key(&name.show) => {
-            name_key(title, hint.year, None)
+            let own = name_key(&name.show, name.show_year, None);
+            if shared.contains(&own) { own } else { name_key(title, hint.year.or(name.show_year), None) }
         }
         _ => name_key(&name.show, name.show_year, tmdb),
     }
@@ -169,40 +175,71 @@ fn hinted_key(name: &EpisodeName, hint: Option<&ShowHint>) -> String {
 /// Folders whose `.plexmatch` files name the same show by its ids
 /// (`hinted`) take the key of one of them: of the show those ids were given
 /// to before, else of the first. The files of a show whose own folder isn't
-/// among them are known by what they last said.
+/// among them are known by what they last said. A show matched by hand is
+/// known by that match, whatever its files say.
 fn join_hinted(folders: &mut [Folder], shows: &[KnownShow], hinted: &HashMap<PathBuf, ItemIds>) {
     if hinted.is_empty() {
         return;
     }
     let found: HashSet<&Path> = folders.iter().map(|f| f.path.as_path()).collect();
+    let own_found =
+        |show: &KnownShow| show.path.as_deref().map(Path::new).filter(|own| found.contains(own)).map(Path::to_path_buf);
     let mut known: Vec<(ItemIds, String)> = shows
         .iter()
-        .filter(|s| !s.path.as_deref().is_some_and(|own| found.contains(Path::new(own))))
-        .filter_map(|s| Some((s.hinted_ids()?, name_key_of(&s.key).to_owned())))
+        .filter(|s| s.rematched || own_found(s).is_none())
+        .filter_map(|s| {
+            let ids = if s.rematched { Some(s.matched.clone()) } else { s.hinted_ids() };
+            Some((ids?, name_key_of(&s.key).to_owned()))
+        })
         .collect();
     let same = |a: &ItemIds, b: &ItemIds| a.shares_with(b) && !a.conflicts_with(b);
+    // Which of `known` have each id, so that thousands of folders aren't each
+    // compared with thousands of shows.
+    let mut having: HashMap<String, Vec<usize>> = HashMap::new();
+    for (n, (ids, _)) in known.iter().enumerate() {
+        each_id(ids).for_each(|id| having.entry(id).or_default().push(n));
+    }
+    let by_id: HashMap<i64, &KnownShow> = shows.iter().map(|s| (s.id, s)).collect();
     let mut order: Vec<(Option<&KnownShow>, usize)> = folders
         .iter()
         .enumerate()
         .filter_map(|(i, folder)| Some((folder, hinted.get(&folder.path)?, i)))
         .map(|(folder, ids, i)| {
-            let show = shows.iter().find(|s| Some(s.id) == folder.current);
-            (show.filter(|s| s.hinted_ids().is_some_and(|had| same(&had, ids))), i)
+            let show = folder.current.and_then(|id| by_id.get(&id).copied());
+            // Its own folder's file must still say so.
+            let says =
+                |s: &KnownShow| own_found(s).is_none_or(|own| hinted.get(&own).is_some_and(|now| same(now, ids)));
+            (show.filter(|s| s.hinted_ids().is_some_and(|had| same(&had, ids)) && says(s)), i)
         })
         .collect();
     order.sort_by_key(|(show, i)| (show.is_none(), show.map(|s| s.id), folders[*i].path.clone()));
     for (show, i) in order {
         let ids = &hinted[&folders[i].path];
-        match known.iter().find(|(of, _)| same(of, ids)) {
-            Some((_, key)) => folders[i].key = key.clone(),
+        let first = each_id(ids).filter_map(|id| having.get(&id)).flatten().filter(|n| same(&known[**n].0, ids)).min();
+        match first {
+            Some(n) => folders[i].key = known[*n].1.clone(),
             None => {
                 if let Some(show) = show {
                     folders[i].key = name_key_of(&show.key).to_owned();
                 }
+                each_id(ids).for_each(|id| having.entry(id).or_default().push(known.len()));
                 known.push((ids.clone(), folders[i].key.clone()));
             }
         }
     }
+}
+
+/// Each of `ids`, told apart by whose it is.
+fn each_id(ids: &ItemIds) -> impl Iterator<Item = String> {
+    let ItemIds { tmdb_id, imdb_id, tvdb_id, tvmaze_id } = ids;
+    [
+        tmdb_id.map(|id| format!("tmdb:{id}")),
+        imdb_id.as_ref().map(|id| format!("imdb:{id}")),
+        tvdb_id.map(|id| format!("tvdb:{id}")),
+        tvmaze_id.map(|id| format!("tvmaze:{id}")),
+    ]
+    .into_iter()
+    .flatten()
 }
 
 /// Where a scan puts the files of a library's show folders.
@@ -448,7 +485,9 @@ pub(super) async fn plan(
     nfos: &Mutex<HashMap<i64, NfoCache>>,
 ) -> anyhow::Result<Option<(Placement, HashMap<String, Option<i64>>)>> {
     let shows: Vec<KnownShow> = sqlx::query_as(
-        "SELECT i.id, i.key, i.path, n.ids AS nfo_ids, n.plexmatch
+        "SELECT i.id, i.key, i.path, n.ids AS nfo_ids, n.plexmatch,
+                i.tmdb_id, i.imdb_id, i.tvdb_id, i.tvmaze_id,
+                EXISTS (SELECT 1 FROM item_overrides o WHERE o.item_id = i.id AND o.field = 'match') AS rematched
          FROM items i LEFT JOIN item_nfo n ON n.item_id = i.id
          WHERE i.library_id = ? AND i.kind = 'show'",
     )
@@ -476,18 +515,34 @@ pub(super) async fn plan(
             files.push((file, dir));
         }
     }
-    let hints: HashMap<PathBuf, ShowHint> =
+    let mut hints: HashMap<PathBuf, ShowHint> =
         found.keys().filter_map(|folder| Some((folder.clone(), scan.hints.show_hint(folder)?))).collect();
+    let shared: HashSet<String> = if hints.is_empty() {
+        HashSet::new()
+    } else {
+        found
+            .iter()
+            .filter(|(folder, _)| !hints.contains_key(*folder))
+            .map(|(_, (file, _))| parse_episode(&file.path, file.naming_root()))
+            .map(|name| name_key(&name.show, name.show_year, None))
+            .collect()
+    };
+    let by_hand: HashMap<i64, &KnownShow> = shows.iter().filter(|s| s.rematched).map(|s| (s.id, s)).collect();
     let mut folders: Vec<Folder> = found
         .into_iter()
         .map(|(path, (file, counts))| {
             let name = parse_episode(&file.path, file.naming_root());
-            Folder {
-                key: hinted_key(&name, hints.get(&path)),
-                path,
-                // The show with the most of them, the oldest of those.
-                current: counts.iter().max_by_key(|&(id, n)| (*n, Reverse(*id))).map(|(id, _)| *id),
-            }
+            // The show with the most of them, the oldest of those.
+            let current = counts.iter().max_by_key(|&(id, n)| (*n, Reverse(*id))).map(|(id, _)| *id);
+            // In a show matched by hand, a folder stays, whatever its files say.
+            let key = match (current.and_then(|id| by_hand.get(&id)), hints.get(&path)) {
+                (Some(show), Some(_)) => {
+                    hints.remove(&path);
+                    name_key_of(&show.key).to_owned()
+                }
+                (_, hint) => hinted_key(&name, hint, &shared),
+            };
+            Folder { key, path, current }
         })
         .collect();
     let hinted: HashMap<PathBuf, ItemIds> = hints
@@ -687,7 +742,15 @@ mod tests {
     }
 
     fn show(id: i64, key: &str, path: &str) -> KnownShow {
-        KnownShow { id, key: key.to_owned(), path: Some(path.to_owned()), nfo_ids: None, plexmatch: None }
+        KnownShow {
+            id,
+            key: key.to_owned(),
+            path: Some(path.to_owned()),
+            nfo_ids: None,
+            plexmatch: None,
+            rematched: false,
+            matched: ItemIds::default(),
+        }
     }
 
     fn tvdb(id: i64) -> ItemIds {
@@ -767,8 +830,11 @@ mod tests {
             let file = PathBuf::from(format!("/tv/{path}/S01E01.mkv"));
             let ids = NfoIds { tmdb, ..Default::default() };
             let hint = ShowHint { title: title.map(str::to_owned), year: Some(2015), ids };
-            hinted_key(&parse_episode(&file, Path::new("/tv")), Some(&hint))
+            let shared = HashSet::from([name_key("two drives", None, None)]);
+            hinted_key(&parse_episode(&file, Path::new("/tv")), Some(&hint), &shared)
         };
+        // Another folder of its name says nothing.
+        assert_eq!(key("Two Drives", Some("Lantern Bay"), None), name_key("two drives", None, None));
         assert_eq!(key("box", Some("Lantern Bay"), None), "show:lantern bay:2015");
         // The title it has already: with the folders of that name.
         assert_eq!(key("Lantern Bay", Some("Lantern Bay"), None), KEY);

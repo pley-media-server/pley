@@ -293,9 +293,10 @@ to a range, have some added or taken away, or have at most so many digits:
 
 - **Where it goes**: the show's id, title and year in the show's folder, for
   all of it. A season folder may have a file of its own, with its season and
-  its files' numbers; the nearest file counts. It may name the show too, when
-  the show's folder doesn't; one that names another show than the rest of the
-  folder is left out. A file directly in a library's folder isn't read.
+  its files' numbers; the nearest file counts. When the show's folder doesn't
+  name the show, the season folders' files do if each of them has one and they
+  agree. One that names another show than the rest of the folder is left out. A
+  file directly in a library's folder isn't read.
 - **Folders of one show**: folders whose files give the same id are one show,
   whatever their names. With `tmdbid` and `season` in each, the seasons of a
   show can be in folders beside each other.
@@ -304,8 +305,14 @@ to a range, have some added or taken away, or have at most so many digits:
   (`S01E02`). An edit made in Pley and Fix Match win over it.
 - **Changes** to a `.plexmatch` file apply at the next scan, to the episodes
   already there too, and removing it goes back to what the names say. What
-  was watched stays with the files.
-- In a **mixed library**, a folder with a `.plexmatch` file is a show's.
+  was watched moves with an episode to a number that was free; when episodes
+  take each other's numbers, it stays with the numbers, as when files are
+  renamed.
+- In a **mixed library**, a folder with a `.plexmatch` file is a show's, but
+  for a season's folder, which its name says.
+- **On several drives**: a show's folders with the same name stay one show when
+  only one of them has a file. The folder the show was first found in names it,
+  as for its `tvshow.nfo`; seasons and episode numbers count in each.
 
 Plex's own ids (`plex://…`) say nothing to Pley's metadata sources and are
 skipped, as is a file bigger than 1 MiB. Pley never writes `.plexmatch`

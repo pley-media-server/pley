@@ -829,6 +829,22 @@ impl Scanner {
         .bind(library_id)
         .fetch_all(&self.db.read)
         .await?;
+        // What `.plexmatch` files said, until this server has read them.
+        let mut had = plexmatch::Had::default();
+        if has_shows && !self.plexmatches.lock().contains_key(&library_id) {
+            let shows: Vec<(String, String)> = sqlx::query_as(
+                "SELECT i.path, n.plexmatch FROM items i JOIN item_nfo n ON n.item_id = i.id
+                 WHERE i.library_id = ? AND i.kind = 'show' AND i.path IS NOT NULL AND n.plexmatch IS NOT NULL",
+            )
+            .bind(library_id)
+            .fetch_all(&self.db.read)
+            .await?;
+            had.shows = shows
+                .into_iter()
+                .filter_map(|(path, hint)| Some((PathBuf::from(path), serde_json::from_str(&hint).ok()?)))
+                .collect();
+            had.files = existing.iter().filter_map(|f| Some((PathBuf::from(&f.path), f.hinted.clone()?))).collect();
+        }
         // The folders media was found in before, and the drives in them (see
         // `super::drives`).
         let super::drives::Recorded { folders: known_ids, drives } = super::drives::recorded(&self.db, lib).await?;
@@ -865,10 +881,16 @@ impl Scanner {
                     tracing::info!("library {library_id}: changes went unnoticed");
                     return Ok(None);
                 }
-                let hints = if has_shows {
+                let mut hints = if has_shows {
                     let mut plexmatches = plexmatches.lock();
-                    let cache = plexmatches.entry(library_id).or_default();
-                    PlexMatches::read(&walked.plexmatch_files, cache, scope.is_none())
+                    // A scan of part of the library isn't the first to know
+                    // them all: `had` is there for one of all of it.
+                    let mut part = plexmatch::Cache::new();
+                    let cache = match scope {
+                        None => plexmatches.entry(library_id).or_default(),
+                        Some(_) => plexmatches.get_mut(&library_id).unwrap_or(&mut part),
+                    };
+                    PlexMatches::read(&walked.plexmatch_files, cache, scope.is_none(), &had)
                 } else {
                     PlexMatches::default()
                 };

@@ -905,7 +905,11 @@ impl<'a> Walker<'a> {
                     let mtime = meta.modified().map(system_time_secs).unwrap_or(0);
                     found.plexmatch_files.push((path, meta.len() as i64, mtime));
                 }
-                Err(err) => tracing::warn!("cannot read {}: {err}", path.display()),
+                // There, though: what it said stands until it can be read.
+                Err(err) => {
+                    tracing::warn!("cannot read {}: {err}", path.display());
+                    found.plexmatch_files.push((path, -1, -1));
+                }
             }
             return;
         }

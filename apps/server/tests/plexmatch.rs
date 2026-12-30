@@ -46,6 +46,9 @@ fn tmdb_answer(path: &str, query: &[(String, String)]) -> Option<Value> {
             Some("Quay Street") => result(202, "Quay Street", "2021-03-01"),
             _ => json!({"results": []}),
         },
+        "/find/290001" if param("external_source") == Some("tvdb_id") => {
+            json!({"movie_results": [], "tv_results": [{"id": 101}]})
+        }
         "/tv/101" => show("Harbor Lights", "2015-09-14"),
         "/tv/202" => show("Quay Street", "2021-03-01"),
         path => {
@@ -275,8 +278,7 @@ async fn what_was_watched_follows_a_file_to_its_new_episode() {
         .fetch_one(&app.state.db.read)
         .await
         .unwrap();
-    let reply = app.post(&format!("/api/items/{first}/watched"), &admin, json!({})).await;
-    assert!(reply.status.is_success(), "{:?}", reply.body);
+    watch(&app, &admin, first).await;
     assert_eq!(watched().await, [(1, 1)]);
 
     write(&app, "shows/Quay Street/.plexmatch", "season: 2\n");
@@ -305,12 +307,156 @@ async fn it_wins_over_an_nfo_file_but_not_over_fix_match() {
     settled(&app, &["Quay Street 1x1 e01.mkv"]).await;
 }
 
+/// A show's match, and the episodes watched, by season and episode.
+async fn kept(app: &TestApp, show: i64) -> (Option<i64>, Vec<(i64, i64)>) {
+    let tmdb = sqlx::query_scalar("SELECT tmdb_id FROM items WHERE id = ?").bind(show);
+    let watched = sqlx::query_as(
+        "SELECT n.idx, e.idx FROM user_item_state u JOIN items e ON e.id = u.item_id
+         JOIN items n ON n.id = e.parent_id
+         WHERE u.watched = 1 AND e.kind = 'episode' AND e.grandparent_id = ? ORDER BY 1, 2",
+    )
+    .bind(show);
+    (tmdb.fetch_one(&app.state.db.read).await.unwrap(), watched.fetch_all(&app.state.db.read).await.unwrap())
+}
+
+async fn watch(app: &TestApp, admin: &str, item: i64) {
+    let reply = app.post(&format!("/api/items/{item}/watched"), admin, json!({})).await;
+    assert!(reply.status.is_success(), "{:?}", reply.body);
+}
+
+#[tokio::test]
+async fn sonarrs_files_leave_a_library_scanned_before_as_it_was() {
+    let (app, _, admin) = world().await;
+    app.media_file("shows/Harbor Lights/Season 1/Harbor Lights - S01E01.mkv", 1000);
+    app.media_file("shows/Harbor Lights/Season 1/Harbor Lights - S01E02.mkv", 1001);
+    app.media_file("shows/Quay Street/Season 1/Quay Street - S01E01.mkv", 1002);
+    let library = app.library(&admin, "Shows", "shows", "shows").await;
+    let before = episodes(&app).await;
+    let (harbor, quay) = (show_id(&app, "Harbor Lights").await, show_id(&app, "Quay Street").await);
+    watch(&app, &admin, harbor).await;
+
+    // The second one's id is one TMDB doesn't know.
+    let lines =
+        "Episode: S01E01: Season 1/Harbor Lights - S01E01.mkv\nEpisode: S01E02: Season 1/Harbor Lights - S01E02.mkv\n";
+    write(
+        &app,
+        "shows/Harbor Lights/.plexmatch",
+        &format!("Title: Harbor Lights\nYear: 2015\nTvdbId: 290001\n{lines}"),
+    );
+    write(&app, "shows/Quay Street/.plexmatch", "Title: Quay Street\nYear: 2021\nTvdbId: 999\n");
+    probed(&app).await;
+    rescan(&app, &admin, library).await;
+    assert_eq!(episodes(&app).await, before);
+    assert_eq!(kept(&app, harbor).await, (Some(101), vec![(1, 1), (1, 2)]));
+    assert_eq!(kept(&app, quay).await, (Some(202), vec![]));
+}
+
+#[tokio::test]
+async fn shows_become_one_and_part_again_with_what_was_watched() {
+    let (app, _, admin) = world().await;
+    app.media_file("shows/Harbor Lights/Harbor Lights S01E01.mkv", 1000);
+    app.media_file("shows/Quay Street/Quay Street S02E01.mkv", 1001);
+    let library = app.library(&admin, "Shows", "shows", "shows").await;
+    let (harbor, quay) = (show_id(&app, "Harbor Lights").await, show_id(&app, "Quay Street").await);
+    watch(&app, &admin, harbor).await;
+    watch(&app, &admin, quay).await;
+    probed(&app).await;
+
+    write(&app, "shows/Harbor Lights/.plexmatch", "tmdbid: 101\n");
+    write(&app, "shows/Quay Street/.plexmatch", "tmdbid: 101\n");
+    rescan(&app, &admin, library).await;
+    let one = ["Harbor Lights 1x1 Harbor Lights S01E01.mkv", "Harbor Lights 2x1 Quay Street S02E01.mkv"];
+    settled(&app, &one).await;
+    assert_eq!(kept(&app, harbor).await, (Some(101), vec![(1, 1), (2, 1)]));
+
+    // Without the file of the folder the show is named after, the other
+    // one's still says what it is.
+    std::fs::remove_file(app.media_path("shows/Harbor Lights/.plexmatch")).unwrap();
+    write(&app, "shows/Quay Street/.plexmatch", "tmdbid: 202\n# longer\n");
+    rescan(&app, &admin, library).await;
+    settled(&app, &["Harbor Lights 1x1 Harbor Lights S01E01.mkv", "Quay Street 2x1 Quay Street S02E01.mkv"]).await;
+    assert_eq!(kept(&app, harbor).await, (Some(101), vec![(1, 1)]));
+    assert_eq!(kept(&app, show_id(&app, "Quay Street").await).await, (Some(202), vec![(2, 1)]));
+}
+
+#[tokio::test]
+async fn a_folder_without_its_file_leaves_the_show_it_was_joined_to() {
+    let (app, _, admin) = world().await;
+    app.media_file("shows/Harbor Lights/Harbor Lights S01E01.mkv", 1000);
+    app.media_file("shows/Quay Street/Quay Street S02E01.mkv", 1001);
+    write(&app, "shows/Harbor Lights/.plexmatch", "tmdbid: 202\n");
+    write(&app, "shows/Quay Street/.plexmatch", "tmdbid: 202\n");
+    let library = app.library(&admin, "Shows", "shows", "shows").await;
+    settled(&app, &["Quay Street 1x1 Harbor Lights S01E01.mkv", "Quay Street 2x1 Quay Street S02E01.mkv"]).await;
+
+    // The first folder's, which the show is named after.
+    std::fs::remove_file(app.media_path("shows/Harbor Lights/.plexmatch")).unwrap();
+    probed(&app).await;
+    rescan(&app, &admin, library).await;
+    settled(&app, &["Harbor Lights 1x1 Harbor Lights S01E01.mkv", "Quay Street 2x1 Quay Street S02E01.mkv"]).await;
+}
+
+#[tokio::test]
+async fn a_season_that_comes_with_a_file_speaks_for_itself_alone() {
+    let (app, _, admin) = world().await;
+    app.media_file("shows/Quay Street/Season 1/Quay Street S01E01.mkv", 1000);
+    let library = app.library(&admin, "Shows", "shows", "shows").await;
+    let show = show_id(&app, "Quay Street").await;
+    assert_eq!(kept(&app, show).await.0, Some(202));
+
+    // Another show's id would bring its age rating to the seasons there.
+    app.media_file("shows/Quay Street/Season 2/01.mkv", 1001);
+    write(&app, "shows/Quay Street/Season 2/.plexmatch", "tmdbid: 101\ntitle: Harbor Lights\nseason: 2\n");
+    probed(&app).await;
+    rescan(&app, &admin, library).await;
+    settled(&app, &["Quay Street 1x1 Quay Street S01E01.mkv", "Quay Street 2x1 01.mkv"]).await;
+    assert_eq!(kept(&app, show).await.0, Some(202));
+
+    // Every season says so: they agree.
+    write(&app, "shows/Quay Street/Season 1/.plexmatch", "tmdbid: 101\n");
+    rescan(&app, &admin, library).await;
+    settled(&app, &["Harbor Lights 1x1 Quay Street S01E01.mkv", "Harbor Lights 2x1 01.mkv"]).await;
+}
+
+#[tokio::test]
+async fn shows_matched_by_hand_stay_apart_whatever_their_files_say() {
+    let (app, _, admin) = world().await;
+    app.media_file("shows/Box One/S01E01.mkv", 1000);
+    app.media_file("shows/Box Two/S02E01.mkv", 1001);
+    let library = app.library(&admin, "Shows", "shows", "shows").await;
+    let (one, two) = (show_id(&app, "Box One").await, show_id(&app, "Box Two").await);
+    let reply = app.post(&format!("/api/items/{two}/match"), &admin, json!({"tmdb_id": 202})).await;
+    assert!(reply.status.is_success(), "{:?}", reply.body);
+    let apart = ["Harbor Lights 1x1 S01E01.mkv", "Quay Street 2x1 S02E01.mkv"];
+    settled(&app, &["Box One 1x1 S01E01.mkv", "Quay Street 2x1 S02E01.mkv"]).await;
+
+    write(&app, "shows/Box One/.plexmatch", "tmdbid: 101\n");
+    write(&app, "shows/Box Two/.plexmatch", "tmdbid: 101\ntitle: Harbor Lights\n");
+    probed(&app).await;
+    // The second scan knows what the files said in the first.
+    for _ in 0..2 {
+        rescan(&app, &admin, library).await;
+        settled(&app, &apart).await;
+        assert_eq!((kept(&app, one).await.0, kept(&app, two).await.0), (Some(101), Some(202)));
+    }
+
+    // One whose file names the show chosen by hand goes with it.
+    app.media_file("shows/Box Three/S03E01.mkv", 1002);
+    write(&app, "shows/Box Three/.plexmatch", "tmdbid: 202\n");
+    rescan(&app, &admin, library).await;
+    settled(&app, &[apart[0], apart[1], "Quay Street 3x1 S03E01.mkv"]).await;
+}
+
 #[tokio::test]
 async fn in_a_mixed_library_it_makes_a_folder_a_show() {
     let (app, _, admin) = world().await;
     app.media_file("media/Box/Landfall.mkv", 1000);
     app.media_file("media/Some Film/Some Film.mkv", 1001);
     write(&app, "media/Box/.plexmatch", "tmdbid: 101\nep: S01E01: Landfall.mkv\n");
+    // A season's folder doesn't make a show of the one it is in.
+    app.media_file("media/Films/Other Film.mkv", 1002);
+    app.media_file("media/Films/Season 1/S01E01.mkv", 1003);
+    write(&app, "media/Films/Season 1/.plexmatch", "tmdbid: 202\n");
     // Directly in a library folder it would speak for every title: left out.
     write(&app, "media/.plexmatch", "tmdbid: 202\n");
     let body = json!({"name": "Mixed", "kind": "shows", "paths": [app.media_path("media")], "folder_kinds": ["auto"]});
@@ -318,8 +464,10 @@ async fn in_a_mixed_library_it_makes_a_folder_a_show() {
     assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
     app.wait_for_scans().await;
 
-    settled(&app, &["Harbor Lights 1x1 Landfall.mkv"]).await;
-    let films: Vec<String> =
-        sqlx::query_scalar("SELECT title FROM items WHERE kind = 'movie'").fetch_all(&app.state.db.read).await.unwrap();
-    assert_eq!(films, ["Some Film"]);
+    settled(&app, &["Harbor Lights 1x1 Landfall.mkv", "Quay Street 1x1 S01E01.mkv"]).await;
+    let films: Vec<String> = sqlx::query_scalar("SELECT title FROM items WHERE kind = 'movie' ORDER BY title")
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(films, ["Other Film", "Some Film"]);
 }

@@ -33,7 +33,7 @@ use serde::{Deserialize, Serialize};
 
 use super::LibraryKind;
 use super::nfo::{self, NfoIds};
-use super::parse::{parse_episode, parse_hinted_episode, season_from_dir, show_dir};
+use super::parse::{parse_hinted_episode, season_from_dir, show_dir};
 use super::scanner::ItemIds;
 use super::walk::FoundFile;
 use crate::util::normalize_key;
@@ -119,7 +119,6 @@ fn number(text: &str) -> Option<Number> {
 /// How a path is looked up: from the file's folder down, in any case.
 /// `None` for one that leads out of the folder.
 fn path_key(path: &str) -> Option<String> {
-    let path = if cfg!(windows) { path.replace('\\', "/") } else { path.to_owned() };
     let names: Vec<&str> = path.split('/').filter(|name| !matches!(*name, "" | ".")).collect();
     (!names.is_empty() && !names.contains(&"..")).then(|| names.join("/").to_lowercase())
 }
@@ -296,13 +295,42 @@ impl PlexMatch {
                 }
                 "ep" | "episode" if out.episodes.len() < MAX_EPISODES => {
                     if let Some((given, path)) = value.split_once(':')
-                        && let (Some(number), Some(path)) = (number(given), path_key(path.trim()))
+                        && let Some(number) = number(given)
                     {
-                        out.episodes.entry(path).or_insert(number);
+                        // Sonarr on Windows writes backslashes, wherever the
+                        // files are read.
+                        for path in [path_key(path.trim()), path_key(&path.trim().replace('\\', "/"))] {
+                            out.episodes.entry(path.unwrap_or_default()).or_insert(number);
+                        }
+                        out.episodes.remove("");
                     }
                 }
                 "pattern" | "pt" if out.patterns.len() < MAX_PATTERNS => out.patterns.extend(Pattern::read(value)),
                 _ => {}
+            }
+        }
+        // TheTVDB, and so Sonarr, tell shows of one title apart by the year
+        // in it.
+        if let Some((title, year)) = out.show.title.as_deref().and_then(titled_by_year) {
+            out.show.year = out.show.year.or(Some(year));
+            out.show.title = Some(title);
+        }
+        out
+    }
+
+    /// What a file that can't be read said when it was last read, as the
+    /// database `had` it: which show its `folder` is, and the numbers of the
+    /// files below it.
+    fn before(folder: &Path, had: &Had) -> Self {
+        let mut out = Self {
+            show: had.shows.iter().find(|(of, _)| of == folder).map(|(_, hint)| hint.clone()).unwrap_or_default(),
+            ..Default::default()
+        };
+        for (file, hinted) in had.files.iter().filter(|(file, _)| file.starts_with(folder)) {
+            match (number(hinted), path_from(folder, file)) {
+                (Some(number), Some(path)) => _ = out.episodes.insert(path.to_lowercase(), number),
+                // The season alone, of a file without a number.
+                _ => out.season = out.season.or_else(|| hinted.strip_prefix('S')?.parse().ok()),
             }
         }
         out
@@ -331,6 +359,23 @@ impl PlexMatch {
     }
 }
 
+/// `Harbor Lights (2015)`: the title and the year at its end.
+fn titled_by_year(title: &str) -> Option<(String, i32)> {
+    let (title, year) = title.strip_suffix(')')?.rsplit_once('(')?;
+    let year = (year.len() == 4).then(|| nfo::year_of(year)?.try_into().ok())??;
+    Some((title.trim_end().to_owned(), year)).filter(|(title, _)| !title.is_empty())
+}
+
+/// What the database has of the files as they were last read, for those that
+/// can't be read when a server that just started has read none yet.
+#[derive(Debug, Default)]
+pub(super) struct Had {
+    /// Which show each show folder was.
+    pub shows: Vec<(PathBuf, ShowHint)>,
+    /// The season and episode given to files (`S01E02`).
+    pub files: Vec<(PathBuf, String)>,
+}
+
 /// The files a library's last scans read, by path, with their size and
 /// modification time: only those that changed are read again.
 pub(super) type Cache = HashMap<PathBuf, (i64, i64, Arc<PlexMatch>)>;
@@ -349,6 +394,8 @@ pub(super) struct PlexMatches {
     files: BTreeMap<PathBuf, Arc<PlexMatch>>,
     /// The folders whose file came or changed since it was last read.
     changed: BTreeSet<PathBuf>,
+    /// The folders with episodes in them.
+    episodes_in: BTreeSet<PathBuf>,
     /// Worked out once a show folder.
     shows: Mutex<HashMap<PathBuf, Arc<Show>>>,
 }
@@ -356,8 +403,8 @@ pub(super) struct PlexMatches {
 impl PlexMatches {
     /// Reads the files a walk `listed`, those that changed since `cache`,
     /// which it leaves up to date: `whole` when the walk was of all of the
-    /// library.
-    pub fn read(listed: &HashMap<PathBuf, (i64, i64)>, cache: &mut Cache, whole: bool) -> Self {
+    /// library. One that can't be read says what it said before.
+    pub fn read(listed: &HashMap<PathBuf, (i64, i64)>, cache: &mut Cache, whole: bool, had: &Had) -> Self {
         if whole {
             cache.retain(|path, _| listed.contains_key(path));
         }
@@ -370,9 +417,11 @@ impl PlexMatches {
                         out.changed.insert(folder.clone());
                         cache.insert(path.clone(), (size, mtime, Arc::new(file)));
                     }
-                    // What it said before stands, and it is read again the
-                    // next time.
-                    None => tracing::warn!("cannot read {}", path.display()),
+                    // It is read again the next time: no file has this size.
+                    None => {
+                        tracing::warn!("cannot read {}", path.display());
+                        cache.entry(path.clone()).or_insert_with(|| (-1, 0, Arc::new(PlexMatch::before(&folder, had))));
+                    }
                 }
             }
             if let Some((_, _, file)) = cache.get(path) {
@@ -398,26 +447,28 @@ impl PlexMatches {
             .is_some_and(|dir| dir.starts_with(folder))
     }
 
-    /// The folders of a mixed library that these files say are a show's: a
-    /// season folder's says so of the folder it is in.
+    /// The folders of a mixed library that these files say are a show's. A
+    /// season folder's says nothing of the folder it is in, which may hold
+    /// films; its episodes are found by its name.
     pub fn show_folders(&self) -> HashSet<PathBuf> {
         let mut shows: HashSet<PathBuf> = HashSet::new();
         for dir in self.files.keys() {
             let season = dir.file_name().and_then(|name| name.to_str()).is_some_and(|n| season_from_dir(n).is_some());
-            let Some(show) = (if season { dir.parent() } else { Some(dir.as_path()) }) else { continue };
             // Folders come before those in them.
-            if !show.ancestors().any(|above| shows.contains(above)) {
-                shows.insert(show.to_path_buf());
+            if !season && !dir.ancestors().any(|above| shows.contains(above)) {
+                shows.insert(dir.clone());
             }
         }
         shows
     }
 
     /// Which show the show folder `folder` is: what its own file says, else
-    /// what the files of the folders in it agree on. One of those that names
-    /// another show is left out: a season kept in the folder of a show it
-    /// isn't of, whose file gives it another number than the folder's name,
-    /// must not take the show along.
+    /// what the files of the folders in it agree on, when each folder with
+    /// episodes has one: a season that comes with a file of its own mustn't
+    /// make the seasons beside it another show's, whose age rating they would
+    /// take. One of those that names another show is left out: a season kept in
+    /// the folder of a show it isn't of, whose file gives it another number than
+    /// the folder's name, must not take the show along.
     fn show(&self, folder: &Path) -> Arc<Show> {
         if let Some(show) = self.shows.lock().get(folder) {
             return show.clone();
@@ -433,7 +484,16 @@ impl PlexMatches {
                 below.push((dir, file, astray));
             }
         }
-        if !show.hint.has_ids() {
+        // Whether every episode is below a folder whose file says `what`.
+        let everywhere = |what: fn(&ShowHint) -> bool| {
+            let says: HashSet<&Path> =
+                below.iter().filter(|(_, file, astray)| !astray && what(&file.show)).map(|(dir, ..)| *dir).collect();
+            self.episodes_in
+                .range::<Path, _>((Bound::Included(folder), Bound::Unbounded))
+                .take_while(|dir| dir.starts_with(folder))
+                .all(|dir| dir.ancestors().take_while(|above| *above != folder).any(|above| says.contains(above)))
+        };
+        if !show.hint.has_ids() && everywhere(ShowHint::has_ids) {
             let mut agreed: Option<ItemIds> = None;
             let mut ids = NfoIds::default();
             for (_, file, _) in below.iter().filter(|(_, file, astray)| !astray && file.show.has_ids()) {
@@ -455,7 +515,7 @@ impl PlexMatches {
                 show.others.insert(dir.to_path_buf());
             }
         }
-        if show.hint.title.is_none() {
+        if show.hint.title.is_none() && everywhere(|hint| hint.title.is_some()) {
             let titled = || {
                 below
                     .iter()
@@ -501,10 +561,15 @@ impl PlexMatches {
 
     /// Gives the episodes of `media` what the files say of them. Bonus
     /// material that a file gives a number is an episode.
-    pub fn assign(&self, media: &mut [FoundFile]) {
+    pub fn assign(&mut self, media: &mut [FoundFile]) {
         if self.files.is_empty() {
             return;
         }
+        self.episodes_in = media
+            .iter()
+            .filter(|file| file.kind == LibraryKind::Shows && file.extra.is_none())
+            .filter_map(|file| file.path.parent().map(Path::to_path_buf))
+            .collect();
         for file in media.iter_mut().filter(|file| file.kind == LibraryKind::Shows) {
             let Some(hint) = self.hint(&file.path, file.naming_root()) else { continue };
             let was_extra = file.extra.is_some();
@@ -512,11 +577,19 @@ impl PlexMatches {
                 continue;
             }
             file.extra = None;
-            let named = parse_episode(&file.path, file.naming_root());
-            let hinted = parse_hinted_episode(&file.path, file.naming_root(), Some(&hint));
-            let number = (hinted.season, hinted.episode, hinted.episode_end);
-            file.hinted = (was_extra || number != (named.season, named.episode, named.episode_end)).then(|| {
-                let (season, episode, end) = number;
+            // Names are parsed no more often than they must: this runs for
+            // every episode at every scan.
+            let numbers = |hint: Option<&FileHint>| {
+                let name = parse_hinted_episode(&file.path, file.naming_root(), hint);
+                (name.season, name.episode, name.episode_end)
+            };
+            let number = match hint.number {
+                Some(Number { season: Some(season), episode, end }) => Some((season, Some(episode), end)),
+                None if hint.season.is_none() => None,
+                _ => Some(numbers(Some(&hint))),
+            };
+            let hinted = number.filter(|number| was_extra || *number != numbers(None));
+            file.hinted = hinted.map(|(season, episode, end)| {
                 let episode = episode.map(|n| format!("E{n:02}")).unwrap_or_default();
                 let end = end.map(|n| format!("-E{n:02}")).unwrap_or_default();
                 format!("S{season:02}{episode}{end}")
@@ -569,6 +642,12 @@ mod tests {
         assert_eq!((ids.tmdb, ids.tvdb, ids.imdb.as_deref()), (Some(4242), Some(290001), Some("tt4000001")));
         assert_eq!(read.episodes.len(), 1);
         assert_eq!(read.number("season 01/landfall: part 1.MKV"), at(Some(1), 1, None));
+
+        // As Sonarr on Windows writes them, wherever they are read.
+        let read = PlexMatch::parse(b"Title: Harbour Lights (2015)\r\nEpisode: S01E03: Season 1\\Dusk.mkv\r\n");
+        assert_eq!((read.show.title.as_deref(), read.show.year), (Some("Harbour Lights"), Some(2015)));
+        assert_eq!(read.number("Season 1/Dusk.mkv"), at(Some(1), 3, None));
+        assert_eq!(PlexMatch::parse(b"title: Harbour Lights (US)").show.title.as_deref(), Some("Harbour Lights (US)"));
 
         assert_eq!(PlexMatch::parse(b"imdbid: tt4000001").show.ids.imdb.as_deref(), Some("tt4000001"));
         assert_eq!(PlexMatch::parse(b"guid: tvdb://290001").show.ids.tvdb, Some(290001));
@@ -669,6 +748,16 @@ mod tests {
         assert_eq!(tmdb(&files(&[("/tv/Show", "tmdbid: 3"), ("/tv/Show/S2", "tmdbid: 2")])), Some(3));
         assert_eq!(tmdb(&files(&[("/tv/Show 2", "tmdbid: 1"), ("/tv/Sho", "tmdbid: 1")])), None);
 
+        // A season beside others that say nothing doesn't speak for them.
+        let mut some = files(&[("/tv/Show/S1", "tmdbid: 1\ntitle: Harbour Lights")]);
+        some.episodes_in = ["/tv/Show/S1", "/tv/Show/S1/Disc 2"].map(PathBuf::from).into();
+        assert_eq!(tmdb(&some), Some(1));
+        for beside in ["/tv/Show/S2", "/tv/Show"] {
+            let mut some = files(&[("/tv/Show/S1", "tmdbid: 1\ntitle: Harbour Lights")]);
+            some.episodes_in = ["/tv/Show/S1", beside].map(PathBuf::from).into();
+            assert_eq!(some.show_hint(show), None, "{beside}");
+        }
+
         // Another show, kept as this one's sixth season.
         let astray = files(&[("/tv/Show/Season 6", "tmdbid: 9\nseason: 1\nep: S01E02: a.mkv")]);
         assert_eq!(tmdb(&astray), None);
@@ -678,8 +767,8 @@ mod tests {
 
     #[test]
     fn a_mixed_librarys_show_folders() {
-        let hints = files(&[("/m/Show", ""), ("/m/Show/Book Two", ""), ("/m/Group/Other/Season 1", "")]);
-        assert_eq!(hints.show_folders(), HashSet::from(["/m/Show".into(), "/m/Group/Other".into()]));
+        let hints = files(&[("/m/Show", ""), ("/m/Show/Book Two", ""), ("/m/Films/Season 1", ""), ("/m/Season 1", "")]);
+        assert_eq!(hints.show_folders(), HashSet::from(["/m/Show".into()]));
     }
 
     #[test]
@@ -689,7 +778,7 @@ mod tests {
         std::fs::write(&path, "tmdbid: 1").unwrap();
         let mut cache = Cache::new();
         let mut read = |listed: (i64, i64)| {
-            let hints = PlexMatches::read(&HashMap::from([(path.clone(), listed)]), &mut cache, true);
+            let hints = PlexMatches::read(&HashMap::from([(path.clone(), listed)]), &mut cache, true, &Had::default());
             (hints.show_hint(dir.path()).and_then(|hint| hint.ids.tmdb), hints.changed_in(dir.path()))
         };
         assert_eq!(read((9, 1)), (Some(1), true));
@@ -699,7 +788,27 @@ mod tests {
         // One that can't be read this time says what it said before.
         std::fs::remove_file(&path).unwrap();
         assert_eq!(read((9, 3)), (Some(2), false));
-        assert!(PlexMatches::read(&HashMap::new(), &mut cache, true).files.is_empty() && cache.is_empty());
+        let none = Had::default();
+        assert!(PlexMatches::read(&HashMap::new(), &mut cache, true, &none).files.is_empty() && cache.is_empty());
+
+        // By a server that just started too, as the database has it.
+        let show = dir.path();
+        let ids = NfoIds { tmdb: Some(2), ..Default::default() };
+        let had = Had {
+            shows: vec![(show.to_path_buf(), ShowHint { ids, ..Default::default() })],
+            files: vec![(show.join("Low Tide.mkv"), "S02E03-E04".into()), (show.join("Dusk.mkv"), "S05".into())],
+        };
+        let listed = HashMap::from([(path.clone(), (9, 3))]);
+        let hints = PlexMatches::read(&listed, &mut cache, true, &had);
+        assert_eq!(hints.show_hint(show).and_then(|hint| hint.ids.tmdb), Some(2));
+        let root = show.parent().unwrap();
+        let hint = |name: &str| hints.hint(&show.join(name), root).unwrap();
+        assert_eq!(hint("Low Tide.mkv").number, at(Some(2), 3, Some(4)));
+        assert_eq!((hint("Dusk.mkv").number, hint("Dusk.mkv").season.map(|(n, _)| n)), (None, Some(5)));
+        // Until it can be read again.
+        std::fs::write(&path, "tmdbid: 3").unwrap();
+        let hints = PlexMatches::read(&listed, &mut cache, true, &none);
+        assert_eq!(hints.show_hint(show).and_then(|hint| hint.ids.tmdb), Some(3));
     }
 
     #[test]
