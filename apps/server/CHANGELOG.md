@@ -35,6 +35,8 @@ describes how they are made.
   than one version. Pley checks those episodes again after the update.
 - An episode whose file is renamed to another number gets that episode's title
   and details at once, not a day later.
+- Titles whose file or folder name leaves out accents get their details and
+  artwork: "Bjornstad" is found as "Björnstad".
 
 ## [0.2.0] - 2026-12-29
 

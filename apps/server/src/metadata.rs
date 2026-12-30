@@ -52,7 +52,7 @@ macro_rules! undescribed_episode {
 /// source for all of them at once.
 pub(crate) const LOOKED_UP_AGAIN: i64 = 50;
 use crate::people;
-use crate::providers::{Endpoints, ProviderError, Providers, RefusedKey, TvSource};
+use crate::providers::{Endpoints, ProviderError, Providers, RefusedKey, TvSource, title_score};
 use crate::settings::SettingsStore;
 use crate::store::{self, Store};
 use crate::util::{composed, normalize_key, now, sort_title};
@@ -1487,8 +1487,7 @@ fn year_of(date: &str) -> Option<i64> {
 
 /// Pick the result whose title and year match best (popularity breaks ties).
 fn best_match(results: &[SearchResult], title: &str, year: Option<i64>) -> Option<i64> {
-    let wanted = normalize_key(title);
-    if wanted.is_empty() {
+    if normalize_key(title).is_empty() {
         return None;
     }
     results
@@ -1497,20 +1496,7 @@ fn best_match(results: &[SearchResult], title: &str, year: Option<i64>) -> Optio
         .enumerate()
         .filter_map(|(rank, r)| {
             let titles = [r.title.as_deref(), r.original_title.as_deref()];
-            let title_score = titles
-                .iter()
-                .flatten()
-                .map(|t| {
-                    let t = normalize_key(t);
-                    if t == wanted {
-                        3.0
-                    } else if t.contains(&wanted) || wanted.contains(&t) {
-                        1.5
-                    } else {
-                        0.0
-                    }
-                })
-                .fold(0.0, f64::max);
+            let fit = title_score(title, titles.into_iter().flatten());
             let year_score = match (year, r.release_date.as_deref().and_then(year_of)) {
                 (Some(want), Some(got)) if want == got => 2.0,
                 (Some(want), Some(got)) if (want - got).abs() == 1 => 1.0,
@@ -1519,8 +1505,8 @@ fn best_match(results: &[SearchResult], title: &str, year: Option<i64>) -> Optio
             };
             // A result needs a title that matches, or to be TMDB's first
             // answer for the right year (its title may be in another language).
-            let plausible = title_score > 0.0 || (rank == 0 && year_score >= 2.0);
-            plausible.then(|| (r.id, title_score + year_score + r.popularity.min(100.0) / 1000.0))
+            let plausible = fit > 0.0 || (rank == 0 && year_score >= 2.0);
+            plausible.then(|| (r.id, fit + year_score + r.popularity.min(100.0) / 1000.0))
         })
         .max_by(|a, b| a.1.total_cmp(&b.1))
         .map(|(id, _)| id)
@@ -1689,6 +1675,18 @@ mod tests {
         assert_eq!(best_match(&results, "The Thing", Some(1982)), Some(2));
         assert_eq!(best_match(&results, "The Thing", None), Some(1));
         assert_eq!(best_match(&[], "x", None), None);
+    }
+
+    #[test]
+    fn a_title_without_its_accents_matches() {
+        let mut beartown = result(1, "Beartown", "2020-10-18", 5.0);
+        beartown.original_title = Some("Björnstad".into());
+        assert_eq!(best_match(&[beartown], "Bjornstad", None), Some(1));
+        // The title as it is written wins over a more popular one that
+        // differs in its accents.
+        let results = vec![result(2, "Rån", "2015-01-01", 90.0), result(3, "Ran", "1985-06-01", 10.0)];
+        assert_eq!(best_match(&results, "Ran", None), Some(3));
+        assert_eq!(best_match(&results, "Rån", None), Some(2));
     }
 
     #[test]

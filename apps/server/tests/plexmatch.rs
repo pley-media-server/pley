@@ -1,4 +1,4 @@
-//! `.plexmatch` files (docs/CONFIGURATION.md, .plexmatch files): which show
+//! `.plexmatch` files (docs/DEVELOPMENT.md, .plexmatch files): which show
 //! a folder is and which episodes its files are, whatever their names say.
 //! TMDB is a local stand-in that knows two shows; nothing leaves the machine.
 
