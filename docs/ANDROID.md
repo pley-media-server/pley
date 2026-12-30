@@ -430,6 +430,16 @@ theme comes in after it.
   its sample (the RPU, a NAL unit of its own after the frame's slices),
   and the decoder then shows the base layer alone, HDR10: the player
   ends each sample after the RPU, as a file's samples end.
+- **A file without an index** (Matroska without Cues, or whose header
+  doesn't say where they are, as some recorders and converters write it)
+  plays as it is, but Media3 can only go to its start,
+  whatever place a seek or a resume asks for. The first seek, or a resume,
+  gets a stream of it from the server instead, the video copied where it
+  can be, and playback stays on that stream. On a seek the file plays on
+  until the stream is ready; a resume waits for it. When the server can't
+  make one (no transcode free, a length nothing tells, a video on a USB
+  drive), a seek leaves the video where it is, a resume starts at the
+  beginning, and a notice says "This file can't be skipped through".
 
 ### Remote control
 

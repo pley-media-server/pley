@@ -60,8 +60,14 @@ class Media3EngineLink(override val engine: PlayerEngine, private val texts: Pla
             listener?.onPlaying(isPlaying)
         }
 
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) listener?.onSought(newPosition.positionMs.coerceAtLeast(0))
+        }
+
         override fun onTracksChanged(tracks: Tracks) {
             if (tracks.groups.isEmpty()) return
+            // Known with the tracks: until then Media3 says no of any media.
+            seekable = player.isCurrentMediaItemSeekable
             apply(tracks)
             listener?.onTracks(describe(tracks))
         }
@@ -109,6 +115,9 @@ class Media3EngineLink(override val engine: PlayerEngine, private val texts: Pla
     override val bandwidthKbps: Long? get() = bandwidth
     override val soundUndecodable: Boolean get() = engine.state.value.soundUndecodable
 
+    override var seekable: Boolean? = null
+        private set
+
     override fun setListener(listener: EngineLink.Listener?) {
         this.listener = listener
     }
@@ -118,6 +127,7 @@ class Media3EngineLink(override val engine: PlayerEngine, private val texts: Pla
         wantedText = Wanted(null, null)
         videoDecoder = null
         audioDecoder = null
+        seekable = null
         // Off until a track is chosen: a file's default or forced subtitles don't show by themselves.
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
@@ -149,6 +159,8 @@ class Media3EngineLink(override val engine: PlayerEngine, private val texts: Pla
         player.pause()
         player.stop()
     }
+
+    override fun halt() = player.stop()
 
     override fun seekTo(positionMs: Long) = player.seekTo(positionMs.coerceAtLeast(0))
 
