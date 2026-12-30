@@ -672,8 +672,11 @@ without end.
 
 - **Where they end** is read by the probe from the file's last packets
   (`MediaStream.ends_ms`), or looked for in the file where a track has none
-  there, for 20 s at most, or 5 s while a playback waits. A track that only
-  pauses for long isn't taken to end there. A job whose `media` is from
+  there, for 20 s at most, or 5 s while a playback waits. What the file says
+  of a track that has none there counts only if its packets go up to there and
+  no further: for one that starts late, it may be how long the track or the
+  whole file lasts. A track that only pauses for long isn't taken to end
+  there. A job whose `media` is from
   before probes looked for it (no `ends_read`) asks the file's own probe
   first. It isn't read for addresses ([Remote inputs](#remote-inputs)).
 - **The job is laid out to there**, and `JobCreated.duration_ms` says so: it is
@@ -687,7 +690,9 @@ without end.
   it. A copied one repeats its last keyframe, which is copied into the job's
   folder with the job (as a `concat` list, so that it is read as it is shown,
   and `setts`): once a second, and twice right before each segment's end, as
-  MPEG-TS doesn't say how long a frame is shown.
+  MPEG-TS doesn't say how long a frame is shown. It is decoded no longer before
+  it is shown than the film's frames are out of order, so that none is decoded
+  before the film's last.
 - **The sound ends first**: silence follows, of the source's rate and channels
   (`anullsrc`, and `apad` in the segment where it ends). Copied sound can't go
   on as silence. If it ends more than 10 s before the picture, all of it is
@@ -801,13 +806,19 @@ Apple's players take HEVC, HDR and Dolby Vision this way, and not in MPEG-TS.
   well, else its part goes.
 - **The init is kept.** The first process's `ftyp` and `moov` (for a Dolby
   Vision remux, with the configuration record the stream has once edited)
-  are written to `init.mp4` in the job's folder. Every later process must write the same,
-  byte for byte but for the bitrates FFmpeg notes down for copied tracks, which
-  it guesses from the packets it has read: players fetched it once and decode
-  every segment with it. A
-  process that writes another fails, and `init.mp4` stays as it was; failing
-  twice at the same segment returns the error. Processes started anywhere
-  with the same encoder and settings write the same init.
+  are written to `init.mp4` in the job's folder. Players fetch it once and
+  decode every segment with it, so every later process must write the same,
+  byte for byte but for two things FFmpeg takes from the first packets of
+  copied tracks:
+  - *the bitrates* it notes down, which no player decodes by;
+  - *how long before it is shown the picture is decoded* (the edit list).
+    HEVC's first keyframe is often decoded less long before than its others.
+    The fragments of a process that says something else than `init.mp4` are
+    moved to what that says: each frame is still shown at its time.
+
+  A process that writes another init fails, and `init.mp4` stays as it was;
+  failing twice at the same segment returns the error. Processes started
+  anywhere with the same encoder and settings write the same init.
 - **An end that wasn't known.** Where a track ends is known before the job is
   made ([Where a film ends](#where-a-film-ends)), but for addresses and files
   whose packets say something else. Then a process finds out:

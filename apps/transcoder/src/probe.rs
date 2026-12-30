@@ -34,6 +34,8 @@ const ORDERED_PACKETS: &str = "%+#48";
 /// How far before a file's end its last packets are looked for (ms): a seek
 /// lands on the keyframe before that.
 const TAIL_MS: i64 = 1_000;
+/// How far past where a file says a track ends its last packet may (ms).
+const LATE_MS: i64 = 100;
 /// Longest wait for where a file's tracks end: one without an index is read
 /// all through for it.
 const TAIL_WAIT: Duration = Duration::from_secs(20);
@@ -264,12 +266,21 @@ impl Prober {
         let Some(last) = self.last_packets(path, start, tail, false).await else { return };
         let latest = last.values().copied().max().unwrap_or(0);
         for (stream, said) in info.streams.iter_mut().zip(said).filter(|(s, _)| s.kind != StreamKind::Subtitle) {
-            stream.ends_ms = match (last.get(&stream.index), said) {
+            stream.ends_ms = match (last.get(&stream.index), said.filter(|said| *said <= latest)) {
                 (Some(end), _) => Some(*end),
-                (None, Some(said)) if said <= latest => Some(said),
+                (None, Some(said)) if self.ends_near(path, start, said, stream.index).await => Some(said),
                 (None, _) => self.end_of(path, start, tail, stream.index).await,
             };
         }
+    }
+
+    /// Whether `stream` may end at `said`, as the file says: it has packets
+    /// just before, and none past it. A track that starts late doesn't, where
+    /// that is how long it lasts (mkvmerge's tag), or how long the file is
+    /// (what ffprobe says of one it hasn't come to).
+    async fn ends_near(&self, path: &Path, start: i64, said: i64, stream: i64) -> bool {
+        let Some(last) = self.last_packets(path, start, (said - TAIL_MS).max(0), true).await else { return true };
+        last.get(&stream).is_some_and(|end| *end <= said + LATE_MS)
     }
 
     /// Where `stream`, which has no packet from `until` on, ends (in MPEG-TS
@@ -878,7 +889,8 @@ pub fn parse_ffprobe_json(json: &[u8], path: &Path) -> anyhow::Result<MediaInfo>
             .or_else(|| tags.get("duration").and_then(|d| parse_clock_ms(d)));
         stream_durations.extend(duration);
         // Until its packets say (`Prober::read_ends`): Matroska's tag is
-        // when it ends, the others' how long it lasts.
+        // when it ends (FFmpeg's; mkvmerge's is how long it lasts, which
+        // `Prober::ends_near` sees), the others' how long it lasts.
         let began = parse_start_ms(s.start_time.as_deref()).filter(|_| s.duration.is_some());
         let ends_ms = duration.map(|d| d + began.unwrap_or(0) - start_ms.unwrap_or(0));
         let mut stream = MediaStream {
@@ -1294,6 +1306,38 @@ mod tests {
             .unwrap();
         assert!(made.success());
         assert_eq!(prober.end_of(&pauses, 0, 119_000, 1).await, None);
+        // A sound that starts late, in a file that says how long it lasts, as
+        // mkvmerge writes, not when it ends, as FFmpeg does. (Of the later
+        // one, ffprobe says it is as long as the file.)
+        for (starts, lasts) in [("0.6", "7.0"), ("20", "25.0")] {
+            let late = dir.path().join("late.mkv");
+            let made = std::process::Command::new("ffmpeg")
+                .args([
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-y",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "color=black:s=64x36:r=10:d=60",
+                ])
+                .args(["-itsoffset", starts, "-f", "lavfi", "-i", &format!("sine=d={lasts}")])
+                .args(["-c:v", "libx264", "-g", "20", "-c:a", "aac"])
+                .arg(&late)
+                .status()
+                .unwrap();
+            assert!(made.success());
+            let ends = starts.parse::<f64>().unwrap() + lasts.parse::<f64>().unwrap();
+            let mut bytes = std::fs::read(&late).unwrap();
+            let tag = format!("00:00:{:02}.", ends as u32);
+            let at = bytes.windows(tag.len()).rposition(|w| w == tag.as_bytes()).expect("the sound's DURATION");
+            let said = format!("00:00:{:012.9}", lasts.parse::<f64>().unwrap());
+            bytes[at..at + said.len()].copy_from_slice(said.as_bytes());
+            std::fs::write(&late, bytes).unwrap();
+            let found = prober.probe(&late).await.unwrap().streams[1].ends_ms.unwrap();
+            assert!((found - (ends * 1000.0) as i64).abs() < 150, "from {starts} s for {lasts} s: {found}");
+        }
         for (picture, sound) in [(7, 60), (60, 7), (33, 60), (12, 12)] {
             for kind in ["mkv", "mp4", "ts"] {
                 let file = make(&format!("p{picture}s{sound}.{kind}"), picture, sound);

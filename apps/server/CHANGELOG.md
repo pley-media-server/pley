@@ -36,6 +36,7 @@ describes how they are made.
 - A converted video whose picture, sound or subtitles end at different times
   plays to its end, instead of stopping with an error. The next scan reads
   every video again to find where it ends.
+- HEVC videos in MP4 files that wouldn't resume partway on Apple devices do.
 
 ## [0.2.0] - 2026-12-29
 

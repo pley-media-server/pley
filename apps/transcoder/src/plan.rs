@@ -1097,9 +1097,10 @@ pub struct Plan {
     /// it stays ([`Plan::stills_list`]): made with the job.
     pub still: Option<PathBuf>,
     /// How long before it is shown a keyframe of copied video comes in the
-    /// file, and with it the cut between two segments of a process: the
-    /// sound of a segment ends that much before its picture. Read where one
-    /// of the two ends before the film does (0: not known).
+    /// file, or one that stays in what is made, and with it the cut between
+    /// two segments of a process: the sound of a segment ends that much
+    /// before its picture. Read where one of the two ends before the film
+    /// does (0: not known).
     pub decode_delay_ms: i64,
     /// Whether a seek in the file goes by its picture's times alone, as it
     /// has no index: past the picture's end it lands anywhere.
