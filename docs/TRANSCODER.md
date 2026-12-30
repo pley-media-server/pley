@@ -228,6 +228,7 @@ before using what it names:
 | `amf_upload` | FFmpeg uploads AMF's frames to the AMD GPU ([AMF on Windows](#amf-on-windows)) |
 | `h264_metadata` | FFmpeg has the `h264_metadata` bitstream filter, which writes the color primaries `h264_amf` and the sample aspect ratio `h264_rkmpp` leave out |
 | `hevc_metadata` | FFmpeg has the `hevc_metadata` bitstream filter, which writes the sample aspect ratio `hevc_rkmpp` leaves out |
+| `keyframes_alone` | FFmpeg shows every keyframe of H.264 and HEVC when it decodes only those, an open GOP's too (pley-ffmpeg 9.1, patch 1012), as a start-up test found: seek previews need it to read an open-GOP Matroska film through its Cues ([Media](#media)) |
 | `rockchip_chip_unknown` | Rockchip's MPP can't read the device tree it tells the chip by, which a container hides: it has H.264 and none of HEVC, VP9 or AV1 ([Rockchip](#rockchip)) |
 | `subtitle_burn_image`, `subtitle_burn_text` | picture and text subtitles can be burned in |
 | `qsv_overlay` | Quick Sync lays picture subtitles on frames it decoded ([Subtitle burn-in](#subtitle-burn-in)) |
@@ -318,10 +319,23 @@ count, sheets, version}`. Thumbnail `k` shows the video at `k × interval_ms`;
 each sheet holds `columns × rows` of them, left to right, top to bottom.
 `GET /v1/trickplay/{id}/{n}.jpg` returns sheet `n` (`0` to `sheets - 1`).
 
-- Only keyframes are decoded, but the whole file is read: a set takes as
-  long as its disk or share takes to give it. HDR and Dolby Vision are tone
-  mapped with libplacebo when available, else on the CPU, with `tonemap_lut`
-  or `tonemapx` as transcodes are where FFmpeg has them.
+- Only keyframes are decoded. A Matroska file's are read through its Cues,
+  only those the thumbnails show, as subtitles are
+  ([Subtitle extraction](#subtitle-extraction)), and piped to FFmpeg: a few
+  hundred reads instead of the whole file. Other files, and Matroska files
+  whose Cues can't be used, are read whole, and a set takes as long as their
+  disk or share takes to give them. So are Matroska films in H.264 or HEVC
+  with open GOPs where FFmpeg lacks Pley's patch 1012 (`keyframes_alone`):
+  its decoders lose or swap some of those keyframes when they get no other
+  picture. Over the whole file they then decode more: the least that shows
+  every keyframe, as ffprobe finds in three short parts of the film. That is
+  usually all but the B pictures, and takes more processor time.
+- A thumbnail shows the last keyframe before the middle of its time and the
+  next one's. The last keyframe fills the thumbnails after it; over a whole
+  file, whose read may have been cut short, only those of the next 10 s or so.
+- HDR and Dolby Vision are tone mapped with libplacebo when available, else
+  on the CPU, with `tonemap_lut` or `tonemapx` as transcodes are where FFmpeg
+  has them.
 - Up to `trickplay_runs` sets are made at once (`--max-previews`); further
   requests wait their turn. Like other background work, sets wait for and
   pause through playback starts, transcodes and reads of a player's
@@ -354,7 +368,8 @@ each sheet holds `columns × rows` of them, left to right, top to bottom.
   that ends early (a partial copy) or is damaged is kept the first time.
 - Sheets are JPEGs at FFmpeg's quality 7. `version` says how a set was
   made: it goes up whenever sets are made otherwise (1: quality 7 rather
-  than 5), and a server makes the previews it keeps again when they are
+  than 5; 2: the right keyframe in the last thumbnails and in open-GOP
+  films), and a server makes the previews it keeps again when they are
   older than the transcoder's `trickplay_version`. Sets older transcoders
   made lack it (`0`).
 - A set is cached per file version for a day, or until every sheet has been
@@ -2395,7 +2410,8 @@ scan's probes read from the same disks and shares as playbacks. While a
 playback starts, none of them starts (probes wait), and FFmpeg and FFprobe
 runs under way are suspended, then resumed (on Windows and Linux; elsewhere
 they only wait to start). A paused run's time limit counts only the time it
-ran.
+ran. Seek previews made from an MKV's keyframes also wait between two reads,
+on every system, and that time doesn't count either.
 
 A playback is starting:
 

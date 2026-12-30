@@ -26,6 +26,8 @@ describes how they are made.
   changing it. A field you empty stays empty.
 - Continue Watching shows one unfinished episode of each show, the one its
   Play button starts, not all of them.
+- Generating seek previews for MKV files is now much faster, especially for
+  media on hard disks and network shares.
 
 ### Fixed
 
@@ -37,6 +39,10 @@ describes how they are made.
   plays to its end, instead of stopping with an error. The next scan reads
   every video again to find where it ends.
 - HEVC videos in MP4 files that wouldn't resume partway on Apple devices do.
+- The last thumbnail in a video's seek previews is no longer black.
+- Seek previews no longer show the same thumbnail several times in a row in
+  some videos. After the update, Pley makes your libraries' seek previews
+  again in the background, if it makes them after each scan.
 
 ## [0.2.0] - 2026-12-29
 

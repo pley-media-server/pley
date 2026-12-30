@@ -25,6 +25,26 @@ class RecoveryTest {
     }
 
     @Test
+    fun `a file that can't be sought in is remuxed, then transcoded if that doesn't play, and plays as it is where neither can be made`() {
+        val r = Recovery()
+        r.onNotSeekable()
+        assertEquals(PlaybackMode.Remux, r.fallbackMode)
+        assertEquals(FallbackReason.NotSeekable, r.fallbackReason)
+        assertTrue(r.leftOriginal)
+        assertEquals(Action.NewSession(PlaybackMode.Transcode, FallbackReason.Unplayable), r.decide(unsupportedVideo, PlaybackMethod.Remux, "h264"))
+        // Its reason is another now: a refusal is no longer the seek's.
+        assertEquals(false, r.notSeekableRefused())
+
+        val refused = Recovery()
+        refused.onNotSeekable()
+        assertTrue(refused.notSeekableRefused())
+        assertNull(refused.fallbackMode)
+        assertNull(refused.fallbackReason)
+        // The remux wasn't made: the ladder still has it.
+        assertEquals(Action.NewSession(PlaybackMode.Remux, FallbackReason.Unplayable), refused.decide(unsupportedContainer, PlaybackMethod.Direct, "h264"))
+    }
+
+    @Test
     fun `audio a decoder fails on is refused at once, in the same mode, once per codec`() {
         val r = Recovery()
         assertEquals(Action.NewSession(null, FallbackReason.AudioUnplayable), r.decide(unsupportedAudio, PlaybackMethod.Direct, "hevc", "EAC3"))

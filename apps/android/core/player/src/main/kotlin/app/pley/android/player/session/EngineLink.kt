@@ -131,6 +131,13 @@ interface EngineLink {
     /** Meant to play (not paused), whether or not it is moving now. */
     val playWhenReady: Boolean
 
+    /**
+     * Whether the media can be sought in, `null` until its tracks are known.
+     * Where it can't (Matroska without Cues), the engine takes every seek,
+     * and every load again, to the start.
+     */
+    val seekable: Boolean? get() = null
+
     /** The server is out of reach and the engine keeps trying from where it stood. */
     val reconnecting: Boolean get() = false
 
@@ -162,6 +169,9 @@ interface EngineLink {
 
     /** Stops loading and lets go of the media, keeping the engine (a session the server stopped). */
     fun stop() = pause()
+
+    /** Stops playing and loading at once, still meant to play or paused as it was: other media is on its way. */
+    fun halt() {}
 
     fun seekTo(positionMs: Long)
 
@@ -204,6 +214,9 @@ interface EngineLink {
 
         /** Moving or not. */
         fun onPlaying(playing: Boolean) {}
+
+        /** A seek was made to [positionMs], whoever asked (the session, a media controller). */
+        fun onSought(positionMs: Long) {}
 
         fun onTracks(tracks: EngineTracks) {}
 

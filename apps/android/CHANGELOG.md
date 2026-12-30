@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Skipping or resuming in an MKV file without a seek index no longer starts
+  it over.
+
 ## [0.1.34] - 2026-12-29
 
 ### Added

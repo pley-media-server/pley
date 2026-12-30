@@ -248,11 +248,20 @@ class SessionPlaybackController(
      */
     private var preparing: Any? = null
 
+    /** What [preparing]'s change does when the server refuses it: kept for asking again ([preparedOutdated]). */
+    private var preparingRefused: (() -> Unit)? = null
+
     /** The playhead as last known: kept while a session (re)starts and the engine sits at 0. */
     private var lastPositionMs = request.startMs ?: 0L
 
     /** Where playback last started or was sought to: an end that comes right after it can be media that falls short. */
     private var startedAtMs = 0L
+
+    /** Where a seek goes that waits for a stream made for it ([seekByStream]): the playhead shown until it plays. */
+    private var seekingTo: Long? = null
+
+    /** A resume waits for a stream of a file that can't be sought in ([playByStream]): without one, the file plays from its start. */
+    private var resumingByStream = false
 
     /** The engine shows this session's media: only then is its position the playhead. */
     private var mediaShown = false
@@ -539,6 +548,7 @@ class SessionPlaybackController(
     ) {
         val token = Any()
         preparing = token
+        preparingRefused = refused
         // The stall watch starts over: the next session is on its way.
         lastAdvanceAt = env.now()
         try {
@@ -550,6 +560,7 @@ class SessionPlaybackController(
             } catch (e: Exception) {
                 val noneFree = e is ApiException && e.status == NO_TRANSCODE_FREE
                 if (refused != null && !(noneFree && playing.info.method != PlaybackMethod.Direct)) {
+                    seekDropped()
                     refused()
                     return
                 }
@@ -571,7 +582,7 @@ class SessionPlaybackController(
                 return loadSession(detail, chosen, startSession(detail, chosen, choicesAt(detail, chosen, at), keepPrevious = false), at)
             }
             try {
-                if (started.info.hls) withTimeoutOrNull(PREPARE_MAX_MS) { env.warmer.warm(env.api.url(started.info.url), atMs + PREPARE_LEAD_MS) }
+                if (started.info.hls) withTimeoutOrNull(PREPARE_MAX_MS) { env.warmer.warm(env.api.url(started.info.url), seekingTo ?: (atMs + PREPARE_LEAD_MS)) }
             } catch (e: CancellationException) {
                 discardStarted(started)
                 throw e
@@ -580,10 +591,11 @@ class SessionPlaybackController(
             }
             // The session playing ended meanwhile (its end, the server's stop): this one isn't needed.
             if (session !== playing || closed || stopped) {
+                seekingTo = null
                 discardStarted(started)
                 return
             }
-            // From where the last one got to while this one got ready.
+            // From where the last one got to while this one got ready, or where a seek goes.
             val at = livePosition()
             endSession(at)
             reset(at, handoff = true)
@@ -594,10 +606,16 @@ class SessionPlaybackController(
         }
     }
 
+    /** The session getting ready was asked for with the tracks chosen before: it is asked for again. */
+    private fun preparedOutdated() {
+        if (preparing != null) restart(livePosition(), alongside = true, refused = preparingRefused)
+    }
+
     /** A new session's start at [atMs]: where it is, nothing ended, shown as preparing. */
     private fun reset(atMs: Long, handoff: Boolean) {
         lastPositionMs = atMs
         startedAtMs = atMs
+        seekingTo = null
         mediaShown = false
         tracksChecked = false
         ended = false
@@ -693,6 +711,7 @@ class SessionPlaybackController(
         playingLocal = false
         playingConvertedSound = serverDecodes
         val info = started.info
+        if (info.hls) resumingByStream = false
         originalOnly = info.originalOnly
         if (originalOnly) {
             // Whatever was asked for, the original plays: the menu says so, and the quality kept stays for servers that convert.
@@ -976,11 +995,23 @@ class SessionPlaybackController(
             EngineStatus.Ready -> {
                 mediaShown = true
                 shownOnce = true
-                phase(if (link?.playWhenReady == true) PlayerPhase.Playing else PlayerPhase.Paused)
+                phase(readyPhase())
             }
-            EngineStatus.Ended -> if (endedShort()) onEndedShort() else onEnded()
+            EngineStatus.Ended -> when {
+                // Sought away from meanwhile, the end isn't where the video is: its stream is on the way.
+                seekingTo != null -> Unit
+                endedShort() -> onEndedShort()
+                else -> onEnded()
+            }
             EngineStatus.Idle -> Unit
         }
+    }
+
+    /** With the media ready: a seek that waits for its stream isn't there yet; paused, it stays paused meanwhile. */
+    private fun readyPhase(): PlayerPhase = when {
+        link?.playWhenReady != true -> PlayerPhase.Paused
+        seekingTo != null -> PlayerPhase.Buffering
+        else -> PlayerPhase.Playing
     }
 
     override fun onPlayWhenReady(playWhenReady: Boolean) {
@@ -996,7 +1027,7 @@ class SessionPlaybackController(
                 // At once, as a pause: the dashboard would show it paused until the next report, 10 s on.
                 // Not after an error, where nothing plays until it is tried again.
                 if (!was && !ended && ui.value.phase !is PlayerPhase.Error) report(ProgressState.Playing)
-                if (link?.status == EngineStatus.Ready) phase(PlayerPhase.Playing)
+                if (link?.status == EngineStatus.Ready) phase(readyPhase())
             }
         }
         // Played again, by anyone: the remote's pause is over. After the phase, so no screen sees it paused
@@ -1005,7 +1036,12 @@ class SessionPlaybackController(
     }
 
     override fun onPlaying(playing: Boolean) {
-        if (playing && session != null) phase(PlayerPhase.Playing)
+        if (playing && session != null && seekingTo == null) phase(PlayerPhase.Playing)
+    }
+
+    /** Media controllers (Previous from Google Home) seek the engine themselves: where it went is where it is meant to be. */
+    override fun onSought(positionMs: Long) {
+        if (mediaShown && !ended) lastPositionMs = positionMs
     }
 
     /** A video or an audio track that no decoder here takes: the server has to help, as for a decoder error. */
@@ -1020,7 +1056,91 @@ class SessionPlaybackController(
             // A stream's one audio track says what it carries; a file's tracks are the file's.
             val audioCodec = Codecs.audioCodecOf(tracks.audio.singleOrNull()?.mimeType).takeIf { !videoUnplayable }
             onError(EngineError.Unsupported(audio = !videoUnplayable, container = false, detail = "no $what track plays here", audioCodec = audioCodec))
+        } else if (startedAtMs > 0 && !canSeek()) {
+            // It plays from its start, whatever was asked.
+            playByStream(startedAtMs)
         }
+    }
+
+    // ---------------------------------------------------------------- files without an index
+
+    /** Whether the media can be sought in: not a file played as it is that has no index ([EngineLink.seekable]). */
+    private fun canSeek(): Boolean = session?.info?.hls != false || link?.seekable != false
+
+    /** The server gave the file as it is again, asked for a stream of it: asking once more would only loop. */
+    private fun streamRefused(): Boolean = recovery.fallbackReason == FallbackReason.NotSeekable && seekingTo == null
+
+    /**
+     * Seeks to [target] in a file that can't be sought in, by a stream of
+     * it from there, made ready beside it. The playhead shows where it goes
+     * and the file plays on meanwhile, and plays on for good where no
+     * server can make the stream.
+     */
+    private fun seekByStream(target: Long) {
+        if (env.drive || streamRefused()) return notice(texts.notSeekable)
+        recovery.onNotSeekable()
+        seekingTo = target
+        ui.update { it.copy(positionMs = target, phase = if (wantPlay.value) PlayerPhase.Buffering else PlayerPhase.Paused) }
+        // Refused, the seek is dropped (seekDropped), and nothing else changes.
+        restart(target, alongside = true, refused = {})
+    }
+
+    /**
+     * The server made nothing of what a waiting seek asked for, or of a
+     * change that took its place: the file plays on where it is, and the
+     * next seek asks again.
+     */
+    private fun seekDropped() {
+        if (seekingTo == null) return
+        seekingTo = null
+        recovery.notSeekableRefused()
+        link?.let { l ->
+            ui.update { it.copy(positionMs = l.positionMs) }
+            onStatus(l.status)
+        }
+        notice(texts.notSeekable)
+    }
+
+    /**
+     * Plays from [atMs] by a stream, instead of a file that can't be sought
+     * in and plays from its start: it was to resume there, or the engine
+     * loaded it again (an audio output that failed). A file on a drive has
+     * no other way to play.
+     */
+    private fun playByStream(atMs: Long) {
+        if (env.drive || streamRefused()) {
+            resumingByStream = false
+            startedAtMs = 0
+            lastPositionMs = 0
+            return notice(texts.notSeekable)
+        }
+        recovery.onNotSeekable()
+        resumingByStream = true
+        // Its start isn't heard or reported while the stream gets ready.
+        mediaShown = false
+        lastPositionMs = atMs
+        link?.halt()
+        ui.update { it.copy(positionMs = atMs, phase = PlayerPhase.Preparing) }
+        restart(atMs)
+    }
+
+    /**
+     * No stream could be made of a file that can't be sought in ([error]):
+     * it plays as it is, from its start. Not when the server is out of
+     * reach, or gives this person nothing of it: the file doesn't come
+     * either, and its place is kept for Try again. Nor for what fails in
+     * the middle: only a resume that waits falls back to the start.
+     */
+    private fun playsFromStart(error: Exception): Boolean {
+        if (recovery.fallbackReason != FallbackReason.NotSeekable || !resumingByStream) return false
+        val downloaded = file?.let { localFile(it.id) } != null
+        val refused = error is ApiException && !error.signedOut && error.status != 403 && error.status != 404
+        if (!downloaded && !refused) return false
+        resumingByStream = false
+        recovery.notSeekableRefused()
+        notice(texts.notSeekable)
+        restart(0)
+        return true
     }
 
     /**
@@ -1199,6 +1319,11 @@ class SessionPlaybackController(
         val moving = mediaShown && engineLink.status == EngineStatus.Ready && engineLink.playWhenReady && !ended
         if (mediaShown && !ended) {
             val pos = engineLink.positionMs
+            if (!env.drive && pos + SENT_BACK_MS < lastPositionMs && !canSeek()) {
+                // Loaded again by the engine, or a track chosen far from its last sample: the file started over.
+                playByStream(seekingTo ?: lastPositionMs)
+                return
+            }
             lastPositionMs = pos
             if (moving) recovery.onPosition(pos)
             val marker = if (ui.value.phase is PlayerPhase.Error) null else Markers.active(markers, pos)
@@ -1206,7 +1331,7 @@ class SessionPlaybackController(
             val alone = skipWindow.alone(marker.takeIf { ui.value.upNextCard == null }, now)
             ui.update {
                 it.copy(
-                    positionMs = pos,
+                    positionMs = seekingTo ?: pos,
                     bufferedMs = engineLink.bufferedMs,
                     durationMs = s.info.durationMs.takeIf { d -> d > 0 } ?: engineLink.durationMs.takeIf { d -> d > 0 } ?: it.durationMs,
                     skipLabel = marker?.let { m -> if (m.kind == MarkerKind.Intro) texts.skipIntro else texts.skipCredits },
@@ -1214,7 +1339,8 @@ class SessionPlaybackController(
                 )
             }
             // Only credits that run to the end bring up Up Next: its countdown would skip what follows the others.
-            credits.entered(marker, marker?.let(::fileDurationMs))?.let { onCredits() }
+            // Nor while a seek waits: what plays isn't where the person is going.
+            if (seekingTo == null) credits.entered(marker, marker?.let(::fileDurationMs))?.let { onCredits() }
         }
         // The next session is on its way, ready within PREPARE_MAX_MS: this one's stalls and drops no longer count.
         if (preparing != null) {
@@ -1351,7 +1477,8 @@ class SessionPlaybackController(
         autoQuality.loweredFor?.takeIf { automatic }?.let(texts::lowered) ?: recovery.fallbackReason?.let(texts::fallback)
 
     /** "Play original" after the switch for dropped frames; Automatic has Original in its menu instead. */
-    private fun canPlayOriginal(): Boolean = recovery.struggleSwitched && recovery.fallbackMode != null && !automatic
+    private fun canPlayOriginal(): Boolean =
+        recovery.struggleSwitched && recovery.fallbackMode != null && recovery.fallbackReason != FallbackReason.NotSeekable && !automatic
 
     /** Progress every 10 s while playing and every 30 s paused, so the server keeps the session and its transcode. */
     private suspend fun progressReports() {
@@ -1532,7 +1659,9 @@ class SessionPlaybackController(
         session?.progress(livePosition(), state)
     }
 
+    /** The playhead: where the engine is, or where a seek on its way goes. */
     private fun livePosition(): Long {
+        seekingTo?.let { return it }
         val engineLink = link
         return if (mediaShown && engineLink != null && session != null && !ended) engineLink.positionMs else lastPositionMs
     }
@@ -1580,6 +1709,13 @@ class SessionPlaybackController(
             restart(target)
             return
         }
+        if (target > 0 && !canSeek()) return seekByStream(target)
+        if (seekingTo != null) {
+            // Back to the start before the stream came: the file does that itself.
+            seekingTo = null
+            sessionJob?.cancel()
+            recovery.notSeekableRefused()
+        }
         engineLink.seekTo(target)
         lastPositionMs = target
         startedAtMs = target
@@ -1623,6 +1759,7 @@ class SessionPlaybackController(
             autoQuality.jumped()
             engineLink.selectAudio(PlaybackPlan.audioStreams(file).indexOf(chosen), chosen.language)
             playedTracks = tracksNow()
+            preparedOutdated()
             TrackChange.Now
         } else {
             restart(livePosition(), alongside = true)
@@ -1638,6 +1775,7 @@ class SessionPlaybackController(
     private fun changeSubtitle(index: Long?): TrackChange {
         val chosen = index?.let { i -> PlaybackPlan.subtitleStreams(file).firstOrNull { it.index.toLong() == i } ?: return TrackChange.Unchanged }
         if (chosen?.index == subtitle?.index) return TrackChange.Unchanged
+        val before = subtitle
         subtitle = chosen
         saveStreams()
         publishChoices()
@@ -1649,6 +1787,8 @@ class SessionPlaybackController(
         } else {
             applyTracks()
             playedTracks = tracksNow()
+            // Pictures are burned into a stream, or taken out of it, as it is made.
+            if (!sideload && (PlaybackPlan.isImage(chosen) || PlaybackPlan.isImage(before))) preparedOutdated()
             TrackChange.Now
         }
     }
@@ -2101,6 +2241,8 @@ class SessionPlaybackController(
         val position = livePosition()
         val endedBefore = endSession(position)
         next = null
+        seekingTo = null
+        resumingByStream = false
         recovery.newItem()
         autoNoticePending = false
         // Speed and audio delay are this title's: the next one plays as it is.
@@ -2249,6 +2391,7 @@ class SessionPlaybackController(
     private fun failWith(error: Exception) {
         // A file on a drive asks nothing of a server: what fails is reading it.
         if (env.drive) return fail(texts.driveUnreadable, canRetry = true)
+        if (playsFromStart(error)) return
         val downloaded = file?.let { localFile(it.id) } != null
         if (error is OfflineException && downloaded && recovery.fallbackReason == FallbackReason.NotSmooth) {
             // A download that dropped frames went to the server for a smoother copy, which is out
@@ -2284,6 +2427,9 @@ class SessionPlaybackController(
 
         /** …that comes less than this after where playback started is media that falls short, not the end. */
         const val SHORT_PLAY_MS = 5_000L
+
+        /** A file that can't be sought in, this far behind where it just was, started over. */
+        const val SENT_BACK_MS = 3_000L
 
         /** Less than this buffered ahead while waiting: starving for data. */
         const val STARVING_MS = 1_000L

@@ -33,6 +33,8 @@
     <string name="session_fallback_unplayable">Dieses Gerät konnte die Originaldatei nicht abspielen.</string>
     <string name="session_fallback_audio_unplayable">Dieses Gerät konnte den Originalton nicht abspielen.</string>
     <string name="session_fallback_not_smooth">Das Original lief auf diesem Gerät nicht flüssig.</string>
+    <string name="session_fallback_not_seekable">In der Originaldatei kann nicht gesprungen werden.</string>
+    <string name="session_not_seekable">In dieser Datei kann nicht gesprungen werden</string>
     <string name="session_slow_server">Der Server kommt bei diesem Video nicht hinterher. Versuch eine niedrigere Qualität.</string>
 
     <string name="session_row_video">Video</string>
