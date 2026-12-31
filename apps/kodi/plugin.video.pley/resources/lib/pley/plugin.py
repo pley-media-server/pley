@@ -519,7 +519,7 @@ class Plugin(asking.Asking):
         else:
             start_ms = int(listed or 0) if self.resume else 0
         given = self.given_tracks()
-        li = playback.prepare(client, self.proxy_base, item_id, start_ms, detail, kind=self.params.get("kind"), given=given)
+        li = playback.prepare(client, self.proxy_base, item_id, start_ms, detail, kind=self.params.get("kind"), given=given, entry=self.path)
         xbmcplugin.setResolvedUrl(self.handle, True, li)
 
     def given_tracks(self):

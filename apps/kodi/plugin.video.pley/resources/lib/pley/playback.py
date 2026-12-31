@@ -73,7 +73,7 @@ STARTS = "pley.start_ms"
 
 
 def prepare(
-    client: api.Client, base: str, item_id: int, start_ms: int, detail=None, restart=None, kind=None, given=None
+    client: api.Client, base: str, item_id: int, start_ms: int, detail=None, restart=None, kind=None, given=None, entry=None
 ) -> xbmcgui.ListItem:
     """Kodi's item for playing `item_id` from `start_ms`, its address set,
     once the server said how. The item's details (for Kodi's info) are
@@ -82,7 +82,9 @@ def prepare(
     service plays the title again at another one. `kind` is the title's,
     when known without its details (from a listing). `given`: the tracks a
     cast named that the first file has (tracks.given_tracks), played in
-    place of the account's choice."""
+    place of the account's choice. `entry`: the plugin's address Kodi asked
+    for it by, which Kodi calls it once its music player goes on to it by
+    itself."""
     started = time.perf_counter()
     kind = (detail or {}).get("kind") or kind
     details = {"item": detail} if detail else {}
@@ -91,6 +93,7 @@ def prepare(
         loader = threading.Thread(target=load_details, args=(client, item_id, details), daemon=True)
         loader.start()
     asked = ask(restart, client)
+    ahead = entry is not None and remote.asked_ahead(entry)
     request = {
         "item_id": item_id,
         "start_ms": start_ms,
@@ -99,8 +102,12 @@ def prepare(
         "max_bitrate": asked["max_bitrate"],
         "max_height": asked["max_height"],
         "mode": asked["mode"],
-        "controls": obeys(item_id, kind, tracks.file_of(detail)),
+        "controls": remote.controls("music") if ahead else obeys(item_id, kind, tracks.file_of(detail)),
     }
+    if ahead:
+        # Beside the track playing, which goes on: its session ends as the
+        # next one starts (service.Player.onAVStarted).
+        request.update(keep_previous=True, ahead=True)
     request.update(remote.device())
     if (given or {}).get("audio") is not None:
         # A cast's audio, which the server names only when it is the same
@@ -113,7 +120,14 @@ def prepare(
     burn = tracks.burn_index(tracks.with_given(tracks.file_of(detail), given))
     if burn is not None:
         request.update(file_id=tracks.file_of(detail)["id"], subtitle_index=burn)
-    info = client.post("/api/playback", request)
+    try:
+        info = client.post("/api/playback", request)
+    except api.ApiError as e:
+        if not ahead or e.status != 503:
+            raise
+        # No room to convert both at once: in place of the one playing.
+        request.update(keep_previous=False, ahead=False)
+        info = client.post("/api/playback", request)
     if loader:
         loader.join(10)
     detail = details.get("item")
@@ -158,6 +172,7 @@ def prepare(
         "session_id": info["session_id"],
         "duration_ms": duration_ms,
         "path": url,
+        "entry": entry,
         # What the service needs for Skip and Up Next, so it asks for none of it again.
         "kind": (detail or {}).get("kind") or kind,
         "markers": markers,

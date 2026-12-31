@@ -255,6 +255,20 @@ def queue_place(item_id: int):
     return None
 
 
+def asked_ahead(entry: str) -> bool:
+    """Whether Kodi asks the plugin for `entry` to play it after the track it
+    plays: the one after it in the music queue (the first after the last, on
+    repeat), some seconds before it ends."""
+    playlist = xbmc.PlayList(xbmc.PLAYLIST_MUSIC)
+    try:
+        at, size = playlist.getposition(), playlist.size()
+        if not 0 <= at < size or not xbmc.getCondVisibility("Player.HasAudio"):
+            return False
+        return playlist[at].getPath() != entry and playlist[(at + 1) % size].getPath() == entry
+    except (RuntimeError, IndexError):
+        return False
+
+
 def device_name():
     """What remotes call this Kodi: the name it was given (Settings,
     Services, General, Device name), at most NAME_LENGTH characters. None

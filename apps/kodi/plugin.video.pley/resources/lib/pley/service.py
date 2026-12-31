@@ -45,6 +45,8 @@ CREDITS_FROM = 0.8
 PART_END_MS = 30_000
 # Kodi playing music this close to where it was asked to start is there.
 START_SLACK_MS = 2000
+# With music's next title asked for, a time below this is that one's.
+NEXT_STARTS_MS = 3000
 # Seconds a tracked playback may seem stopped before it counts as stopped,
 # when Kodi didn't say so.
 LOST_AFTER = 3
@@ -801,23 +803,22 @@ class Player(xbmc.Player):
     def position(self, reports: Reports) -> float:
         """Where the title of `reports` is: its last known place, never its
         start, when Kodi doesn't say (it is stopping) or says another's."""
-        if self.giving_way(reports):
+        asked = self.asked()
+        following = asked is not None and asked["session_id"] != reports.playing["session_id"]
+        if following and reports.playing.get("kind") not in listing.AUDIO:
+            # As Kodi opens a title over a video, it says 0 for a moment,
+            # still naming the file before.
             return reports.position_ms
         try:
             # Kodi says a little before 0 as a stream starts.
-            return max(self.getTime() * 1000, 0)
+            now = max(self.getTime() * 1000, 0)
         except RuntimeError:
             return reports.position_ms
-
-    def giving_way(self, reports: Reports) -> bool:
-        """Whether Kodi was asked for a title to play in place of the one of
-        `reports`: as it opens it, Kodi says 0 for a moment, still naming the
-        file before. Music's next title is asked for ahead, and has no such
-        moment; the same file has one address, whatever plays it."""
-        asked = self.asked()
-        if asked is None or asked["session_id"] == reports.playing["session_id"]:
-            return False
-        return reports.playing.get("kind") not in listing.AUDIO or asked["path"] == reports.playing["path"]
+        if following and now < NEXT_STARTS_MS:
+            # Music goes on to the next title, asked for some seconds ahead,
+            # with its time first and its name after.
+            return reports.position_ms
+        return now
 
     def asked(self):
         """The title Kodi was asked for (playback.prepare), until it plays;
@@ -826,6 +827,12 @@ class Player(xbmc.Player):
             return json.loads(kodi.get_property(kodi.PLAYING)) or None
         except ValueError:
             return None
+
+    @staticmethod
+    def names(playing: dict) -> tuple:
+        """What Kodi calls the file of a title: its address, or, once the
+        music player goes on to it by itself, its entry's in the queue."""
+        return playing["path"], playing.get("entry") or playing["path"]
 
     def onAVStarted(self) -> None:
         file = self.playing_file()
@@ -836,13 +843,15 @@ class Player(xbmc.Player):
                 self.opening = None
             tracked = self.reports.playing if self.reports is not None else None
             again = playing is not None and tracked is not None and playing["session_id"] != tracked["session_id"]
-            if tracked is not None and (file != tracked["path"] or (again and file == playing["path"])):
+            if tracked is not None and (file != tracked["path"] or (again and file in self.names(playing))):
                 # Something else plays now, or the same file again: the one before is over.
                 self._finish_locked(ended=False)
         self.follow_live()
-        if playing is None or not file or file != playing.get("path"):
+        if playing is None or not file or file not in self.names(playing):
             return
         kodi.clear_property(kodi.PLAYING)
+        # As Kodi calls it for as long as it plays.
+        playing["path"] = file
         reports = Reports(
             playing,
             lambda path, body: self.worker.put(lambda: self.send(playing, path, body)),
@@ -1097,7 +1106,7 @@ class Player(xbmc.Player):
         with self.lock:
             self.after_end = None
             self.lost_since = None
-            self.opening = (asked["session_id"], file) if asked is not None and file in ("", asked["path"]) else None
+            self.opening = (asked["session_id"], file) if asked is not None and file in ("", *self.names(asked)) else None
 
     def onPlayBackPaused(self) -> None:
         with self.lock:

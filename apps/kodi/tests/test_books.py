@@ -486,7 +486,7 @@ class ListsTest(Clean):
     def test_a_part_starts_where_it_was_left(self):
         started = []
 
-        def prepare(client, base, item_id, start_ms, detail=None, kind=None, given=None):
+        def prepare(client, base, item_id, start_ms, detail=None, kind=None, given=None, entry=None):
             started.append(start_ms)
             return xbmcgui.ListItem()
 
