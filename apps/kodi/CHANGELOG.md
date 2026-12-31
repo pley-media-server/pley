@@ -14,6 +14,8 @@ describes how they are made.
   connection broke, keeps its place instead of counting as watched.
 - A movie or an episode stopped late in a longer version resumes there instead
   of starting over. A shorter version, which ends before that, starts over.
+- Stop pressed just as a title opens no longer leaves it shown as playing on
+  your other devices.
 
 ## [0.1.24] - 2026-12-29
 

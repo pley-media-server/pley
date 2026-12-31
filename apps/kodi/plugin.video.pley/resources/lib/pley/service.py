@@ -184,8 +184,10 @@ class Player(xbmc.Player):
         self.moments = None
         # The playback's audio and subtitles (tracks.Follower).
         self.tracks = None
-        # The file Kodi said it starts, before it has a picture or sound of it.
-        self.opening = ""
+        # The title asked for that Kodi said it starts, before it has a
+        # picture or sound of it: (session id, file), the file "" when it was
+        # gone by the time Kodi said so.
+        self.opening = None
         # Up Next after an episode that ended on its own.
         self.after_end = None
         self.overlay = None
@@ -802,24 +804,26 @@ class Player(xbmc.Player):
         except RuntimeError:
             return 0
 
+    def asked(self):
+        """The title Kodi was asked for (playback.prepare), until it plays;
+        None without one."""
+        try:
+            return json.loads(kodi.get_property(kodi.PLAYING)) or None
+        except ValueError:
+            return None
+
     def onAVStarted(self) -> None:
         file = self.playing_file()
         with self.lock:
             if file:
                 # There is something in it, whatever is asked for before it ends.
-                self.opening = ""
+                self.opening = None
             if self.reports is not None and file != self.reports.playing["path"]:
                 # Something else plays now: the one before is over.
                 self._finish_locked(ended=False)
         self.follow_live()
-        raw = kodi.get_property(kodi.PLAYING)
-        if not raw:
-            return
-        try:
-            playing = json.loads(raw)
-        except ValueError:
-            return
-        if not file or file != playing.get("path"):
+        playing = self.asked()
+        if playing is None or not file or file != playing.get("path"):
             return
         kodi.clear_property(kodi.PLAYING)
         reports = Reports(
@@ -1072,9 +1076,11 @@ class Player(xbmc.Player):
     def onPlayBackStarted(self) -> None:
         # Anything starting ends an Up Next still counting down.
         file = self.playing_file()
+        asked = self.asked()
         with self.lock:
             self.after_end = None
-            self.opening = file
+            self.lost_since = None
+            self.opening = (asked["session_id"], file) if asked is not None and file in ("", asked["path"]) else None
 
     def onPlayBackPaused(self) -> None:
         with self.lock:
@@ -1090,6 +1096,7 @@ class Player(xbmc.Player):
     def onPlayBackStopped(self) -> None:
         self.finish(ended=False)
         self.stopped_live()
+        self.never_started()
 
     def onPlayBackEnded(self) -> None:
         self.finish(ended=True)
@@ -1101,25 +1108,55 @@ class Player(xbmc.Player):
         with no picture or sound in it (a damaged file): it takes that for a
         playback that ended and says nothing. What it doesn't open at all,
         it says itself."""
+        asked = self.never_started()
+        if asked is not None:
+            kodi.log("nothing to play in %s" % asked.get("item_id"), xbmc.LOGWARNING)
+            kodi.notify(kodi.text("damaged_file"), error=True)
+
+    def never_started(self, lost: bool = False):
+        """Kodi let go of the title it was opening before onAVStarted, which
+        its reports begin with (Stop pressed as it opened, a damaged file):
+        its session ends here, with no report, so its place stays as it was.
+        That title, or None when there is none. `lost`: the loop saw it gone
+        (opening_lost)."""
         with self.lock:
-            opened, self.opening = self.opening, ""
-        try:
-            # Taken as a playback starts (onAVStarted): still there, it never did.
-            asked = json.loads(kodi.get_property(kodi.PLAYING))
-        except ValueError:
-            return
-        if not opened or opened != asked.get("path") or self.playing_file():
-            return
+            if self.opening is None or self.playing_file():
+                return None
+            session, file = self.opening
+            if not file and not lost:
+                # Maybe the title before the one asked for now, which is
+                # about to open: the loop tells.
+                return None
+            self.opening = None
+        asked = self.asked()
+        if asked is None or asked["session_id"] != session:
+            return None
         kodi.clear_property(kodi.PLAYING)
-        kodi.log("nothing to play in %s" % asked.get("item_id"), xbmc.LOGWARNING)
-        kodi.notify(kodi.text("damaged_file"), error=True)
-        self.worker.put(lambda: self.end("/api/playback/%s" % asked["session_id"]))
+        self.worker.put(lambda: self.end("/api/playback/%s" % session))
+        return asked
+
+    def opening_lost(self, file: str) -> None:
+        """The loop's look at the title Kodi is opening: Kodi plays it from
+        the first moment, however slow its stream, and once stopped may say
+        so only when the stream answers. Nothing playing for a few seconds,
+        it was let go of."""
+        with self.lock:
+            if self.opening is None or self.reports is not None:
+                return
+            if file or self.lost_since is None:
+                self.lost_since = None if file else self.clock()
+                return
+            if self.clock() - self.lost_since < LOST_AFTER:
+                return
+            self.lost_since = None
+        self.never_started(lost=True)
 
     def onPlayBackError(self) -> None:
         self.stopped_live()
         if self.fall_back():
             return
         self.finish(ended=False)
+        self.never_started()
 
     def fall_back(self) -> bool:
         """Kodi's player gave up on the original in Automatic (a decoder
@@ -1174,6 +1211,7 @@ class Player(xbmc.Player):
         """Once a second, from the service's loop: progress, and the button
         over the video."""
         file = self.playing_file()
+        self.opening_lost(file)
         # What Kodi shows counts: a pause made while a stream starts is told
         # of before the start, when there is nothing to report yet.
         paused = self.reports is not None and xbmc.getCondVisibility("Player.Paused")

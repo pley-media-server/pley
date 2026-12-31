@@ -721,7 +721,8 @@ window.
   from the file. A remux plays its HDR10 (or HDR10+) base layer; profile
   5, which has none, is converted instead.
 - **Progress** goes to the server every 10 seconds while playing, every 30
-  while paused, and on stop.
+  while paused, and on stop. A title stopped before it has a picture or
+  sound reports nothing, so it keeps its place, and its session ends.
 - **Events:** the service keeps `GET /api/events` open, as a receiver of
   casts ([Casting](#casting)), and refreshes what is on screen, never
   behind a playing video.
