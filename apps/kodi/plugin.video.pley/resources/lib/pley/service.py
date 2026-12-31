@@ -186,7 +186,7 @@ class Player(xbmc.Player):
         self.tracks = None
         # The title asked for that Kodi said it starts, before it has a
         # picture or sound of it: (session id, file), the file "" when it was
-        # gone by the time Kodi said so.
+        # gone by the time Kodi said so, or Kodi never did (may_not_start).
         self.opening = None
         # Up Next after an episode that ended on its own.
         self.after_end = None
@@ -1097,6 +1097,7 @@ class Player(xbmc.Player):
         self.finish(ended=False)
         self.stopped_live()
         self.never_started()
+        self.may_not_start()
 
     def onPlayBackEnded(self) -> None:
         self.finish(ended=True)
@@ -1120,7 +1121,9 @@ class Player(xbmc.Player):
         That title, or None when there is none. `lost`: the loop saw it gone
         (opening_lost)."""
         with self.lock:
-            if self.opening is None or self.playing_file():
+            # Not playing_file: a title before this one that Kodi says stopped
+            # late leaves the file's name empty while this one plays.
+            if self.opening is None or self.isPlaying():
                 return None
             session, file = self.opening
             if not file and not lost:
@@ -1135,7 +1138,16 @@ class Player(xbmc.Player):
         self.worker.put(lambda: self.end("/api/playback/%s" % session))
         return asked
 
-    def opening_lost(self, file: str) -> None:
+    def may_not_start(self) -> None:
+        """Kodi stopped, and a title it was asked for hasn't started: Stop
+        pressed as it was to take the place of what played, when Kodi drops
+        it without a word, or it is about to open. The loop tells."""
+        asked = self.asked()
+        with self.lock:
+            if asked is not None and not self.isPlaying():
+                self.opening, self.lost_since = (asked["session_id"], ""), None
+
+    def opening_lost(self) -> None:
         """The loop's look at the title Kodi is opening: Kodi plays it from
         the first moment, however slow its stream, and once stopped may say
         so only when the stream answers. Nothing playing for a few seconds,
@@ -1143,8 +1155,9 @@ class Player(xbmc.Player):
         with self.lock:
             if self.opening is None or self.reports is not None:
                 return
-            if file or self.lost_since is None:
-                self.lost_since = None if file else self.clock()
+            playing = self.isPlaying()
+            if playing or self.lost_since is None:
+                self.lost_since = None if playing else self.clock()
                 return
             if self.clock() - self.lost_since < LOST_AFTER:
                 return
@@ -1211,7 +1224,7 @@ class Player(xbmc.Player):
         """Once a second, from the service's loop: progress, and the button
         over the video."""
         file = self.playing_file()
-        self.opening_lost(file)
+        self.opening_lost()
         # What Kodi shows counts: a pause made while a stream starts is told
         # of before the start, when there is nothing to report yet.
         paused = self.reports is not None and xbmc.getCondVisibility("Player.Paused")
