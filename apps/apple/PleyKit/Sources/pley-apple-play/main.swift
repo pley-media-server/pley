@@ -273,7 +273,7 @@ func episodes(_ page: AdminPage, api: PleyAPI, showId: Int) async throws -> (fir
 
 /// (f) S01E01: Skip Intro lands past the intro; entering the credits, which
 /// run to the end of the file, brings up the next episode; Play Next ends
-/// this session (watched at 90 %) and plays S01E02.
+/// this session (watched by then) and plays S01E02.
 @MainActor
 func checkEpisodes(api: PleyAPI, page: AdminPage, caps: DeviceCaps, reporter: SessionReporter,
                    episodes: (first: Int, second: Int)) async throws {
@@ -306,10 +306,11 @@ func checkEpisodes(api: PleyAPI, page: AdminPage, caps: DeviceCaps, reporter: Se
         try check(card.itemId == episodes.second, "Up Next shows item \(card.itemId), not S01E02")
         try check(card.heading == "Up next · S1 E2", "the card says \(card.heading)")
         try check(run.controller.state.skipLabel == "Skip Credits", "no Skip Credits in the credits")
-        // The server marks it watched at 90 %: past it, then Play Next.
-        let past = Int(Double(first.durationMs ?? 75_000) * 0.9) + 1_000
+        // Credits that begin before 80 % of it, as these do, may be wrong to the server, which marks it
+        // watched at 90 %: past that, then Play Next.
+        let past = max(credits.startMs, Int(Double(first.durationMs ?? 75_000) * 0.9)) + 500
         run.controller.seek(toMs: past)
-        try await wait("the time past 90 %", seconds: 20) { run.sample.positionMs > past }
+        try await wait("the time in the credits", seconds: 20) { run.sample.positionMs > past }
         try check(run.controller.state.upNext != nil, "the card went while the credits play")
         run.controller.playNext()
         try await wait("S01E02 playing", seconds: 60) {

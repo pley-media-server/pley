@@ -176,7 +176,7 @@ async fn books_and_their_parts() {
 }
 
 /// Play on a book takes it up in the part listened to last, where it was
-/// left; a part finishes only near its end, not at 90 % as a film does,
+/// left; a part finishes only in its last seconds, not at a share of it as a film does,
 /// and the next part comes after it. A book being listened to is in
 /// Continue Listening, on Home and in its library, until it is finished.
 #[tokio::test]

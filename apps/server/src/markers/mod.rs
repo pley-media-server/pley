@@ -243,6 +243,29 @@ pub async fn for_item(db: &Db, item_id: i64) -> sqlx::Result<Vec<Marker>> {
     .await
 }
 
+/// The credits of the version of an item that plays: `file_id`,
+/// or when the player's report doesn't tell, the one closest to `duration_ms`
+/// long, since versions can be different cuts (of two as long, one whose
+/// credits are known). `None` when none were found.
+pub async fn credits_played(
+    db: &Db,
+    item_id: i64,
+    file_id: Option<i64>,
+    duration_ms: i64,
+) -> sqlx::Result<Option<Marker>> {
+    sqlx::query_as(
+        "SELECT file_id, kind, start_ms, end_ms, source FROM markers WHERE kind = 'credits' AND file_id =
+             (SELECT id FROM media_files f WHERE item_id = ?
+              ORDER BY id IS ? DESC, ABS(duration_ms - ?) NULLS LAST,
+                       NOT EXISTS (SELECT 1 FROM markers WHERE kind = 'credits' AND file_id = f.id), id LIMIT 1)",
+    )
+    .bind(item_id)
+    .bind(file_id)
+    .bind(duration_ms)
+    .fetch_optional(&db.read)
+    .await
+}
+
 /// Drop the markers of a library's file that its scan finds replaced by a
 /// longer or shorter one: another cut, where Skip Credits would jump over some
 /// of it until its season is analyzed again, which waits for a quiet time. One

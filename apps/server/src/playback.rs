@@ -2389,6 +2389,7 @@ pub struct Stopped {
     pub user_id: i64,
     pub client_id: Option<String>,
     pub item_id: i64,
+    pub file_id: i64,
     /// What the one who stopped it said, if anything.
     pub message: Option<String>,
     /// Its keyed addresses' key, so they answer `410` too.
@@ -2716,6 +2717,7 @@ impl Sessions {
                 user_id: session.user_id,
                 client_id: session.client_id.clone(),
                 item_id: session.item_id,
+                file_id: session.file_id,
                 message,
                 media_key: session.media_key.clone(),
                 at: now,

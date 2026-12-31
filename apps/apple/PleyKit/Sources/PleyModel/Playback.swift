@@ -298,8 +298,8 @@ public struct ProgressState: WireValue {
 }
 
 /// The body of `POST /api/items/{id}/progress`: every 10 s while playing,
-/// on pause, every 30 s while paused, and `stopped` on closing. At 90 %
-/// the item is watched and its resume point cleared.
+/// on pause, every 30 s while paused, and `stopped` on closing. Near
+/// the end the item is watched and its resume point cleared.
 public struct ProgressReport: Codable, Hashable, Sendable {
     public var positionMs: Int
     /// The player's own duration; `nil`: the item's.

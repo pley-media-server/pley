@@ -1260,9 +1260,9 @@ fn lineage(item: &ItemDetail) -> Vec<i64> {
     [Some(item.id()), item.base.parent_id, item.base.grandparent_id].into_iter().flatten().collect()
 }
 
-/// POST /api/items/{id}/progress: at 90 % the item is watched (an
-/// audiobook's part in its last half minute), its position cleared and the
-/// play recorded; positions under 15 s are kept as 0.
+/// POST /api/items/{id}/progress: at 90 % the item is watched (a movie
+/// at 92.5 %, an audiobook's part in its last half minute), its position
+/// cleared and the play recorded; positions under 15 s are kept as 0.
 fn progress(cx: &Cx<'_>, state: &mut State) -> Answer {
     let id = cx.id(0)?;
     let item = cx.catalog().item(id).ok_or_else(|| not_found(&format!("item {id} not found")))?;
@@ -1280,9 +1280,13 @@ fn progress(cx: &Cx<'_>, state: &mut State) -> Answer {
     let me = cx.caller().profile;
     let profile = state.profile_mut(me);
     let before = profile.state(id);
-    let end = if item.kind() == Kind::Part { crate::books::heard_from(duration) } else { duration * 9 / 10 };
+    let end = match item.kind() {
+        Kind::Part => crate::books::heard_from(duration),
+        Kind::Movie => duration * 925 / 1000,
+        _ => duration * 9 / 10,
+    };
     let done = duration > 0 && position >= end;
-    // A play counts once: reports after the 90 % mark find it watched with no position.
+    // A play counts once: reports after that mark find it watched with no position.
     let counts = done && (before.position_ms > 0 || !before.watched);
     profile.update(id, |s| {
         if done {

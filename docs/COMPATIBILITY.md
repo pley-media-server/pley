@@ -314,11 +314,12 @@ them.
   `editionTitle`. A title's versions are its `Media`, a movie's default
   version first ([API.md](API.md#versions)), and `mediaIndex` counts in
   that order.
-- **Watch state.** `viewCount` is the play count of watched items and 0 once
-  an item is marked unplayed. `viewOffset` is the resume position.
-  `/:/progress` and `/:/timeline` count as Pley's own progress reports (90 %
-  marks watched); `/:/scrobble` and `/:/unscrobble` mark watched and
-  unwatched. One marked watched again keeps its `lastViewedAt`.
+- **Watch state.** `viewCount` is the play count of watched items and 0 once an
+  item is marked unplayed. `viewOffset` is the resume position. `/:/progress`
+  and `/:/timeline` count as Pley's own progress reports (just before the
+  credits marks watched, as [API.md](API.md) says); `/:/scrobble` and
+  `/:/unscrobble` mark watched and unwatched. One marked watched again keeps
+  its `lastViewedAt`.
 - **Sessions.** A client that reports `/:/timeline` while playing becomes a
   Pley playback session. It is listed in `/status/sessions` (with `User`,
   `Player` and `Session`, plus `TranscodeSession` for HLS) and in Pley's
@@ -869,8 +870,8 @@ account. Media and pictures, which hold no one's watch state, don't check it.
 
 `POST /UserItems/{id}/UserData` sets what it is given that differs from
 the item's state: `Played`, `IsFavorite`, and `PlaybackPositionTicks`,
-which moves the resume point of a movie, episode, track or extra (to 90 %
-or more, the item is watched) and clears it at `0`. When the item is
+which moves the resume point of a movie, episode, track or extra (near its
+end, the item is watched) and clears it at `0`. When the item is
 marked or its place moves, `LastPlayedDate` is kept as when it, or a
 show's or season's episodes, were played, today at the latest; a play it
 counts is dated so in the history. Its keys go in any case, and numbers as

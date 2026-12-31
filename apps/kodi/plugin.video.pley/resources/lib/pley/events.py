@@ -32,7 +32,7 @@ CHANGES = (
     "live_channels_changed",
     "live_recordings_changed",
 )
-# Events come in bursts (a play reaching 90 % sends user_state_changed and
+# Events come in bursts (a play that ends sends user_state_changed and
 # library_changed): the listing is asked for once, this long after the
 # first, and no more often than every MIN_GAP seconds (a scan).
 GATHER = 0.3

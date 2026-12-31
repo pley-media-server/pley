@@ -14,7 +14,7 @@ data class HistoryUser(
 
 /**
  * A play: recorded once it reached the point where the item counts as
- * watched (90 %), with the device it played on. Marking something watched
+ * watched, with the device it played on. Marking something watched
  * by hand is not a play.
  */
 @Serializable

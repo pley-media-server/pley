@@ -63,10 +63,29 @@ class ReportsTest(unittest.TestCase):
         self.reports.finish(ended=True)
         self.assertEqual(self.states()[-1], ("stopped", 40_000), "40 % in: where it was")
         reports = Reports({"item_id": 7, "session_id": "s", "duration_ms": 100_000}, lambda p, b: self.sent.append((p, b)), self.ended.append)
-        reports.credits_from = 80_000
+        reports.credits = {"kind": "credits", "start_ms": 80_000, "end_ms": 100_000}
         reports.at(81_000)
         reports.finish(ended=True)
         self.assertEqual(self.states()[-1], ("stopped", 100_000), "in the credits: the whole length")
+
+    def test_the_end_is_where_the_server_counts_it(self):
+        """The first second of an hour that ends it: catalog.rs, a_video_is_finished_just_before_its_credits."""
+        def ends(credits, kind="movie", until=3590):
+            reports = Reports({"item_id": 7, "session_id": "s", "kind": kind, "duration_ms": 3_600_000}, None, None)
+            reports.credits = credits and {"kind": "credits", "start_ms": credits * 1000, "end_ms": until * 1000}
+            for second in range(3601):
+                reports.position_ms = second * 1000
+                if reports.near_end():
+                    return second
+        self.assertEqual(ends(None), 3330, "92.5 %")
+        self.assertEqual(ends(None, "episode"), 3240, "90 %")
+        self.assertEqual(ends(3500, "episode"), 3480)
+        self.assertEqual(ends(3500), 3480, "20 s before the credits, not at 92.5 %")
+        self.assertEqual(ends(3000), 2980)
+        self.assertEqual(ends(2890), 2880, "never before 80 %")
+        self.assertEqual(ends(2879), 3330, "too early to be right")
+        self.assertEqual(ends(3000, until=3580), 3330, "a scene after them")
+        self.assertEqual(ends(3500, until=3580), 3480, "a scene after late ones")
 
     def test_the_end_reports_the_whole_length(self):
         self.reports.at(98_000)
@@ -139,6 +158,24 @@ class PlayerTest(unittest.TestCase):
         self.player.file = ""
         self.player.onPlayBackStopped()
         self.assertEqual(self.player.sent, [("playing", 0), ("stopped", 20_000), ("ended", "/api/playback/s")])
+
+    def test_a_stream_that_breaks_off_before_the_credits_keeps_its_place(self):
+        # The credits of the file that plays, as playback.prepare found them.
+        credits = {"file_id": 1, "kind": "credits", "start_ms": 3_500_000, "end_ms": 3_600_000}
+        for seconds, said in ((3400.0, 3_400_000), (3490.0, 3_600_000)):
+            playing = {
+                "item_id": 7, "session_id": "s", "kind": "movie", "duration_ms": 3_600_000,
+                "path": "http://proxy/7", "markers": [credits],
+            }
+            self.player = KodiPlayer()
+            kodi.set_property(kodi.PLAYING, json.dumps(playing))
+            self.player.file = playing["path"]
+            self.player.onAVStarted()
+            self.player.seconds = seconds
+            self.player.tick()
+            self.player.file = ""
+            self.player.onPlayBackEnded()
+            self.assertIn(("stopped", said), self.player.sent)
 
     def test_a_file_with_nothing_in_it_is_said_to_be_damaged(self):
         # Kodi opens it, says it started with no file playing, and is at its

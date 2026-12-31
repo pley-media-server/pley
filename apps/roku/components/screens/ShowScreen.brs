@@ -180,7 +180,7 @@ sub onOnDeck(event as object)
         item = answer.data.item
         m.onDeck = contentTile(item, m.global.session.server, true)
         key = "titles.actions.playEpisode"
-        if fmtResumable(m.onDeck.positionMs, m.onDeck.durationMs) then key = "titles.actions.resumeEpisode"
+        if fmtResumable(m.onDeck.positionMs) then key = "titles.actions.resumeEpisode"
         m.play.chips = [{ label: t(key, { episode: fmtEpisode(item.parent_index, item.index) }), icon: "play", width: 0 }]
     end if
     hadFocus = m.play.isInFocusChain()
@@ -190,7 +190,7 @@ end sub
 
 sub onPlay()
     if m.onDeck = invalid then return
-    uiNavigate({ to: "player", params: { itemId: m.onDeck.itemId, startMs: playerStartOf(m.onDeck.positionMs, m.onDeck.durationMs) } })
+    uiNavigate({ to: "player", params: { itemId: m.onDeck.itemId, startMs: playerStartOf(m.onDeck.positionMs) } })
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

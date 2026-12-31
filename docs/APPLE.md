@@ -762,8 +762,8 @@ behind it.
 While the app is in front and signed in, it reads the server's events
 (`GET /api/events`, server-sent events), through the same client as every
 request, so the token and the plain-http rule are the same. The events
-that come within 0.3 s of each other are gathered, so a play reaching
-90 %, which sends two, reads each screen once. A watched mark, My List, a
+that come within 0.3 s of each other are gathered, so a play that
+ends, which sends two, reads each screen once. A watched mark, My List, a
 library's items or the libraries changing reads Home, the libraries and a
 library page showing those titles again; scans show on their library as
 they start and end. The app's own marks and orders go through the same
@@ -1239,7 +1239,7 @@ countdown waits while paused), then plays it; Play Next plays it at once,
 Cancel hides the card. With Play the next episode automatically off
 (Settings), the card shows without its countdown and nothing plays by
 itself. Playing the next one ends this session first
-(`stopped` where it got to, then `DELETE`: at 90 % or more the server
+(`stopped` where it got to, then `DELETE`: near its end the server
 marks it watched), then starts the next one on the same player from its
 resume point, if it has one, with the quality chosen
 (Automatic starting from what the server knows of the network). Movies
@@ -1958,7 +1958,9 @@ it, and Find Subtitles… isn't offered. Its reports go without a session
 (`POST /api/items/{id}/progress`); one that can't reach the server is
 kept, and sent with its age (`age_ms`) once the server answers, so a
 newer play elsewhere wins. Where it got to is also kept with the
-download, so Resume works offline, and 90 % or more counts as watched.
+download, so Resume works offline, and it counts as watched where the
+server would count it (`progress` in [API.md](API.md)), by the credits
+saved with its details.
 Up Next is the next episode downloaded.
 
 **Offline**: each screen's last answer is saved, per server and profile
@@ -2853,7 +2855,7 @@ activity, the session's status and the item:
 - the show's first episode, its markers asked for and made from its
   chapters: Skip Intro lands past the intro, entering the credits (which
   run to the end of the file) brings up Up Next for the second episode,
-  and Play Next (past 90 %) marks the
+  and Play Next marks the
   first watched, ends its session and plays the second;
 - the MP4 with two audio tracks switches to its AC-3 track in the same
   session, and the server keeps the choice (`selected_audio`,

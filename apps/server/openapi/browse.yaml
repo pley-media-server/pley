@@ -8,9 +8,9 @@ paths:
       description: |
         The profile's own plays, newest first: 50 without `limit`, and 200 at most.
 
-        A play is added once a movie, an episode or a track is 90% played, or 30 seconds before the
-        end of an audiobook's part. Playing a title again adds another. Marking it watched by hand
-        doesn't.
+        A play is added once a title is played to its end: just before the credits of a movie or an
+        episode, as `POST /items/{id}/progress` says. Playing a title again adds another. Marking
+        it watched by hand doesn't, unless it was left in its last fifth.
 
         Plays of titles the account can't see are left out. An administrator can also list one
         account's plays with `user_id`, or everyone's with `all`. Of the apps, only Pley's own with

@@ -820,8 +820,8 @@ impl Following {
     ) {
         let Following { state, user_id, device, session_id, duration_ms, start_ms, cast_id } = self;
         let mut ask = tokio::time::interval(ASK_EVERY);
-        let item_id = state.sessions.get(&session_id).map(|s| s.item_id);
-        let Some(item_id) = item_id else {
+        let session = state.sessions.get(&session_id);
+        let Some(played) = session.map(|s| (s.item_id, s.file_id)) else {
             // Ended already: by a newer cast, which has the device, or in
             // Pley.
             if !ours.is_cancelled() {
@@ -871,7 +871,7 @@ impl Following {
                             tokio::spawn(async move { let _ = transcoder.touch_job(&job).await; });
                         }
                         if word != last.1 || recorded.elapsed() >= RECORD_EVERY {
-                            record(&state, user_id, item_id, position_ms, duration_ms, &device.name, word).await;
+                            record(&state, user_id, played, position_ms, duration_ms, &device.name, word).await;
                             recorded = Instant::now();
                         }
                         last = (position_ms, word);
@@ -936,7 +936,7 @@ impl Following {
         // Its place is kept however it ended: on the device, stopped in Pley,
         // or given way to a newer cast.
         if ended.is_some() || placed {
-            record(&state, user_id, item_id, position, duration_ms, &device.name, "stopped").await;
+            record(&state, user_id, played, position, duration_ms, &device.name, "stopped").await;
         }
         end_session(&state, &session_id);
         forget(&state.nearby.playing, &device.key(), cast_id);
@@ -1070,10 +1070,11 @@ impl Watching {
     }
 }
 
+/// Keeps the place of a cast that plays an item's file, `(item_id, file_id)`.
 async fn record(
     state: &AppState,
     user_id: i64,
-    item_id: i64,
+    (item_id, file_id): (i64, i64),
     position_ms: i64,
     duration_ms: i64,
     device: &str,
@@ -1084,6 +1085,7 @@ async fn record(
         &state.events,
         user_id,
         item_id,
+        Some(file_id),
         position_ms,
         duration_ms,
         Some(device),

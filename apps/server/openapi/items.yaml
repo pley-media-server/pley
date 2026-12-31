@@ -404,10 +404,15 @@ paths:
 
         For movies, episodes, tracks, audiobook parts and extras. Other kinds answer `400`.
 
-        **What is kept.** The place, from 15 seconds in. From 90% of the length on, the title is
-        marked as watched instead, its place is cleared, the play goes in the history, and a movie
-        leaves My List. An audiobook's part counts as finished only in its last 30 seconds, or its
-        last tenth when that is shorter. A title taken out of Continue Watching comes back to it.
+        **What is kept.** The place, from 15 seconds in. Near the end, the title is marked as
+        watched instead, its place is cleared, the play goes in the history, and a movie leaves My
+        List. For a movie or an episode that is 20 seconds before the credits of the file played,
+        when Pley knows where they begin and that is in the last fifth. Without them, a movie is
+        watched at 92.5% of its length, and an episode, an extra, a track or a recording at 90%. A
+        title with a scene after its credits isn't watched before that either. An audiobook's part
+        counts as finished only in its last 30 seconds, or its last tenth when that is shorter. For
+        an hour after that, the last fifth of a movie or an episode is still the same play. A title
+        taken out of Continue Watching comes back to it.
 
         **Reports sent late.** With `age_ms`, a report changes nothing when the title's state has
         changed since it was made. A report that names another profile's session changes nothing
@@ -434,7 +439,8 @@ paths:
       description: >-
         For a show, a season, an artist, an album or an audiobook, everything in it is marked. Places
         are cleared, and movies leave My List. What is watched already keeps when it was last played,
-        unless it is part way through again. The history gets no entry.
+        unless it is part way through again. The history gets an entry only for a movie or an episode
+        left in its last fifth: that was played.
       security: [{session: []}, {app: [play]}]
       parameters:
         - $ref: '#/components/parameters/Id'

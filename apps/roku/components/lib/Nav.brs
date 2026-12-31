@@ -78,18 +78,16 @@ end function
 function navPlayTile(tile as object) as dynamic
     kind = httpString(tile.kind)
     itemId = httpNumber(tile.itemId, 0)
-    if (kind = "movie" or kind = "episode") and itemId > 0 then return { to: "player", params: { itemId: itemId, startMs: navStartOf(tile.positionMs, tile.durationMs) } }
+    if (kind = "movie" or kind = "episode") and itemId > 0 then return { to: "player", params: { itemId: itemId, startMs: navStartOf(tile.positionMs) } }
     return navForTile(tile)
 end function
 
 ' Where a title plays from, as playerStartOf says (fmtResumable): its place
-' past a second and short of 90 %, else its start. Here too, for the screens
-' that know no player.
-function navStartOf(positionMs as dynamic, durationMs as dynamic) as integer
+' past a second, else its start. Here too, for the screens that know no
+' player.
+function navStartOf(positionMs as dynamic) as integer
     position = httpNumber(positionMs, 0)
     if position < 1000 then return 0
-    duration = httpNumber(durationMs, 0)
-    if duration > 0 and position >= duration * 0.9 then return 0
     return Int(position)
 end function
 

@@ -13,7 +13,7 @@ use std::time::Duration;
 use axum::Json;
 use axum::Router;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{Method, StatusCode};
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use pley_transcoder_api::{
@@ -606,5 +606,89 @@ async fn the_only_episode_of_a_show_gets_its_credits_from_the_pictures() {
         for (file, markers) in analyzed(files).await {
             assert_eq!(markers, credits, "{file}");
         }
+    }
+}
+
+/// An app of another server marks what it plays itself, before Pley would:
+/// one play, from its device, whichever version it played.
+#[tokio::test]
+async fn a_play_an_app_marks_itself_is_in_the_history() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Film (2001)/Film (2001).mkv", 2048);
+    app.media_file("movies/Film (2001)/Film (2001) {edition-Extended}.mkv", 2049);
+    let library = app.library(&admin, "Movies", "movies", "movies").await;
+    let film = app.ids(library, &admin).await["Film"];
+    let (short, long) = (6_000_000, 7_500_000);
+    let db = &app.state.db;
+    for (sql, length) in [
+        ("UPDATE media_files SET duration_ms = ?", short),
+        ("UPDATE media_files SET duration_ms = ? WHERE id = (SELECT MAX(id) FROM media_files)", long),
+        ("UPDATE items SET duration_ms = ?", long),
+    ] {
+        sqlx::query(sql).bind(length).execute(&db.write).await.unwrap();
+    }
+    let source = app
+        .jf_source(sqlx::query_scalar("SELECT MIN(id) FROM media_files").fetch_one(&db.read).await.unwrap(), &admin)
+        .await;
+    let item = app.jf_item(film);
+    let at = |ms: i64| Some(json!({"ItemId": item, "MediaSourceId": source, "PositionTicks": ms * 10_000}));
+    app.jf(Method::POST, "/Sessions/Playing/Progress", &admin, at(5_460_000)).await;
+    app.jf(Method::POST, &format!("/UserPlayedItems/{item}"), &admin, None).await;
+    app.jf(Method::POST, "/Sessions/Playing/Stopped", &admin, at(5_990_000)).await;
+    let history = app.get("/api/history", &admin).await.body;
+    let state = &app.get(&format!("/api/items/{film}"), &admin).await.body["user_state"];
+    assert_eq!((&history["total"], &state["play_count"], &state["position_ms"]), (&json!(1), &json!(1), &json!(0)));
+    assert_ne!(history["entries"][0]["device"], json!(null), "{history}");
+}
+
+/// Two versions as long as each other, whose credits begin elsewhere: the
+/// one that plays says when the movie is watched.
+#[tokio::test]
+async fn the_credits_of_the_version_that_plays_count() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Film (2001)/Film (2001).mkv", 2048);
+    app.media_file("movies/Film (2001)/Film (2001) {edition-Extended}.mkv", 2049);
+    let library = app.library(&admin, "Movies", "movies", "movies").await;
+    let film = app.ids(library, &admin).await["Film"];
+    let (hour, place) = (3_600_000, 3_450_000);
+    let db = &app.state.db;
+    sqlx::query("UPDATE media_files SET duration_ms = ?").bind(hour).execute(&db.write).await.unwrap();
+    let files: Vec<i64> = sqlx::query_scalar("SELECT id FROM media_files").fetch_all(&db.read).await.unwrap();
+    let caps = json!({"containers": ["mkv"], "video_codecs": ["h264"], "audio_codecs": ["aac"]});
+    let item = app.jf_item(film);
+    for (played, other) in [(files[0], files[1]), (files[1], files[0])] {
+        for (file, credits) in [(played, 3_500_000), (other, 3_000_000)] {
+            sqlx::query(
+                "INSERT OR REPLACE INTO markers (file_id, kind, start_ms, end_ms, source, created_at)
+                 VALUES (?, 'credits', ?, ?, 'chapter', 0)",
+            )
+            .bind(file)
+            .bind(credits)
+            .bind(hour)
+            .execute(&db.write)
+            .await
+            .unwrap();
+        }
+        // Whether the place was kept, once: each way starts from nothing.
+        let kept = async || {
+            let state = app.get(&format!("/api/items/{film}"), &admin).await.body["user_state"].clone();
+            sqlx::query("DELETE FROM user_item_state").execute(&db.write).await.unwrap();
+            (state["position_ms"].as_i64(), state["watched"].as_bool()) == (Some(place), Some(false))
+        };
+        let body = json!({"item_id": film, "file_id": played, "caps": caps, "mode": "direct"});
+        let session = app.post("/api/playback", &admin, body).await.body["session_id"].as_str().unwrap().to_owned();
+        let progress = format!("/api/items/{film}/progress");
+        let report = json!({"position_ms": place, "duration_ms": hour, "session_id": session, "state": "playing"});
+        app.post(&progress, &admin, report.clone()).await;
+        assert!(kept().await, "its session plays {played}");
+        app.delete(&format!("/api/sessions/{session}"), &admin).await;
+        assert_eq!(app.post(&progress, &admin, report).await.status, StatusCode::GONE);
+        assert!(kept().await, "stopped by someone");
+        let source = app.jf_source(played, &admin).await;
+        let report = json!({"ItemId": item, "MediaSourceId": source, "PositionTicks": place * 10_000});
+        app.jf(Method::POST, "/Sessions/Playing/Progress", &admin, Some(report)).await;
+        assert!(kept().await, "a Jellyfin app plays {played}");
     }
 }

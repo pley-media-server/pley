@@ -324,8 +324,8 @@ impl Profile {
 
 /// What play history (`(viewed_at, length)` in seconds) tells of the
 /// [`HISTORY_SECS`] before `now`: every hour from the first play on seen,
-/// with the minutes something played in. A play is recorded as it reaches
-/// 90 %: it began 0.9 of its length before.
+/// with the minutes something played in. A play is recorded near its end:
+/// it began about 0.9 of its length before.
 fn from_history(plays: &[(i64, i64)], now: i64, offset: i64) -> Profile {
     let mut profile = Profile::default();
     let span = |&(at, length): &(i64, i64)| (at - length.max(0) * 9 / 10, at + length.max(0) / 10);

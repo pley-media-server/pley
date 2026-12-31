@@ -257,9 +257,37 @@ sub test_player_limits_restarts()
 end sub
 
 sub test_player_starts_where_the_title_was_left()
-    tkEqual(playerStartOf(600000, 6000000), 600000)
-    tkEqual(playerStartOf(5900000, 6000000), 0, "near the end: from the start")
-    tkEqual(playerStartOf(0, 6000000), 0)
+    tkEqual(playerStartOf(600000), 600000)
+    tkEqual(playerStartOf(0), 0)
+end sub
+
+' The first second of an hour that counts as watched, with credits from
+' creditsS: the server's rule (catalog.rs, a_video_is_finished_just_before_its_credits).
+function watchedFrom(creditsS as integer, kind = "movie" as string, reachesEnd = true as boolean) as integer
+    markers = [{ kind: "intro", startMs: 3500000, endMs: 3510000, reachesEnd: false }]
+    if creditsS >= 0 then markers.Push({ kind: "credits", startMs: creditsS * 1000, endMs: 3600000, reachesEnd: reachesEnd })
+    for second = 0 to 3600
+        if playerWatched(kind, second * 1000, 3600000, markers) then return second
+    end for
+    return -1
+end function
+
+sub test_player_counts_as_watched_where_the_server_does()
+    tkEqual(watchedFrom(-1), 3330, "92.5 %")
+    tkEqual(watchedFrom(-1, "episode"), 3240, "an episode at 90 %")
+    tkEqual(watchedFrom(3500, "episode"), 3480, "but its credits say better")
+    tkEqual(watchedFrom(3500), 3480, "20 s before the credits")
+    tkEqual(watchedFrom(3000), 2980, "sooner than 92.5 %")
+    tkEqual(watchedFrom(2890), 2880, "never before 80 %")
+    tkEqual(watchedFrom(2879), 3330, "too early to be right")
+    tkEqual(watchedFrom(3000, "movie", false), 3330, "a scene after them")
+    tkEqual(watchedFrom(3500, "movie", false), 3480, "a scene after late ones")
+    tkFalse(playerWatched("movie", 5000000, 0, []), "length unknown")
+    ' Gone back a little once it was, it still is; much further, it plays again.
+    tkFalse(playerWatched("movie", 3300000, 3600000, []))
+    tkTrue(playerWatched("movie", 3300000, 3600000, [], true))
+    tkTrue(playerWatched("movie", 2881000, 3600000, [], true))
+    tkFalse(playerWatched("movie", 2879000, 3600000, [], true))
 end sub
 
 sub test_player_reconnects_while_the_server_keeps_the_session()

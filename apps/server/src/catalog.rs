@@ -11,6 +11,7 @@ use sqlx::FromRow;
 use crate::db::Db;
 use crate::events::{EventBus, ServerEvent};
 use crate::library::sidecar::ExternalSub;
+use crate::markers::{self, Marker};
 use crate::subtitles::AddedSub;
 use crate::util::now;
 
@@ -1412,21 +1413,49 @@ pub async fn count_matching(db: &Db, user_id: i64, q: &ItemsQuery<'_>) -> sqlx::
 
 // ------------------------------------------------------------------ watch state
 
-pub const WATCHED_THRESHOLD: f64 = 0.9;
+/// A movie counts as watched at this share of it, unless its credits say
+/// better ([`finished_from`]). In about nine films in ten they begin later,
+/// but in many soon after 93 %: any later, and a film left as its credits
+/// begin would often stay in Continue Watching.
+const MOVIE_THRESHOLD: f64 = 0.925;
+/// Anything else counts as played at this share of it. An episode is often
+/// left as its credits begin, and one that isn't watched then holds up the
+/// next.
+const PLAYED_THRESHOLD: f64 = 0.9;
+/// With credits, it counts as watched this long before they begin: a marker
+/// may be a little late, and players report their place every 10 s.
+const CREDITS_LEAD_MS: i64 = 20_000;
+/// A movie's or an episode's ending: from this share of it on. Credits count
+/// only there (a marker earlier than that may be wrong), and once it is
+/// watched, its ending played again is still the same play for
+/// [`SAME_PLAY_SECS`].
+const ENDING: f64 = 0.8;
+const SAME_PLAY_SECS: i64 = 60 * 60;
 const MIN_RESUME_MS: i64 = 15_000;
-/// An audiobook's part is finished this close to its end, not at
-/// [`WATCHED_THRESHOLD`]: the last tenth of a book in one file is an hour.
+/// An audiobook's part is finished this close to its end, not at a share of
+/// it: the last tenth of a book in one file is an hour.
 const PART_END_MS: i64 = 30_000;
 
-/// Whether `position_ms` of `duration_ms` finishes an item of `kind`.
-pub fn finishes(kind: &str, position_ms: i64, duration_ms: i64) -> bool {
+/// The place from which an item of `kind`, `duration_ms` long, is finished: a
+/// video just before the `credits` of the file played. `None` when its length
+/// isn't known.
+fn finished_from(kind: &str, duration_ms: i64, credits: Option<&Marker>) -> Option<i64> {
     if duration_ms <= 0 {
-        return false;
+        return None;
     }
-    if kind == "part" {
-        return position_ms >= duration_ms - PART_END_MS.min(duration_ms / 10);
-    }
-    position_ms as f64 >= duration_ms as f64 * WATCHED_THRESHOLD
+    let share = |of: f64| (duration_ms as f64 * of).ceil() as i64;
+    let usual = match kind {
+        "part" => duration_ms - PART_END_MS.min(duration_ms / 10),
+        "movie" => share(MOVIE_THRESHOLD),
+        _ => share(PLAYED_THRESHOLD),
+    };
+    // Credits past the end are another cut's, and would never be reached.
+    let Some(credits) = credits.filter(|c| (share(ENDING)..duration_ms).contains(&c.start_ms)) else {
+        return Some(usual);
+    };
+    // When a scene follows them, no sooner than without them.
+    let earliest = if credits.reaches_end(duration_ms) { share(ENDING) } else { usual };
+    Some((credits.start_ms - CREDITS_LEAD_MS).max(earliest))
 }
 
 /// The place kept for one at `position_ms`: none until 15 s in.
@@ -1435,7 +1464,7 @@ pub fn resume_point(position_ms: i64) -> i64 {
 }
 
 /// Where a player takes an item up, 0 for the start: a video's place even
-/// once watched (a rewatch stopped part way, as reaching 90 % clears it),
+/// once watched (a rewatch stopped part way, as finishing it clears it),
 /// anything else's until it is finished.
 pub fn place_ms(kind: &str, watched: bool, position_ms: i64) -> i64 {
     if watched && !matches!(kind, "movie" | "episode" | "extra") { 0 } else { position_ms.max(0) }
@@ -1450,10 +1479,12 @@ pub struct Recorded {
     pub left_watchlist: bool,
 }
 
-/// Record playback progress. Crossing 90 % marks the item watched and, the
-/// first time for this play, counts it and adds it to the watch history from
-/// `device`. Any report brings the title back to Continue Watching if the
-/// user took it out, and a movie watched to the end leaves My List.
+/// Record playback progress. A place that finishes the item ([`finished_from`])
+/// marks it watched and, the first time for this play, counts it and adds it
+/// to the watch history from `device`. `file_id` is the version played, whose
+/// credits count, where that is known. Any report brings the title back to
+/// Continue Watching if the user took it out, and a movie watched to the end
+/// leaves My List.
 ///
 /// The user's devices hear of a report that changes what they show (see
 /// [`state_changed`]), not of every one: the item watched, a resume point
@@ -1465,6 +1496,7 @@ pub async fn record_progress(
     events: &EventBus,
     user_id: i64,
     item_id: i64,
+    file_id: Option<i64>,
     position_ms: i64,
     duration_ms: i64,
     device: Option<&str>,
@@ -1473,12 +1505,22 @@ pub async fn record_progress(
     let now = now();
     let position_ms = position_ms.max(0);
     let back = show_again(db, user_id, "", item_id).await?;
-    let kind: String = sqlx::query_scalar("SELECT kind FROM items WHERE id = ?")
-        .bind(item_id)
-        .fetch_optional(&db.read)
-        .await?
-        .unwrap_or_default();
-    if finishes(&kind, position_ms, duration_ms) {
+    // A recording is a movie to the library, but a program with some minutes
+    // around it.
+    let kind: String = sqlx::query_scalar(
+        "SELECT CASE l.kind WHEN 'recordings' THEN 'recording' ELSE i.kind END
+         FROM items i JOIN libraries l ON l.id = i.library_id WHERE i.id = ?",
+    )
+    .bind(item_id)
+    .fetch_optional(&db.read)
+    .await?
+    .unwrap_or_default();
+    let credits = match kind.as_str() {
+        "movie" | "episode" => markers::credits_played(db, item_id, file_id, duration_ms).await?,
+        _ => None,
+    };
+    let from = finished_from(&kind, duration_ms, credits.as_ref());
+    if from.is_some_and(|from| position_ms >= from) {
         let mut tx = db.write.begin().await?;
         // Reports keep coming after the threshold: a play counts once, until
         // the item is resumed or played again (which sets a position).
@@ -1536,24 +1578,36 @@ pub async fn record_progress(
         .fetch_optional(&db.read)
         .await?
         .unwrap_or(0);
-    sqlx::query(
+    // Its ending again, just after it was watched, or marked watched by the
+    // app that plays it: the same play, with no place to come back to.
+    let ending = duration_ms > 0
+        && matches!(kind.as_str(), "movie" | "episode" | "recording")
+        && position_ms as f64 >= duration_ms as f64 * ENDING;
+    let kept = sqlx::query(
         "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
          VALUES (?, ?, ?, 0, 0, ?, ?)
          ON CONFLICT(user_id, item_id) DO UPDATE SET
             position_ms = excluded.position_ms, last_played_at = excluded.last_played_at, updated_at = excluded.updated_at,
-            marked = 0",
+            marked = 0
+         WHERE NOT (? AND watched = 1 AND position_ms = 0 AND EXISTS (
+            SELECT 1 FROM play_history h
+            WHERE h.user_id = excluded.user_id AND h.item_id = excluded.item_id AND h.viewed_at >= ?))",
     )
     .bind(user_id)
     .bind(item_id)
     .bind(stored)
     .bind(now)
     .bind(now)
+    .bind(ending)
+    .bind(now - SAME_PLAY_SECS)
     .execute(&db.write)
-    .await?;
+    .await?
+    .rows_affected()
+        > 0;
     // Ticks while it plays change nothing the devices show; a resume point
     // started or cleared does, and one moved as the player pauses or stops.
     let settled = matches!(state, "paused" | "stopped") && stored != was_at;
-    if back || (was_at > 0) != (stored > 0) || settled {
+    if back || (kept && ((was_at > 0) != (stored > 0) || settled)) {
         state_changed(db, events, user_id, item_id, false).await?;
     }
     Ok(Recorded::default())
@@ -1653,11 +1707,14 @@ fn leaves_clause(kind: &str) -> &'static str {
 /// Marks an item and what it covers (a show's episodes, …) watched or not:
 /// watched now, or `at` a time a sync tool gives. One watched already keeps
 /// its date when none is given. A mark is no play: it counts as one at most,
-/// so that marking again isn't taken for a rewatch.
+/// so that marking again isn't taken for a rewatch. Only what was left in its
+/// ending ([`ENDING`]) was played then, and goes in the watch history, from
+/// `device`.
 /// Marked watched, they count as played for Continue Watching (a title taken
 /// out of it comes back) and a movie leaves My List: returns whether one did.
 /// The user's devices hear of it once, unless nothing changed (an item
 /// marked watched again).
+#[allow(clippy::too_many_arguments)]
 pub async fn set_watched(
     db: &Db,
     events: &EventBus,
@@ -1666,6 +1723,7 @@ pub async fn set_watched(
     kind: &str,
     watched: bool,
     at: Option<i64>,
+    device: Option<&str>,
 ) -> sqlx::Result<bool> {
     let leaves = leaves_clause(kind);
     let now = now();
@@ -1699,6 +1757,27 @@ pub async fn set_watched(
         .await?
         .rows_affected()
             > 0;
+        // Left in its ending, or marked by the app that plays it, before Pley
+        // counts it: that play is one, as if it had gone on to its credits.
+        // Any of its versions may have played.
+        let ended = format!(
+            "user_item_state.position_ms >= {ENDING} * (
+                SELECT COALESCE((SELECT MIN(f.duration_ms) FROM media_files f WHERE f.item_id = i.id AND f.duration_ms > 0),
+                                NULLIF(i.duration_ms, 0))
+                FROM items i WHERE i.id = user_item_state.item_id AND i.kind IN ('movie', 'episode'))"
+        );
+        let mut tx = db.write.begin().await?;
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "INSERT INTO play_history (user_id, item_id, viewed_at, device)
+             SELECT user_id, item_id, COALESCE(?2, last_played_at, updated_at), ?4 FROM user_item_state
+             WHERE user_id = ?1 AND item_id IN ({leaves}) AND {ended}"
+        )))
+        .bind(user_id)
+        .bind(at)
+        .bind(item_id)
+        .bind(device)
+        .execute(&mut *tx)
+        .await?;
         // `marked`: the date is no play's, unless it was given, or the title
         // was part way through (apps mark what they played at its end) or
         // keeps the date it had.
@@ -1710,7 +1789,8 @@ pub async fn set_watched(
                 marked = CASE WHEN excluded.marked = 0 OR user_item_state.position_ms > 0 THEN 0
                               WHEN user_item_state.watched = 1 AND user_item_state.last_played_at IS NOT NULL
                               THEN user_item_state.marked ELSE 1 END,
-                play_count = MAX(user_item_state.play_count, 1),
+                play_count = CASE WHEN {ended} THEN user_item_state.play_count + 1
+                                  ELSE MAX(user_item_state.play_count, 1) END,
                 last_played_at = CASE WHEN ?5 AND user_item_state.watched = 1 AND user_item_state.position_ms = 0
                                       THEN COALESCE(user_item_state.last_played_at, excluded.last_played_at)
                                       ELSE excluded.last_played_at END,
@@ -1721,8 +1801,9 @@ pub async fn set_watched(
         .bind(item_id)
         .bind(at.unwrap_or(now))
         .bind(at.is_none())
-        .execute(&db.write)
+        .execute(&mut *tx)
         .await?;
+        tx.commit().await?;
     } else {
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "UPDATE user_item_state SET watched = 0, position_ms = 0, updated_at = ?2
@@ -2759,12 +2840,12 @@ mod tests {
 
     /// A report of movie `id` from a player that plays it, by user 1.
     async fn report(db: &Db, id: i64, position_ms: i64, duration_ms: i64, device: Option<&str>) -> Recorded {
-        record_progress(db, &EventBus::new(), 1, id, position_ms, duration_ms, device, "playing").await.unwrap()
+        record_progress(db, &EventBus::new(), 1, id, None, position_ms, duration_ms, device, "playing").await.unwrap()
     }
 
     /// User 1 marks movie `id` watched or not.
     async fn mark(db: &Db, id: i64, watched: bool) {
-        set_watched(db, &EventBus::new(), 1, id, "movie", watched, None).await.unwrap();
+        set_watched(db, &EventBus::new(), 1, id, "movie", watched, None, None).await.unwrap();
     }
 
     /// (position_ms, watched, play_count) of movie `id`, and its history entries.
@@ -2795,8 +2876,9 @@ mod tests {
         report(&db, 1, 15_000, duration, None).await;
         assert_eq!(state_of(&db, 1).await, ((15_000, false, 0), 0));
 
-        // 90 % is the end: watched, no resume point, one play from that device.
-        assert!(report(&db, 1, 90_000, duration, Some("TV")).await.counted);
+        // 92.5 % is the end: watched, no resume point, one play from that device.
+        assert!(!report(&db, 1, 92_499, duration, Some("TV")).await.counted);
+        assert!(report(&db, 1, 92_500, duration, Some("TV")).await.counted);
         assert_eq!(state_of(&db, 1).await, ((0, true, 1), 1));
         let device: Option<String> =
             sqlx::query_scalar("SELECT device FROM play_history").fetch_one(&db.read).await.unwrap();
@@ -2811,6 +2893,278 @@ mod tests {
         assert_eq!(state_of(&db, 1).await, ((40_000, true, 1), 1));
         assert!(report(&db, 1, 95_000, duration, None).await.counted);
         assert_eq!(state_of(&db, 1).await, ((0, true, 2), 2));
+    }
+
+    #[test]
+    fn a_video_is_finished_just_before_its_credits() {
+        // Of an hour, in seconds.
+        let credits = |from: i64, to: i64| Marker {
+            file_id: 1,
+            kind: "credits".into(),
+            start_ms: from * 1000,
+            end_ms: to * 1000,
+            source: "chapter".into(),
+        };
+        let finished = |kind, from: Option<i64>| {
+            finished_from(kind, 3_600_000, from.map(|from| credits(from, 3590)).as_ref()).unwrap() / 1000
+        };
+        assert_eq!(finished("movie", None), 3330, "92.5 %");
+        assert_eq!(finished("episode", None), 3240, "90 %");
+        assert_eq!(finished("extra", None), 3240);
+        // 20 s before the credits, later or sooner than that.
+        assert_eq!(finished("movie", Some(3500)), 3480);
+        assert_eq!(finished("episode", Some(3000)), 2980);
+        // Never before 80 %, and credits that begin earlier may be wrong.
+        assert_eq!(finished("episode", Some(2890)), 2880);
+        assert_eq!(finished("episode", Some(2879)), 3240);
+        assert_eq!(finished("episode", Some(0)), 3240);
+        assert_eq!(finished("movie", Some(2879)), 3330);
+        // With a scene after them, no sooner than without them.
+        let scene = |kind, from| finished_from(kind, 3_600_000, Some(&credits(from, 3580))).unwrap() / 1000;
+        assert_eq!(scene("episode", 3000), 3240);
+        assert_eq!(scene("movie", 3000), 3330);
+        assert_eq!(scene("movie", 3500), 3480);
+        // Another cut's, past the end of this one.
+        assert_eq!(finished("movie", Some(3600)), 3330);
+        // What has no credits: a track at 90 %, a book's part in its last 30 s.
+        assert_eq!(finished("track", None), 3240);
+        assert_eq!(finished("part", None), 3570);
+        assert_eq!(finished_from("part", 100_000, None), Some(90_000));
+        assert_eq!(finished("recording", None), 3240);
+        assert_eq!(finished_from("movie", 0, None), None, "length unknown");
+    }
+
+    #[tokio::test]
+    async fn the_credits_of_the_version_played_finish_it() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 2).await;
+        // The theatrical cut, a longer one with later credits, and one whose
+        // length isn't known. Movie 2 is another title.
+        for (file, item, duration) in
+            [(1, 1, Some(3_600_000)), (2, 1, Some(4_000_000)), (3, 1, None), (4, 2, Some(3_600_000))]
+        {
+            sqlx::query(
+                "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, duration_ms, added_at, updated_at)
+                 VALUES (?, ?, 1, ?, 1, 1, ?, 0, 0)",
+            )
+            .bind(file)
+            .bind(item)
+            .bind(format!("/movies/{file}.mkv"))
+            .bind(duration)
+            .execute(&db.write)
+            .await
+            .unwrap();
+        }
+        for (file, start, end) in [(1, 3_500_000, 3_600_000), (2, 3_900_000, 3_990_000), (4, 3_400_000, 3_500_000)] {
+            sqlx::query(
+                "INSERT INTO markers (file_id, kind, start_ms, end_ms, source, created_at)
+                 VALUES (?1, 'credits', ?2, ?3, 'chapter', 0), (?1, 'intro', 1000, 60000, 'chapter', 0)",
+            )
+            .bind(file)
+            .bind(start)
+            .bind(end)
+            .execute(&db.write)
+            .await
+            .unwrap();
+        }
+        let credits = async |item, file, duration| {
+            markers::credits_played(&db, item, file, duration).await.unwrap().map(|c| c.start_ms)
+        };
+        // The one its session plays, whatever length the player gives.
+        assert_eq!(credits(1, Some(2), 3_600_000).await, Some(3_900_000));
+        assert_eq!(credits(1, Some(3), 3_600_000).await, None, "none found in it");
+        // No session: the closest in length.
+        assert_eq!(credits(1, None, 3_600_500).await, Some(3_500_000));
+        assert_eq!(credits(1, None, 3_990_000).await, Some(3_900_000));
+        // Another title's file isn't this one's.
+        assert_eq!(credits(1, Some(4), 3_600_000).await, Some(3_500_000));
+        assert_eq!(credits(2, None, 3_600_000).await, Some(3_400_000));
+
+        let bus = EventBus::new();
+        let play = async |file, position, duration| {
+            record_progress(&db, &bus, 1, 1, file, position, duration, None, "playing").await.unwrap().counted
+        };
+        // Past 92.5 % of the longer cut, a minute before its credits: the
+        // place is kept. Just before them it is watched.
+        assert!(!play(Some(2), 3_800_000, 4_000_000).await);
+        assert_eq!(state_of(&db, 1).await, ((3_800_000, false, 0), 0));
+        assert!(play(Some(2), 3_880_000, 4_000_000).await);
+        assert!(!play(Some(2), 3_990_000, 4_000_000).await, "still one play");
+        assert_eq!(state_of(&db, 1).await, ((0, true, 1), 1));
+
+        // Of two as long, the one whose credits are known.
+        sqlx::query("UPDATE media_files SET duration_ms = 4000000 WHERE id = 1").execute(&db.write).await.unwrap();
+        sqlx::query("DELETE FROM markers WHERE file_id = 1").execute(&db.write).await.unwrap();
+        assert_eq!(credits(1, None, 4_000_000).await, Some(3_900_000));
+        assert_eq!(credits(1, Some(1), 4_000_000).await, None, "none found in it");
+    }
+
+    /// People go back to hear the last words again, or take the scene once
+    /// more, where a title is finished: still the play it counted.
+    #[tokio::test]
+    async fn going_back_a_little_after_the_end_is_the_same_play() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 1).await;
+        let hour = 3_600_000;
+        assert!(report(&db, 1, 3_400_000, hour, None).await.counted);
+        // 40 s back, and past the end again.
+        assert!(!report(&db, 1, 3_300_000, hour, None).await.counted);
+        assert_eq!(state_of(&db, 1).await, ((0, true, 1), 1), "not back in Continue Watching");
+        assert!(!report(&db, 1, 3_400_000, hour, None).await.counted);
+        assert_eq!(state_of(&db, 1).await, ((0, true, 1), 1));
+
+        // Much further back, it is played again.
+        report(&db, 1, 1_800_000, hour, None).await;
+        assert_eq!(state_of(&db, 1).await, ((1_800_000, true, 1), 1));
+        report(&db, 1, 3_300_000, hour, None).await;
+        assert_eq!(state_of(&db, 1).await, ((3_300_000, true, 1), 1), "the place of a rewatch");
+        assert!(report(&db, 1, 3_400_000, hour, None).await.counted);
+        assert_eq!(state_of(&db, 1).await, ((0, true, 2), 2));
+
+        // Gone back and paused a while: still the same play.
+        report(&db, 1, 3_300_000, hour, None).await;
+        for table in ["user_item_state SET last_played_at = last_played_at", "play_history SET viewed_at = viewed_at"] {
+            sqlx::query(sqlx::AssertSqlSafe(format!("UPDATE {table} - 600"))).execute(&db.write).await.unwrap();
+        }
+        report(&db, 1, 3_300_000, hour, None).await;
+        assert_eq!(state_of(&db, 1).await, ((0, true, 2), 2), "after ten minutes' pause");
+
+        // Another day, its last scene looked up from the start: a place there is one.
+        for table in ["user_item_state SET last_played_at = last_played_at", "play_history SET viewed_at = viewed_at"] {
+            sqlx::query(sqlx::AssertSqlSafe(format!("UPDATE {table} - 86400"))).execute(&db.write).await.unwrap();
+        }
+        report(&db, 1, 0, hour, None).await;
+        report(&db, 1, 3_300_000, hour, None).await;
+        assert_eq!(state_of(&db, 1).await, ((3_300_000, true, 2), 2), "another day");
+        assert!(report(&db, 1, 3_400_000, hour, None).await.counted);
+    }
+
+    #[tokio::test]
+    async fn anothers_play_and_another_titles_dont_keep_a_place_away() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 2).await;
+        let hour = 3_600_000;
+        sqlx::query("INSERT INTO users (id, username, password_hash, created_at) VALUES (2, 'other', 'x', 0)")
+            .execute(&db.write)
+            .await
+            .unwrap();
+        // Watched long ago: movie 2 by user 1, and movie 1 by user 2.
+        sqlx::query(
+            "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
+             VALUES (1, 2, 0, 1, 1, 0, 0), (2, 1, 0, 1, 1, 0, 0)",
+        )
+        .execute(&db.write)
+        .await
+        .unwrap();
+        // User 1 finishes movie 1 now.
+        assert!(report(&db, 1, 3_400_000, hour, None).await.counted);
+        report(&db, 2, 3_300_000, hour, None).await;
+        record_progress(&db, &EventBus::new(), 2, 1, None, 3_300_000, hour, None, "playing").await.unwrap();
+        let places: Vec<(i64, i64, i64)> =
+            sqlx::query_as("SELECT user_id, item_id, position_ms FROM user_item_state ORDER BY user_id, item_id")
+                .fetch_all(&db.read)
+                .await
+                .unwrap();
+        assert_eq!(places, [(1, 1, 0), (1, 2, 3_300_000), (2, 1, 3_300_000)]);
+    }
+
+    /// The markers of what plays are looked for meanwhile, or another version
+    /// is taken up: what was finished at its share stays so.
+    #[tokio::test]
+    async fn credits_found_after_the_end_dont_count_it_twice() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 1).await;
+        let hour = 3_600_000;
+        assert!(report(&db, 1, 3_330_000, hour, None).await.counted);
+        sqlx::query(
+            "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, duration_ms, added_at, updated_at)
+             VALUES (1, 1, 1, '/movies/1.mkv', 1, 1, ?, 0, 0)",
+        )
+        .bind(hour)
+        .execute(&db.write)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO markers (file_id, kind, start_ms, end_ms, source, created_at)
+             VALUES (1, 'credits', 3540000, 3600000, 'chapter', 0)",
+        )
+        .execute(&db.write)
+        .await
+        .unwrap();
+        for at in [3_340_000, 3_250_000, 3_500_000, 3_530_000, hour] {
+            assert!(!report(&db, 1, at, hour, None).await.counted);
+            assert_eq!(state_of(&db, 1).await, ((0, true, 1), 1), "at {at}");
+        }
+    }
+
+    /// An app of another server marks a title watched where that server would,
+    /// and plays on: one play, with no place left behind.
+    #[tokio::test]
+    async fn marked_watched_in_its_ending_and_played_on_is_one_play() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 1).await;
+        let hour = 3_600_000;
+        sqlx::query("UPDATE items SET duration_ms = ?").bind(hour).execute(&db.write).await.unwrap();
+        for play in 1..=2 {
+            report(&db, 1, 60_000, hour, None).await;
+            report(&db, 1, 3_230_000, hour, None).await;
+            mark(&db, 1, true).await;
+            for at in [3_280_000, 3_500_000, 2_900_000, hour] {
+                assert!(!report(&db, 1, at, hour, None).await.counted);
+                assert_eq!(state_of(&db, 1).await, ((0, true, play), play), "at {at}");
+            }
+        }
+        // Marked half way through, it wasn't played.
+        report(&db, 1, 1_800_000, hour, None).await;
+        mark(&db, 1, true).await;
+        assert_eq!(state_of(&db, 1).await, ((0, true, 2), 2));
+        // Some give the date with it.
+        report(&db, 1, 1_800_000, hour, None).await;
+        report(&db, 1, 3_030_000, hour, None).await;
+        set_watched(&db, &EventBus::new(), 1, 1, "movie", true, Some(now()), None).await.unwrap();
+        report(&db, 1, 3_150_000, hour, None).await;
+        assert_eq!(state_of(&db, 1).await, ((0, true, 3), 3));
+        // Marked long after it was left in its ending: it was played then.
+        report(&db, 1, 1_800_000, hour, None).await;
+        report(&db, 1, 3_150_000, hour, None).await;
+        sqlx::query("UPDATE user_item_state SET last_played_at = 1000").execute(&db.write).await.unwrap();
+        mark(&db, 1, true).await;
+        let first: i64 =
+            sqlx::query_scalar("SELECT MIN(viewed_at) FROM play_history").fetch_one(&db.read).await.unwrap();
+        assert_eq!((state_of(&db, 1).await, first), (((0, true, 4), 4), 1000));
+    }
+
+    /// The mark and the player's report can come at once, in either order.
+    #[tokio::test]
+    async fn a_mark_that_comes_with_a_report_is_the_same_play() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 1).await;
+        let hour = 3_600_000;
+        sqlx::query("UPDATE items SET duration_ms = ?").bind(hour).execute(&db.write).await.unwrap();
+        for play in 1..=50 {
+            report(&db, 1, 1_800_000, hour, None).await;
+            report(&db, 1, 3_230_000, hour, None).await;
+            tokio::join!(report(&db, 1, 3_240_000, hour, None), mark(&db, 1, true));
+            report(&db, 1, hour, hour, None).await;
+            assert_eq!(state_of(&db, 1).await, ((0, true, play), play));
+        }
+    }
+
+    /// A recording is a movie to the library, but counts as played at 90 %:
+    /// what is past its program isn't watched.
+    #[tokio::test]
+    async fn a_recording_is_watched_as_its_program_ends() {
+        let dir = crate::testing::tempdir();
+        let db = db_with_movies(dir.path(), 1).await;
+        // Half an hour, recorded from 1 minute before to 3 minutes after.
+        let (length, ends) = (34 * 60_000, 31 * 60_000);
+        report(&db, 1, ends, length, None).await;
+        assert_eq!(state_of(&db, 1).await, ((ends, false, 0), 0), "a movie");
+        sqlx::query("UPDATE libraries SET kind = 'recordings'").execute(&db.write).await.unwrap();
+        report(&db, 1, ends, length, None).await;
+        assert_eq!(state_of(&db, 1).await, ((0, true, 1), 1));
+        report(&db, 1, length * 85 / 100, length, None).await;
+        assert_eq!(state_of(&db, 1).await, ((0, true, 1), 1), "its ending again");
     }
 
     #[tokio::test]
@@ -2836,7 +3190,7 @@ mod tests {
         assert_eq!(state_of(&db, 1).await, ((0, true, 1), 0));
         // A play that ends after that is recorded.
         report(&db, 1, 20_000, 100_000, None).await;
-        assert!(report(&db, 1, 91_000, 100_000, None).await.counted);
+        assert!(report(&db, 1, 93_000, 100_000, None).await.counted);
         assert_eq!(state_of(&db, 1).await, ((0, true, 2), 1));
 
         // Unwatching clears the flag and the resume point but keeps the count.
@@ -2893,7 +3247,7 @@ mod tests {
             mark(&db, 1, false).await;
             mark(&db, 1, true).await;
             assert!(marked().await);
-            set_watched(&db, &EventBus::new(), 1, 1, "movie", true, Some(at)).await.unwrap();
+            set_watched(&db, &EventBus::new(), 1, 1, "movie", true, Some(at), None).await.unwrap();
             assert!(!marked().await, "{at}");
         }
         mark(&db, 1, false).await;
@@ -2912,7 +3266,7 @@ mod tests {
         let bus = EventBus::new();
         let mut events = bus.subscribe();
         for (given, at, told) in [(Some(500), 500, 1), (Some(500), 500, 0), (Some(400), 400, 1), (None, 400, 0)] {
-            set_watched(&db, &bus, 1, 1, "movie", true, given).await.unwrap();
+            set_watched(&db, &bus, 1, 1, "movie", true, given, None).await.unwrap();
             let kept: (i64, i64) = sqlx::query_as("SELECT last_played_at, play_count FROM user_item_state")
                 .fetch_one(&db.read)
                 .await

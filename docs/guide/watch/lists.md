@@ -54,9 +54,10 @@ You can sort a library by your ratings.
 
 ## Mark something as watched
 
-Pley does this when you reach 90% of a movie or an episode. To do it yourself,
-choose **Mark as watched** in the title's menu. On a show or a season, that marks
-every episode.
+Pley does this just before the credits of a movie or an episode. When it doesn't
+know where they begin, it does it at 92.5% of a movie and 90% of an episode. To
+do it yourself, choose **Mark as watched** in the title's menu. On a show or a
+season, that marks every episode.
 
 **Mark as unwatched** also forgets where you stopped.
 

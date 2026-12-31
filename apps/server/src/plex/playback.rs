@@ -239,9 +239,18 @@ async fn report(
 ) -> PlexResult<()> {
     let duration = duration_ms.filter(|d| *d > 0).or(row.duration_ms).unwrap_or(0);
     let device = client.device_name.as_deref().or(client.product.as_deref());
-    let recorded =
-        catalog::record_progress(&state.db, &state.events, user.id, row.id, time_ms, duration, device, play_state)
-            .await?;
+    let recorded = catalog::record_progress(
+        &state.db,
+        &state.events,
+        user.id,
+        row.id,
+        None,
+        time_ms,
+        duration,
+        device,
+        play_state,
+    )
+    .await?;
     if recorded.left_watchlist {
         state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
     }
@@ -380,11 +389,17 @@ pub async fn rate(State(state): State<AppState>, PlexUser(user): PlexUser, param
     Ok(Node::container())
 }
 
-async fn set_watched(state: &AppState, user: &AuthUser, params: &Params, watched: bool) -> PlexResult<Node> {
+async fn set_watched(
+    state: &AppState,
+    user: &AuthUser,
+    params: &Params,
+    watched: bool,
+    device: Option<&str>,
+) -> PlexResult<Node> {
     let id = rating_key(params)?;
     let row = catalog::item(&state.db, user.id, id).await?.ok_or(PlexError::NotFound)?;
     super::reachable(state, user, row.library_id).await?;
-    if catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, watched, None).await? {
+    if catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, watched, None, device).await? {
         state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
     }
     state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
@@ -392,12 +407,17 @@ async fn set_watched(state: &AppState, user: &AuthUser, params: &Params, watched
 }
 
 /// `/:/scrobble?key=1`: mark played (shows, seasons, … mark every episode).
-pub async fn scrobble(State(state): State<AppState>, PlexUser(user): PlexUser, params: Params) -> PlexResult<Node> {
-    set_watched(&state, &user, &params, true).await
+pub async fn scrobble(
+    State(state): State<AppState>,
+    PlexUser(user): PlexUser,
+    params: Params,
+    client: ClientInfo,
+) -> PlexResult<Node> {
+    set_watched(&state, &user, &params, true, client.shown_device().as_deref()).await
 }
 
 pub async fn unscrobble(State(state): State<AppState>, PlexUser(user): PlexUser, params: Params) -> PlexResult<Node> {
-    set_watched(&state, &user, &params, false).await
+    set_watched(&state, &user, &params, false, None).await
 }
 
 /// `PUT /actions/removeFromContinueWatching?ratingKey=…`: takes the movie,

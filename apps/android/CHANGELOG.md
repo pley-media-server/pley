@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- A download played offline counts as watched just before its credits, as on
+  the server, instead of at 90%.
+
 ## [0.1.35] - 2026-12-30
 
 ### Fixed

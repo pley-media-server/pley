@@ -1609,7 +1609,7 @@ async fn watch_history() {
     progress(alien, 99_000, admin.clone()).await;
     // Watching again counts again; marking watched by hand doesn't.
     progress(alien, 30_000, admin.clone()).await;
-    progress(alien, 92_000, admin.clone()).await;
+    progress(alien, 95_000, admin.clone()).await;
     app.post(&format!("/api/items/{brazil}/watched"), &admin, json!({})).await;
 
     let history = app.get("/api/history", &admin).await;

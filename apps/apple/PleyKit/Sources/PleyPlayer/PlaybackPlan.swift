@@ -42,7 +42,7 @@ public enum PlaybackPlan {
     }
 
     /// Where to start: as asked, else 0 when asked from the start, else the
-    /// resume point, a rewatch's too (reaching 90 % clears it).
+    /// resume point, a rewatch's too (finishing it clears it).
     public static func startMs(_ item: ItemDetail, _ request: PlayRequest) -> Int {
         if let start = request.startMs { return max(start, 0) }
         if request.fromStart { return 0 }

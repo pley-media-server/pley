@@ -295,16 +295,35 @@ function playerMayRestart(restarts as object, nowMs as integer) as boolean
     return recent < 3
 end function
 
-' Whether the server counts a title played to positionMs as watched: 90 %
-' of it (docs/API.md, POST /api/items/{id}/progress).
-function playerWatched(positionMs as dynamic, durationMs as dynamic) as boolean
+' Whether the server counts a title of kind played to positionMs as
+' watched: 20 s before its credits, where they begin at 80 % or later, else
+' at 92.5 % of a movie and 90 % of anything else
+' (docs/API.md, POST /api/items/{id}/progress). markers are the file's
+' (playerFileMarkers). Once it was (already), its last fifth played again is
+' still the same play.
+function playerWatched(kind as string, positionMs as dynamic, durationMs as dynamic, markers as object, already = false as boolean) as boolean
     duration = httpNumber(durationMs, 0)
-    return duration > 0 and httpNumber(positionMs, 0) >= duration * 0.9
+    if duration <= 0 then return false
+    usual = duration * 0.9
+    if kind = "movie" then usual = duration * 0.925
+    ending = duration * 0.8
+    from = usual
+    for each marker in markers
+        if marker.kind = "credits" and marker.startMs >= ending and marker.startMs < duration
+            ' When a scene follows them, no sooner than without them.
+            earliest = usual
+            if marker.reachesEnd then earliest = ending
+            from = marker.startMs - 20000
+            if from < earliest then from = earliest
+        end if
+    end for
+    if already then from = ending
+    return httpNumber(positionMs, 0) >= from
 end function
 
 ' Where a title starts: its place when there is one to resume from.
-function playerStartOf(positionMs as dynamic, durationMs as dynamic) as integer
-    if fmtResumable(positionMs, durationMs) then return Int(httpNumber(positionMs, 0))
+function playerStartOf(positionMs as dynamic) as integer
+    if fmtResumable(positionMs) then return Int(httpNumber(positionMs, 0))
     return 0
 end function
 

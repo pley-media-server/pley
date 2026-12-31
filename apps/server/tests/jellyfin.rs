@@ -1228,7 +1228,7 @@ async fn sync_tools_copy_a_place_in_a_video() {
     let refused = app.jf(Method::POST, &show_data, admin, Some(json!({"PlaybackPositionTicks": "450000000"}))).await;
     assert_eq!(refused.body["PlaybackPositionTicks"], json!(0));
 
-    // Past 90 % it is watched, and leaves My List, which devices hear of;
+    // Near its end it is watched, and leaves My List, which devices hear of;
     // the play counts at the time given.
     let mut events = app.state.events.subscribe();
     let body = json!({"PlaybackPositionTicks": "950000000", "LastPlayedDate": "2024-05-02T08:00:00Z"});

@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- A movie or an episode that stops playing before its credits, because the
+  connection broke, keeps its place instead of counting as watched.
+
 ## [0.1.24] - 2026-12-29
 
 ### Added

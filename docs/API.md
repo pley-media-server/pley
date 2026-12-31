@@ -2023,9 +2023,22 @@ there too.
 - **`progress`**: `state` is `playing` (the default), `paused`, `stopped`
   or `buffering`. Movies, episodes, tracks, audiobook parts and extras
   only; other kinds answer `400`.
-  - At 90 % or more the item is marked watched and the resume point
-    cleared. An audiobook's part only in its last 30 seconds (or last
-    tenth, when shorter): the last tenth of a book in one file is an hour.
+  - Near the end the item is marked watched and the resume point cleared:
+    - a movie or an episode 20 seconds before its credits, by the `credits`
+      marker of the file played (the session's, else the version closest in
+      length to `duration_ms`). One that begins before 80 % may be wrong, and
+      doesn't count; when a scene follows the credits, the item isn't watched
+      before the shares below;
+    - without one, a movie at 92.5 % and an episode at 90 %. In most the
+      credits begin after that; an episode left as they begin, not watched,
+      would hold up the next;
+    - an extra, a track or a recording at 90 %;
+    - an audiobook's part in its last 30 seconds (or last tenth, when
+      shorter): the last tenth of a book in one file is an hour.
+  - For an hour after that, the last fifth of a movie or an episode played
+    again is still the same play: it stays watched, with no resume point, and
+    isn't counted again. An app that marks such a title watched itself, left
+    in its last fifth, has it counted as a play then.
   - `age_ms`: how long ago a late report was made (a download played while
     the server was out of reach, up to 90 days). It changes nothing when
     the item's state changed since (played elsewhere, marked watched).
@@ -2307,7 +2320,7 @@ that one is unwatched. When it was seen before:
   unwatched episode after it, where the user had got to.
 
 A place (`user_state.position_ms` above 0) is always an unfinished play:
-reaching 90 % clears it. Apps resume a video there whether or not it is
+finishing it clears it. Apps resume a video there whether or not it is
 watched. A seen episode part way through stands for its show (its Play,
 in place of next up) while it is the show's last play.
 
@@ -3805,8 +3818,9 @@ a time; `PLEY_TRANSCODER_MAX_PREVIEWS=1` makes any transcoder do so
 ## Watch history
 
 A play is recorded, with the device it played on, once it reaches the point
-where the item counts as watched (90 %). Marking something watched by hand
-is not a play.
+where the item counts as watched (`progress` in [Items](#items)). Marking
+something watched by hand is not a play, unless it was left in its last
+fifth: that play counts, dated when it was left.
 
 | Method | Path | Who | What |
 |---|---|---|---|
@@ -4849,7 +4863,7 @@ state changes in a way their screens show:
   unless nothing changed (marked watched again, with no other date);
 - a progress report (Pley's, a Plex player's `/:/timeline` and
   `/:/progress`, or a Jellyfin app's `/Sessions/Playing…`) that
-  crosses 90 %, starts a resume point (15 s in) or
+  finishes the item, starts a resume point (15 s in) or
   clears one, or pauses or stops the player somewhere new (where *Play* on
   another device starts). Not the reports that only keep the place every
   ~10 s, nor late ones that change nothing (`age_ms`);
@@ -4863,7 +4877,7 @@ changed too, unlisted.
 
 Clients then fetch Home and the libraries' rows (Continue Watching) again,
 and what shows those items: their pages, children, On Deck, and lists
-holding them. A play reaching 90 % also sends `library_changed`. Pley's apps
+holding them. A play that finishes it also sends `library_changed`. Pley's apps
 gather both for 0.3 s and ask once, and leave alone what they fetched after
 the event came (their own change).
 

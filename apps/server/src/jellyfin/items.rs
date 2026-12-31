@@ -1709,7 +1709,7 @@ fn date_played(q: &Q) -> JfResult<Option<i64>> {
     Ok(played_at(secs))
 }
 
-/// Marks an item played or not: played now, or `at` a time given.
+/// Marks an item played or not: played now, or `at` a time given, on `device`.
 async fn mark(
     state: &AppState,
     jellyfin: &Jellyfin,
@@ -1717,9 +1717,11 @@ async fn mark(
     id: &str,
     watched: bool,
     at: Option<i64>,
+    device: Option<&str>,
 ) -> JfResult<Response> {
     let row = visible_item(state, jellyfin, user, id).await?;
-    if catalog::set_watched(&state.db, &state.events, user.id, row.id, &row.kind, watched, at).await? && watched {
+    if catalog::set_watched(&state.db, &state.events, user.id, row.id, &row.kind, watched, at, device).await? && watched
+    {
         state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
     }
     state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
@@ -1729,11 +1731,11 @@ async fn mark(
 async fn played(
     State(s): State<AppState>,
     Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    JfUser { user, client }: JfUser,
     Path(id): Path<String>,
     q: Q,
 ) -> JfResult<Response> {
-    mark(&s, &j, &user, &id, true, date_played(&q)?).await
+    mark(&s, &j, &user, &id, true, date_played(&q)?, client.shown_device().as_deref()).await
 }
 
 async fn unplayed(
@@ -1742,18 +1744,18 @@ async fn unplayed(
     JfUser { user, .. }: JfUser,
     Path(id): Path<String>,
 ) -> JfResult<Response> {
-    mark(&s, &j, &user, &id, false, None).await
+    mark(&s, &j, &user, &id, false, None, None).await
 }
 
 async fn user_played(
     State(s): State<AppState>,
     Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    JfUser { user, client }: JfUser,
     Path((u, id)): Path<(String, String)>,
     q: Q,
 ) -> JfResult<Response> {
     own(&j, &user, &u)?;
-    mark(&s, &j, &user, &id, true, date_played(&q)?).await
+    mark(&s, &j, &user, &id, true, date_played(&q)?, client.shown_device().as_deref()).await
 }
 
 async fn user_unplayed(
@@ -1763,7 +1765,7 @@ async fn user_unplayed(
     Path((u, id)): Path<(String, String)>,
 ) -> JfResult<Response> {
     own(&j, &user, &u)?;
-    mark(&s, &j, &user, &id, false, None).await
+    mark(&s, &j, &user, &id, false, None, None).await
 }
 
 /// Favorites are My List, which holds movies and shows.
@@ -1885,7 +1887,7 @@ async fn update_user_data(
         _ => None,
     };
     if let Some(played) = marked {
-        mark(state, jellyfin, user, id, played, last_played.and_then(played_at)).await?;
+        mark(state, jellyfin, user, id, played, last_played.and_then(played_at), None).await?;
     }
     if let Some((favorite, listed)) = favorite
         && favorite != listed
@@ -1902,7 +1904,8 @@ async fn update_user_data(
     if let Some(ms) = moved {
         let duration = row.duration_ms.unwrap_or(0);
         let recorded =
-            catalog::record_progress(&state.db, &state.events, user.id, row.id, ms, duration, None, "stopped").await?;
+            catalog::record_progress(&state.db, &state.events, user.id, row.id, None, ms, duration, None, "stopped")
+                .await?;
         if recorded.left_watchlist {
             state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
         }

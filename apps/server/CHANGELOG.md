@@ -9,6 +9,18 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- A movie or an episode counts as watched 20 seconds before its credits instead
+  of at 90%. When Pley doesn't know where they begin, a movie does at 92.5% and
+  an episode still at 90%.
+
+### Fixed
+
+- Going back a little as a movie or an episode ends no longer counts it as
+  played twice or puts it back in Continue Watching, and neither does playing
+  on in a Plex or Jellyfin app that marked it watched itself.
+
 ## [0.2.1] - 2026-12-30
 
 ### Added

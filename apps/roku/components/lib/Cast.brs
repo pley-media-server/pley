@@ -131,7 +131,7 @@ function castVideoStartMs(startMs as integer, item as dynamic) as integer
     state = httpObject(data.user_state)
     position = 0
     if state <> invalid then position = httpNumber(state.position_ms, 0)
-    return playerStartOf(position, data.duration_ms)
+    return playerStartOf(position)
 end function
 
 ' The tracks a cast named for a movie or an episode (audioIndex,

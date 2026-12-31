@@ -174,15 +174,42 @@ private func movie(_ server: FixtureServer, bytes: Int = 4_500, container: Strin
         #expect(!DownloadPlanner.resumes(tokenExpires: now.addingTimeInterval(9 * 60), now: now))
     }
 
-    @Test func playedPast90PercentIsWatchedFromTheStart() {
-        #expect(DownloadPlanner.played(positionMs: 50_000, durationMs: 100_000) == (50_000, false))
-        #expect(DownloadPlanner.played(positionMs: 95_000, durationMs: 100_000) == (0, true))
-        // A book's part only in its last 30 s, or last tenth when shorter.
+    /// The server's rules (catalog.rs, `a_video_is_finished_just_before_its_credits`
+    /// and `going_back_a_little_after_the_end_is_the_same_play`).
+    @Test func playedToItsCreditsIsWatched() {
         let hour = 3_600_000
-        #expect(DownloadPlanner.played(positionMs: hour * 9, durationMs: hour * 10, part: true) == (hour * 9, false))
-        #expect(DownloadPlanner.played(positionMs: hour * 10 - 20_000, durationMs: hour * 10, part: true) == (0, true))
-        #expect(DownloadPlanner.played(positionMs: 95_000, durationMs: 100_000, part: true) == (0, true))
-        #expect(DownloadPlanner.played(positionMs: 85_000, durationMs: 100_000, part: true) == (85_000, false))
+        // The second of an hour that finishes it, with credits from second `credits`.
+        func finished(_ credits: Int?, _ kind: ItemKind = .movie, until: Int = 3_590) -> Int? {
+            let marker = credits.map { Marker(fileId: 1, kind: .credits, startMs: $0 * 1_000, endMs: until * 1_000) }
+            return DownloadPlanner.finishedFrom(kind, durationMs: hour, credits: marker).map { $0 / 1_000 }
+        }
+        #expect(finished(nil) == 3_330, "92.5 %")
+        #expect(finished(nil, .episode) == 3_240, "an episode at 90 %")
+        #expect(finished(3_500, .episode) == 3_480, "but its credits say better")
+        #expect(finished(3_500) == 3_480, "20 s before them")
+        #expect(finished(3_000) == 2_980, "sooner than 92.5 %")
+        #expect(finished(2_890) == 2_880, "never before 80 %")
+        #expect(finished(2_879) == 3_330, "too early to be right")
+        #expect(finished(3_000, until: 3_580) == 3_330, "a scene after them")
+        #expect(finished(3_500, until: 3_580) == 3_480, "a scene after late ones")
+        #expect(finished(3_600) == 3_330, "another cut's")
+        #expect(DownloadPlanner.finishedFrom(.movie, durationMs: nil) == nil)
+        // A book's part only in its last 30 s, or last tenth when shorter.
+        #expect(DownloadPlanner.finishedFrom(.part, durationMs: hour * 10) == hour * 10 - 30_000)
+        #expect(DownloadPlanner.finishedFrom(.part, durationMs: 100_000) == 90_000)
+    }
+
+    @Test func goingBackALittleIsTheSamePlay() {
+        let (hour, then) = (3_600_000, Date(timeIntervalSince1970: 1_000_000))
+        func same(_ second: Int, after seconds: TimeInterval, _ kind: ItemKind = .movie) -> Bool {
+            DownloadPlanner.samePlay(kind, positionMs: second * 1_000, durationMs: hour, finished: then,
+                                     now: then.addingTimeInterval(seconds))
+        }
+        #expect(same(3_300, after: 10))
+        #expect(same(2_880, after: 600), "its last fifth, after a pause")
+        #expect(!same(2_879, after: 10), "further back")
+        #expect(!same(3_300, after: 10, .part), "a book's part keeps its place")
+        #expect(!same(3_300, after: 86_400), "another day")
     }
 
     @Test func aBooksPartDownloadsAsItIsUnderItsBook() {
@@ -414,11 +441,61 @@ private func movie(_ server: FixtureServer, bytes: Int = 4_500, container: Strin
         try await h.downloads.download([61])
         #expect(await h.waitFor(61, .done))
         #expect(h.entry(61)?.positionMs == 30_000)
-        h.downloads.local?.played(61, positionMs: 45_000, durationMs: 90_000)
+        _ = h.downloads.local?.played(61, positionMs: 45_000, durationMs: 90_000)
         #expect(h.entry(61)?.positionMs == 45_000)
         #expect(await h.downloads.local?.detail(61)?.userState.positionMs == 45_000)
-        h.downloads.local?.played(61, positionMs: 85_000, durationMs: 90_000)
+        _ = h.downloads.local?.played(61, positionMs: 85_000, durationMs: 90_000)
         #expect(h.entry(61)?.watched == true && h.entry(61)?.positionMs == 0)
+        // Back a little: still that play, whose report is the one to keep.
+        #expect(h.downloads.local?.played(61, positionMs: 80_000, durationMs: 90_000) == true)
+        #expect(h.entry(61)?.positionMs == 0)
+        // Much further back, it is played again.
+        #expect(h.downloads.local?.played(61, positionMs: 45_000, durationMs: 90_000) == false)
+        #expect(h.entry(61)?.watched == true && h.entry(61)?.positionMs == 45_000)
+        #expect(h.downloads.local?.played(61, positionMs: 80_000, durationMs: 90_000) == false)
+        #expect(h.entry(61)?.positionMs == 80_000)
+    }
+
+    @Test func theCreditsOfTheFileDownloadedFinishIt() async throws {
+        let server = try await started()
+        let h = Harness(server: server)
+        defer { h.close() }
+        let hour = 3_600_000
+        // The first has its own credits, after another version's; the second only another version's.
+        for (id, files) in [(62, [629, 620]), (63, [639])] {
+            var playable = FixtureServer.Playable(itemId: id, fileId: id * 10, durationMs: hour, media: media(500))
+            playable.markers = files.map {
+                Marker(fileId: $0, kind: .credits, startMs: $0 == 620 ? 3_500_000 : 3_000_000, endMs: hour)
+            }
+            server.addPlayable(playable)
+        }
+        try await h.downloads.download([62, 63])
+        for id in [62, 63] { #expect(await h.waitFor(id, .done)) }
+        _ = h.downloads.local?.played(62, positionMs: 3_479_000, durationMs: hour)
+        #expect(h.entry(62)?.watched == false && h.entry(62)?.positionMs == 3_479_000)
+        _ = h.downloads.local?.played(62, positionMs: 3_480_000, durationMs: hour)
+        #expect(h.entry(62)?.watched == true && h.entry(62)?.positionMs == 0)
+        _ = h.downloads.local?.played(63, positionMs: 3_329_000, durationMs: hour)
+        #expect(h.entry(63)?.watched == false && h.entry(63)?.positionMs == 3_329_000)
+        _ = h.downloads.local?.played(63, positionMs: 3_330_000, durationMs: hour)
+        #expect(h.entry(63)?.watched == true)
+    }
+
+    @Test func downloadedAgainItsPlaceIsKept() async throws {
+        let server = try await started()
+        let h = Harness(server: server)
+        defer { h.close() }
+        server.addPlayable(.init(itemId: 61, fileId: 610, durationMs: 90_000, positionMs: 80_000, media: media(500)))
+        try await h.downloads.download([61])
+        #expect(await h.waitFor(61, .done))
+        _ = h.downloads.local?.played(61, positionMs: 85_000, durationMs: 90_000)
+        #expect(h.entry(61)?.watched == true)
+        h.downloads.remove(61)
+        try await h.downloads.download([61])
+        #expect(await h.waitFor(61, .done))
+        #expect(h.entry(61)?.watched == false && h.entry(61)?.positionMs == 80_000)
+        #expect(h.downloads.local?.played(61, positionMs: 81_000, durationMs: 90_000) == false)
+        #expect(h.entry(61)?.watched == false && h.entry(61)?.positionMs == 81_000)
     }
 
     @Test func aPieceThatEndsWithNoOneSignedInGoesOnOnceTheyAre() async throws {

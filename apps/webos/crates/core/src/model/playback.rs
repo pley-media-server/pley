@@ -298,7 +298,7 @@ wire_enum! {
 }
 
 /// The body of `POST /api/items/{id}/progress`: every ~10 s while playing,
-/// on pause, every ~30 s paused, `stopped` on closing. At 90 % the item is
+/// on pause, every ~30 s paused, `stopped` on closing. Near the end the item is
 /// watched; under 15 s the resume point is cleared.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ProgressReport {

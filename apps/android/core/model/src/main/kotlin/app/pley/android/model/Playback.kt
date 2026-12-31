@@ -619,7 +619,7 @@ enum class ProgressState(override val wire: String) : WireEnum {
 /**
  * The body of POST /api/items/{id}/progress (apps/server/src/api/items.rs,
  * `Progress`): every ~10 s while playing, on pause, and [ProgressState.Stopped]
- * on closing. At 90 % the item is watched and its resume point cleared.
+ * on closing. Near the end the item is watched and its resume point cleared.
  */
 @Serializable
 data class ProgressReport(

@@ -14,11 +14,16 @@ private final class FakeLocal: LocalMedia {
     var files: [Int: LocalFile] = [:]
     var details: [Int: ItemDetail] = [:]
     var next: [Int: ItemSummary] = [:]
+    /// Whether a place played to is still the play that finished it.
+    var again = false
     private(set) var played: [(itemId: Int, positionMs: Int)] = []
 
     func file(_ fileId: Int) -> LocalFile? { files[fileId] }
     func detail(_ itemId: Int) async -> ItemDetail? { details[itemId] }
-    func played(_ itemId: Int, positionMs: Int, durationMs: Int?) { played.append((itemId, positionMs)) }
+    func played(_ itemId: Int, positionMs: Int, durationMs: Int?) -> Bool {
+        played.append((itemId, positionMs))
+        return again
+    }
     func nextAfter(_ itemId: Int) async -> ItemSummary? { next[itemId] }
 }
 
@@ -131,6 +136,27 @@ struct LocalPlaybackTests {
         #expect(kept.count == 1 && kept.first?.itemId == 31)
         #expect(kept.first?.state == .stopped && kept.first?.positionMs == 30_000)
         #expect(local.played.last?.positionMs == 30_000)
+    }
+
+    @Test func withoutTheServerTheReportThatFinishedItIsKept() async throws {
+        let (rig, local, folder) = try await downloadRig()
+        defer {
+            rig.cleanUp()
+            try? FileManager.default.removeItem(at: folder)
+        }
+        rig.server.stop()
+        try await started(rig)
+        at(rig, 72_000)
+        rig.controller.pause()
+        await rig.reporter.flush()
+        let finished = await rig.late.pending().map(\.positionMs)
+        #expect(finished == [72_000])
+        local.again = true
+        at(rig, 69_000)
+        await rig.controller.close()
+        await rig.reporter.flush()
+        #expect(local.played.last?.positionMs == 69_000)
+        #expect(await rig.late.pending().map(\.positionMs) == finished)
     }
 
     @Test func withoutTheServerSomethingNotDownloadedSaysSo() async throws {

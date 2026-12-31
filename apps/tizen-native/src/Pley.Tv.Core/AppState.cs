@@ -192,7 +192,7 @@ public sealed class AppState
     const int ItemsKept = 50;
     /// <summary>A detail older than this is shown while it is asked for again; reconnecting asks again for what is older.</summary>
     public const long RevalidateMs = 30_000;
-    /// <summary>Watch state changes come in bursts (an episode, its season and show; a play reaching 90 %): gathered this long.</summary>
+    /// <summary>Watch state changes come in bursts (an episode, its season and show; a play that ends): gathered this long.</summary>
     const long StateGatherMs = 300;
     /// <summary>A library's changes come in bursts during a scan: gathered this long.</summary>
     const long LibraryGatherMs = 1_500;

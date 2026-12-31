@@ -31,9 +31,14 @@ LAST_TIMEOUT = 2
 # end as the profile it played as (its last report, its session's end): what
 # hasn't gone by then is dropped, never sent as the profile switched to.
 LEAVE_WAIT = 5
-# Ended this close to the end (or in the credits), a title was watched to
-# its end; ended earlier (a stream that broke off), it was not.
+# Ended past where the server counts it as watched, a title was watched to
+# its end; ended earlier (a stream that broke off), it was not. That is this
+# share of it (a movie's is its own), or this long before its credits, where
+# they begin late enough to be right (the server's finished_from).
 ENDED_FROM = 0.9
+MOVIE_ENDED_FROM = 0.925
+CREDITS_LEAD_MS = 20_000
+CREDITS_FROM = 0.8
 # An audiobook's part is heard to its end only in its last 30 seconds, or
 # its last tenth when that is shorter, as the server counts it: the last
 # tenth of a book in one file is an hour.
@@ -70,7 +75,7 @@ class Reports:
         self.position_ms = 0
         self.last = None
         self.paused = False
-        self.credits_from = None
+        self.credits = None
         self.tracks = None
 
     def body(self, state: str) -> dict:
@@ -115,11 +120,17 @@ class Reports:
 
     def near_end(self) -> bool:
         duration = self.playing.get("duration_ms") or 0
-        if self.credits_from is not None and self.position_ms >= self.credits_from:
-            return True
+        if not duration:
+            return False
         if self.playing.get("kind") == "part":
-            return bool(duration) and duration - self.position_ms <= min(PART_END_MS, duration / 10.0)
-        return bool(duration) and self.position_ms >= ENDED_FROM * duration
+            return duration - self.position_ms <= min(PART_END_MS, duration / 10.0)
+        usual = (MOVIE_ENDED_FROM if self.playing.get("kind") == "movie" else ENDED_FROM) * duration
+        ending = CREDITS_FROM * duration
+        if not self.credits or not ending <= self.credits["start_ms"] < duration:
+            return self.position_ms >= usual
+        # When a scene follows them, no sooner than without them.
+        earliest = ending if prompts.reaches_end(self.credits, duration) else usual
+        return self.position_ms >= max(self.credits["start_ms"] - CREDITS_LEAD_MS, earliest)
 
     def finish(self, ended: bool) -> None:
         """The last report: at the end for a title that ended near it, where
@@ -820,7 +831,7 @@ class Player(xbmc.Player):
         # (the file's duration_ms): credits bring up Up Next only when they
         # run to the end of it.
         moments = prompts.Moments(playing.get("markers") or [], duration_ms=playing.get("duration_ms") or 0)
-        reports.credits_from = moments.credits_from()
+        reports.credits = moments.credits()
         follower = None
         if playing.get("tracks"):
             follower = tracks.Follower(

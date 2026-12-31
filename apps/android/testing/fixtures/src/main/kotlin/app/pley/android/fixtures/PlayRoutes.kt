@@ -674,7 +674,7 @@ internal class PlayRoutes(private val s: State) {
 
     private fun playable(id: String): ItemDetail? = id.toLongOrNull()?.let(catalog::item)
 
-    /** POST /api/items/{id}/progress: at 90 % the item is watched, its position cleared and the play recorded. */
+    /** POST /api/items/{id}/progress: at 90 % (a movie at 92.5 %) the item is watched, its position cleared and the play recorded. */
     private fun progress(call: Call, caller: Caller, id: String): MockResponse {
         val item = playable(id)?.takeIf { it.kind.playable } ?: return Reply.notFound("no such item")
         val report = call.body(ProgressReport.serializer()) ?: return Reply.badRequest("the body isn't a progress report")
@@ -691,9 +691,10 @@ internal class PlayRoutes(private val s: State) {
                 ?.let { session.subtitleIndex = it }
             report.quality?.takeIf { id -> qualitiesOf(session.fileId).any { it.id == id } }?.let { session.quality = it }
         }
-        val done = duration > 0 && report.positionMs >= duration * 9 / 10
+        val end = if (item.kind == ItemKind.Movie) duration * 925 / 1000 else duration * 9 / 10
+        val done = duration > 0 && report.positionMs >= end
         val before = caller.profile.state(item.id)
-        // A play counts once: reports after the 90 % mark find it watched with no position.
+        // A play counts once: reports after that mark find it watched with no position.
         val counts = done && (before.positionMs > 0 || !before.watched)
         caller.profile.update(item.id) { state ->
             if (done) {
