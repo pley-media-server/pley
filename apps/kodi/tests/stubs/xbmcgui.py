@@ -58,6 +58,9 @@ class ListItem:
         self.subtitles = []
         self.mime = None
 
+    def getProperty(self, key):
+        return self.properties.get(key, "")
+
     def getPath(self):
         return self.path
 

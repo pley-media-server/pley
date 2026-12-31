@@ -13,6 +13,11 @@ describes how they are made.
 - A download played offline counts as watched just before its credits, as on
   the server, instead of at 90%.
 
+### Fixed
+
+- A movie or an episode stopped late in a longer version shows as started, and
+  a shorter version starts over instead of ending at once.
+
 ## [0.1.35] - 2026-12-30
 
 ### Fixed

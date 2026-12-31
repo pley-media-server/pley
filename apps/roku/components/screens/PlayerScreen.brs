@@ -679,6 +679,8 @@ end sub
 sub begin()
     if m.item = invalid or m.info = invalid then return
     m.durationMs = httpNumber(m.info.duration_ms, 0)
+    m.startMs = playerWithin(m.startMs, m.durationMs)
+    m.positionMs = m.startMs
     m.stillAt = m.startMs
     m.stillSince = m.clock.TotalMilliseconds()
     m.stallTimer.control = "start"

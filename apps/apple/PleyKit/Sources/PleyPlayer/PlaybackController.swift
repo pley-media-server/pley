@@ -985,7 +985,7 @@ public final class PlaybackController: ObservableObject {
                 quality = playedFor(picked, start: start)
             }
             publishChoices()
-            try await begin(at: PlaybackPlan.startMs(found, request))
+            try await begin(at: PlaybackPlan.startMs(found, request, file: chosen))
         } catch is CancellationError {
         } catch {
             failWith(error)
@@ -1026,7 +1026,7 @@ public final class PlaybackController: ObservableObject {
         state.itemId = item.id
         state.canFindSubtitles = true
         state.durationMs = file.durationMs ?? item.durationMs ?? 0
-        lastPositionMs = PlaybackPlan.startMs(item, request)
+        lastPositionMs = PlaybackPlan.startMs(item, request, file: file)
         state.positionMs = lastPositionMs
         markers = Markers.forFile(item, fileId: file.id)
         subtitle = file.streams(.subtitle).first { $0.index == file.selectedSubtitle }

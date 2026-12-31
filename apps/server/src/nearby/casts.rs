@@ -53,6 +53,14 @@ pub struct Cast {
     pub subtitle_index: Option<i64>,
 }
 
+impl Cast {
+    /// Where it starts in a file `duration_ms` long: from the start when the
+    /// place is past its end, a longer version's, as Pley's players do.
+    fn starts_at(&self, duration_ms: i64) -> i64 {
+        self.start_ms.filter(|at| duration_ms <= 0 || *at < duration_ms).unwrap_or(0)
+    }
+}
+
 /// The streams a device is tried with, as its protocol picks them.
 pub struct Choice {
     /// What it is said to play (a [`PlaybackRequest`]'s `caps`), first.
@@ -168,7 +176,7 @@ pub async fn start(state: &AppState, user: &AuthUser, device: Found, mut cast: C
         before.cancel();
     }
     tracing::info!("item {} is cast to a device on the network ({:?})", cast.item_id, device.protocol);
-    let start_ms = cast.start_ms.unwrap_or(0);
+    let start_ms = cast.starts_at(duration_ms);
     let cast = Following { state: state.clone(), user_id: user.id, device, session_id, duration_ms, start_ms, cast_id };
     tokio::spawn(cast.follow(player, events, commands, ours));
     Ok(())
@@ -521,7 +529,7 @@ impl Attempt<'_> {
         let media = Media {
             url,
             content_type: content_type.to_owned(),
-            start_ms: cast.start_ms.unwrap_or(0),
+            start_ms: cast.starts_at(info.duration_ms),
             title,
             subtitle,
             fmp4,

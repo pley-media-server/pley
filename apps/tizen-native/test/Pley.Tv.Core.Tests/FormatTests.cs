@@ -116,6 +116,7 @@ public class FormatTests
         var rewatch = Item(userState: new UserState { PositionMs = 900_000, Watched = true }, durationMs: 3_600_000);
         Assert.False(Format.IsInProgress(watched));
         Assert.True(Format.IsInProgress(rewatch));
+        Assert.True(Format.IsInProgress(Item(userState: new UserState { PositionMs = 3_700_000 }, durationMs: 3_600_000)), "in a longer version");
         var tick = TileModel.Of(watched, TileKind.Poster, "https://pley.example.com");
         Assert.Equal((0f, true), (tick.Progress, tick.Watched));
         var tile = TileModel.Of(rewatch, TileKind.Poster, "https://pley.example.com");

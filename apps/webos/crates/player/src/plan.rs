@@ -70,16 +70,14 @@ pub fn choose_file<'a>(
     file_to_play(item, caps)
 }
 
-/// Where to start: as asked, else from the start when asked, else the resume point, watched or
-/// not (a watched title's place is a rewatch stopped part way).
-pub fn start_ms(item: &ItemDetail, req: &PlayRequest) -> i64 {
-    if let Some(ms) = req.start_ms {
-        return ms.max(0);
-    }
-    if req.from_start {
-        return 0;
-    }
-    item.user_state.position_ms.max(0)
+/// Where to start in `file`: as asked, else from the start when asked, else the resume point,
+/// watched or not (a watched title's place is a rewatch stopped part way). A longer version's
+/// place is the start of a file that ends before it: it would end at once.
+pub fn start_ms(item: &ItemDetail, req: &PlayRequest, file: Option<&MediaFile>) -> i64 {
+    let place = if req.from_start { 0 } else { item.user_state.position_ms };
+    let start = req.start_ms.unwrap_or(place).max(0);
+    let ends = file.and_then(|f| f.duration_ms).filter(|ms| *ms > 0);
+    if ends.is_some_and(|ends| start >= ends) { 0 } else { start }
 }
 
 /// The audio to start with: the track asked for; else none, and the server
@@ -503,11 +501,16 @@ mod tests {
         let mut item = ItemDetail::default();
         item.summary.user_state.position_ms = 101_679;
         item.summary.user_state.watched = true;
-        assert_eq!(start_ms(&item, &PlayRequest::item(1)), 101_679);
-        assert_eq!(start_ms(&item, &PlayRequest { from_start: true, ..PlayRequest::item(1) }), 0);
-        assert_eq!(start_ms(&item, &PlayRequest { start_ms: Some(5_000), ..PlayRequest::item(1) }), 5_000);
+        assert_eq!(start_ms(&item, &PlayRequest::item(1), None), 101_679);
+        assert_eq!(start_ms(&item, &PlayRequest { from_start: true, ..PlayRequest::item(1) }, None), 0);
+        assert_eq!(start_ms(&item, &PlayRequest { start_ms: Some(5_000), ..PlayRequest::item(1) }, None), 5_000);
+        // A longer version's place is the start of a file that ends before it.
+        let version = |ms| MediaFile { duration_ms: ms, ..MediaFile::default() };
+        assert_eq!(start_ms(&item, &PlayRequest::item(1), Some(&version(Some(101_680)))), 101_679);
+        assert_eq!(start_ms(&item, &PlayRequest::item(1), Some(&version(Some(101_679)))), 0);
+        assert_eq!(start_ms(&item, &PlayRequest::item(1), Some(&version(None))), 101_679, "length unknown");
         item.summary.user_state.position_ms = 0;
-        assert_eq!(start_ms(&item, &PlayRequest::item(1)), 0);
+        assert_eq!(start_ms(&item, &PlayRequest::item(1), None), 0);
     }
 
     #[test]

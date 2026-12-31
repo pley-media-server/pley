@@ -12,6 +12,8 @@ describes how they are made.
 
 - A movie or an episode that stops playing before its credits, because the
   connection broke, keeps its place instead of counting as watched.
+- A movie or an episode stopped late in a longer version resumes there instead
+  of starting over. A shorter version, which ends before that, starts over.
 
 ## [0.1.24] - 2026-12-29
 

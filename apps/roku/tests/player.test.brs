@@ -259,6 +259,10 @@ end sub
 sub test_player_starts_where_the_title_was_left()
     tkEqual(playerStartOf(600000), 600000)
     tkEqual(playerStartOf(0), 0)
+    ' A longer version's place is the start of a file that ends before it.
+    tkEqual(playerWithin(600000, 600001), 600000)
+    tkEqual(playerWithin(600000, 600000), 0)
+    tkEqual(playerWithin(600000, 0), 600000, "length unknown")
 end sub
 
 ' The first second of an hour that counts as watched, with credits from

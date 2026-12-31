@@ -20,6 +20,9 @@ describes how they are made.
 - Going back a little as a movie or an episode ends no longer counts it as
   played twice or puts it back in Continue Watching, and neither does playing
   on in a Plex or Jellyfin app that marked it watched itself.
+- On the web and on a Chromecast or an AirPlay device, a shorter version of a
+  movie or an episode left late in a longer one starts over instead of ending
+  at once.
 
 ## [0.2.1] - 2026-12-30
 

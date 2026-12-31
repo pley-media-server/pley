@@ -371,7 +371,7 @@ class SessionPlaybackController(
             val found = detail.await()
             caps = snapshot.await()
             load(found, current, lookup)
-            begin(PlaybackPlan.startMs(found, current))
+            begin(PlaybackPlan.startMs(found, current, file))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -2290,7 +2290,7 @@ class SessionPlaybackController(
                 val prefetched = nextDetail?.takeIf { it.first == target.id }?.second
                 val detail = prefetched ?: detailOf(target.id)
                 load(detail, req, lookup)
-                begin(req.startMs ?: 0)
+                begin(PlaybackPlan.startMs(detail, req, file))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

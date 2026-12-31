@@ -710,6 +710,8 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     let cancelled = false;
     const q = playingQuality;
     let startSec = startMsRef.current / 1000;
+    // A longer version's place is the start of a file that ends before it: it would end at once.
+    if (!sessionRef.current && file.duration_ms && startMsRef.current >= file.duration_ms) startSec = 0;
     const requestMode = fallbackModeRef.current ?? mode;
     // A quality, audio or Automatic change while it plays (`prepareNext`):
     // the new session is made ready while this one plays on, and the

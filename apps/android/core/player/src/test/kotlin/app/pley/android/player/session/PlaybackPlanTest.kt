@@ -60,6 +60,16 @@ class PlaybackPlanTest {
     }
 
     @Test
+    fun `a longer version's place is the start of one that ends before it`() {
+        val resumed = item.copy(userState = UserState(positionMs = 60_000))
+        fun version(durationMs: Long?) = MediaFile(id = 7, path = "a.mkv", durationMs = durationMs)
+        assertEquals(60_000L, PlaybackPlan.startMs(resumed, PlayRequest(70), version(60_001)))
+        assertEquals(0L, PlaybackPlan.startMs(resumed, PlayRequest(70), version(60_000)))
+        assertEquals(0L, PlaybackPlan.startMs(resumed, PlayRequest(70, startMs = 90_000), version(60_000)))
+        assertEquals("length unknown", 60_000L, PlaybackPlan.startMs(resumed, PlayRequest(70), version(null)))
+    }
+
+    @Test
     fun `tracks start as asked, the audio else as the server picks it, subtitles as the profile chose, and off is off`() {
         assertEquals(aac, PlaybackPlan.initialAudio(file, 2))
         // Nothing asked: automatic, whatever the details say, the server picks the track this device plays best.

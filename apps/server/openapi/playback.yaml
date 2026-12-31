@@ -782,8 +782,9 @@ components:
           type: [integer, "null"]
           format: int64
           description: >-
-            Where the player starts. The server gets a stream ready there first. The playlist still
-            covers the whole title, so the player seeks to it.
+            Where the player starts. The server gets a stream ready there first, or at 0 when the
+            file it plays ends before that. The playlist still covers the whole title, so the player
+            seeks to it.
         caps: {$ref: '#/components/schemas/PlayerCapabilities'}
         mode:
           type: string

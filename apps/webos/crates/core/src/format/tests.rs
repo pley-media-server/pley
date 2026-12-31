@@ -280,6 +280,10 @@ fn items() {
     movie.user_state.watched = true;
     assert!(is_in_progress(&movie));
     assert_eq!(progress_fraction(1_500_000, Some(6_000_000)), 0.25);
+    // In a longer version than the length here.
+    movie.user_state.position_ms = 6_100_000;
+    assert!(is_in_progress(&movie));
+    assert_eq!(format_time_left(6_100_000, Some(6_000_000)), "");
     let season = ItemSummary {
         kind: ItemKind::Season,
         leaf_count: Some(10),

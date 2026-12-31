@@ -2755,7 +2755,7 @@ one of an audiobook library is refused (`400`).
                                   // players that draw them (`picture_subtitles_sideload`) leave it out
   max_bitrate?: number | null;    // kbps; null or absent = original quality
   max_height?: number | null;     // 1080, 720, 480
-  start_ms?: number;              // resume position; transcodes start producing there
+  start_ms?: number;              // resume position; transcodes start producing there (at 0 when the file ends before it)
   mode?: "auto" | "direct" | "remux" | "transcode"; // default "auto"
   client_id?: string;             // identifies the player (browser tab, device)
   keep_previous?: boolean;        // the client's last session plays on: don't end it (the player ends it

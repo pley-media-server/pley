@@ -466,10 +466,12 @@ public enum Words {
     }
 
     /// Started and not finished, a video's rewatch too: its resume point is worth showing.
+    /// A video's may be past `durationMs`, the length of another version of it.
     public static func isInProgress(_ item: ItemSummary) -> Bool {
         guard let duration = item.durationMs else { return false }
         let video = [ItemKind.movie, .episode, .extra].contains(item.kind)
-        return (video || !item.userState.watched) && item.userState.positionMs > 0 && item.userState.positionMs < duration
+        let position = item.userState.positionMs
+        return position > 0 && (video || (!item.userState.watched && position < duration))
     }
 
     /// How much of `item` has been played, 0 to 1.

@@ -692,3 +692,22 @@ async fn the_credits_of_the_version_that_plays_count() {
         assert!(kept().await, "a Jellyfin app plays {played}");
     }
 }
+
+/// A place in a longer version can be past the end of the one that plays.
+#[tokio::test]
+async fn a_start_past_the_end_of_the_version_that_plays_is_its_beginning() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Film (2001)/Film (2001).mkv", 2048);
+    let library = app.library(&admin, "Movies", "movies", "movies").await;
+    let film = app.ids(library, &admin).await["Film"];
+    sqlx::query("UPDATE media_files SET duration_ms = 3600000").execute(&app.state.db.write).await.unwrap();
+    let caps = json!({"containers": ["mkv"], "video_codecs": ["h264"], "audio_codecs": ["aac"]});
+    for (asked, starts) in [(3_599_999, 3_599_999), (3_600_000, 0), (4_000_000, 0)] {
+        let body = json!({"item_id": film, "caps": caps, "mode": "direct", "start_ms": asked});
+        app.post("/api/playback", &admin, body).await;
+        let session = app.state.sessions.list().pop().expect("a session");
+        assert_eq!(session.position_ms(), starts, "asked for {asked}");
+        app.state.sessions.remove(&session.id);
+    }
+}

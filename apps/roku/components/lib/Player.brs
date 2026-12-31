@@ -327,6 +327,15 @@ function playerStartOf(positionMs as dynamic) as integer
     return 0
 end function
 
+' startMs, or the start of a file that ends before it: a longer version's
+' place, which would end this one at once.
+function playerWithin(startMs as dynamic, durationMs as dynamic) as integer
+    start = Int(httpNumber(startMs, 0))
+    ends = httpNumber(durationMs, 0)
+    if ends > 0 and start >= ends then return 0
+    return start
+end function
+
 ' While the server is out of reach, the player keeps its place and asks
 ' again every 2 s, for as long as the server keeps a session it doesn't hear
 ' from (90 s), as the other apps do.

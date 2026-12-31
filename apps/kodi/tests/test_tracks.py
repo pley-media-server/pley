@@ -570,6 +570,13 @@ class PrepareTest(unittest.TestCase):
         playing = json.loads(kodi.get_property(kodi.PLAYING))
         self.assertEqual((playing["tracks"]["subtitle_index"], playing["tracks"]["known"]), (4, True))
 
+    def test_a_longer_versions_place_is_the_start_of_a_file_that_ends_before_it(self):
+        answer = dict(direct(), duration_ms=60_000)
+        for place, start in ((59_999, 59.999), (60_000, 0.0), (90_000, 0.0)):
+            li = playback.prepare(Server(self.item(None), [answer]), BASE, 9, place, self.item(None))
+            self.assertEqual(li.video.values["setResumePoint"], (start, 60.0))
+            self.assertEqual(li.getProperty(playback.STARTS), str(place) if start else "")
+
     def test_pgs_is_given_to_kodi_rather_than_drawn_on(self):
         # The details known: PGS isn't named, the stream keeps its picture,
         # and Kodi gets the track's .sup beside it.
