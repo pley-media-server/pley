@@ -4,12 +4,14 @@ import { Link as RouterLink } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
 import { useDocumentTitle } from "@/lib/hooks";
 import { metadataLanguageChoices } from "@/lib/metadataLanguages";
+import { OriginalLanguages } from "./OriginalLanguages";
 import { Group, Link, Note, Row, SecretInput, SettingsForm, TestButton, useSettingsForm } from "./SettingsForm";
 
 /** The settings this page edits: where titles' details and subtitles come from. */
 const KEYS = [
   "tmdb_api_key",
   "metadata_language",
+  "original_languages",
   "tv_metadata",
   "tvdb_api_key",
   "tvdb_pin",
@@ -106,6 +108,12 @@ ${form.tvdb_pin}`}
                   ))}
                 </Select>
               </Row>
+              {/* A server before it has no such setting. */}
+              {form.original_languages !== undefined ? (
+                <Row label={t("metadata.originalLanguages")} htmlFor="original-languages" hint={t("metadata.originalLanguagesHint")}>
+                  <OriginalLanguages id="original-languages" value={form.original_languages} onChange={(v) => set("original_languages", v)} />
+                </Row>
+              ) : null}
               {form.read_nfo !== undefined ? (
                 <Row label={t("metadata.nfo")} hint={t("metadata.nfoHint")}>
                   <Toggle checked={form.read_nfo} onChange={(v) => set("read_nfo", v)} label={t("metadata.nfoToggle")} />

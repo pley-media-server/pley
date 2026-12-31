@@ -190,6 +190,58 @@ fn answer(path: &str, query: &[(String, String)], added: bool) -> Option<Value> 
             "name": "Season 2", "overview": "", "poster_path": null, "air_date": "2021-02-01",
             "episodes": [episode(1, "Rain on Paper")]
         }),
+        // A Swedish show: its first episode is described in Swedish, its
+        // second only in French, its third only in English.
+        "/search/tv" if param("query") == Some("Lyktgatan") => json!({"results": [
+            {"id": 9004, "name": "Lantern Street", "original_name": "Lyktgatan", "first_air_date": "2018-01-10",
+             "popularity": 10.0}
+        ]}),
+        "/tv/9004" => {
+            let (name, overview, tagline) = match param("language") {
+                Some("sv-SE") => ("Lyktgatan", "En gata i Malmö.", ""),
+                _ => ("Rue des Lanternes", "Une rue de Malmö.", "La nuit tombe."),
+            };
+            json!({
+                "name": name, "original_name": "Lyktgatan", "original_language": "sv", "origin_country": ["SE"],
+                "overview": overview, "tagline": tagline, "vote_average": 7.0, "first_air_date": "2018-01-10",
+                "genres": [{"name": if param("language") == Some("sv-SE") { "Drama på svenska" } else { "Drame" }}],
+                "networks": [], "poster_path": null, "backdrop_path": null,
+                "external_ids": {"imdb_id": null, "tvdb_id": null},
+                "content_ratings": {"results": []}, "aggregate_credits": {"cast": []}, "created_by": []
+            })
+        }
+        "/tv/9004/season/1" => {
+            let words = match param("language") {
+                Some("sv-SE") => [("Mörkret", "Lyktorna slocknar."), ("Avsnitt 2", ""), ("Avsnitt 3", "")],
+                Some("sv-FI") => [("Mörkret", "Lyktorna slocknar."), ("Hamnen", "En båt."), ("Avsnitt 3", "")],
+                Some("fr-FR") => [("L'Obscurité", "Les lanternes."), ("Le Port", "Un bateau."), ("Épisode 3", "")],
+                _ => [("The Dark", "Lanterns go out."), ("The Harbor", "A boat."), ("The Return", "She is back.")],
+            };
+            let episodes: Vec<Value> = (1..)
+                .zip(words)
+                .map(|(number, (name, overview))| {
+                    json!({"episode_number": number, "name": name, "overview": overview, "air_date": "2018-01-10",
+                       "still_path": null, "vote_average": 7.0, "crew": [], "guest_stars": []})
+                })
+                .collect();
+            json!({"name": if param("language") == Some("sv-SE") { "Säsong 1" } else { "Saison 1" }, "overview": "",
+                   "poster_path": null, "air_date": "2018-01-10", "episodes": episodes})
+        }
+        "/search/movie" if param("query") == Some("Fyren") => {
+            json!({"results": [search_result(5001, "Fyren", "2011-09-02", 5.0)]})
+        }
+        "/movie/5001" => {
+            let mut film = movie(77)?;
+            let swedish = param("language") == Some("sv-SE");
+            film["title"] = json!(if swedish { "Fyren" } else { "The Lighthouse Keeper" });
+            film["original_title"] = json!("Fyren");
+            film["original_language"] = json!("sv");
+            film["origin_country"] = json!(["SE"]);
+            // Not described in Swedish.
+            film["overview"] = json!(if swedish { "" } else { "A keeper and the sea." });
+            film["release_date"] = json!("2011-09-02");
+            film
+        }
         "/configuration" => json!({"images": {"secure_base_url": "https://image.tmdb.org/t/p/"}}),
         "/search/movie" => json!({"results": match param("query") {
             // The most popular result is not the right one.
@@ -950,6 +1002,174 @@ async fn untranslated_episodes_are_described_in_english() {
     assert_eq!(in_english("/tv/9002/season/2"), 1);
     assert_eq!(in_english("/tv/9002/season/1"), 0, "a translated season is asked for once");
     assert!(!tmdb.requested("/tv/9002/season/1").is_empty());
+}
+
+/// Titles made in a language chosen to stay original are described in it: what
+/// TMDB lacks in it is in the metadata language, then in English. Choosing
+/// it, or no longer, fetches them again.
+#[tokio::test]
+async fn chosen_languages_stay_original() {
+    let (app, tmdb, admin, movies) = world().await;
+    let reply = app.put("/api/settings", &admin, json!({"metadata_language": "fr-FR"})).await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+    use_key(&app, &admin, KEY).await;
+    for number in 1..=3 {
+        app.media_file(&format!("tv/Lyktgatan (2018)/Season 01/Lyktgatan - S01E0{number}.mkv"), 1024);
+    }
+    app.media_file("movies/Fyren (2011)/Fyren (2011).mkv", 1024);
+    rescan(&app, &admin, movies).await;
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let show = app.ids(tv, &admin).await["Rue des Lanternes"];
+    let film = app.ids(movies, &admin).await["The Lighthouse Keeper"];
+    assert!(tmdb.requested("/tv/9004").iter().all(|r| !r.contains("language=sv")), "nothing is chosen yet");
+    let detail = async |id: i64| app.get(&format!("/api/items/{id}"), &admin).await.body;
+
+    let reply = app.put("/api/settings", &admin, json!({"original_languages": ["sv-SE"]})).await;
+    assert_eq!(reply.body["original_languages"], json!(["sv-SE"]));
+    app.wait_for_scans().await;
+    let item = detail(show).await;
+    assert_eq!((&item["title"], &item["summary"]), (&json!("Lyktgatan"), &json!("En gata i Malmö.")));
+    assert_eq!(item["original_title"], Value::Null, "the title is the original one");
+    assert_eq!(item["tagline"], json!("La nuit tombe."), "none in Swedish");
+    assert_eq!(item["genres"], json!(["Drame"]), "genres stay in the metadata language");
+    let item = detail(film).await;
+    assert_eq!((&item["title"], &item["summary"]), (&json!("Fyren"), &json!("A keeper and the sea.")));
+
+    let season = app.children(show, &admin).await["Säsong 1"];
+    let episodes = app.get(&format!("/api/items/{season}/children"), &admin).await.body["items"].clone();
+    let mut words = Vec::new();
+    for episode in episodes.as_array().unwrap() {
+        let item = detail(episode["id"].as_i64().unwrap()).await;
+        words.push((item["title"].as_str().unwrap().to_owned(), item["summary"].as_str().unwrap().to_owned()));
+    }
+    let expected = [("Mörkret", "Lyktorna slocknar."), ("Le Port", "Un bateau."), ("The Return", "She is back.")];
+    assert_eq!(words, expected.map(|(title, summary)| (title.to_owned(), summary.to_owned())));
+
+    // A film made in another language is asked for once.
+    let alien = tmdb.requested("/movie/348?");
+    assert!(!alien.is_empty() && alien.iter().all(|r| r.contains("language=fr-FR")), "{alien:?}");
+
+    app.put("/api/settings", &admin, json!({"original_languages": []})).await;
+    app.wait_for_scans().await;
+    assert_eq!(detail(show).await["title"], json!("Rue des Lanternes"));
+    assert_eq!(detail(film).await["title"], json!("The Lighthouse Keeper"));
+}
+
+/// The number, title and summary of every episode, by number.
+async fn episode_words(app: &TestApp) -> Vec<(Option<i64>, String, Option<String>)> {
+    sqlx::query_as("SELECT idx, title, summary FROM items WHERE kind = 'episode' ORDER BY idx, title")
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap()
+}
+
+/// A metadata language that is the original one of another country fills in
+/// what that has no words for, before English does.
+#[tokio::test]
+async fn another_regions_words_come_before_english() {
+    let (app, tmdb, admin, _) = world().await;
+    app.put("/api/settings", &admin, json!({"metadata_language": "sv-FI", "original_languages": ["sv-SE"]})).await;
+    use_key(&app, &admin, KEY).await;
+    for number in 1..=3 {
+        app.media_file(&format!("tv/Lyktgatan (2018)/Season 01/Lyktgatan - S01E0{number}.mkv"), 1024);
+    }
+    app.library(&admin, "TV", "shows", "tv").await;
+    let words = |number, title: &str, summary: &str| (Some(number), title.to_owned(), Some(summary.to_owned()));
+    assert_eq!(
+        episode_words(&app).await,
+        [
+            words(1, "Mörkret", "Lyktorna slocknar."),
+            words(2, "Hamnen", "En båt."),
+            words(3, "The Return", "She is back."),
+        ]
+    );
+    let asked = tmdb.requested("/tv/9004/season/1?");
+    assert_eq!(asked.len(), 3, "each language once: {asked:?}");
+}
+
+/// A file without a number is found by its episode's title in the metadata
+/// language too, when the show stays in its own; one episode is one file's.
+#[tokio::test]
+async fn unnumbered_files_are_found_by_either_title() {
+    let (app, tmdb, admin, _) = world().await;
+    app.put("/api/settings", &admin, json!({"original_languages": ["sv-SE"]})).await;
+    use_key(&app, &admin, KEY).await;
+    let season = "tv/Lyktgatan (2018)/Season 01";
+    app.media_file(&format!("{season}/Lyktgatan - S01E03.mkv"), 1024);
+    app.media_file(&format!("{season}/The Harbor.mkv"), 1024);
+    app.media_file(&format!("{season}/The Dark.mkv"), 1024);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let found = [
+        (Some(1), "Mörkret".to_owned(), Some("Lyktorna slocknar.".to_owned())),
+        (Some(2), "The Harbor".to_owned(), Some("A boat.".to_owned())),
+        (Some(3), "The Return".to_owned(), Some("She is back.".to_owned())),
+    ];
+    assert_eq!(episode_words(&app).await, found);
+    let asked = tmdb.requested("/tv/9004/season/1?");
+    assert_eq!(asked.len(), 2, "each language once: {asked:?}");
+
+    // The first episode has its file, which another isn't as well, and a
+    // title in neither language is no episode's.
+    app.media_file(&format!("{season}/Mörkret.mkv"), 1024);
+    app.media_file(&format!("{season}/Behind the Lamps.mkv"), 1024);
+    rescan(&app, &admin, tv).await;
+    let unknown = |title: &str| (None, title.to_owned(), None);
+    let mut all = vec![unknown("Behind the Lamps"), unknown("Mörkret")];
+    all.extend(found);
+    assert_eq!(episode_words(&app).await, all);
+}
+
+/// Languages chosen while TMDB has no key are those of every movie once it
+/// has one again.
+#[tokio::test]
+async fn languages_chosen_without_a_key_reach_movies_with_one() {
+    let (app, _tmdb, admin, movies) = world().await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("movies/Fyren (2011)/Fyren (2011).mkv", 1024);
+    rescan(&app, &admin, movies).await;
+    let film = app.ids(movies, &admin).await["The Lighthouse Keeper"];
+    let title = async || app.get(&format!("/api/items/{film}"), &admin).await.body["title"].clone();
+
+    use_key(&app, &admin, "").await;
+    app.put("/api/settings", &admin, json!({"original_languages": ["sv-SE"]})).await;
+    app.wait_for_scans().await;
+    assert_eq!(title().await, json!("The Lighthouse Keeper"), "what it had stays meanwhile");
+    use_key(&app, &admin, KEY).await;
+    assert_eq!(title().await, json!("Fyren"));
+}
+
+/// A first or returning key has only the movies that were described fetched
+/// again, but those that are locked; another key has none.
+#[tokio::test]
+async fn a_returning_key_fetches_described_movies_again() {
+    let (app, _tmdb, admin, movies) = world().await;
+    for name in ["Fetched", "Locked", "Unknown"] {
+        app.media_file(&format!("movies/{name} (2001)/{name} (2001).mkv"), 1024);
+    }
+    rescan(&app, &admin, movies).await;
+    let db = &app.state.db;
+    let keys = |before: &str, after: &str| {
+        let with = |key: &str| pley::settings::Settings { tmdb_api_key: key.to_owned(), ..Default::default() };
+        (with(before), with(after))
+    };
+    let after = async |(before, after): (pley::settings::Settings, pley::settings::Settings)| {
+        sqlx::query(
+            "UPDATE items SET metadata_locked = title = 'Locked',
+                 metadata_at = CASE title WHEN 'Unknown' THEN -5 ELSE 5 END WHERE kind = 'movie'",
+        )
+        .execute(&db.write)
+        .await
+        .unwrap();
+        assert!(pley::providers::settings_changed(db, &before, &after).await.unwrap(), "libraries are scanned");
+        sqlx::query_scalar::<_, String>(
+            "SELECT title FROM items WHERE metadata_at IS NULL AND title IN ('Fetched', 'Locked', 'Unknown')",
+        )
+        .fetch_all(&db.read)
+        .await
+        .unwrap()
+    };
+    assert_eq!(after(keys("", "a")).await, ["Fetched"]);
+    assert!(after(keys("a", "b")).await.is_empty());
 }
 
 /// A crew credit TMDB has without its person is left out: the season it is in

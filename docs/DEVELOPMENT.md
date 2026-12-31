@@ -90,6 +90,12 @@ each needs. They are asked by `apps/server/src/metadata.rs` (TMDB) and
   scan asks it again.
 - **A new episode** is looked up with its show by the scan that finds it, and
   again later, as above, when the source doesn't have it yet.
+- **Original languages** (`original_languages`). A title's language is known
+  only from its source's answer and isn't kept, so TMDB is asked for the title
+  a second time, in that language, and a change of the setting fetches every
+  movie and show again: movies once TMDB has a key, if it had none then. An
+  episode TMDB hasn't translated is asked for in the metadata language, then
+  in English.
 - **TheTVDB** is asked with Pley's key. Should it refuse that key, choosing
   TVmaze or adding a TMDB key brings shows' details back.
 - **TVmaze** has specials in season 0, in the order they aired.

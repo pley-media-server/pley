@@ -188,6 +188,28 @@ describe("MetadataSettings", () => {
     expect(screen.getByLabelText("OpenSubtitles password")).toHaveAttribute("placeholder", "Password");
   });
 
+  it("adds and removes languages that stay original", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({
+      "GET /api/settings": () => ({ ...SETTINGS, original_languages: ["ja-JP"] }),
+      "PUT /api/settings": (req) => ({ ...SETTINGS, ...(req.body as Partial<Settings>) }),
+    });
+    renderWithProviders(<MetadataSettings />);
+    const list = await screen.findByLabelText("Keep original language");
+    expect(within(list).queryByRole("option", { name: "Japanese (Japan)" })).not.toBeInTheDocument();
+    await user.selectOptions(list, "sv-SE");
+    await user.click(screen.getByRole("button", { name: "Remove Japanese (Japan)" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ original_languages: ["sv-SE"] }));
+  });
+
+  it("has no original languages on a server before them", async () => {
+    mockApi({ "GET /api/settings": () => SETTINGS });
+    renderWithProviders(<MetadataSettings />);
+    expect(await screen.findByLabelText("Titles and summaries")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Keep original language")).not.toBeInTheDocument();
+  });
+
   it("leaves TheIntroDB off, says no key is set, and saves it turned on with a key", async () => {
     const user = userEvent.setup();
     const requests = mockApi({

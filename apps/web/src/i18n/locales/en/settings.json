@@ -141,6 +141,10 @@
     "nfoToggle": "Read NFO files",
     "language": "Titles and summaries",
     "languageHint": "For TMDB and TheTVDB. TVmaze is in English.",
+    "originalLanguages": "Keep original language",
+    "originalLanguagesHint": "Movies and shows made in these languages have their titles and summaries in them, and in the language above where those are missing. Not for TVmaze. A change fetches every movie and show again.",
+    "originalLanguagesAdd": "Add a language…",
+    "originalLanguagesRemove": "Remove {{language}}",
     "attribution": "This product uses the TMDB API but is not endorsed or certified by TMDB. TV metadata from <tvdb>TheTVDB</tvdb>. TV data from TVmaze is licensed <license>CC BY-SA</license>; music data from MusicBrainz and audiobook data from Open Library are public domain; audiobook data and covers from Audnexus and artists' pictures from fanart.tv belong to their owners.",
     "introdb": {
       "label": "Use TheIntroDB",

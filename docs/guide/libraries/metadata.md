@@ -94,6 +94,17 @@ and TheTVDB otherwise. You can also always use **TMDB**, **TheTVDB** or
 
 **Titles and summaries** sets the language.
 
+## Keep titles in their original language
+
+Swedish shows can have Swedish titles while the rest are in English:
+
+1. In **Settings → Metadata → Keep original language**, add a language.
+2. Choose **Save**. Pley fetches every movie and show again.
+
+Movies and shows made in that language then have their titles, summaries and
+episode names in it. What TMDB or TheTVDB lacks in it is in the language of
+**Titles and summaries**. TVmaze is only in English.
+
 ## Get artists' pictures
 
 1. Get a free personal key at

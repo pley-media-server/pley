@@ -5856,6 +5856,11 @@ interface Settings {
   metadata_language: string;        // "en-US" (TMDB and TheTVDB; TVmaze is English). Episodes TMDB hasn't
                                     // translated into it take their summary, and their name for TMDB's
                                     // made-up "Épisode 3", in English
+  original_languages: string[];     // ["sv-SE"]: movies and shows made in one of these have their title,
+                                    // summary, tagline, poster, seasons and episodes in it, and in
+                                    // metadata_language where TMDB or TheTVDB has none; genres stay in
+                                    // metadata_language. Not TVmaze. [] (default): none. Each 2 to 10
+                                    // characters, 50 at most, else 400. A change refetches every movie and show
   country: string;                  // "NZ" (ISO 3166-1 alpha-2): whose ratings are read, and the systems
                                     // age limits are chosen from; "" = metadata_language's country ("US" without one)
   tv_metadata: "auto" | "tmdb" | "tvdb" | "tvmaze"; // TV source. "auto" (default): TMDB if it has a key,

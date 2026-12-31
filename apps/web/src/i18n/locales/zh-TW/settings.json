@@ -140,6 +140,10 @@
     "nfoToggle": "讀取 NFO 檔案",
     "language": "標題和簡介",
     "languageHint": "適用於 TMDB 和 TheTVDB。TVmaze 僅提供英文。",
+    "originalLanguages": "保留原始語言",
+    "originalLanguagesHint": "以這些語言製作的電影和影集，其標題和簡介使用原始語言；缺少時使用上面的語言。不適用於 TVmaze。變更後會重新取得所有電影和影集。",
+    "originalLanguagesAdd": "新增語言…",
+    "originalLanguagesRemove": "移除{{language}}",
     "attribution": "本產品使用 TMDB API，但未獲得 TMDB 的認可或認證。影集中介資料來自 <tvdb>TheTVDB</tvdb>。TVmaze 的影集資料採用 <license>CC BY-SA</license> 許可；MusicBrainz 的音樂資料和 Open Library 的有聲書資料屬於公有領域；Audnexus 的有聲書資料和封面以及 fanart.tv 的藝人圖片歸其所有者所有。",
     "introdb": {
       "label": "使用 TheIntroDB",

@@ -143,6 +143,10 @@
     "nfoToggle": "Odczytuj pliki NFO",
     "language": "Tytuły i opisy",
     "languageHint": "Dla TMDB i TheTVDB. TVmaze jest po angielsku.",
+    "originalLanguages": "Zachowaj język oryginału",
+    "originalLanguagesHint": "Filmy i seriale nakręcone w tych językach mają w nich tytuły i opisy, a gdy ich brakuje, w języku wybranym powyżej. Nie dotyczy TVmaze. Po zmianie wszystkie filmy i seriale są pobierane od nowa.",
+    "originalLanguagesAdd": "Dodaj język…",
+    "originalLanguagesRemove": "Usuń: {{language}}",
     "attribution": "Ten produkt korzysta z API TMDB, ale nie jest wspierany ani certyfikowany przez TMDB. Metadane seriali z <tvdb>TheTVDB</tvdb>. Dane seriali z TVmaze są objęte licencją <license>CC BY-SA</license>; dane muzyczne z MusicBrainz i dane audiobooków z Open Library są w domenie publicznej; dane i okładki audiobooków z Audnexus oraz zdjęcia wykonawców z fanart.tv należą do ich właścicieli.",
     "introdb": {
       "label": "Używaj TheIntroDB",

@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Movies and shows made in the languages you choose keep their titles and
+  summaries in them (Settings → Metadata → Keep original language).
+
 ### Changed
 
 - A movie or an episode counts as watched 20 seconds before its credits instead

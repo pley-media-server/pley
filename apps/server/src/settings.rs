@@ -61,6 +61,9 @@ pub struct Settings {
     pub time_format: String,
     pub tmdb_api_key: String,
     pub metadata_language: String,
+    /// Languages ("sv-SE") whose movies and shows are described in them
+    /// rather than in the metadata language.
+    pub original_languages: Vec<String>,
     /// The country whose ratings Pley reads (ISO 3166-1 alpha-2, "NZ"):
     /// which rating is taken from TMDB, how one without a country is read,
     /// and the systems profiles' age limits are chosen from. Empty: the
@@ -255,6 +258,7 @@ impl Default for Settings {
             time_format: String::new(),
             tmdb_api_key: String::new(),
             metadata_language: "en-US".into(),
+            original_languages: Vec::new(),
             country: String::new(),
             tv_metadata: TvMetadata::Auto,
             tvdb_api_key: String::new(),
@@ -319,6 +323,8 @@ impl Default for Settings {
 
 /// Proxy addresses kept at most.
 const MAX_PROXY_ADDRESSES: usize = 16;
+/// Most languages titles keep as their original one.
+const MAX_ORIGINAL_LANGUAGES: usize = 50;
 
 /// A proxy address as kept (`https://media.example.com:9999`): http or
 /// https, a host and a port that isn't the scheme's own (without one,
@@ -719,6 +725,7 @@ pub struct SettingsPatch {
     pub time_format: Option<String>,
     pub tmdb_api_key: Option<String>,
     pub metadata_language: Option<String>,
+    pub original_languages: Option<Vec<String>>,
     /// Empty: the metadata language's.
     pub country: Option<String>,
     pub tv_metadata: Option<TvMetadata>,
@@ -843,6 +850,25 @@ impl SettingsStore {
                 return Err(AppError::bad_request("metadata language must look like 'en-US'"));
             }
             next.metadata_language = v;
+        }
+        if let Some(v) = patch.original_languages {
+            let mut languages: Vec<String> = Vec::new();
+            for language in v.iter().map(|l| l.trim()) {
+                if !(2..=10).contains(&language.len()) {
+                    return Err(AppError::bad_request("original languages must look like 'sv-SE'"));
+                }
+                let language = match language.split_once(['-', '_']) {
+                    Some((l, region)) => format!("{}-{}", l.to_ascii_lowercase(), region.to_ascii_uppercase()),
+                    None => language.to_ascii_lowercase(),
+                };
+                if !languages.contains(&language) {
+                    languages.push(language);
+                }
+            }
+            if languages.len() > MAX_ORIGINAL_LANGUAGES {
+                return Err(AppError::bad_request(format!("at most {MAX_ORIGINAL_LANGUAGES} original languages")));
+            }
+            next.original_languages = languages;
         }
         if let Some(v) = patch.country {
             let v = v.trim().to_ascii_uppercase();
@@ -1180,6 +1206,9 @@ mod tests {
         assert!(bad(serde_json::json!({"server_name": "x".repeat(65)})).await);
         assert!(bad(serde_json::json!({"metadata_language": "e"})).await);
         assert!(bad(serde_json::json!({"metadata_language": "en-US-x-twelve"})).await);
+        assert!(bad(serde_json::json!({"original_languages": ["sv-SE", ""]})).await);
+        let many: Vec<String> = (0..=MAX_ORIGINAL_LANGUAGES).map(|n| format!("x{n}")).collect();
+        assert!(bad(serde_json::json!({ "original_languages": many })).await);
         assert!(bad(serde_json::json!({"country": "NZL"})).await);
         assert!(bad(serde_json::json!({"country": "N1"})).await);
         assert!(bad(serde_json::json!({"language": "it"})).await);
@@ -1205,6 +1234,7 @@ mod tests {
                     "time_format": "24",
                     "tmdb_api_key": "  abc  ",
                     "metadata_language": " fr-FR ",
+                    "original_languages": [" sv-SE ", "JA_jp", "SV-se"],
                     "country": " nz ",
                     "max_transcodes": 64,
                     "max_video_transcodes": 2,
@@ -1221,6 +1251,7 @@ mod tests {
         assert_eq!((s.date_format.as_str(), s.time_format.as_str()), ("dmy-dots", "24"));
         assert_eq!(s.tmdb_api_key, "abc");
         assert_eq!(s.metadata_language, "fr-FR");
+        assert_eq!(s.original_languages, ["sv-SE", "ja-JP"]);
         assert_eq!((s.country.as_str(), crate::ratings::region_in(&s).as_str()), ("NZ", "NZ"));
         let s = store.update(&db, patch(serde_json::json!({"country": ""}))).await.unwrap();
         assert_eq!(crate::ratings::region_in(&s), "FR", "the metadata language's again");

@@ -1085,6 +1085,8 @@ export interface Settings {
   time_format: string;
   tmdb_api_key: string;
   metadata_language: string;
+  /** Languages ("sv-SE") whose movies and shows are described in them instead. Absent from servers before it. */
+  original_languages?: string[];
   /** Whose ratings are read ("NZ"); `""`: the metadata language's country. */
   country: string;
   tv_metadata: TvMetadata;

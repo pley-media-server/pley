@@ -1746,6 +1746,14 @@ components:
           description: >-
             The language of titles and summaries, such as `en-US` (default) or `fr-CA`. 2 to 10
             characters.
+        original_languages:
+          type: array
+          description: >-
+            Languages, such as `sv-SE`, whose movies and shows have their titles and summaries in
+            them, and in `metadata_language` where those are missing. Not for shows from TVmaze. Each
+            has 2 to 10 characters. 50 at most, none by default. A change fetches every movie and show
+            again.
+          items: {type: string}
         country:
           type: string
           description: >-
@@ -2026,6 +2034,7 @@ components:
             - time_format
             - tmdb_api_key
             - metadata_language
+            - original_languages
             - country
             - tv_metadata
             - tvdb_api_key
@@ -2112,6 +2121,7 @@ components:
           time_format: "24"
           tmdb_api_key: ""
           metadata_language: en-US
+          original_languages: [sv-SE]
           country: ""
           tv_metadata: auto
           tvdb_api_key: ""
