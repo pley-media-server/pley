@@ -72,7 +72,8 @@ class Reports:
         self.send = send
         self.end = end
         self.clock = clock
-        self.position_ms = 0
+        # Where it was asked to start, until Kodi says.
+        self.position_ms = playing.get("start_ms") or 0
         self.last = None
         self.paused = False
         self.credits = None
@@ -530,7 +531,7 @@ class Player(xbmc.Player):
         player = {
             "session_id": playing.get("session_id"),
             "state": "paused" if paused else "playing",
-            "position_ms": self.position(),
+            "position_ms": self.position(reports),
             "duration_ms": playing.get("duration_ms") or None,
             "has_next": queued or following is not None,
         }
@@ -607,13 +608,13 @@ class Player(xbmc.Player):
             if action["report"]:
                 with self.lock:
                     if self.reports is reports:
-                        reports.position_ms = self.position()
+                        reports.position_ms = self.position(reports)
                         reports.report("paused" if reports.paused else "playing")
             return
         kodi.set_setting(playback.QUALITY, action["quality"])
         kodi.log("the remote picked the quality %s" % action["quality"])
         self.remote_notice(remote.notice(command, action, kodi.text))
-        item_id, position = playing["item_id"], self.position()
+        item_id, position = playing["item_id"], self.position(reports)
         with self.lock:
             # Not Automatic's restart: the title gets a watch of its own.
             self.restarting = (item_id, None, None)
@@ -797,12 +798,26 @@ class Player(xbmc.Player):
         except RuntimeError:
             return ""
 
-    def position(self) -> float:
+    def position(self, reports: Reports) -> float:
+        """Where the title of `reports` is: its last known place, never its
+        start, when Kodi doesn't say (it is stopping) or says another's."""
+        if self.giving_way(reports):
+            return reports.position_ms
         try:
             # Kodi says a little before 0 as a stream starts.
             return max(self.getTime() * 1000, 0)
         except RuntimeError:
-            return 0
+            return reports.position_ms
+
+    def giving_way(self, reports: Reports) -> bool:
+        """Whether Kodi was asked for a title to play in place of the one of
+        `reports`: as it opens it, Kodi says 0 for a moment, still naming the
+        file before. Music's next title is asked for ahead, and has no such
+        moment; the same file has one address, whatever plays it."""
+        asked = self.asked()
+        if asked is None or asked["session_id"] == reports.playing["session_id"]:
+            return False
+        return reports.playing.get("kind") not in listing.AUDIO or asked["path"] == reports.playing["path"]
 
     def asked(self):
         """The title Kodi was asked for (playback.prepare), until it plays;
@@ -814,15 +829,17 @@ class Player(xbmc.Player):
 
     def onAVStarted(self) -> None:
         file = self.playing_file()
+        playing = self.asked()
         with self.lock:
             if file:
                 # There is something in it, whatever is asked for before it ends.
                 self.opening = None
-            if self.reports is not None and file != self.reports.playing["path"]:
-                # Something else plays now: the one before is over.
+            tracked = self.reports.playing if self.reports is not None else None
+            again = playing is not None and tracked is not None and playing["session_id"] != tracked["session_id"]
+            if tracked is not None and (file != tracked["path"] or (again and file == playing["path"])):
+                # Something else plays now, or the same file again: the one before is over.
                 self._finish_locked(ended=False)
         self.follow_live()
-        playing = self.asked()
         if playing is None or not file or file != playing.get("path"):
             return
         kodi.clear_property(kodi.PLAYING)
@@ -843,9 +860,9 @@ class Player(xbmc.Player):
             )
             reports.tracks = follower.playing
         watch, notice = self.watching(playing)
-        position = self.position()
-        start = playing.get("start_ms")
-        if isinstance(start, int) and start > 0 and abs(position - start) > START_SLACK_MS:
+        position = self.position(reports)
+        start = reports.position_ms
+        if playing.get("kind") in listing.AUDIO and start > 0 and abs(position - start) > START_SLACK_MS:
             # Kodi's music player starts at the file's beginning: a book's
             # part goes on where it was left, a cast's track where it was
             # sent from, and the first report says so.
@@ -1085,7 +1102,7 @@ class Player(xbmc.Player):
     def onPlayBackPaused(self) -> None:
         with self.lock:
             if self.reports and self.tracked_playing():
-                self.reports.position_ms = self.position()
+                self.reports.position_ms = self.position(self.reports)
                 self.reports.pause()
 
     def onPlayBackResumed(self) -> None:
@@ -1238,7 +1255,7 @@ class Player(xbmc.Player):
                     self.lost_since = None
                     follower = self.tracks
                     watch, auto = self.watch, self.auto
-                    position = self.position()
+                    position = self.position(self.reports)
                     if paused and not self.reports.paused:
                         self.reports.position_ms = position
                         self.reports.pause()

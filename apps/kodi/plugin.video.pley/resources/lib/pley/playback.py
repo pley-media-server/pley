@@ -162,7 +162,7 @@ def prepare(
         "kind": (detail or {}).get("kind") or kind,
         "markers": markers,
     }
-    if playing["kind"] in listing.AUDIO and start_ms > 0:
+    if start_ms > 0:
         # Kodi's music player starts a file at its beginning: the service
         # takes it where it was asked to start once it plays (a book's
         # part where it was left, a cast's place).
