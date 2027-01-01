@@ -36,8 +36,8 @@ use pley_ui::{Dir, Dirs, Edge, Group, Id, Ui};
 use crate::actions::{Effect, ItemAction, effect, item_actions};
 use crate::common::{self, ArtKind, Change, Elsewhere, TileData, nothing_to_play};
 use crate::page::{
-    self, CAPTION_ROOM, Choice, Credits, FileInfo, HeroFit, Meta, Picks, Primary, PrimaryKind, TAGLINE_ROOM,
-    TrackChoices, default_season, hero_fit, playing, season_order, season_posters,
+    self, CAPTION_ROOM, Choice, Credits, FileInfo, HeroFit, Meta, Picks, Primary, PrimaryKind, TAGLINE_RISE,
+    TAGLINE_ROOM, TrackChoices, default_season, hero_fit, playing, season_order, season_posters,
 };
 use crate::request::{self, TitleRequest};
 use crate::words;
@@ -1411,6 +1411,7 @@ fn data_for(d: &ItemDetail) -> Data {
 /// Where each part of the hero sits, from the hero's top, and what of it shows.
 #[derive(Clone, Copy, Debug)]
 struct HeroLayout {
+    title_y: f32,
     context_y: f32,
     meta_y: f32,
     request_y: f32,
@@ -1500,17 +1501,20 @@ fn hero_layout(ui: &Ui, m: &Model) -> HeroLayout {
     if fit.credits {
         y += CAPTION_ROOM;
     }
+    // With a tagline the hero starts higher, all of it.
+    let up = if fit.tagline { TAGLINE_RISE } else { 0.0 };
     HeroLayout {
-        context_y,
-        meta_y,
-        request_y,
-        left_y,
-        genres_y,
-        tagline_y,
-        summary_y,
-        credits_y,
-        buttons_y: y + 22.0,
-        height: y + under - fit.closer,
+        title_y: HERO_TOP - up,
+        context_y: context_y - up,
+        meta_y: meta_y - up,
+        request_y: request_y - up,
+        left_y: left_y - up,
+        genres_y: genres_y - up,
+        tagline_y: tagline_y - up,
+        summary_y: summary_y - up,
+        credits_y: credits_y - up,
+        buttons_y: y + 22.0 - up,
+        height: y + under - fit.closer - up,
         summary_lines: fit.lines,
         tagline: fit.tagline,
         credits: fit.credits,
@@ -1576,7 +1580,7 @@ fn draw_hero(
     out: &mut Vec<Intent>,
 ) -> Option<i64> {
     let x = theme::GUTTER;
-    ui.text(Point::new(x, top + HERO_TOP), &m.hero_title, &theme::HERO_TITLE, &title_opts(), theme::fg());
+    ui.text(Point::new(x, top + l.title_y), &m.hero_title, &theme::HERO_TITLE, &title_opts(), theme::fg());
     if let Some(c) = &m.context {
         ui.text(Point::new(x, top + l.context_y), c, &theme::TITLE, &TextOpts::line(TEXT_W), theme::fg());
     }

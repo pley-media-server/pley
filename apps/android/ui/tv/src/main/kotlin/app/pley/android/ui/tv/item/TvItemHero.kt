@@ -65,7 +65,7 @@ import app.pley.android.ui.tv.requests.TvItemRequestLine
 /**
  * The top of the TV item page (design spec §4.3, mockup tv-movie), in the
  * 464 dp text column at x = 96: the title (the show's, for an episode or
- * season) from y = 40, an episode's context
+ * season) from y = 40 (27 over a tagline, to make room for it), an episode's context
  * line, the metadata line (and under it a movie's or show's [request],
  * its stage), genres, the tagline on one line, three lines of summary
  * (More shows both in full), the credits, then the buttons: Resume or
@@ -110,7 +110,7 @@ internal fun TvHero(
             .onFocusChanged { if (it.hasFocus) focus.area = Area.Hero }
             .tvRowColumnHero()
             .focusGroup()
-            .padding(start = PleyTv.Gutter, end = TvSafeArea.Horizontal, top = HeroTop, bottom = HeroBottom),
+            .padding(start = PleyTv.Gutter, end = TvSafeArea.Horizontal, top = if (fit.tagline) TaglineTop else HeroTop, bottom = HeroBottom),
     ) {
         Box(Modifier.widthIn(max = HeroColumn).heightIn(min = TitleBox), contentAlignment = Alignment.BottomStart) {
             BasicText(heroTitle(page), style = PleyType.Tv.HeroTitle.copy(color = PleyColors.Fg), maxLines = TITLE_LINES, overflow = TextOverflow.Ellipsis)
@@ -235,13 +235,15 @@ private fun heroFit(page: ItemPage, request: ItemRequestState?, genres: Boolean,
 /**
  * The fit ([HeroFit]) of a summary of [wanted] lines, the [credits] line
  * and the [tagline] in [room], which closing up under the buttons makes
- * larger. The tagline outlasts the summary's third line and the credits:
- * More has the whole summary, and the cast has its own row.
+ * larger, and so does the hero starting higher with a tagline. The
+ * tagline outlasts the summary's third line and the credits: More has the
+ * whole summary, and the cast has its own row.
  */
 internal fun fitIn(room: Dp, wanted: Int, credits: Boolean, tagline: Boolean = false): HeroFit {
     if (tagline) {
-        val rest = fitIn(room - TaglineRoom, wanted, credits)
-        val needs = SummaryLine * rest.lines + (if (rest.credits) CaptionRoom else 0.dp) + TaglineRoom
+        val takes = TaglineRoom - (HeroTop - TaglineTop)
+        val rest = fitIn(room - takes, wanted, credits)
+        val needs = SummaryLine * rest.lines + (if (rest.credits) CaptionRoom else 0.dp) + takes
         if (needs - room <= CloserMost && rest.lines >= wanted.coerceAtMost(2)) return HeroFit(rest.lines, rest.credits, rest.closer, tagline = true)
     }
     fun needs(lines: Int, withCredits: Boolean) = SummaryLine * lines + if (withCredits) CaptionRoom else 0.dp
@@ -443,6 +445,9 @@ internal fun primaryLabel(primary: PrimaryAction): String {
  * screen's bottom edge.
  */
 private val HeroTop = 40.dp
+
+/** The hero's top with a tagline, as high as a TV shows for certain: it makes up for half of the line it adds. */
+private val TaglineTop = TvSafeArea.Vertical
 
 /** The title's box at the least: a title of one line. */
 private val TitleBox = 44.dp

@@ -507,6 +507,9 @@ const CLOSER_MOST: f32 = theme::ROW_GAP;
 pub const CAPTION_ROOM: f32 = 25.0;
 /// The tagline's line with the gap under it, to the summary (`TaglineRoom`).
 pub const TAGLINE_ROOM: f32 = 26.0;
+/// How much higher the hero starts with a tagline, up to what a TV shows for certain: it makes up
+/// for half of the line it adds (`HeroTop` less `TaglineTop`).
+pub const TAGLINE_RISE: f32 = 40.0 - theme::SAFE_Y;
 
 /// How the hero makes room for what follows its buttons (`HeroFit`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -540,8 +543,9 @@ pub fn hero_fit(room: f32, wanted: u16, credits: bool, tagline: bool) -> HeroFit
         with.or_else(|| if !credits || lines <= 2 { fit(lines, false) } else { None })
     };
     if tagline {
-        let rest = hero_fit(room - TAGLINE_ROOM, wanted, credits, false);
-        let needs = needs(rest.lines, rest.credits) + TAGLINE_ROOM;
+        let takes = TAGLINE_ROOM - TAGLINE_RISE;
+        let rest = hero_fit(room - takes, wanted, credits, false);
+        let needs = needs(rest.lines, rest.credits) + takes;
         if needs - room <= CLOSER_MOST && rest.lines >= wanted.min(2) {
             return HeroFit { tagline: true, ..rest };
         }
@@ -1005,20 +1009,20 @@ mod tests {
 
     #[test]
     fn the_tagline_outlasts_the_third_line_and_the_credits_but_not_the_second_line() {
-        assert_eq!(TAGLINE_ROOM, theme::BODY.line_height + 6.0);
-        assert_eq!(with_tagline(117.0, 3, true), (true, 3, true, 0.0));
-        assert_eq!(with_tagline(89.0, 3, true), (true, 3, true, 28.0));
-        assert_eq!(with_tagline(70.0, 3, true), (true, 2, true, 25.0));
-        assert_eq!(with_tagline(58.0, 3, true), (true, 2, false, 12.0));
-        assert_eq!(with_tagline(33.0, 3, true), (false, 2, false, 11.0));
+        assert_eq!((TAGLINE_ROOM, TAGLINE_RISE), (theme::BODY.line_height + 6.0, 13.0));
+        assert_eq!(with_tagline(104.0, 3, true), (true, 3, true, 0.0));
+        assert_eq!(with_tagline(76.0, 3, true), (true, 3, true, 28.0));
+        assert_eq!(with_tagline(57.0, 3, true), (true, 2, true, 25.0));
+        assert_eq!(with_tagline(45.0, 3, true), (true, 2, false, 12.0));
+        assert_eq!(with_tagline(28.0, 3, true), (false, 2, false, 16.0));
         assert_eq!(with_tagline(10.0, 3, true), (false, 1, false, 12.0));
     }
 
     #[test]
     fn the_tagline_stays_over_a_short_summary_or_none_while_it_fits() {
-        assert_eq!(with_tagline(28.0, 1, false), (true, 1, false, 20.0));
-        assert_eq!(with_tagline(10.0, 1, false), (false, 1, false, 12.0));
-        assert_eq!(with_tagline(10.0, 0, false), (true, 0, false, 16.0));
+        assert_eq!(with_tagline(15.0, 1, false), (true, 1, false, 20.0));
+        assert_eq!(with_tagline(5.0, 1, false), (false, 1, false, 17.0));
+        assert_eq!(with_tagline(-3.0, 0, false), (true, 0, false, 16.0));
         assert_eq!(with_tagline(-40.0, 0, true), (false, 0, false, 28.0));
     }
 

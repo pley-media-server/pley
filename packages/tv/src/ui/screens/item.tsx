@@ -54,6 +54,8 @@ const ROWS_LINE = 172;
  */
 const HERO_PAD = 52 + 23 + 8;
 const HERO_H = 371;
+/** How much higher the hero starts with a tagline (`.risen`). */
+const HERO_RISE = 52 - 27;
 
 type PanelKind = null | "tracks" | "more" | { actions: ItemSummary };
 
@@ -313,7 +315,7 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
   useLayoutEffect(() => {
     const el = heroEl.current;
     if (!el) return;
-    const h = HERO_PAD + el.offsetHeight;
+    const h = HERO_PAD - (item.tagline ? HERO_RISE : 0) + el.offsetHeight;
     if (h !== heroH) setHeroH(h);
   }, [item, target, file, partOf.data, !!requested, !!askMore]);
 
@@ -779,7 +781,7 @@ function ItemHero(p: {
   };
   const timeLeft = p.resume && p.target ? formatTimeLeft(p.target.user_state.position_ms, p.target.duration_ms) : "";
   return (
-    <div ref={p.heroRef} class={`item-hero${p.hidden ? " hidden" : ""}`}>
+    <div ref={p.heroRef} class={`item-hero${item.tagline ? " risen" : ""}${p.hidden ? " hidden" : ""}`}>
       <div class="hero-title">
         <div class="t-hero c-fg lines-2">{title}</div>
       </div>
@@ -804,8 +806,7 @@ function ItemHero(p: {
       )}
       {item.tagline && <div class="t-body one-line hero-tagline">{item.tagline}</div>}
       {item.summary && (
-        // Two lines under a tagline, so the rows below stay where they were.
-        <div ref={summary} class={`t-body-large ${item.tagline ? "lines-2" : "lines-3"} hero-summary`}>
+        <div ref={summary} class="t-body-large lines-3 hero-summary">
           {item.summary}
         </div>
       )}

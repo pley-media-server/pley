@@ -196,7 +196,7 @@ class Dialogs:
 
 
 class TaglineTest(unittest.TestCase):
-    """A title's tagline over its summary, which then has two lines."""
+    """A title's tagline over its summary, on a page that starts higher."""
 
     IDS = {"title": L.ITEM_TITLE, "tagline": L.ITEM_TAGLINE, "summary": L.ITEM_SUMMARY}
     GAPS = {"tagline": 20, "summary": 12, "buttons": 44}
@@ -207,14 +207,14 @@ class TaglineTest(unittest.TestCase):
         page = window.Item(win, 5, detail)
         page.detail = detail
         found = {}
-        with mock.patch.object(window, "hero_lines", lambda win, ids, info, gaps: found.update(ids=ids, info=info, gaps=gaps) or 600):
+        with mock.patch.object(window, "hero_lines", lambda win, ids, info, gaps, up: found.update(ids=ids, info=info, gaps=gaps, up=up) or 600):
             page.draw()
         return page, found
 
     def test_it_is_over_the_summary_and_more_offers_both(self):
         page, found = self.page(summary="Short.", tagline="Look twice.")
         self.assertEqual(found["ids"]["tagline"], L.ITEM_TAGLINE)
-        self.assertEqual((found["info"]["tagline"], found["info"]["summary_lines"]), ("[I]Look twice.[/I]", 2))
+        self.assertEqual((found["info"]["tagline"], found["up"]), ("[I]Look twice.[/I]", 52))
         self.assertIn("full_summary", [action.__name__ for _, action in page.more_actions()])
         # It is placed after the title and before the summary.
         win = FakeWindow()
@@ -223,11 +223,25 @@ class TaglineTest(unittest.TestCase):
         window.hero_lines(win, self.IDS, found["info"], self.GAPS)
         self.assertEqual(places[L.ITEM_SUMMARY] - places[L.ITEM_TAGLINE], 40 + 12)
 
-    def test_without_one_the_summary_keeps_its_three_lines(self):
+    def test_it_makes_up_for_its_line_as_far_as_the_screen_shows(self):
+        def draw(title, tagline, up):
+            win = FakeWindow()
+            places = {}
+            win.place = lambda control, x, y: places.update({control: y})
+            gaps = dict(self.GAPS, summary=12 if tagline else 20)
+            return places, window.hero_lines(win, self.IDS, {"title": title, "tagline": tagline, "summary": "Short."}, gaps, up=up)
+
+        without, at = draw("Glasshouse", "", 0)
+        places, top = draw("Glasshouse", "Look twice.", 52)
+        self.assertEqual((top, places[L.ITEM_TITLE]), (at, without[L.ITEM_TITLE] - 52))
+        places, _ = draw("The long way around the house of glass and back again", "Look twice.", 52)
+        self.assertEqual(places[L.ITEM_TITLE], L.SAFE_Y)
+
+    def test_a_page_without_one_stays_where_it_was(self):
         for none in (None, "", " "):
             _, found = self.page(summary="Short.", tagline=none)
             self.assertEqual(found["info"]["tagline"], "")
-            self.assertNotIn("summary_lines", found["info"])
+            self.assertEqual(found["up"], 0)
 
 
 class WindowTest(unittest.TestCase):
@@ -247,6 +261,9 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(cut.endswith("…"))
         self.assertLessEqual(window.lines(cut, 30, L.TEXT_WIDTH, 9), 2)
         self.assertEqual(window.clamp("Short.", 30, L.TEXT_WIDTH, 2), "Short.")
+        # A hero's title, bold: two lines at most.
+        title = window.clamp("The Long Way Around the House of Glass and Back Again", 60, L.TEXT_WIDTH, 2, bold=True)
+        self.assertTrue(title.endswith("Back…"), title)
 
     def test_what_a_hero_says_of_an_episode(self):
         info = window.about(EPISODE)

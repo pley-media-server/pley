@@ -11,6 +11,7 @@ describes how they are made.
 ### Fixed
 
 - A movie's or show's page shows its tagline above the summary.
+- A title too long for its page ends in "…" instead of losing its last words.
 - A movie or an episode that stops playing before its credits, because the
   connection broke, keeps its place instead of counting as watched.
 - A movie or an episode stopped late in a longer version resumes there instead

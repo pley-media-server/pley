@@ -19,7 +19,7 @@ namespace Pley.Tv.Tizen.Screens;
 /// </summary>
 sealed class ItemScreen : ShellPage
 {
-    const float TextColumn = 464, HeroTop = 52, TitleBox = 72, SummaryLines = 3;
+    const float TextColumn = 464, HeroTop = 52, TitleBox = 72, SummaryLines = 3, TaglineRoom = 26;
 
     readonly Shell layers;
     readonly ItemModel model;
@@ -252,8 +252,8 @@ sealed class ItemScreen : ShellPage
     /// <summary>
     /// The hero (the Android app's TvHero): the title bottom-aligned in the logo's 72 dp box, an
     /// episode's context line, the metadata line, the time left, genres, the tagline, three
-    /// lines of summary (two under a tagline, so the rows stay where they were), the credits, then
-    /// the buttons. Focus starts on Resume or Play.
+    /// lines of summary, the credits, then the buttons. With a tagline it all starts higher, to make
+    /// up for the line it adds, as far as a TV shows for certain. Focus starts on Resume or Play.
     /// </summary>
     void ShowHero(ItemPage page, bool first)
     {
@@ -262,9 +262,12 @@ sealed class ItemScreen : ShellPage
         float y = 0;
         var title = Text.Label(ItemText.HeroTitle(page), PleyType.HeroTitle, PleyColors.Fg, maxLines: 2, width: TextColumn);
         title.VerticalAlignment = VerticalAlignment.Bottom;
-        title.SizeHeight = Ui.Dp(TitleBox);
+        // Its foot is its box's, and two lines grow up out of it; higher with a tagline.
+        var titleLine = Text.LineHeight(PleyType.HeroTitle);
+        title.SizeHeight = titleLine * Math.Max(1, Math.Min(2, (float)Math.Round(title.GetHeightForWidth(Ui.Dp(TextColumn)) / titleLine)));
+        y += page.Tagline == null ? TitleBox : Math.Max(TitleBox - TaglineRoom, PleyTv.SafeVertical - HeroTop + title.SizeHeight / Ui.Scale);
+        title.PositionY = Ui.Dp(y) - title.SizeHeight;
         block.Add(title);
-        y += TitleBox;
         void Line(TextLabel label, float gap, float height)
         {
             y += gap;
@@ -306,7 +309,7 @@ sealed class ItemScreen : ShellPage
         summaryCut = false;
         if (page.Summary is { } summary)
         {
-            var lines = page.Tagline == null ? SummaryLines : SummaryLines - 1;
+            var lines = SummaryLines;
             var text = Text.Label(summary, PleyType.BodyLarge, Faded, maxLines: (int)lines, width: TextColumn);
             text.VerticalAlignment = VerticalAlignment.Top;
             // Its lines as far apart as the design has them: the font's own are closer.

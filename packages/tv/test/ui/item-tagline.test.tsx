@@ -91,19 +91,19 @@ afterEach(() => {
 });
 
 describe("a title's tagline", () => {
-  it("is over the summary, which then has two lines, and More offers both", async () => {
+  it("is over the summary, on a page that starts higher, and More offers both", async () => {
     const { more } = await page({ tagline: "Look twice.", summary: "Short." });
     const tagline = root!.querySelector(".hero-tagline");
     expect(tagline?.textContent).toBe("Look twice.");
     expect(tagline?.nextElementSibling?.textContent).toBe("Short.");
-    expect(tagline?.nextElementSibling?.classList.contains("lines-2")).toBe(true);
+    expect(root!.querySelector(".item-hero")?.classList.contains("risen")).toBe(true);
     expect(await more()).toContain("Full summary");
   });
 
   it("leaves the page as it was without one", async () => {
     const { more } = await page({ tagline: null, summary: "Short." });
     expect(root!.querySelector(".hero-tagline")).toBeNull();
-    expect(root!.querySelector(".hero-summary")?.classList.contains("lines-3")).toBe(true);
+    expect(root!.querySelector(".item-hero")?.classList.contains("risen")).toBe(false);
     expect(await more()).not.toContain("Full summary");
   });
 });
