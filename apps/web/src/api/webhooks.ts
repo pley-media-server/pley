@@ -40,13 +40,15 @@ export type DeliveryFailure =
   | { code: "disabled" }
   | { code: "changed" };
 
-/** A webhook as the settings show it: its address's host alone, its headers' names alone. */
+/** A webhook as the settings show it: its whole address, its headers' names alone. */
 export interface Webhook {
   id: Id;
   name: string;
   format: WebhookFormat;
   /** Its address's scheme, host and port; `null` while the address can't be read with this server's key. */
   origin: string | null;
+  /** Its whole address, which may hold the service's key; `null` with `origin`. */
+  url: string | null;
   events: WebhookEvent[];
   /** The libraries and accounts it is limited to; `null`: all. */
   library_ids: Id[] | null;

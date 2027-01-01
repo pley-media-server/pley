@@ -232,14 +232,15 @@ In Docker, the container sets **Listen on** and **Port**.
 ## Webhooks
 
 Each webhook has these. [Webhooks](../integrations/webhooks.md) has the steps.
+They're in beta.
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Send to** | The service, which decides what a message looks like | Discord |
-| **Address** | Where messages go. Only its server is shown once saved | None |
+| **Service** | Decides what a message looks like | The one you chose |
 | **Name** | What the list and test messages call it | The service's |
+| **Address** | Where messages go. Administrators can see it here, with any key in it | None |
 | **Events** | What it hears about | By service |
-| **Only some libraries or people** | Leaves out the others | All |
+| **Filter by libraries or users** | Leaves out the others | All |
 | **Headers** | Sent with each message. A saved value is never shown again | None |
 
 ## Troubleshooting

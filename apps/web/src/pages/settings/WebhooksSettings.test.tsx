@@ -16,6 +16,7 @@ const DISCORD: Webhook = {
   name: "Family chat",
   format: "discord",
   origin: "https://discord.com",
+  url: "https://discord.com/api/webhooks/1/abc",
   events: ["library.added", "request.created", "request.available"],
   library_ids: [1],
   user_ids: null,
@@ -49,7 +50,7 @@ describe("WebhooksSettings", () => {
     const user = userEvent.setup();
     renderWithProviders(<WebhooksSettings />);
     await user.click(await screen.findByRole("button", { name: /Discord/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Add a webhook" });
+    const dialog = await screen.findByRole("dialog", { name: "Add Webhook" });
     expect(within(dialog).getByRole("radio", { name: /Discord/ })).toBeChecked();
     expect(within(dialog).getByLabelText("Name")).toHaveValue("Discord");
     expect(within(dialog).getByRole("checkbox", { name: "Titles are added" })).toBeChecked();
@@ -60,7 +61,7 @@ describe("WebhooksSettings", () => {
     await user.click(within(dialog).getByRole("radio", { name: /Home Assistant/ }));
     expect(within(dialog).getByLabelText("Name")).toHaveValue("Home Assistant");
     expect(within(dialog).getByRole("checkbox", { name: "Playback starts" })).toBeChecked();
-    expect(within(dialog).getByText(/automation with a Webhook trigger/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Add a Webhook trigger to an automation/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("radio", { name: /Discord/ }));
     expect(within(dialog).getByRole("checkbox", { name: "Playback starts" })).not.toBeChecked();
     await user.type(within(dialog).getByLabelText("Address"), "https://discord.com/api/webhooks/1/abc");
@@ -88,11 +89,11 @@ describe("WebhooksSettings", () => {
     });
     const user = userEvent.setup();
     renderWithProviders(<WebhooksSettings />);
-    await user.click(await screen.findByRole("button", { name: /Your own/ }));
+    await user.click(await screen.findByRole("button", { name: /Custom/ }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText("Address"), "https://n8n.example.com/webhook/pley");
     await user.click(within(dialog).getByRole("button", { name: "Add webhook" }));
-    const shown = await screen.findByRole("dialog", { name: "Your own is ready" });
+    const shown = await screen.findByRole("dialog", { name: "Custom is ready" });
     expect(within(shown).getByLabelText("Signing secret")).toHaveValue("whsec_dGhlIHNlY3JldA==");
     expect(within(shown).getByText("// npm install standardwebhooks")).toBeInTheDocument();
   });
@@ -106,13 +107,13 @@ describe("WebhooksSettings", () => {
     await user.click(await screen.findByRole("button", { name: /Slack/ }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Send test" }));
-    expect(await within(dialog).findByText("Give the address to send to.")).toBeInTheDocument();
+    expect(await within(dialog).findByText("Enter an address.")).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText("Address"), "http://hooks.example.com/x");
     expect(within(dialog).getByText(/Use https:\/\/ for an address on the internet/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Send test" }));
     expect(await within(dialog).findByText("HTTP 404: Unknown Webhook")).toBeInTheDocument();
     expect(requests.find((r) => r.path === "/api/webhooks/test")?.body).toEqual({
-      name: "Slack",
+      name: "Slack or Mattermost",
       format: "slack",
       url: "http://hooks.example.com/x",
       headers: [],
@@ -140,15 +141,18 @@ describe("WebhooksSettings", () => {
   });
 
   it("takes headers' values again for a new address", async () => {
-    const withHeader = { ...DISCORD, format: "ntfy" as const, origin: "https://ntfy.sh", headers: ["Authorization"] };
+    const withHeader = { ...DISCORD, format: "ntfy" as const, origin: "https://ntfy.sh", url: "https://ntfy.sh/phone", headers: ["Authorization"] };
     const requests = serve([withHeader], { "PATCH /api/webhooks/3": (req) => ({ ...withHeader, ...(req.body as object) }) });
     const user = userEvent.setup();
     renderWithProviders(<WebhooksSettings />);
     await user.click(await screen.findByRole("button", { name: "Edit Family chat" }));
-    const dialog = await screen.findByRole("dialog", { name: "Edit Family chat" });
-    expect(within(dialog).getByLabelText("Address")).toHaveAttribute("placeholder", "Saved for https://ntfy.sh: type a new address to change it");
-    await user.type(within(dialog).getByLabelText("Address"), "https://ntfy.example.com/phone");
-    expect(within(dialog).getAllByText(/saved values go to the saved address only/).length).toBeGreaterThan(0);
+    const dialog = await screen.findByRole("dialog", { name: "Edit Webhook" });
+    const address = within(dialog).getByLabelText("Address");
+    expect(address).toHaveValue("https://ntfy.sh/phone");
+    expect(within(dialog).queryByText(/Enter the header values again/)).not.toBeInTheDocument();
+    await user.clear(address);
+    await user.type(address, "https://ntfy.example.com/phone");
+    expect(within(dialog).getByText(/Enter the header values again/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(requests.some((r) => r.method === "PATCH")).toBe(false);
     await user.type(within(dialog).getByLabelText("Value"), "Bearer tk_new");
@@ -217,12 +221,12 @@ describe("WebhooksSettings", () => {
   });
 
   it("tests a saved webhook with the headers the form has", async () => {
-    const withHeader = { ...DISCORD, format: "ntfy" as const, origin: "https://ntfy.sh", headers: ["Authorization"] };
+    const withHeader = { ...DISCORD, format: "ntfy" as const, origin: "https://ntfy.sh", url: "https://ntfy.sh/phone", headers: ["Authorization"] };
     const requests = serve([withHeader], { "POST /api/webhooks/3/test": () => ({ ok: true, status: 200, ms: 40, error: null }) });
     const user = userEvent.setup();
     renderWithProviders(<WebhooksSettings />);
     await user.click(await screen.findByRole("button", { name: "Edit Family chat" }));
-    const dialog = await screen.findByRole("dialog", { name: "Edit Family chat" });
+    const dialog = await screen.findByRole("dialog", { name: "Edit Webhook" });
     await user.click(within(dialog).getByRole("button", { name: "Add header" }));
     const name = within(dialog).getAllByLabelText("Header name")[1]!;
     await user.clear(name);
@@ -245,11 +249,11 @@ describe("WebhooksSettings", () => {
     serve([], { "POST /api/webhooks/test": () => ({ ok: true, status: 204, ms: 30, error: null }) });
     const user = userEvent.setup();
     renderWithProviders(<WebhooksSettings />);
-    await user.click(await screen.findByRole("button", { name: /Your own/ }));
+    await user.click(await screen.findByRole("button", { name: /Custom/ }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText("Address"), "https://n8n.example.com/webhook/pley");
     await user.click(within(dialog).getByRole("button", { name: "Send test" }));
-    expect(await within(dialog).findByText("A test to an address not saved yet isn't signed.")).toBeInTheDocument();
+    expect(await within(dialog).findByText("Tests aren't signed until the address is saved.")).toBeInTheDocument();
   });
 
   it("shows no secret for Home Assistant, whose trigger checks none", async () => {
@@ -266,15 +270,15 @@ describe("WebhooksSettings", () => {
   });
 
   it("shows the secret made as an unreadable webhook's address is typed again", async () => {
-    const unreadable = { ...DISCORD, format: "pley" as const, origin: null, readable: false };
+    const unreadable = { ...DISCORD, format: "pley" as const, origin: null, url: null, readable: false };
     serve([unreadable], {
       "PATCH /api/webhooks/3": (req) => ({ ...unreadable, ...(req.body as object), readable: true, secret: "whsec_bmV3IG9uZQ==" }),
     });
     const user = userEvent.setup();
     renderWithProviders(<WebhooksSettings />);
-    expect(await screen.findByText(/edit it and type the address again/)).toBeInTheDocument();
+    expect(await screen.findByText(/Edit the webhook and enter it again/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Edit Family chat" }));
-    const dialog = await screen.findByRole("dialog", { name: "Edit Family chat" });
+    const dialog = await screen.findByRole("dialog", { name: "Edit Webhook" });
     await user.type(within(dialog).getByLabelText("Address"), "https://n8n.example.com/webhook/pley");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     const shown = await screen.findByRole("dialog", { name: "Family chat has a new signing secret" });
@@ -285,6 +289,47 @@ describe("WebhooksSettings", () => {
     serve([{ ...DISCORD, library_ids: [1, 5, 6] }]);
     renderWithProviders(<WebhooksSettings />);
     expect(await screen.findByText("· Movies, 2 removed libraries")).toBeInTheDocument();
+  });
+
+  it("keeps the saved address when something else changes", async () => {
+    const requests = serve([DISCORD], { "PATCH /api/webhooks/3": (req) => ({ ...DISCORD, ...(req.body as object) }) });
+    const user = userEvent.setup();
+    renderWithProviders(<WebhooksSettings />);
+    await user.click(await screen.findByRole("button", { name: "Edit Family chat" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Webhook" });
+    expect(within(dialog).getByLabelText("Address")).toHaveValue("https://discord.com/api/webhooks/1/abc");
+    await user.type(within(dialog).getByLabelText("Name"), " 2");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.some((r) => r.method === "PATCH")).toBe(true));
+    const sent = requests.find((r) => r.method === "PATCH")?.body;
+    expect(sent).toMatchObject({ name: "Family chat 2" });
+    expect(sent).not.toHaveProperty("url");
+  });
+
+  it("offers the services in a dropdown too, for small screens", async () => {
+    serve([]);
+    const user = userEvent.setup();
+    renderWithProviders(<WebhooksSettings />);
+    await user.click(await screen.findByRole("button", { name: /Discord/ }));
+    const dialog = await screen.findByRole("dialog");
+    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Service" }), "ntfy");
+    expect(within(dialog).getByRole("radio", { name: /ntfy/ })).toBeChecked();
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("ntfy");
+  });
+
+  it("names its icons on hover", async () => {
+    serve([DISCORD]);
+    const user = userEvent.setup();
+    renderWithProviders(<WebhooksSettings />);
+    const tip = (text: string) => screen.findByText(text, { selector: '[role="tooltip"]' });
+    await user.hover(await screen.findByRole("button", { name: "Send a test to Family chat" }));
+    expect(await tip("Send test")).toBeInTheDocument();
+    await user.hover(screen.getByRole("button", { name: "Deliveries of Family chat" }));
+    expect(await tip("Deliveries")).toBeInTheDocument();
+    await user.hover(screen.getByRole("button", { name: "Edit Family chat" }));
+    expect(await tip("Edit")).toBeInTheDocument();
+    await user.hover(screen.getByRole("button", { name: "Remove Family chat" }));
+    expect(await tip("Remove")).toBeInTheDocument();
   });
 
   it("says when webhooks can't be used on this server", async () => {

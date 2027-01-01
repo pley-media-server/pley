@@ -1346,53 +1346,54 @@
   },
   "webhooks": {
     "title": "Webhooks",
-    "description": "Sag anderen Diensten, was auf Pley passiert: eine Nachricht in Discord, wenn ein Film dazukommt, gedimmtes Licht, wenn einer startet, eine Benachrichtigung aufs Handy, wenn sich jemand eine Serie wünscht.",
+    "beta": "Beta",
+    "description": "Sag anderen Diensten Bescheid, wenn etwas abgespielt, hinzugefügt oder angefragt wird.",
     "add": "Webhook hinzufügen",
     "couldntLoad": "Webhooks konnten nicht geladen werden",
-    "unavailable": "Webhooks brauchen die secret.key des Servers, die er gerade nicht nutzen kann: Sein Protokoll sagt, warum.",
-    "atMost": "Ein Server hat höchstens {{max}} Webhooks.",
+    "unavailable": "Webhooks brauchen die secret.key des Servers, die er nicht nutzen kann. Sein Protokoll sagt, warum.",
+    "atMost": "Ein Server kann bis zu {{max}} Webhooks haben.",
     "empty": {
       "title": "Noch keine Webhooks",
-      "description": "Wähle, wohin Pley melden soll, was passiert. Danach wählst du die Ereignisse und kannst vor dem Speichern einen Test senden."
+      "description": "Wähle zuerst einen Dienst."
     },
     "formats": {
       "discord": {
         "name": "Discord",
-        "hint": "Eine Nachricht in einem Kanal"
+        "hint": "Schreibt in einen Kanal"
       },
       "slack": {
-        "name": "Slack",
-        "hint": "Eine Nachricht in einem Kanal; auch Mattermost"
+        "name": "Slack oder Mattermost",
+        "hint": "Schreibt in einen Kanal"
       },
       "telegram": {
         "name": "Telegram",
-        "hint": "Eine Nachricht von deinem Bot"
+        "hint": "Nachrichten von deinem Bot"
       },
       "ntfy": {
         "name": "ntfy",
-        "hint": "Eine Push-Benachrichtigung aufs Handy"
+        "hint": "Push-Benachrichtigungen"
       },
       "gotify": {
         "name": "Gotify",
-        "hint": "Eine Push-Benachrichtigung von deinem Gotify-Server"
+        "hint": "Push-Benachrichtigungen"
       },
       "homeassistant": {
         "name": "Home Assistant",
-        "hint": "Ein Webhook-Auslöser für deine Automationen"
+        "hint": "Startet Automationen"
       },
       "pley": {
-        "name": "Eigener",
-        "hint": "Pleys JSON, signiert: für n8n, Node-RED und Skripte"
+        "name": "Benutzerdefiniert",
+        "hint": "Signiertes JSON für n8n, Node-RED oder Skripte"
       }
     },
     "addressHelp": {
-      "discord": "In Discord: Kanaleinstellungen → Integrationen → Webhooks → Neuer Webhook → Webhook-URL kopieren.",
-      "slack": "In Slack: eine App mit aktivierten Incoming Webhooks → Add New Webhook to Workspace → Copy. Eingehende Webhooks von Mattermost und Rocket.Chat funktionieren auch.",
-      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>, mit dem Token, den @BotFather deinem Bot gegeben hat.",
-      "ntfy": "Die Adresse des Themas, auf ntfy.sh oder deinem eigenen Server: https://ntfy.sh/<topic>. Ein geschütztes Thema braucht einen Authorization-Header (Header, unten).",
+      "discord": "Kanaleinstellungen → Integrationen → Webhooks → Neuer Webhook → Webhook-URL kopieren.",
+      "slack": "Slack: deine App → Incoming Webhooks → Add New Webhook to Workspace. Mattermost: Integrationen → Eingehende Webhooks.",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>. Den Token bekommst du von @BotFather.",
+      "ntfy": "Die Adresse deines Themas, etwa https://ntfy.sh/<topic>. Ist es geschützt, füge unten einen Authorization-Header hinzu.",
       "gotify": "Die /message-Adresse deines Servers mit dem Token einer Anwendung: https://gotify.example.com/message?token=<token>.",
-      "homeassistant": "In Home Assistant: eine Automation mit einem Webhook-Auslöser. Ihre Adresse ist http://<home assistant>:8123/api/webhook/<webhook id>.",
-      "pley": "Die Adresse, die den Webhook annimmt. Jede Zustellung ist signiert: Prüfe sie mit dem Geheimnis, das nach dem Hinzufügen angezeigt wird."
+      "homeassistant": "Füge einer Automation einen Webhook-Auslöser hinzu. Seine Adresse ist http://<home assistant>:8123/api/webhook/<webhook id>.",
+      "pley": "Wohin das JSON gesendet wird."
     },
     "groups": {
       "playback": "Wiedergabe",
@@ -1403,7 +1404,7 @@
       "playback": {
         "started": {
           "label": "Wiedergabe startet",
-          "short": "Startet"
+          "short": "Gestartet"
         },
         "paused": {
           "label": "Wiedergabe pausiert",
@@ -1415,11 +1416,11 @@
         },
         "stopped": {
           "label": "Wiedergabe stoppt",
-          "short": "Stoppt"
+          "short": "Gestoppt"
         },
         "watched": {
-          "label": "Ein Titel wird bis zum Ende abgespielt",
-          "short": "Bis zum Ende"
+          "label": "Ein Titel wurde gesehen",
+          "short": "Gesehen"
         }
       },
       "library": {
@@ -1431,7 +1432,7 @@
       "request": {
         "created": {
           "label": "Jemand wünscht sich einen Titel",
-          "short": "Gewünscht"
+          "short": "Angefragt"
         },
         "approved": {
           "label": "Eine Anfrage wird genehmigt",
@@ -1443,11 +1444,11 @@
         },
         "available": {
           "label": "Eine Anfrage ist bereit zum Ansehen",
-          "short": "Bereit"
+          "short": "Bereit zum Ansehen"
         },
         "failed": {
           "label": "Eine Anfrage kann nicht an Radarr oder Sonarr gesendet werden",
-          "short": "Nicht gesendet"
+          "short": "Anfrage fehlgeschlagen"
         }
       },
       "webhook": {
@@ -1459,47 +1460,43 @@
     },
     "form": {
       "newTitle": "Webhook hinzufügen",
-      "editTitle": "{{name}} bearbeiten",
+      "editTitle": "Webhook bearbeiten",
       "createdTitle": "{{name}} ist bereit",
       "newSecretTitle": "{{name}} hat ein neues Signaturgeheimnis",
-      "sendTo": "Senden an",
+      "sendTo": "Dienst",
       "address": "Adresse",
-      "addressSaved": "Gespeichert für {{origin}}: Gib eine neue Adresse ein, um sie zu ändern",
-      "addressHidden": "Nur der Host wird angezeigt: Dienste setzen ihren Schlüssel in den Rest der Adresse.",
-      "addressUnreadable": "Die secret.key dieses Servers kann die gespeicherte Adresse nicht lesen: Gib sie neu ein.",
-      "needAddress": "Gib die Adresse an, an die gesendet wird.",
-      "plainHttp": "Über http kann unterwegs mitgelesen werden, was Pley sendet. Nutze https:// für eine Adresse im Internet.",
+      "addressUnreadable": "Die gespeicherte Adresse kann nicht gelesen werden. Gib sie neu ein.",
+      "needAddress": "Gib eine Adresse ein.",
+      "plainHttp": "http ist nicht verschlüsselt. Nutze https:// für eine Adresse im Internet.",
       "name": "Name",
-      "nameHint": "So heißt er in dieser Liste und in Testnachrichten.",
-      "needName": "Gib dem Webhook einen Namen.",
+      "needName": "Gib einen Namen ein.",
       "events": "Ereignisse",
-      "eventsHint": "Was er geschickt bekommt.",
       "noEvents": "Wähle mindestens ein Ereignis.",
-      "limits": "Nur einige Mediatheken oder Personen",
+      "limits": "Nach Mediatheken oder Benutzern filtern",
       "libraries": "Mediatheken",
       "allLibraries": "Alle Mediatheken",
-      "librariesHint": "Live-TV und Anfragen gehören zu keiner Mediathek: Sie werden gesendet, egal was du wählst.",
-      "people": "Personen",
-      "everyone": "Alle",
+      "librariesHint": "Live-TV und Anfragen werden immer gesendet.",
+      "people": "Benutzer",
+      "everyone": "Alle Benutzer",
       "peopleHint": "Wessen Wiedergaben und Anfragen gesendet werden.",
-      "pickOne": "Wähle mindestens eine Mediathek und eine Person oder alle.",
+      "pickOne": "Wähle mindestens eine Mediathek und einen Benutzer.",
       "headers": "Header",
-      "headersHint": "Werden mit jeder Zustellung gesendet, für einen Dienst, der einen Schlüssel in einem Header erwartet. Ein Wert wird nie wieder angezeigt.",
+      "headersHint": "Für Dienste, die einen Schlüssel in einem Header brauchen. Gespeicherte Werte werden nicht mehr angezeigt.",
       "addHeader": "Header hinzufügen",
       "headerName": "Header-Name",
       "headerValue": "Wert",
-      "headerSaved": "Gespeichert: zum Ersetzen eintippen",
+      "headerSaved": "Gespeicherter Wert",
       "removeHeader": "{{name}} entfernen",
-      "needValue": "Gib den Wert jedes Headers ein.",
-      "retypeHeaders": "Eine neue Adresse braucht die Werte der Header erneut: Gespeicherte Werte gehen nur an die gespeicherte Adresse.",
+      "needValue": "Gib für jeden Header einen Wert ein.",
+      "retypeHeaders": "Gib die Werte der Header für die neue Adresse noch einmal ein.",
       "secret": "Signaturgeheimnis",
-      "secretHint": "Dein Empfänger prüft damit die Signatur jeder Zustellung.",
-      "previousUntil": "Das vorherige hört {{when}} auf zu signieren.",
+      "secretHint": "Damit prüft dein Dienst, ob eine Zustellung von Pley kommt.",
+      "previousUntil": "Das alte funktioniert nur noch bis: {{when}}.",
       "newSecret": "Neues Geheimnis",
       "rotateTitle": "Neues Signaturgeheimnis erstellen?",
-      "rotateMessage": "Das aktuelle signiert noch 24 Stunden lang daneben, während du deinen Empfänger umstellst.",
+      "rotateMessage": "Das aktuelle funktioniert noch 24 Stunden, damit du Zeit zum Umstellen hast.",
       "test": "Test senden",
-      "testUnsigned": "Ein Test an eine noch nicht gespeicherte Adresse wird nicht signiert.",
+      "testUnsigned": "Tests werden erst signiert, wenn die Adresse gespeichert ist.",
       "save": "Speichern",
       "create": "Webhook hinzufügen",
       "saved": "Webhook gespeichert",
@@ -1507,7 +1504,7 @@
     },
     "secretShown": {
       "title": "Kopiere das Signaturgeheimnis",
-      "text": "Es wird nicht wieder angezeigt. Dein Empfänger prüft damit den webhook-signature-Header jeder Zustellung, wie es die Standard-Webhooks-Bibliotheken tun:",
+      "text": "Es wird nicht wieder angezeigt. Dein Dienst prüft damit den webhook-signature-Header jeder Zustellung:",
       "notCopied": "Kopieren nicht möglich: Markiere das Geheimnis und kopiere es selbst."
     },
     "result": {
@@ -1518,12 +1515,12 @@
     "failure": {
       "unreachable": "Keine Verbindung: {{why}}",
       "timeout": "Keine Antwort innerhalb von 10 Sekunden",
-      "forbidden": "Die Adresse führt nur dorthin, wohin Pley keine Webhooks sendet",
+      "forbidden": "Pley sendet keine Webhooks an diese Adresse",
       "refused": "HTTP {{status}}",
       "refusedSaid": "HTTP {{status}}: {{message}}",
-      "redirected": "HTTP {{status}}: eine Weiterleitung, der Pley nicht folgt. Gib die Adresse an, zu der sie führt.",
-      "sealed": "Die Adresse kann mit der secret.key dieses Servers nicht gelesen werden: Gib sie neu ein",
-      "expired": "Nicht rechtzeitig für das gesendet, was es meldet",
+      "redirected": "HTTP {{status}}: Sie leitet weiter. Nutze die Adresse, zu der sie führt.",
+      "sealed": "Die Adresse kann nicht gelesen werden. Gib sie neu ein",
+      "expired": "Zu spät zum Senden",
       "dropped": "Verworfen: Zu viele Zustellungen haben gewartet",
       "disabled": "Nicht gesendet: Der Webhook wurde ausgeschaltet",
       "changed": "Nicht gesendet: Der Webhook nimmt es nicht mehr an"
@@ -1536,25 +1533,26 @@
       "failedInARow_other": "{{count}} nacheinander fehlgeschlagen",
       "waiting_one": "{{count}} wartet auf den Versand",
       "waiting_other": "{{count}} warten auf den Versand",
-      "unreadable": "Die Adresse kann mit der secret.key dieses Servers nicht gelesen werden: Bearbeite ihn und gib die Adresse neu ein.",
+      "unreadable": "Die Adresse kann nicht gelesen werden. Bearbeite den Webhook und gib sie neu ein.",
       "more": "+{{count}}",
       "librariesGone_one": "{{count}} entfernte Mediathek",
       "librariesGone_other": "{{count}} entfernte Mediatheken",
-      "usersGone_one": "{{count}} entferntes Konto",
-      "usersGone_other": "{{count}} entfernte Konten",
+      "usersGone_one": "{{count}} entfernter Benutzer",
+      "usersGone_other": "{{count}} entfernte Benutzer",
       "turnOn": "{{name}} einschalten",
       "turnOff": "{{name}} ausschalten",
       "test": "Test an {{name}} senden",
       "deliveries": "Zustellungen von {{name}}",
+      "deliveriesTip": "Zustellungen",
       "edit": "{{name}} bearbeiten",
       "remove": "{{name}} entfernen",
       "removeTitle": "{{name}} entfernen?",
-      "removeMessage": "Er bekommt keine Ereignisse mehr, und was ihm gesendet wurde, wird vergessen.",
+      "removeMessage": "Er bekommt keine Ereignisse mehr, und seine Zustellungen werden gelöscht.",
       "removed": "{{name}} entfernt"
     },
     "log": {
       "title": "Zustellungen · {{name}}",
-      "subtitle": "Was an {{origin}} gesendet wurde, das Neueste zuerst: Jeder Webhook behält seine letzten 50.",
+      "subtitle": "Die letzten 50 an {{origin}}, neueste zuerst.",
       "couldntLoad": "Zustellungen konnten nicht geladen werden",
       "empty": "Noch nichts gesendet",
       "emptyHint": "Sende einen Test, um hier einen zu sehen.",

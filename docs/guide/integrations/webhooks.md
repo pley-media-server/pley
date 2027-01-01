@@ -2,7 +2,7 @@
 
 Have Pley post in Discord when a movie is added, notify your phone when someone
 makes a request, or start a script when something plays. You need to be an
-administrator, in a browser or the desktop app.
+administrator, in a browser or the desktop app. Webhooks are in beta.
 
 ## Add a webhook
 
@@ -19,12 +19,12 @@ administrator, in a browser or the desktop app.
 | Service | Where its address is |
 |---|---|
 | **Discord** | The channel's settings, **Integrations → Webhooks → New Webhook → Copy Webhook URL** |
-| **Slack** | Your Slack app's **Incoming Webhooks → Add New Webhook to Workspace**. Incoming webhooks of Mattermost and Rocket.Chat work too |
+| **Slack or Mattermost** | In Slack, your app's **Incoming Webhooks → Add New Webhook to Workspace**. In Mattermost, **Integrations → Incoming Webhooks**. Rocket.Chat's incoming webhooks work too |
 | **Telegram** | `https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>`, with the token that @BotFather gave your bot |
 | **ntfy** | Your topic, like `https://ntfy.sh/my-topic` |
 | **Gotify** | `https://gotify.example.com/message?token=<token>`, with an application's token |
 | **Home Assistant** | `http://192.168.1.20:8123/api/webhook/<webhook id>`, from a [webhook trigger](#start-a-home-assistant-automation) |
-| **Your own** | Any address that takes JSON, like one from n8n, Node-RED or a script |
+| **Custom** | Any address that takes JSON, like one from n8n, Node-RED or a script |
 
 > [!IMPORTANT]
 > Keep these addresses to yourself. Whoever has one can post there too.
@@ -33,9 +33,9 @@ Messages are in the language chosen in **Settings → Server**.
 
 ## Choose what is sent
 
-- **Only some libraries:** open **Only some libraries or people** and choose
+- **Only some libraries:** open **Filter by libraries or users** and choose
   them. Live TV and requests aren't in a library, so they are always sent.
-- **Only some people:** choose them in the same place. It limits playback and
+- **Only some users:** choose them in the same place. It limits playback and
   requests, not titles added.
 - **A key in a header:** some services want one, like a protected ntfy topic.
   Add it under **Headers**.
@@ -86,7 +86,7 @@ actions:
 
 ## Use your own service
 
-**Your own** sends Pley's JSON, signed so that your service can check it came
+**Custom** sends Pley's JSON, signed so that your service can check it came
 from Pley. Copy the signing secret when you add the webhook: Pley shows it only
 once. **New secret**, in the webhook's settings, makes another, and the old one
 works for 24 more hours.
@@ -100,6 +100,6 @@ the signature.
 |---|---|
 | **Couldn't connect** | Check the address. If Pley runs in Docker, type the computer's address instead of `localhost` |
 | **HTTP 401**, **403** or **404** | The service no longer knows the address or its key. Make a new one there |
-| **A redirect, which Pley doesn't follow** | Type the address it leads to, often the same one with `https://` |
-| **Its address can't be read** | Pley was moved without its `secret.key`. Edit the webhook and type the address again |
+| **It redirects** | Type the address it leads to, often the same one with `https://` |
+| **Its address can't be read** | Pley was moved without its `secret.key`. Edit the webhook and enter the address again |
 | A movie isn't announced | A file renamed or moved isn't a new title |

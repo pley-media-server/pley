@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Bell, BellRing, Braces, Check, CircleAlert, CircleCheck, Copy, Hash, House, MessagesSquare, Send, type LucideIcon } from "lucide-react";
 import type { DeliveryFailure, WebhookEvent, WebhookFormat, WebhookTestResult } from "@/api/webhooks";
 import { useToast } from "@/components/Toast";
-import { Button } from "@/components/ui";
+import { useTooltip } from "@/components/Tooltip";
+import { Button, IconButton, type IconButtonProps } from "@/components/ui";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 
@@ -63,6 +64,30 @@ export function FormatIcon({ preset, size = "md" }: { preset: Preset; size?: "sm
     <span className={cn("flex shrink-0 items-center justify-center rounded-lg", tile, size === "md" ? "size-11" : "size-9")} aria-hidden>
       <Icon className={size === "md" ? "size-5" : "size-4"} />
     </span>
+  );
+}
+
+/** An icon button whose name shows above it: `tip` where its label, which says what it acts on, is too long to. */
+export function TipButton({ label, tip: short, ...rest }: IconButtonProps & { tip?: string }) {
+  const { trigger, tip } = useTooltip(short ?? label, { side: "top" });
+  return (
+    <>
+      <IconButton {...rest} {...trigger} label={label} title={undefined} />
+      {tip}
+    </>
+  );
+}
+
+/** An icon that says something by itself, its name above it on hover. */
+export function TipIcon({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  const { trigger, tip } = useTooltip(label, { side: "top" });
+  return (
+    <>
+      <span {...trigger} role="img" aria-label={label} className={className}>
+        {children}
+      </span>
+      {tip}
+    </>
   );
 }
 

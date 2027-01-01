@@ -7,8 +7,8 @@ paths:
       tags: [Webhooks]
       summary: List the webhooks
       description: >-
-        Every webhook, with how its last delivery went. Neither an address nor the value of a header
-        is ever sent back.
+        Every webhook, with how its last delivery went. A header's value is never sent
+        back.
       security: [{session: [admin]}]
       responses:
         '200':
@@ -255,6 +255,7 @@ components:
               name: Living room lights
               format: pley
               origin: http://homeassistant.local:8123
+              url: http://homeassistant.local:8123/api/webhook/pley
               events: [playback.started, playback.stopped]
               library_ids: null
               user_ids: [2]
@@ -278,6 +279,7 @@ components:
         - name
         - format
         - origin
+        - url
         - events
         - library_ids
         - user_ids
@@ -298,8 +300,12 @@ components:
         origin:
           type: [string, "null"]
           description: >-
-            The address's scheme, host and port. The rest of it may hold a key, so it isn't sent.
-            `null` when `readable` is false.
+            The address's scheme, host and port. `null` while the address can't be read.
+        url:
+          type: [string, "null"]
+          description: >-
+            The whole address. It may hold the service's key, so don't show it where others can see.
+            `null` while it can't be read.
         events:
           type: array
           description: What it is told of.
@@ -378,6 +384,7 @@ components:
           name: Living room lights
           format: pley
           origin: http://homeassistant.local:8123
+          url: http://homeassistant.local:8123/api/webhook/pley
           events: [playback.started, playback.stopped]
           library_ids: null
           user_ids: [2]
@@ -406,6 +413,7 @@ components:
           name: Living room lights
           format: pley
           origin: http://homeassistant.local:8123
+          url: http://homeassistant.local:8123/api/webhook/pley
           events: [playback.started, playback.stopped]
           library_ids: null
           user_ids: [2]

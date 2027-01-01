@@ -6160,11 +6160,12 @@ These routes are the web app's: no app reaches them, `server` included.
   value of 2,048, printable ASCII. Pley sets `Content-Type`, `Host`, the
   connection's headers and `webhook-*` itself (`400`).
 
-`Webhook`: `{ id, name, format, origin, events, library_ids, user_ids,
-headers, enabled, readable, previous_secret_until, created_at, updated_at,
-last, failing, pending, retrying }`. `origin` is the address's scheme, host
-and port (`null` while the address can't be read), and `headers` their
-names alone: neither the address nor a value is ever sent back. `readable` is false when this server's `secret.key`
+`Webhook`: `{ id, name, format, origin, url, events, library_ids,
+user_ids, headers, enabled, readable, previous_secret_until, created_at,
+updated_at, last, failing, pending, retrying }`. `url` is the whole address, which
+may hold the service's key, and `origin` its scheme, host and port (both
+`null` while the address can't be read). `headers` are their names alone: a
+value is never sent back. `readable` is false when this server's `secret.key`
 can't open what was saved (a database brought over without it): a new
 `url` sets it again, with a new secret. `last` (`{ delivered, at, status,
 error }`) is the last delivery tried; `failing`, how many tried failed one

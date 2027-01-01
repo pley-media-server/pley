@@ -1346,53 +1346,54 @@
   },
   "webhooks": {
     "title": "Webhooks",
-    "description": "Tell other services what happens on Pley: a message in Discord when a movie is added, the lights dimmed when one starts, a notification on your phone when someone asks for a show.",
+    "beta": "Beta",
+    "description": "Tell other services when something plays, is added or is requested.",
     "add": "Add webhook",
     "couldntLoad": "Couldn't load the webhooks",
-    "unavailable": "Webhooks need the server's secret.key, which it can't use now: its log says why.",
-    "atMost": "A server keeps {{max}} webhooks at most.",
+    "unavailable": "Webhooks need the server's secret.key, which it can't use. The server's log says why.",
+    "atMost": "A server can have up to {{max}} webhooks.",
     "empty": {
       "title": "No webhooks yet",
-      "description": "Pick where Pley should tell what happens. You choose the events next, and can send a test before saving."
+      "description": "Pick a service to start."
     },
     "formats": {
       "discord": {
         "name": "Discord",
-        "hint": "A message in a channel"
+        "hint": "Posts in a channel"
       },
       "slack": {
-        "name": "Slack",
-        "hint": "A message in a channel; Mattermost too"
+        "name": "Slack or Mattermost",
+        "hint": "Posts in a channel"
       },
       "telegram": {
         "name": "Telegram",
-        "hint": "A message from your bot"
+        "hint": "Messages from your bot"
       },
       "ntfy": {
         "name": "ntfy",
-        "hint": "A push notification on your phone"
+        "hint": "Push notifications"
       },
       "gotify": {
         "name": "Gotify",
-        "hint": "A push notification from your Gotify server"
+        "hint": "Push notifications"
       },
       "homeassistant": {
         "name": "Home Assistant",
-        "hint": "A webhook trigger for your automations"
+        "hint": "Starts automations"
       },
       "pley": {
-        "name": "Your own",
-        "hint": "Pley's JSON, signed: for n8n, Node-RED and scripts"
+        "name": "Custom",
+        "hint": "Signed JSON for n8n, Node-RED or scripts"
       }
     },
     "addressHelp": {
-      "discord": "In Discord: the channel's settings → Integrations → Webhooks → New Webhook → Copy Webhook URL.",
-      "slack": "In Slack: an app with Incoming Webhooks on → Add New Webhook to Workspace → Copy. Mattermost's and Rocket.Chat's incoming webhooks work too.",
-      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>, with the token @BotFather gave your bot.",
-      "ntfy": "The topic's address, on ntfy.sh or your own server: https://ntfy.sh/<topic>. A protected topic takes an Authorization header (Headers, below).",
+      "discord": "Channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL.",
+      "slack": "Slack: your app → Incoming Webhooks → Add New Webhook to Workspace. Mattermost: Integrations → Incoming Webhooks.",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>. @BotFather gives you the token.",
+      "ntfy": "Your topic's address, like https://ntfy.sh/<topic>. If it's protected, add an Authorization header below.",
       "gotify": "Your server's /message address with an application's token: https://gotify.example.com/message?token=<token>.",
-      "homeassistant": "In Home Assistant: an automation with a Webhook trigger. Its address is http://<home assistant>:8123/api/webhook/<webhook id>.",
-      "pley": "The address that takes the webhook. Each delivery is signed: check it with the secret shown once the webhook is added."
+      "homeassistant": "Add a Webhook trigger to an automation. Its address is http://<home assistant>:8123/api/webhook/<webhook id>.",
+      "pley": "Where to send the JSON."
     },
     "groups": {
       "playback": "Playback",
@@ -1403,23 +1404,23 @@
       "playback": {
         "started": {
           "label": "Playback starts",
-          "short": "Starts"
+          "short": "Started"
         },
         "paused": {
           "label": "Playback pauses",
-          "short": "Pauses"
+          "short": "Paused"
         },
         "resumed": {
           "label": "Playback resumes",
-          "short": "Resumes"
+          "short": "Resumed"
         },
         "stopped": {
           "label": "Playback stops",
-          "short": "Stops"
+          "short": "Stopped"
         },
         "watched": {
-          "label": "A title is played to its end",
-          "short": "Played to the end"
+          "label": "A title is watched",
+          "short": "Watched"
         }
       },
       "library": {
@@ -1431,7 +1432,7 @@
       "request": {
         "created": {
           "label": "Someone asks for a title",
-          "short": "Asked for"
+          "short": "Requested"
         },
         "approved": {
           "label": "A request is approved",
@@ -1443,11 +1444,11 @@
         },
         "available": {
           "label": "A request is ready to watch",
-          "short": "Ready"
+          "short": "Ready to watch"
         },
         "failed": {
           "label": "A request can't be sent to Radarr or Sonarr",
-          "short": "Couldn't be sent"
+          "short": "Request failed"
         }
       },
       "webhook": {
@@ -1458,48 +1459,44 @@
       }
     },
     "form": {
-      "newTitle": "Add a webhook",
-      "editTitle": "Edit {{name}}",
+      "newTitle": "Add Webhook",
+      "editTitle": "Edit Webhook",
       "createdTitle": "{{name}} is ready",
       "newSecretTitle": "{{name}} has a new signing secret",
-      "sendTo": "Send to",
+      "sendTo": "Service",
       "address": "Address",
-      "addressSaved": "Saved for {{origin}}: type a new address to change it",
-      "addressHidden": "Only its host is shown: services put their key in the rest of the address.",
-      "addressUnreadable": "This server's secret.key can't read the saved address: type it again.",
-      "needAddress": "Give the address to send to.",
-      "plainHttp": "Over http, what Pley sends can be read on the way. Use https:// for an address on the internet.",
+      "addressUnreadable": "The saved address can't be read. Enter it again.",
+      "needAddress": "Enter an address.",
+      "plainHttp": "http isn't encrypted. Use https:// for an address on the internet.",
       "name": "Name",
-      "nameHint": "How this list names it, and test messages too.",
-      "needName": "Give the webhook a name.",
+      "needName": "Enter a name.",
       "events": "Events",
-      "eventsHint": "What it's sent.",
       "noEvents": "Choose at least one event.",
-      "limits": "Only some libraries or people",
+      "limits": "Filter by libraries or users",
       "libraries": "Libraries",
       "allLibraries": "All libraries",
-      "librariesHint": "Live TV and requests aren't in a library: they're sent whatever you choose.",
-      "people": "People",
-      "everyone": "Everyone",
+      "librariesHint": "Live TV and requests are always sent.",
+      "people": "Users",
+      "everyone": "All users",
       "peopleHint": "Whose playback and requests are sent.",
-      "pickOne": "Choose at least one library and one person, or all of them.",
+      "pickOne": "Choose at least one library and one user.",
       "headers": "Headers",
-      "headersHint": "Sent with each delivery, for a service that wants a key in a header. A value is never shown again.",
+      "headersHint": "For services that need a key in a header. Saved values aren't shown again.",
       "addHeader": "Add header",
       "headerName": "Header name",
       "headerValue": "Value",
-      "headerSaved": "Saved: type to replace",
+      "headerSaved": "Saved value",
       "removeHeader": "Remove {{name}}",
-      "needValue": "Type each header's value.",
-      "retypeHeaders": "A new address takes the headers' values again: saved values go to the saved address only.",
+      "needValue": "Enter a value for each header.",
+      "retypeHeaders": "Enter the header values again for the new address.",
       "secret": "Signing secret",
-      "secretHint": "Your receiver checks each delivery's signature with it.",
-      "previousUntil": "The one before it stops signing {{when}}.",
+      "secretHint": "Lets your service check that a delivery came from Pley.",
+      "previousUntil": "The old one stops working {{when}}.",
       "newSecret": "New secret",
       "rotateTitle": "Make a new signing secret?",
-      "rotateMessage": "The current one goes on signing beside it for 24 hours, while you move your receiver over.",
+      "rotateMessage": "The current one keeps working for 24 hours, so you have time to switch.",
       "test": "Send test",
-      "testUnsigned": "A test to an address not saved yet isn't signed.",
+      "testUnsigned": "Tests aren't signed until the address is saved.",
       "save": "Save",
       "create": "Add webhook",
       "saved": "Webhook saved",
@@ -1507,7 +1504,7 @@
     },
     "secretShown": {
       "title": "Copy the signing secret",
-      "text": "It isn't shown again. Your receiver checks each delivery's webhook-signature header with it, as the Standard Webhooks libraries do:",
+      "text": "It isn't shown again. Your service uses it to check each delivery's webhook-signature header:",
       "notCopied": "Couldn't copy: select the secret and copy it yourself."
     },
     "result": {
@@ -1518,12 +1515,12 @@
     "failure": {
       "unreachable": "Couldn't connect: {{why}}",
       "timeout": "No answer within 10 seconds",
-      "forbidden": "Its address leads only where Pley doesn't send webhooks",
+      "forbidden": "Pley doesn't send webhooks to this address",
       "refused": "HTTP {{status}}",
       "refusedSaid": "HTTP {{status}}: {{message}}",
-      "redirected": "HTTP {{status}}: a redirect, which Pley doesn't follow. Give the address it leads to.",
-      "sealed": "Its address can't be read with this server's secret.key: type it again",
-      "expired": "Not sent in time for what it tells",
+      "redirected": "HTTP {{status}}: it redirects. Use the address it leads to.",
+      "sealed": "Its address can't be read. Enter it again",
+      "expired": "Too late to send",
       "dropped": "Dropped: too many deliveries waited",
       "disabled": "Not sent: the webhook was turned off",
       "changed": "Not sent: the webhook no longer takes it"
@@ -1536,25 +1533,26 @@
       "failedInARow_other": "{{count}} failed in a row",
       "waiting_one": "{{count}} waiting to be sent",
       "waiting_other": "{{count}} waiting to be sent",
-      "unreadable": "Its address can't be read with this server's secret.key: edit it and type the address again.",
+      "unreadable": "Its address can't be read. Edit the webhook and enter it again.",
       "more": "+{{count}}",
       "librariesGone_one": "{{count}} removed library",
       "librariesGone_other": "{{count}} removed libraries",
-      "usersGone_one": "{{count}} removed account",
-      "usersGone_other": "{{count}} removed accounts",
+      "usersGone_one": "{{count}} removed user",
+      "usersGone_other": "{{count}} removed users",
       "turnOn": "Turn {{name}} on",
       "turnOff": "Turn {{name}} off",
       "test": "Send a test to {{name}}",
       "deliveries": "Deliveries of {{name}}",
+      "deliveriesTip": "Deliveries",
       "edit": "Edit {{name}}",
       "remove": "Remove {{name}}",
       "removeTitle": "Remove {{name}}?",
-      "removeMessage": "It stops getting events, and what it was sent is forgotten.",
+      "removeMessage": "It stops getting events, and its deliveries are deleted.",
       "removed": "{{name}} removed"
     },
     "log": {
       "title": "Deliveries · {{name}}",
-      "subtitle": "What was sent to {{origin}}, newest first: each webhook keeps its last 50.",
+      "subtitle": "The last 50 sent to {{origin}}, newest first.",
       "couldntLoad": "Couldn't load the deliveries",
       "empty": "Nothing sent yet",
       "emptyHint": "Send a test to see one here.",

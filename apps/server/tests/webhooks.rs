@@ -163,8 +163,14 @@ async fn a_webhook_keeps_its_address_secret_and_headers_sealed() {
     assert_eq!(created.body["events"], json!(["playback.started", "playback.stopped"]));
     assert_eq!(created.body["headers"], json!(["Authorization"]), "names, never values");
     assert_eq!(created.body["readable"], true);
-    let listed = app.get("/api/webhooks", &admin).await.text();
-    for key in ["s3cret-path-key", "query-key-1", "pa55word", "header-key-2", &secret] {
+    // The address whole, for the administrator who edits it.
+    let listed = app.get("/api/webhooks", &admin).await;
+    assert_eq!(
+        listed.body["webhooks"][0]["url"],
+        "https://user:pa55word@hooks.example.com:8443/api/webhook/s3cret-path-key?token=query-key-1"
+    );
+    let listed = listed.text();
+    for key in ["header-key-2", &secret] {
         assert!(!listed.contains(key), "the list carries {key}: {listed}");
     }
     // Sealed in the database: a copy of it, or a backup, hands none out.

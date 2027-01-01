@@ -1440,53 +1440,54 @@
   },
   "webhooks": {
     "title": "Webhooki",
-    "description": "Informuj inne usługi o tym, co dzieje się w Pley: wiadomość na Discordzie, gdy dojdzie film, przyciemnione światła, gdy film się zaczyna, powiadomienie na telefonie, gdy ktoś poprosi o serial.",
+    "beta": "Beta",
+    "description": "Powiadamiaj inne usługi, gdy coś jest odtwarzane, dodawane lub zamawiane.",
     "add": "Dodaj webhook",
     "couldntLoad": "Nie udało się wczytać webhooków",
-    "unavailable": "Webhooki potrzebują pliku secret.key serwera, którego serwer teraz nie może użyć: dziennik mówi dlaczego.",
-    "atMost": "Serwer przechowuje najwyżej {{max}} webhooków.",
+    "unavailable": "Webhooki potrzebują pliku secret.key serwera, którego serwer nie może użyć. Dziennik mówi dlaczego.",
+    "atMost": "Serwer może mieć najwyżej {{max}} webhooków.",
     "empty": {
       "title": "Nie ma jeszcze webhooków",
-      "description": "Wybierz, dokąd Pley ma wysyłać informacje o tym, co się dzieje. Potem wybierzesz zdarzenia, a przed zapisaniem możesz wysłać test."
+      "description": "Wybierz usługę, aby zacząć."
     },
     "formats": {
       "discord": {
         "name": "Discord",
-        "hint": "Wiadomość na kanale"
+        "hint": "Pisze na kanale"
       },
       "slack": {
-        "name": "Slack",
-        "hint": "Wiadomość na kanale; także Mattermost"
+        "name": "Slack lub Mattermost",
+        "hint": "Pisze na kanale"
       },
       "telegram": {
         "name": "Telegram",
-        "hint": "Wiadomość od twojego bota"
+        "hint": "Wiadomości od twojego bota"
       },
       "ntfy": {
         "name": "ntfy",
-        "hint": "Powiadomienie na telefonie"
+        "hint": "Powiadomienia push"
       },
       "gotify": {
         "name": "Gotify",
-        "hint": "Powiadomienie z twojego serwera Gotify"
+        "hint": "Powiadomienia push"
       },
       "homeassistant": {
         "name": "Home Assistant",
-        "hint": "Wyzwalacz webhook dla twoich automatyzacji"
+        "hint": "Uruchamia automatyzacje"
       },
       "pley": {
-        "name": "Własny",
-        "hint": "JSON Pley, podpisany: dla n8n, Node-RED i skryptów"
+        "name": "Niestandardowy",
+        "hint": "Podpisany JSON dla n8n, Node-RED lub skryptów"
       }
     },
     "addressHelp": {
-      "discord": "W Discordzie: ustawienia kanału → Integracje → Webhooki → Nowy webhook → Kopiuj adres URL webhooka.",
-      "slack": "W Slacku: aplikacja z włączonymi Incoming Webhooks → Add New Webhook to Workspace → Copy. Przychodzące webhooki Mattermost i Rocket.Chat też działają.",
-      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>, z tokenem, który @BotFather dał twojemu botowi.",
-      "ntfy": "Adres tematu, na ntfy.sh albo na twoim serwerze: https://ntfy.sh/<topic>. Chroniony temat wymaga nagłówka Authorization (Nagłówki, niżej).",
+      "discord": "Ustawienia kanału → Integracje → Webhooki → Nowy webhook → Kopiuj adres URL webhooka.",
+      "slack": "Slack: twoja aplikacja → Incoming Webhooks → Add New Webhook to Workspace. Mattermost: Integracje → Przychodzące webhooki.",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>. Token dostaniesz od @BotFather.",
+      "ntfy": "Adres twojego tematu, np. https://ntfy.sh/<topic>. Jeśli jest chroniony, dodaj niżej nagłówek Authorization.",
       "gotify": "Adres /message twojego serwera z tokenem aplikacji: https://gotify.example.com/message?token=<token>.",
-      "homeassistant": "W Home Assistant: automatyzacja z wyzwalaczem Webhook. Jej adres to http://<home assistant>:8123/api/webhook/<webhook id>.",
-      "pley": "Adres, który przyjmuje webhook. Każda dostawa jest podpisana: sprawdzaj ją sekretem pokazanym po dodaniu webhooka."
+      "homeassistant": "Dodaj do automatyzacji wyzwalacz Webhook. Jego adres to http://<home assistant>:8123/api/webhook/<webhook id>.",
+      "pley": "Dokąd wysyłać JSON."
     },
     "groups": {
       "playback": "Odtwarzanie",
@@ -1497,23 +1498,23 @@
       "playback": {
         "started": {
           "label": "Odtwarzanie się zaczyna",
-          "short": "Start"
+          "short": "Rozpoczęte"
         },
         "paused": {
           "label": "Odtwarzanie jest wstrzymane",
-          "short": "Pauza"
+          "short": "Wstrzymane"
         },
         "resumed": {
           "label": "Odtwarzanie jest wznowione",
-          "short": "Wznowienie"
+          "short": "Wznowione"
         },
         "stopped": {
           "label": "Odtwarzanie się zatrzymuje",
-          "short": "Zatrzymanie"
+          "short": "Zatrzymane"
         },
         "watched": {
-          "label": "Tytuł jest odtworzony do końca",
-          "short": "Do końca"
+          "label": "Tytuł został obejrzany",
+          "short": "Obejrzane"
         }
       },
       "library": {
@@ -1525,7 +1526,7 @@
       "request": {
         "created": {
           "label": "Ktoś prosi o tytuł",
-          "short": "Prośba"
+          "short": "Nowa prośba"
         },
         "approved": {
           "label": "Prośba jest zatwierdzona",
@@ -1537,11 +1538,11 @@
         },
         "available": {
           "label": "Prośbę można już oglądać",
-          "short": "Gotowa"
+          "short": "Gotowa do obejrzenia"
         },
         "failed": {
           "label": "Prośby nie da się wysłać do Radarr ani Sonarr",
-          "short": "Niewysłana"
+          "short": "Prośba nieudana"
         }
       },
       "webhook": {
@@ -1553,47 +1554,43 @@
     },
     "form": {
       "newTitle": "Dodaj webhook",
-      "editTitle": "Edytuj: {{name}}",
+      "editTitle": "Edytuj webhook",
       "createdTitle": "{{name}} — gotowe",
       "newSecretTitle": "{{name}} ma nowy sekret podpisu",
-      "sendTo": "Wysyłaj do",
+      "sendTo": "Usługa",
       "address": "Adres",
-      "addressSaved": "Zapisany dla {{origin}}: wpisz nowy adres, aby go zmienić",
-      "addressHidden": "Pokazany jest tylko host: usługi umieszczają swój klucz w reszcie adresu.",
-      "addressUnreadable": "Plik secret.key tego serwera nie może odczytać zapisanego adresu: wpisz go ponownie.",
-      "needAddress": "Podaj adres, pod który wysyłać.",
-      "plainHttp": "Przez http to, co wysyła Pley, można przeczytać po drodze. Dla adresu w internecie użyj https://.",
+      "addressUnreadable": "Nie można odczytać zapisanego adresu. Wpisz go ponownie.",
+      "needAddress": "Wpisz adres.",
+      "plainHttp": "http nie jest szyfrowane. Dla adresu w internecie użyj https://.",
       "name": "Nazwa",
-      "nameHint": "Tak nazywa się na tej liście i w wiadomościach testowych.",
-      "needName": "Nadaj webhookowi nazwę.",
+      "needName": "Wpisz nazwę.",
       "events": "Zdarzenia",
-      "eventsHint": "Co do niego trafia.",
       "noEvents": "Wybierz co najmniej jedno zdarzenie.",
-      "limits": "Tylko niektóre biblioteki lub osoby",
+      "limits": "Filtruj według bibliotek lub użytkowników",
       "libraries": "Biblioteki",
       "allLibraries": "Wszystkie biblioteki",
-      "librariesHint": "Telewizja na żywo i prośby nie należą do żadnej biblioteki: są wysyłane niezależnie od wyboru.",
-      "people": "Osoby",
-      "everyone": "Wszyscy",
+      "librariesHint": "Telewizja na żywo i prośby są zawsze wysyłane.",
+      "people": "Użytkownicy",
+      "everyone": "Wszyscy użytkownicy",
       "peopleHint": "Czyje odtwarzanie i prośby są wysyłane.",
-      "pickOne": "Wybierz co najmniej jedną bibliotekę i jedną osobę albo wszystkie.",
+      "pickOne": "Wybierz co najmniej jedną bibliotekę i jednego użytkownika.",
       "headers": "Nagłówki",
-      "headersHint": "Wysyłane z każdą dostawą, dla usługi, która chce klucza w nagłówku. Wartość nie jest już nigdy pokazywana.",
+      "headersHint": "Dla usług, które wymagają klucza w nagłówku. Zapisane wartości nie są już pokazywane.",
       "addHeader": "Dodaj nagłówek",
       "headerName": "Nazwa nagłówka",
       "headerValue": "Wartość",
-      "headerSaved": "Zapisana: wpisz, aby zastąpić",
+      "headerSaved": "Zapisana wartość",
       "removeHeader": "Usuń {{name}}",
       "needValue": "Wpisz wartość każdego nagłówka.",
-      "retypeHeaders": "Nowy adres wymaga ponownego wpisania wartości nagłówków: zapisane trafiają tylko pod zapisany adres.",
+      "retypeHeaders": "Wpisz ponownie wartości nagłówków dla nowego adresu.",
       "secret": "Sekret podpisu",
-      "secretHint": "Twój odbiorca sprawdza nim podpis każdej dostawy.",
-      "previousUntil": "Poprzedni przestanie podpisywać {{when}}.",
+      "secretHint": "Pozwala twojej usłudze sprawdzić, czy dostawa pochodzi z Pley.",
+      "previousUntil": "Poprzedni przestanie działać {{when}}.",
       "newSecret": "Nowy sekret",
       "rotateTitle": "Utworzyć nowy sekret podpisu?",
-      "rotateMessage": "Obecny podpisuje obok niego jeszcze przez 24 godziny, na czas przestawienia odbiorcy.",
+      "rotateMessage": "Obecny działa jeszcze przez 24 godziny, więc masz czas na zmianę.",
       "test": "Wyślij test",
-      "testUnsigned": "Test wysłany na jeszcze niezapisany adres nie jest podpisany.",
+      "testUnsigned": "Testy nie są podpisywane, dopóki adres nie zostanie zapisany.",
       "save": "Zapisz",
       "create": "Dodaj webhook",
       "saved": "Webhook zapisany",
@@ -1601,7 +1598,7 @@
     },
     "secretShown": {
       "title": "Skopiuj sekret podpisu",
-      "text": "Nie zostanie pokazany ponownie. Twój odbiorca sprawdza nim nagłówek webhook-signature każdej dostawy, tak jak biblioteki Standard Webhooks:",
+      "text": "Nie zostanie pokazany ponownie. Twoja usługa sprawdza nim nagłówek webhook-signature każdej dostawy:",
       "notCopied": "Nie udało się skopiować: zaznacz sekret i skopiuj go samodzielnie."
     },
     "result": {
@@ -1612,12 +1609,12 @@
     "failure": {
       "unreachable": "Nie udało się połączyć: {{why}}",
       "timeout": "Brak odpowiedzi w ciągu 10 sekund",
-      "forbidden": "Adres prowadzi tylko tam, dokąd Pley nie wysyła webhooków",
+      "forbidden": "Pley nie wysyła webhooków pod ten adres",
       "refused": "HTTP {{status}}",
       "refusedSaid": "HTTP {{status}}: {{message}}",
-      "redirected": "HTTP {{status}}: przekierowanie, za którym Pley nie podąża. Podaj adres, do którego prowadzi.",
-      "sealed": "Adresu nie da się odczytać plikiem secret.key tego serwera: wpisz go ponownie",
-      "expired": "Niewysłane na czas dla tego, o czym informuje",
+      "redirected": "HTTP {{status}}: adres przekierowuje. Użyj tego, do którego prowadzi.",
+      "sealed": "Nie można odczytać adresu. Wpisz go ponownie",
+      "expired": "Za późno na wysłanie",
       "dropped": "Odrzucone: czekało zbyt wiele dostaw",
       "disabled": "Niewysłane: webhook został wyłączony",
       "changed": "Niewysłane: webhook już tego nie przyjmuje"
@@ -1634,29 +1631,30 @@
       "waiting_few": "{{count}} czekają na wysłanie",
       "waiting_many": "{{count}} czeka na wysłanie",
       "waiting_other": "{{count}} czeka na wysłanie",
-      "unreadable": "Adresu nie da się odczytać plikiem secret.key tego serwera: edytuj webhook i wpisz adres ponownie.",
+      "unreadable": "Nie można odczytać adresu. Edytuj webhook i wpisz go ponownie.",
       "more": "+{{count}}",
       "librariesGone_one": "{{count}} usunięta biblioteka",
       "librariesGone_few": "{{count}} usunięte biblioteki",
       "librariesGone_many": "{{count}} usuniętych bibliotek",
       "librariesGone_other": "{{count}} usuniętej biblioteki",
-      "usersGone_one": "{{count}} usunięte konto",
-      "usersGone_few": "{{count}} usunięte konta",
-      "usersGone_many": "{{count}} usuniętych kont",
-      "usersGone_other": "{{count}} usuniętego konta",
+      "usersGone_one": "{{count}} usunięty użytkownik",
+      "usersGone_few": "{{count}} usunięci użytkownicy",
+      "usersGone_many": "{{count}} usuniętych użytkowników",
+      "usersGone_other": "{{count}} usuniętego użytkownika",
       "turnOn": "Włącz: {{name}}",
       "turnOff": "Wyłącz: {{name}}",
       "test": "Wyślij test do: {{name}}",
       "deliveries": "Dostawy: {{name}}",
+      "deliveriesTip": "Dostawy",
       "edit": "Edytuj: {{name}}",
       "remove": "Usuń: {{name}}",
       "removeTitle": "Usunąć {{name}}?",
-      "removeMessage": "Przestanie dostawać zdarzenia, a to, co do niego wysłano, zostanie zapomniane.",
+      "removeMessage": "Przestanie dostawać zdarzenia, a jego dostawy zostaną usunięte.",
       "removed": "Usunięto: {{name}}"
     },
     "log": {
       "title": "Dostawy · {{name}}",
-      "subtitle": "Co wysłano do {{origin}}, od najnowszych: każdy webhook zachowuje ostatnie 50.",
+      "subtitle": "Ostatnie 50 wysłanych do {{origin}}, od najnowszych.",
       "couldntLoad": "Nie udało się wczytać dostaw",
       "empty": "Jeszcze nic nie wysłano",
       "emptyHint": "Wyślij test, aby zobaczyć go tutaj.",

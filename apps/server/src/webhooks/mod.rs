@@ -160,8 +160,8 @@ impl Hook {
     }
 }
 
-/// A webhook as the settings show it: never its address but the host, nor
-/// its secret or headers' values.
+/// A webhook as the settings show it: its address, which an administrator
+/// edits, but never its secret or headers' values.
 #[derive(Debug, Clone, Serialize)]
 pub struct WebhookView {
     pub id: i64,
@@ -170,6 +170,9 @@ pub struct WebhookView {
     /// Its address's scheme, host and port; `null` while the address can't
     /// be read.
     pub origin: Option<String>,
+    /// Its whole address, which may hold the service's key: the web app's
+    /// administrators alone get it. `null` with `origin`.
+    pub url: Option<String>,
     pub events: Vec<EventType>,
     /// The libraries and accounts it is limited to; `null`: all.
     pub library_ids: Option<Vec<i64>>,
@@ -789,6 +792,7 @@ impl Webhooks {
             name: row.name.clone(),
             format: row.format(),
             origin: opened.as_ref().map(|o| address::origin(&o.url)),
+            url: opened.as_ref().map(|o| o.url.to_string()),
             events: row.events(),
             library_ids: Row::ids(&row.library_ids),
             user_ids: Row::ids(&row.user_ids),

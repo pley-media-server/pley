@@ -19,11 +19,11 @@ says how addresses and secrets are kept and where webhooks may go.
 | Service | What it gets |
 |---|---|
 | Discord | An embed: what happened, the details, links to TMDB and IMDb, a request's poster. Nobody is mentioned |
-| Slack | A message, which Mattermost's and Rocket.Chat's incoming webhooks take too |
+| Slack or Mattermost | A message, which Rocket.Chat's incoming webhooks take too |
 | Telegram | A plain-text message, without link previews |
 | ntfy | A notification with a title, a tag, and a link to the title on TMDB |
 | Gotify | A notification with a title and a message |
-| Home Assistant, your own | [Pley's own format](#pleys-own-format): JSON |
+| Home Assistant, Custom | [Pley's own format](#pleys-own-format): JSON |
 
 The messages are in the server's language (**Settings → Server**). What
 titles and names say is escaped for each service, so a title can't

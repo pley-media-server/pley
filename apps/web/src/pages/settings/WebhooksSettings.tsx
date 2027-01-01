@@ -13,11 +13,11 @@ import {
 } from "@/api/webhooks";
 import { ConfirmModal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
-import { Badge, Button, Card, EmptyState, IconButton, PageSpinner, Toggle } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, PageSpinner, Toggle } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatAgo } from "@/lib/format";
 import { useDocumentTitle } from "@/lib/hooks";
-import { FormatIcon, PRESETS, TestResultLine, useEventLabel, useFailureText, type Preset } from "./webhooks/common";
+import { FormatIcon, PRESETS, TestResultLine, TipButton, useEventLabel, useFailureText, type Preset } from "./webhooks/common";
 import { DeliveriesModal } from "./webhooks/Deliveries";
 import { WebhookFormModal } from "./webhooks/WebhookForm";
 
@@ -49,7 +49,10 @@ export function WebhooksSettings() {
     <div className="space-y-5 pb-20">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-2xl">
-          <h2 className="text-lg font-semibold">{t("webhooks.title")}</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            {t("webhooks.title")}
+            <Badge tone="info">{t("webhooks.beta")}</Badge>
+          </h2>
           <p className="text-sm text-muted">{t("webhooks.description")}</p>
         </div>
         {list.length ? (
@@ -239,23 +242,30 @@ function WebhookCard({ webhook: w, onEdit, onLog, onRemove }: { webhook: Webhook
             onChange={(enabled) => update.mutate({ id: w.id, patch: { enabled } }, { onError: (err) => toast.error(errorMessage(err)) })}
           />
           <div className="flex">
-            <IconButton
+            <TipButton
               label={t("webhooks.list.test", { name: w.name })}
+              tip={t("webhooks.form.test")}
               size="sm"
               disabled={!w.readable || test.isPending}
               onClick={() => test.mutate({ id: w.id })}
             >
               <Send className={cn("size-4", test.isPending && "animate-pulse")} />
-            </IconButton>
-            <IconButton label={t("webhooks.list.deliveries", { name: w.name })} size="sm" onClick={onLog}>
+            </TipButton>
+            <TipButton label={t("webhooks.list.deliveries", { name: w.name })} tip={t("webhooks.list.deliveriesTip")} size="sm" onClick={onLog}>
               <History className="size-4" />
-            </IconButton>
-            <IconButton label={t("webhooks.list.edit", { name: w.name })} size="sm" onClick={onEdit}>
+            </TipButton>
+            <TipButton label={t("webhooks.list.edit", { name: w.name })} tip={t("common:actions.edit")} size="sm" onClick={onEdit}>
               <Pencil className="size-4" />
-            </IconButton>
-            <IconButton label={t("webhooks.list.remove", { name: w.name })} size="sm" onClick={onRemove} className="hover:text-danger">
+            </TipButton>
+            <TipButton
+              label={t("webhooks.list.remove", { name: w.name })}
+              tip={t("common:actions.remove")}
+              size="sm"
+              onClick={onRemove}
+              className="hover:text-danger"
+            >
               <Trash2 className="size-4" />
-            </IconButton>
+            </TipButton>
           </div>
         </div>
       </div>

@@ -1346,53 +1346,54 @@
   },
   "webhooks": {
     "title": "Webhook’lar",
-    "description": "Pley’de olanları diğer hizmetlere bildirin: bir film eklendiğinde Discord’a bir mesaj, bir film başladığında kısılan ışıklar, biri bir dizi istediğinde telefonunuza bir bildirim.",
+    "beta": "Beta",
+    "description": "Bir şey oynatıldığında, eklendiğinde ya da istendiğinde diğer hizmetlere haber verin.",
     "add": "Webhook ekle",
     "couldntLoad": "Webhook’lar yüklenemedi",
-    "unavailable": "Webhook’lar, sunucunun şu anda kullanamadığı secret.key dosyasına ihtiyaç duyar: nedenini günlüğü söylüyor.",
-    "atMost": "Bir sunucu en fazla {{max}} webhook tutar.",
+    "unavailable": "Webhook’lar, sunucunun kullanamadığı secret.key dosyasına ihtiyaç duyar. Nedeni sunucunun günlüğünde.",
+    "atMost": "Bir sunucuda en fazla {{max}} webhook olabilir.",
     "empty": {
       "title": "Henüz webhook yok",
-      "description": "Pley’in olanları nereye bildireceğini seçin. Ardından olayları seçersiniz ve kaydetmeden önce bir test gönderebilirsiniz."
+      "description": "Başlamak için bir hizmet seçin."
     },
     "formats": {
       "discord": {
         "name": "Discord",
-        "hint": "Bir kanalda mesaj"
+        "hint": "Bir kanala yazar"
       },
       "slack": {
-        "name": "Slack",
-        "hint": "Bir kanalda mesaj; Mattermost da"
+        "name": "Slack veya Mattermost",
+        "hint": "Bir kanala yazar"
       },
       "telegram": {
         "name": "Telegram",
-        "hint": "Botunuzdan bir mesaj"
+        "hint": "Botunuzdan mesajlar"
       },
       "ntfy": {
         "name": "ntfy",
-        "hint": "Telefonunuza anlık bildirim"
+        "hint": "Anlık bildirimler"
       },
       "gotify": {
         "name": "Gotify",
-        "hint": "Gotify sunucunuzdan anlık bildirim"
+        "hint": "Anlık bildirimler"
       },
       "homeassistant": {
         "name": "Home Assistant",
-        "hint": "Otomasyonlarınız için bir webhook tetikleyicisi"
+        "hint": "Otomasyonları başlatır"
       },
       "pley": {
-        "name": "Kendi hizmetiniz",
-        "hint": "Pley’in imzalı JSON’u: n8n, Node-RED ve betikler için"
+        "name": "Özel",
+        "hint": "n8n, Node-RED veya betikler için imzalı JSON"
       }
     },
     "addressHelp": {
-      "discord": "Discord’da: kanal ayarları → Entegrasyonlar → Webhook’lar → Yeni Webhook → Webhook URL’sini Kopyala.",
-      "slack": "Slack’te: Incoming Webhooks açık bir uygulama → Add New Webhook to Workspace → Copy. Mattermost ve Rocket.Chat’in gelen webhook’ları da çalışır.",
-      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>; token, @BotFather’ın botunuza verdiği token’dır.",
-      "ntfy": "Konunun adresi, ntfy.sh’de ya da kendi sunucunuzda: https://ntfy.sh/<topic>. Korumalı bir konu Authorization başlığı ister (aşağıda Başlıklar).",
+      "discord": "Kanal ayarları → Entegrasyonlar → Webhook’lar → Yeni Webhook → Webhook URL’sini Kopyala.",
+      "slack": "Slack: uygulamanız → Incoming Webhooks → Add New Webhook to Workspace. Mattermost: Entegrasyonlar → Gelen Webhook’lar.",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>. Token’ı @BotFather verir.",
+      "ntfy": "Konunuzun adresi, örneğin https://ntfy.sh/<topic>. Korumalıysa aşağıda bir Authorization başlığı ekleyin.",
       "gotify": "Sunucunuzun bir uygulama token’ı ile /message adresi: https://gotify.example.com/message?token=<token>.",
-      "homeassistant": "Home Assistant’ta: Webhook tetikleyicili bir otomasyon. Adresi http://<home assistant>:8123/api/webhook/<webhook id> olur.",
-      "pley": "Webhook’u alan adres. Her teslimat imzalıdır: webhook eklenince gösterilen sırla doğrulayın."
+      "homeassistant": "Bir otomasyona Webhook tetikleyicisi ekleyin. Adresi: http://<home assistant>:8123/api/webhook/<webhook id>.",
+      "pley": "JSON’un gönderileceği yer."
     },
     "groups": {
       "playback": "Oynatma",
@@ -1403,29 +1404,29 @@
       "playback": {
         "started": {
           "label": "Oynatma başlıyor",
-          "short": "Başlıyor"
+          "short": "Başladı"
         },
         "paused": {
           "label": "Oynatma duraklıyor",
-          "short": "Duraklıyor"
+          "short": "Duraklatıldı"
         },
         "resumed": {
           "label": "Oynatma devam ediyor",
-          "short": "Devam ediyor"
+          "short": "Devam etti"
         },
         "stopped": {
           "label": "Oynatma duruyor",
-          "short": "Duruyor"
+          "short": "Durduruldu"
         },
         "watched": {
-          "label": "Bir içerik sonuna kadar oynatılıyor",
-          "short": "Sonuna kadar"
+          "label": "Bir içerik izlendi",
+          "short": "İzlendi"
         }
       },
       "library": {
         "added": {
           "label": "İçerik ekleniyor",
-          "short": "Eklenenler"
+          "short": "Eklenen içerikler"
         }
       },
       "request": {
@@ -1443,11 +1444,11 @@
         },
         "available": {
           "label": "Bir istek izlemeye hazır",
-          "short": "Hazır"
+          "short": "İzlemeye hazır"
         },
         "failed": {
           "label": "Bir istek Radarr’a ya da Sonarr’a gönderilemiyor",
-          "short": "Gönderilemedi"
+          "short": "İstek başarısız"
         }
       },
       "webhook": {
@@ -1459,47 +1460,43 @@
     },
     "form": {
       "newTitle": "Webhook ekle",
-      "editTitle": "Düzenle: {{name}}",
+      "editTitle": "Webhook’u düzenle",
       "createdTitle": "{{name}} hazır",
       "newSecretTitle": "{{name}} için yeni bir imza sırrı oluşturuldu",
-      "sendTo": "Gönderilecek yer",
+      "sendTo": "Hizmet",
       "address": "Adres",
-      "addressSaved": "{{origin}} için kayıtlı: değiştirmek için yeni bir adres yazın",
-      "addressHidden": "Yalnızca sunucu adı gösterilir: hizmetler anahtarlarını adresin geri kalanına koyar.",
-      "addressUnreadable": "Bu sunucunun secret.key dosyası kayıtlı adresi okuyamıyor: adresi yeniden yazın.",
-      "needAddress": "Gönderilecek adresi girin.",
-      "plainHttp": "http üzerinden Pley’in gönderdikleri yolda okunabilir. İnternetteki bir adres için https:// kullanın.",
+      "addressUnreadable": "Kayıtlı adres okunamıyor. Yeniden yazın.",
+      "needAddress": "Bir adres girin.",
+      "plainHttp": "http şifreli değildir. İnternetteki bir adres için https:// kullanın.",
       "name": "Ad",
-      "nameHint": "Bu listede ve test mesajlarında görünen adı.",
-      "needName": "Webhook’a bir ad verin.",
+      "needName": "Bir ad girin.",
       "events": "Olaylar",
-      "eventsHint": "Ona gönderilenler.",
       "noEvents": "En az bir olay seçin.",
-      "limits": "Yalnızca bazı kitaplıklar ya da kişiler",
+      "limits": "Kitaplıklara veya kullanıcılara göre filtrele",
       "libraries": "Kitaplıklar",
       "allLibraries": "Tüm kitaplıklar",
-      "librariesHint": "Canlı TV ve istekler bir kitaplıkta değildir: seçiminiz ne olursa olsun gönderilir.",
-      "people": "Kişiler",
-      "everyone": "Herkes",
+      "librariesHint": "Canlı TV ve istekler her zaman gönderilir.",
+      "people": "Kullanıcılar",
+      "everyone": "Tüm kullanıcılar",
       "peopleHint": "Kimin oynatmalarının ve isteklerinin gönderileceği.",
-      "pickOne": "En az bir kitaplık ve bir kişi seçin ya da tümünü.",
+      "pickOne": "En az bir kitaplık ve bir kullanıcı seçin.",
       "headers": "Başlıklar",
-      "headersHint": "Anahtarını bir başlıkta isteyen hizmetler için her teslimatla gönderilir. Bir değer bir daha gösterilmez.",
+      "headersHint": "Başlıkta anahtar isteyen hizmetler için. Kayıtlı değerler bir daha gösterilmez.",
       "addHeader": "Başlık ekle",
       "headerName": "Başlık adı",
       "headerValue": "Değer",
-      "headerSaved": "Kayıtlı: değiştirmek için yazın",
+      "headerSaved": "Kayıtlı değer",
       "removeHeader": "Kaldır: {{name}}",
-      "needValue": "Her başlığın değerini yazın.",
-      "retypeHeaders": "Yeni bir adres başlık değerlerini yeniden ister: kayıtlı değerler yalnızca kayıtlı adrese gider.",
+      "needValue": "Her başlık için bir değer girin.",
+      "retypeHeaders": "Yeni adres için başlık değerlerini yeniden yazın.",
       "secret": "İmza sırrı",
-      "secretHint": "Alıcınız her teslimatın imzasını bununla doğrular.",
-      "previousUntil": "Öncekinin imzalaması {{when}} sona erer.",
+      "secretHint": "Hizmetiniz bir teslimatın Pley’den geldiğini bununla doğrular.",
+      "previousUntil": "Eskisi {{when}} geçersiz olur.",
       "newSecret": "Yeni sır",
       "rotateTitle": "Yeni bir imza sırrı oluşturulsun mu?",
-      "rotateMessage": "Şimdiki sır, siz alıcınızı güncellerken 24 saat boyunca yanında imzalamaya devam eder.",
+      "rotateMessage": "Şimdiki sır 24 saat daha çalışır, böylece geçiş için zamanınız olur.",
       "test": "Test gönder",
-      "testUnsigned": "Henüz kaydedilmemiş bir adrese gönderilen test imzalanmaz.",
+      "testUnsigned": "Adres kaydedilene kadar testler imzalanmaz.",
       "save": "Kaydet",
       "create": "Webhook ekle",
       "saved": "Webhook kaydedildi",
@@ -1507,7 +1504,7 @@
     },
     "secretShown": {
       "title": "İmza sırrını kopyalayın",
-      "text": "Bir daha gösterilmez. Alıcınız her teslimatın webhook-signature başlığını, Standard Webhooks kitaplıklarının yaptığı gibi bununla doğrular:",
+      "text": "Bir daha gösterilmez. Hizmetiniz her teslimatın webhook-signature başlığını bununla doğrular:",
       "notCopied": "Kopyalanamadı: sırrı seçip kendiniz kopyalayın."
     },
     "result": {
@@ -1518,12 +1515,12 @@
     "failure": {
       "unreachable": "Bağlanılamadı: {{why}}",
       "timeout": "10 saniye içinde yanıt yok",
-      "forbidden": "Adresi yalnızca Pley’in webhook göndermediği yerlere çıkıyor",
+      "forbidden": "Pley bu adrese webhook göndermez",
       "refused": "HTTP {{status}}",
       "refusedSaid": "HTTP {{status}}: {{message}}",
-      "redirected": "HTTP {{status}}: Pley’in izlemediği bir yönlendirme. Yönlendirdiği adresi girin.",
-      "sealed": "Adresi bu sunucunun secret.key dosyasıyla okunamıyor: yeniden yazın",
-      "expired": "Bildirdiği şey için zamanında gönderilemedi",
+      "redirected": "HTTP {{status}}: yönlendiriyor. Yönlendirdiği adresi kullanın.",
+      "sealed": "Adresi okunamıyor. Yeniden yazın",
+      "expired": "Göndermek için çok geç",
       "dropped": "Atıldı: çok fazla teslimat bekliyordu",
       "disabled": "Gönderilmedi: webhook kapatıldı",
       "changed": "Gönderilmedi: webhook artık bunu almıyor"
@@ -1536,25 +1533,26 @@
       "failedInARow_other": "Arka arkaya {{count}} başarısız",
       "waiting_one": "{{count}} gönderilmeyi bekliyor",
       "waiting_other": "{{count}} gönderilmeyi bekliyor",
-      "unreadable": "Adresi bu sunucunun secret.key dosyasıyla okunamıyor: düzenleyip adresi yeniden yazın.",
+      "unreadable": "Adresi okunamıyor. Webhook’u düzenleyip yeniden yazın.",
       "more": "+{{count}}",
       "librariesGone_one": "{{count}} silinmiş kitaplık",
       "librariesGone_other": "{{count}} silinmiş kitaplık",
-      "usersGone_one": "{{count}} silinmiş hesap",
-      "usersGone_other": "{{count}} silinmiş hesap",
+      "usersGone_one": "{{count}} silinmiş kullanıcı",
+      "usersGone_other": "{{count}} silinmiş kullanıcı",
       "turnOn": "Aç: {{name}}",
       "turnOff": "Kapat: {{name}}",
       "test": "Test gönder: {{name}}",
       "deliveries": "Teslimatlar: {{name}}",
+      "deliveriesTip": "Teslimatlar",
       "edit": "Düzenle: {{name}}",
       "remove": "Kaldır: {{name}}",
       "removeTitle": "{{name}} kaldırılsın mı?",
-      "removeMessage": "Artık olay almaz ve ona gönderilenler unutulur.",
+      "removeMessage": "Artık olay almaz ve teslimatları silinir.",
       "removed": "{{name}} kaldırıldı"
     },
     "log": {
       "title": "Teslimatlar · {{name}}",
-      "subtitle": "{{origin}} adresine gönderilenler, en yenisi önce: her webhook son 50 teslimatını tutar.",
+      "subtitle": "{{origin}} adresine gönderilen son 50 teslimat, en yenisi önce.",
       "couldntLoad": "Teslimatlar yüklenemedi",
       "empty": "Henüz bir şey gönderilmedi",
       "emptyHint": "Burada görmek için bir test gönderin.",

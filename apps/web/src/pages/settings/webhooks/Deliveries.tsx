@@ -5,11 +5,11 @@ import { errorMessage } from "@/api/client";
 import { useRedeliver, useWebhookDeliveries, type Webhook, type WebhookDelivery } from "@/api/webhooks";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
-import { Badge, Button, EmptyState, IconButton, PageSpinner } from "@/components/ui";
+import { Badge, Button, EmptyState, PageSpinner } from "@/components/ui";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { formatAgo, formatRelative, formatTimestamp } from "@/lib/format";
-import { useEventLabel, useFailureText } from "./common";
+import { TipButton, TipIcon, useEventLabel, useFailureText } from "./common";
 
 /** What was sent to `webhook` lately, newest first, and how each went. */
 export function DeliveriesModal({ webhook, onClose }: { webhook: Webhook; onClose: () => void }) {
@@ -67,7 +67,9 @@ function DeliveryRow({ webhook, delivery: d }: { webhook: Webhook; delivery: Web
   return (
     <li className="bg-surface">
       <div className="flex items-start gap-3 px-4 py-3">
-        <Icon className={cn("mt-0.5 size-5 shrink-0", tone, d.state === "pending" && "animate-pulse")} aria-label={t(`webhooks.log.${d.state}`)} />
+        <TipIcon label={t(`webhooks.log.${d.state}`)} className={cn("mt-0.5 shrink-0", tone)}>
+          <Icon className={cn("size-5", d.state === "pending" && "animate-pulse")} />
+        </TipIcon>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-sm font-medium">{label(d.event)}</span>
@@ -99,14 +101,14 @@ function DeliveryRow({ webhook, delivery: d }: { webhook: Webhook; delivery: Web
               {t("webhooks.log.sendAgain")}
             </Button>
           ) : null}
-          <IconButton label={open ? t("webhooks.log.hide") : t("webhooks.log.show")} size="sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <TipButton label={open ? t("webhooks.log.hide") : t("webhooks.log.show")} size="sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
-          </IconButton>
+          </TipButton>
         </div>
       </div>
       {open ? (
         <div className="relative border-t border-border bg-surface-2/60 px-4 py-3">
-          <IconButton
+          <TipButton
             label={copied ? t("common:actions.copied") : t("common:actions.copy")}
             size="sm"
             className="absolute right-3 top-2"
@@ -119,7 +121,7 @@ function DeliveryRow({ webhook, delivery: d }: { webhook: Webhook; delivery: Web
             }
           >
             {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}
-          </IconButton>
+          </TipButton>
           <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all pr-10 font-mono text-xs leading-relaxed text-fg/90">{pretty}</pre>
         </div>
       ) : null}

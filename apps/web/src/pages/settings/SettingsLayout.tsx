@@ -28,7 +28,15 @@ export function SettingsLayout() {
   useDocumentTitle(t("layout.title"));
   return (
     <RequireAdmin>
-      <SectionedPage title={t("layout.title")} items={NAV.map(({ to, label, icon }) => ({ to, label: t(`layout.nav.${label}`), icon }))}>
+      <SectionedPage
+        title={t("layout.title")}
+        items={NAV.map(({ to, label, icon }) => ({
+          to,
+          label: t(`layout.nav.${label}`),
+          icon,
+          badge: label === "webhooks" ? t("webhooks.beta") : undefined,
+        }))}
+      >
         <Suspense fallback={<PageSpinner />}>
           <Outlet />
         </Suspense>

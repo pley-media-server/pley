@@ -792,8 +792,9 @@ titles added, requests and who made them.
   the database (ChaCha20-Poly1305) with a key derived from `secret.key`, so
   a copy of the database or its backups doesn't hand them out: the
   whole address, as some services put their key in the host name. The
-  settings show an address's scheme, host and port alone (most put their
-  key in the rest), a signing secret once, and a header's value never. A
+  list shows an address's scheme, host and port alone; an administrator
+  who edits a webhook sees all of it, with the key most services put in
+  it. A signing secret is shown once, and a header's value never. A
   saved header's value goes only to the address it was saved with: a new
   address takes it again.
 - Webhooks go to `http` and `https` addresses, this computer's and the

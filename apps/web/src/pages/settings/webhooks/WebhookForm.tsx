@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, KeyRound, Minus, Plus, Send, ShieldCheck, Trash2, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, KeyRound, Minus, Plus, Send, Trash2, TriangleAlert } from "lucide-react";
 import { errorMessage } from "@/api/client";
 import { useLibraries, useUsers } from "@/api/hooks";
 import {
@@ -15,10 +15,10 @@ import {
 } from "@/api/webhooks";
 import { ConfirmModal, Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
-import { Button, IconButton, TextInput } from "@/components/ui";
+import { Button, Select, TextInput } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatRelative } from "@/lib/format";
-import { FormatIcon, formatOf, LOOKS, plainHttpBeyondHome, PRESETS, SecretPanel, TestResultLine, type Preset } from "./common";
+import { FormatIcon, formatOf, LOOKS, plainHttpBeyondHome, PRESETS, SecretPanel, TestResultLine, TipButton, type Preset } from "./common";
 
 /** What a webhook may be sent as: the services, then Pley's own format. */
 const CHOICES: Preset[] = [...PRESETS, "pley"];
@@ -147,7 +147,7 @@ export function WebhookFormModal({
   const format = formatOf(choice);
   const [name, setName] = useState(webhook?.name ?? t(`webhooks.formats.${preset}.name`));
   const [named, setNamed] = useState(editing);
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(webhook?.url ?? "");
   const [events, setEventList] = useState<WebhookEvent[]>(webhook?.events ?? LOOKS[preset].events);
   // Until events are picked, a new webhook's follow the service chosen.
   const [picked, setPicked] = useState(editing);
@@ -171,9 +171,11 @@ export function WebhookFormModal({
   // The last test went to an address not saved yet: unsigned.
   const [testedDraft, setTestedDraft] = useState(false);
 
-  const typedUrl = url.trim();
+  const address = url.trim();
+  // The address isn't the saved one, or what was saved can't be read: sending it again makes a new secret.
+  const moved = editing && (address !== webhook.url || !webhook.readable);
   // A new address takes the headers' values again: saved ones go to the saved address only.
-  const retype = editing && typedUrl !== "" && headers.some((h) => h.saved && !h.value.trim());
+  const retype = editing && address !== "" && address !== webhook.url && headers.some((h) => h.saved && !h.value.trim());
   const libraryList = libraries.data ?? [];
   const people = users.data ?? [];
   const busy = create.isPending || update.isPending;
@@ -193,7 +195,7 @@ export function WebhookFormModal({
 
   /** What's wrong before anything is sent, if anything is. */
   const problem = (): string | null => {
-    if (!editing && !typedUrl) return t("webhooks.form.needAddress");
+    if (!address) return t("webhooks.form.needAddress");
     if (retype) return t("webhooks.form.retypeHeaders");
     if (headers.some((h) => h.name.trim() && !h.saved && !h.value.trim())) return t("webhooks.form.needValue");
     return null;
@@ -203,12 +205,12 @@ export function WebhookFormModal({
     setTestError(null);
     const wrong = problem();
     if (wrong) return setTestError(wrong);
-    const asSaved = editing && !typedUrl;
+    const asSaved = editing && !moved;
     setTestedDraft(!asSaved);
     test.mutate(
       asSaved
         ? { id: webhook.id, name: name.trim() || webhook.name, format, headers: headerInputs() }
-        : { name: name.trim() || t(`webhooks.formats.${choice}.name`), format, url: typedUrl, headers: headerInputs() },
+        : { name: name.trim() || t(`webhooks.formats.${choice}.name`), format, url: address, headers: headerInputs() },
       { onError: (err) => setTestError(errorMessage(err)) },
     );
   };
@@ -227,7 +229,7 @@ export function WebhookFormModal({
     const fields = { name: name.trim(), format, events, library_ids: libraryChoice, user_ids: userChoice, headers: headerInputs() };
     if (editing) {
       update.mutate(
-        { id: webhook.id, patch: { ...fields, ...(typedUrl ? { url: typedUrl } : {}) } },
+        { id: webhook.id, patch: { ...fields, ...(moved ? { url: address } : {}) } },
         {
           onSuccess: (saved) => {
             toast.success(t("webhooks.form.saved"));
@@ -240,7 +242,7 @@ export function WebhookFormModal({
       );
     } else {
       create.mutate(
-        { ...fields, url: typedUrl, enabled: true },
+        { ...fields, url: address, enabled: true },
         {
           onSuccess: (made) => {
             toast.success(t("webhooks.form.created", { name: made.name }));
@@ -290,7 +292,7 @@ export function WebhookFormModal({
         locked={busy}
         size="lg"
         align="top"
-        title={editing ? t("webhooks.form.editTitle", { name: webhook.name }) : t("webhooks.form.newTitle")}
+        title={editing ? t("webhooks.form.editTitle") : t("webhooks.form.newTitle")}
         footer={
           // On a phone the test and how it went get a row of their own, above the buttons.
           <div className="flex w-full flex-wrap items-center justify-end gap-x-2 gap-y-3">
@@ -300,7 +302,7 @@ export function WebhookFormModal({
               </Button>
               <div role="status" className="min-w-0 text-xs">
                 <TestResultLine result={test.data} error={testError} />
-                {test.data && testedDraft && format === "pley" ? <span className="mt-0.5 block text-subtle">{t("webhooks.form.testUnsigned")}</span> : null}
+                {test.data && testedDraft && choice === "pley" ? <span className="mt-0.5 block text-subtle">{t("webhooks.form.testUnsigned")}</span> : null}
               </div>
             </div>
             <Button variant="ghost" onClick={onClose} disabled={busy}>
@@ -312,12 +314,25 @@ export function WebhookFormModal({
           </div>
         }
       >
-        <form id="webhook-form" onSubmit={submit} className="space-y-6">
+        <form id="webhook-form" onSubmit={submit} className="space-y-5">
+          {/* Enter submits; first, as the last child's gap would show below the form. */}
+          <button type="submit" className="hidden" />
           <fieldset>
-            <legend className="mb-2 text-sm font-medium">{t("webhooks.form.sendTo")}</legend>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <legend className="mb-1.5 text-sm font-medium">{t("webhooks.form.sendTo")}</legend>
+            {/* On a phone the tiles would push the rest of the form off the screen. */}
+            <div className="space-y-1.5 sm:hidden">
+              <Select aria-label={t("webhooks.form.sendTo")} value={choice} onChange={(e) => choose(e.target.value as Preset)} className="w-full">
+                {CHOICES.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`webhooks.formats.${c}.name`)}
+                  </option>
+                ))}
+              </Select>
+              <p className="text-xs text-subtle">{t(`webhooks.formats.${choice}.hint`)}</p>
+            </div>
+            <div className="hidden grid-cols-2 gap-2 sm:grid">
               {CHOICES.map((c) => (
-                <label key={c} className={cn("relative cursor-pointer", c === "pley" && "sm:col-span-2")}>
+                <label key={c} className={cn("relative cursor-pointer", c === "pley" && "col-span-2")}>
                   <input
                     type="radio"
                     name="webhook-format"
@@ -345,6 +360,23 @@ export function WebhookFormModal({
           </fieldset>
 
           <div className="space-y-1.5">
+            <label htmlFor="webhook-name" className="block text-sm font-medium">
+              {t("webhooks.form.name")}
+            </label>
+            <TextInput
+              id="webhook-name"
+              maxLength={MAX_NAME}
+              autoComplete="off"
+              data-autofocus
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setNamed(true);
+              }}
+            />
+          </div>
+
+          <div className="space-y-1.5">
             <label htmlFor="webhook-url" className="block text-sm font-medium">
               {t("webhooks.form.address")}
             </label>
@@ -355,9 +387,8 @@ export function WebhookFormModal({
               autoComplete="off"
               spellCheck={false}
               maxLength={2048}
-              data-autofocus={editing ? undefined : true}
               value={url}
-              placeholder={editing ? t("webhooks.form.addressSaved", { origin: webhook.origin ?? webhook.name }) : LOOKS[choice].placeholder}
+              placeholder={LOOKS[choice].placeholder}
               onChange={(e) => {
                 setUrl(e.target.value);
                 test.reset();
@@ -366,10 +397,10 @@ export function WebhookFormModal({
               className="font-mono text-xs"
             />
             <p className="text-xs text-subtle">{t(`webhooks.addressHelp.${choice}`)}</p>
-            {editing && !typedUrl ? (
-              <p className="flex items-start gap-1.5 text-xs text-subtle">
-                <ShieldCheck className="mt-px size-3.5 shrink-0" />
-                {webhook.readable ? t("webhooks.form.addressHidden") : t("webhooks.form.addressUnreadable")}
+            {editing && webhook.url === null ? (
+              <p className="flex items-start gap-1.5 text-xs text-fg/80">
+                <TriangleAlert className="mt-px size-3.5 shrink-0 text-warning" />
+                {t("webhooks.form.addressUnreadable")}
               </p>
             ) : null}
             {plainHttpBeyondHome(url) ? (
@@ -380,32 +411,13 @@ export function WebhookFormModal({
             ) : null}
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="webhook-name" className="block text-sm font-medium">
-              {t("webhooks.form.name")}
-            </label>
-            <TextInput
-              id="webhook-name"
-              maxLength={MAX_NAME}
-              autoComplete="off"
-              data-autofocus={editing ? true : undefined}
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setNamed(true);
-              }}
-            />
-            <p className="text-xs text-subtle">{t("webhooks.form.nameHint")}</p>
-          </div>
-
           <fieldset>
-            <legend className="text-sm font-medium">{t("webhooks.form.events")}</legend>
-            <p className="mb-2 text-xs text-subtle">{t("webhooks.form.eventsHint")}</p>
+            <legend className="mb-1.5 text-sm font-medium">{t("webhooks.form.events")}</legend>
             <div className="divide-y divide-border rounded-lg border border-border">
               {WEBHOOK_EVENT_GROUPS.map(({ group, events: inGroup }) => {
                 const chosen = inGroup.filter((e) => events.includes(e));
                 return (
-                  <fieldset key={group} className="px-2 py-2">
+                  <fieldset key={group} className="px-2 pb-3 pt-1.5">
                     <legend className="sr-only">{t(`webhooks.groups.${group}`)}</legend>
                     <CheckRow
                       id={`webhook-group-${group}`}
@@ -419,7 +431,7 @@ export function WebhookFormModal({
                     >
                       <span className="font-semibold">{t(`webhooks.groups.${group}`)}</span>
                     </CheckRow>
-                    <div className="mt-1 flex flex-wrap gap-1.5 pl-8 pr-1 pb-1">
+                    <div className="mt-0.5 flex flex-wrap gap-1.5 pl-[2.125rem] pr-1">
                       {inGroup.map((event) => (
                         <EventPill
                           key={event}
@@ -436,101 +448,108 @@ export function WebhookFormModal({
             </div>
           </fieldset>
 
-          <Disclosure title={t("webhooks.form.limits")} summary={limitsSummary} open={limitsOpen} onToggle={() => setLimitsOpen((o) => !o)}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <fieldset>
-                <legend className="text-sm font-medium">{t("webhooks.form.libraries")}</legend>
-                <p className="mb-1 text-xs text-subtle">{t("webhooks.form.librariesHint")}</p>
-                <CheckRow id="webhook-all-libraries" checked={libraryIds === null} onChange={() => setLibraryIds((ids) => (ids === null ? [] : null))}>
-                  {t("webhooks.form.allLibraries")}
-                </CheckRow>
-                {libraryIds !== null ? (
-                  <div className="ml-4 border-l border-border pl-1">
-                    {libraryList.map((l) => (
-                      <CheckRow key={l.id} id={`webhook-library-${l.id}`} checked={libraryIds.includes(l.id)} onChange={() => setLibraryIds((ids) => toggle(ids ?? [], l.id))}>
-                        {l.name}
-                      </CheckRow>
-                    ))}
+          <div className="space-y-2">
+            <Disclosure title={t("webhooks.form.limits")} summary={limitsSummary} open={limitsOpen} onToggle={() => setLimitsOpen((o) => !o)}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <fieldset>
+                  <legend className="text-sm font-medium">{t("webhooks.form.libraries")}</legend>
+                  <p className="mb-1 text-xs text-subtle">{t("webhooks.form.librariesHint")}</p>
+                  {/* The rows' own padding, so their boxes line up with the heading. */}
+                  <div className="-ml-2">
+                    <CheckRow id="webhook-all-libraries" checked={libraryIds === null} onChange={() => setLibraryIds((ids) => (ids === null ? [] : null))}>
+                      {t("webhooks.form.allLibraries")}
+                    </CheckRow>
+                    {libraryIds !== null ? (
+                      <div className="ml-4 border-l border-border pl-1">
+                        {libraryList.map((l) => (
+                          <CheckRow key={l.id} id={`webhook-library-${l.id}`} checked={libraryIds.includes(l.id)} onChange={() => setLibraryIds((ids) => toggle(ids ?? [], l.id))}>
+                            {l.name}
+                          </CheckRow>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
-                ) : null}
-              </fieldset>
-              <fieldset>
-                <legend className="text-sm font-medium">{t("webhooks.form.people")}</legend>
-                <p className="mb-1 text-xs text-subtle">{t("webhooks.form.peopleHint")}</p>
-                <CheckRow id="webhook-everyone" checked={userIds === null} onChange={() => setUserIds((ids) => (ids === null ? [] : null))}>
-                  {t("webhooks.form.everyone")}
-                </CheckRow>
-                {userIds !== null ? (
-                  <div className="ml-4 max-h-48 overflow-y-auto border-l border-border pl-1">
-                    {people.map((u) => (
-                      <CheckRow key={u.id} id={`webhook-user-${u.id}`} checked={userIds.includes(u.id)} onChange={() => setUserIds((ids) => toggle(ids ?? [], u.id))}>
-                        {u.name}
-                      </CheckRow>
-                    ))}
+                </fieldset>
+                <fieldset>
+                  <legend className="text-sm font-medium">{t("webhooks.form.people")}</legend>
+                  <p className="mb-1 text-xs text-subtle">{t("webhooks.form.peopleHint")}</p>
+                  <div className="-ml-2">
+                    <CheckRow id="webhook-everyone" checked={userIds === null} onChange={() => setUserIds((ids) => (ids === null ? [] : null))}>
+                      {t("webhooks.form.everyone")}
+                    </CheckRow>
+                    {userIds !== null ? (
+                      <div className="ml-4 max-h-48 overflow-y-auto border-l border-border pl-1">
+                        {people.map((u) => (
+                          <CheckRow key={u.id} id={`webhook-user-${u.id}`} checked={userIds.includes(u.id)} onChange={() => setUserIds((ids) => toggle(ids ?? [], u.id))}>
+                            {u.name}
+                          </CheckRow>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
-                ) : null}
-              </fieldset>
-            </div>
-          </Disclosure>
-
-          <Disclosure
-            title={t("webhooks.form.headers")}
-            summary={headers.filter((h) => h.name.trim()).map((h) => h.name.trim()).join(", ")}
-            open={headersOpen}
-            onToggle={() => setHeadersOpen((o) => !o)}
-          >
-            <p className="text-xs text-subtle">{t("webhooks.form.headersHint")}</p>
-            {retype ? (
-              <p className="flex items-start gap-1.5 text-xs text-fg/80">
-                <TriangleAlert className="mt-px size-3.5 shrink-0 text-warning" />
-                {t("webhooks.form.retypeHeaders")}
-              </p>
-            ) : null}
-            {headers.map((h, i) => (
-              <div key={h.key} className="flex items-center gap-2">
-                <TextInput
-                  aria-label={t("webhooks.form.headerName")}
-                  placeholder={t("webhooks.form.headerName")}
-                  value={h.name}
-                  maxLength={64}
-                  autoComplete="off"
-                  spellCheck={false}
-                  onChange={(e) => setHeaders((all) => all.map((x, j) => (j === i ? { ...x, name: e.target.value, saved: false } : x)))}
-                  className="w-2/5 font-mono text-xs"
-                />
-                <TextInput
-                  type="password"
-                  aria-label={t("webhooks.form.headerValue")}
-                  placeholder={h.saved ? t("webhooks.form.headerSaved") : t("webhooks.form.headerValue")}
-                  value={h.value}
-                  maxLength={2048}
-                  // Not a password of the user's: the browser mustn't offer or save one.
-                  autoComplete="new-password"
-                  spellCheck={false}
-                  onChange={(e) => setHeaders((all) => all.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))}
-                  className="min-w-0 flex-1 font-mono text-xs"
-                />
-                <IconButton
-                  label={t("webhooks.form.removeHeader", { name: h.name || t("webhooks.form.headerName") })}
-                  size="sm"
-                  onClick={() => setHeaders((all) => all.filter((_, j) => j !== i))}
-                  className="hover:text-danger"
-                >
-                  <Trash2 className="size-4" />
-                </IconButton>
+                </fieldset>
               </div>
-            ))}
-            {headers.length < MAX_HEADERS ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                icon={<Plus className="size-4" />}
-                onClick={() => setHeaders((all) => [...all, { key: nextRow++, name: format === "ntfy" ? "Authorization" : "", value: "", saved: false }])}
-              >
-                {t("webhooks.form.addHeader")}
-              </Button>
-            ) : null}
-          </Disclosure>
+            </Disclosure>
+            <Disclosure
+              title={t("webhooks.form.headers")}
+              summary={headers.filter((h) => h.name.trim()).map((h) => h.name.trim()).join(", ")}
+              open={headersOpen}
+              onToggle={() => setHeadersOpen((o) => !o)}
+            >
+              <p className="text-xs text-subtle">{t("webhooks.form.headersHint")}</p>
+              {retype ? (
+                <p className="flex items-start gap-1.5 text-xs text-fg/80">
+                  <TriangleAlert className="mt-px size-3.5 shrink-0 text-warning" />
+                  {t("webhooks.form.retypeHeaders")}
+                </p>
+              ) : null}
+              {headers.map((h, i) => (
+                <div key={h.key} className="flex items-center gap-2">
+                  <TextInput
+                    aria-label={t("webhooks.form.headerName")}
+                    placeholder={t("webhooks.form.headerName")}
+                    value={h.name}
+                    maxLength={64}
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(e) => setHeaders((all) => all.map((x, j) => (j === i ? { ...x, name: e.target.value, saved: false } : x)))}
+                    className="w-2/5 font-mono text-xs"
+                  />
+                  <TextInput
+                    type="password"
+                    aria-label={t("webhooks.form.headerValue")}
+                    placeholder={h.saved ? t("webhooks.form.headerSaved") : t("webhooks.form.headerValue")}
+                    value={h.value}
+                    maxLength={2048}
+                    // Not a password of the user's: the browser mustn't offer or save one.
+                    autoComplete="new-password"
+                    spellCheck={false}
+                    onChange={(e) => setHeaders((all) => all.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))}
+                    className="min-w-0 flex-1 font-mono text-xs"
+                  />
+                  <TipButton
+                    label={t("webhooks.form.removeHeader", { name: h.name || t("webhooks.form.headerName") })}
+                    tip={t("common:actions.remove")}
+                    size="sm"
+                    onClick={() => setHeaders((all) => all.filter((_, j) => j !== i))}
+                    className="hover:text-danger"
+                  >
+                    <Trash2 className="size-4" />
+                  </TipButton>
+                </div>
+              ))}
+              {headers.length < MAX_HEADERS ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={<Plus className="size-4" />}
+                  onClick={() => setHeaders((all) => [...all, { key: nextRow++, name: format === "ntfy" ? "Authorization" : "", value: "", saved: false }])}
+                >
+                  {t("webhooks.form.addHeader")}
+                </Button>
+              ) : null}
+            </Disclosure>
+          </div>
 
           {editing && format === "pley" ? (
             <section className="space-y-2 rounded-lg border border-border p-3">
@@ -557,7 +576,6 @@ export function WebhookFormModal({
               {error}
             </p>
           ) : null}
-          <button type="submit" className="hidden" />
         </form>
       </Modal>
       {editing ? (

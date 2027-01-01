@@ -1299,23 +1299,24 @@
   },
   "webhooks": {
     "title": "Webhook",
-    "description": "Pleyでの出来事をほかのサービスに知らせます。映画が追加されたらDiscordにメッセージを送る、再生が始まったら照明を暗くする、番組がリクエストされたらスマートフォンに通知する、といったことができます。",
+    "beta": "ベータ",
+    "description": "再生、追加、リクエストがあったときに、ほかのサービスに知らせます。",
     "add": "Webhookを追加",
     "couldntLoad": "Webhookを読み込めませんでした",
-    "unavailable": "Webhookにはサーバーのsecret.keyが必要ですが、現在使用できません。理由はサーバーのログにあります。",
+    "unavailable": "Webhookにはサーバーのsecret.keyが必要ですが、使用できません。理由はサーバーのログにあります。",
     "atMost": "1台のサーバーに登録できるWebhookは{{max}}件までです。",
     "empty": {
       "title": "Webhookはまだありません",
-      "description": "Pleyが知らせる先を選びます。次の画面でイベントを選び、保存する前にテストを送信できます。"
+      "description": "サービスを選んでください。"
     },
     "formats": {
       "discord": {
         "name": "Discord",
-        "hint": "チャンネルへのメッセージ"
+        "hint": "チャンネルに投稿"
       },
       "slack": {
-        "name": "Slack",
-        "hint": "チャンネルへのメッセージ（Mattermostにも対応）"
+        "name": "SlackまたはMattermost",
+        "hint": "チャンネルに投稿"
       },
       "telegram": {
         "name": "Telegram",
@@ -1323,29 +1324,29 @@
       },
       "ntfy": {
         "name": "ntfy",
-        "hint": "スマートフォンへのプッシュ通知"
+        "hint": "プッシュ通知"
       },
       "gotify": {
         "name": "Gotify",
-        "hint": "Gotifyサーバーからのプッシュ通知"
+        "hint": "プッシュ通知"
       },
       "homeassistant": {
         "name": "Home Assistant",
-        "hint": "オートメーションのWebhookトリガー"
+        "hint": "オートメーションを開始"
       },
       "pley": {
-        "name": "独自の宛先",
-        "hint": "署名付きのPleyのJSON（n8n、Node-RED、スクリプト向け）"
+        "name": "カスタム",
+        "hint": "n8n、Node-RED、スクリプト向けの署名付きJSON"
       }
     },
     "addressHelp": {
-      "discord": "Discordで、チャンネルの設定 → 連携サービス → ウェブフック → 新しいウェブフック → ウェブフックURLをコピー。",
-      "slack": "Slackで、Incoming Webhooksを有効にしたアプリ → Add New Webhook to Workspace → Copy。MattermostとRocket.Chatの受信Webhookも使えます。",
-      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>（トークンは@BotFatherがボットに発行したもの）。",
-      "ntfy": "ntfy.shまたは自分のサーバーのトピックのアドレスです：https://ntfy.sh/<topic>。保護されたトピックにはAuthorizationヘッダーが必要です（下の「ヘッダー」）。",
+      "discord": "チャンネルの設定 → 連携サービス → ウェブフック → 新しいウェブフック → ウェブフックURLをコピー。",
+      "slack": "Slack：アプリ → Incoming Webhooks → Add New Webhook to Workspace。Mattermost：統合機能 → 内向きのウェブフック。",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>。トークンは@BotFatherから受け取れます。",
+      "ntfy": "トピックのアドレスです（例：https://ntfy.sh/<topic>）。保護されている場合は、下でAuthorizationヘッダーを追加してください。",
       "gotify": "サーバーの/messageアドレスに、アプリケーションのトークンを付けます：https://gotify.example.com/message?token=<token>。",
-      "homeassistant": "Home Assistantで、Webhookトリガーのあるオートメーションを作ります。アドレスはhttp://<home assistant>:8123/api/webhook/<webhook id>です。",
-      "pley": "Webhookを受け取るアドレスです。配信にはすべて署名が付きます。Webhookの追加後に表示されるシークレットで確認してください。"
+      "homeassistant": "オートメーションにWebhookトリガーを追加します。アドレスはhttp://<home assistant>:8123/api/webhook/<webhook id>です。",
+      "pley": "JSONの送信先です。"
     },
     "groups": {
       "playback": "再生",
@@ -1371,8 +1372,8 @@
           "short": "停止"
         },
         "watched": {
-          "label": "タイトルが最後まで再生されたとき",
-          "short": "最後まで再生"
+          "label": "タイトルを見終わったとき",
+          "short": "視聴済み"
         }
       },
       "library": {
@@ -1400,7 +1401,7 @@
         },
         "failed": {
           "label": "リクエストをRadarrやSonarrに送信できなかったとき",
-          "short": "送信失敗"
+          "short": "リクエスト失敗"
         }
       },
       "webhook": {
@@ -1412,47 +1413,43 @@
     },
     "form": {
       "newTitle": "Webhookを追加",
-      "editTitle": "{{name}}を編集",
+      "editTitle": "Webhookを編集",
       "createdTitle": "{{name}}の準備ができました",
       "newSecretTitle": "{{name}}の署名シークレットを新しくしました",
-      "sendTo": "送信先",
+      "sendTo": "サービス",
       "address": "アドレス",
-      "addressSaved": "{{origin}}で保存済み：変更するには新しいアドレスを入力",
-      "addressHidden": "表示されるのはホストだけです。アドレスの残りの部分には、サービスのキーが含まれています。",
-      "addressUnreadable": "保存されたアドレスは、このサーバーのsecret.keyでは読み取れません。もう一度入力してください。",
-      "needAddress": "送信先のアドレスを入力してください。",
-      "plainHttp": "httpでは、Pleyが送る内容を途中で読まれるおそれがあります。インターネット上のアドレスにはhttps://を使ってください。",
+      "addressUnreadable": "保存されたアドレスを読み取れません。もう一度入力してください。",
+      "needAddress": "アドレスを入力してください。",
+      "plainHttp": "httpは暗号化されません。インターネット上のアドレスにはhttps://を使ってください。",
       "name": "名前",
-      "nameHint": "この一覧とテストメッセージに表示される名前です。",
-      "needName": "Webhookに名前を付けてください。",
+      "needName": "名前を入力してください。",
       "events": "イベント",
-      "eventsHint": "送信する内容です。",
       "noEvents": "イベントを1つ以上選んでください。",
-      "limits": "一部のライブラリやユーザーのみ",
+      "limits": "ライブラリまたはユーザーで絞り込む",
       "libraries": "ライブラリ",
       "allLibraries": "すべてのライブラリ",
-      "librariesHint": "ライブTVとリクエストはライブラリに属さないため、選択に関係なく送信されます。",
+      "librariesHint": "ライブTVとリクエストは常に送信されます。",
       "people": "ユーザー",
-      "everyone": "全員",
+      "everyone": "すべてのユーザー",
       "peopleHint": "再生とリクエストを送信する対象のユーザーです。",
-      "pickOne": "ライブラリとユーザーをそれぞれ1つ以上、またはすべて選んでください。",
+      "pickOne": "ライブラリとユーザーをそれぞれ1つ以上選んでください。",
       "headers": "ヘッダー",
-      "headersHint": "ヘッダーにキーを必要とするサービス向けに、配信ごとに送信します。値は二度と表示されません。",
+      "headersHint": "ヘッダーにキーが必要なサービス向けです。保存した値は再表示されません。",
       "addHeader": "ヘッダーを追加",
       "headerName": "ヘッダー名",
       "headerValue": "値",
-      "headerSaved": "保存済み：入力すると置き換わります",
+      "headerSaved": "保存済みの値",
       "removeHeader": "{{name}}を削除",
       "needValue": "各ヘッダーの値を入力してください。",
-      "retypeHeaders": "アドレスを変更したときは、ヘッダーの値をもう一度入力してください。保存された値は、保存されたアドレスにだけ送信されます。",
+      "retypeHeaders": "新しいアドレス用に、ヘッダーの値をもう一度入力してください。",
       "secret": "署名シークレット",
-      "secretHint": "受信側はこれを使って、各配信の署名を確認します。",
-      "previousUntil": "以前のシークレットによる署名は{{when}}に終わります。",
+      "secretHint": "配信がPleyからのものかを、サービス側で確認するために使います。",
+      "previousUntil": "以前のシークレットは{{when}}に無効になります。",
       "newSecret": "新しいシークレット",
       "rotateTitle": "新しい署名シークレットを作成しますか？",
-      "rotateMessage": "受信側を切り替えられるように、現在のシークレットも24時間は並行して署名に使われます。",
+      "rotateMessage": "現在のシークレットも24時間は使えるので、その間に切り替えられます。",
       "test": "テストを送信",
-      "testUnsigned": "まだ保存していないアドレスへのテストには署名が付きません。",
+      "testUnsigned": "アドレスを保存するまで、テストに署名は付きません。",
       "save": "保存",
       "create": "Webhookを追加",
       "saved": "Webhookを保存しました",
@@ -1460,7 +1457,7 @@
     },
     "secretShown": {
       "title": "署名シークレットをコピー",
-      "text": "この画面を閉じると二度と表示されません。受信側はこれを使って、各配信のwebhook-signatureヘッダーをStandard Webhooksのライブラリと同じ方法で確認します：",
+      "text": "再表示はされません。サービス側で、各配信のwebhook-signatureヘッダーの確認に使います：",
       "notCopied": "コピーできませんでした。シークレットを選択してコピーしてください。"
     },
     "result": {
@@ -1471,12 +1468,12 @@
     "failure": {
       "unreachable": "接続できませんでした：{{why}}",
       "timeout": "10秒以内に応答がありませんでした",
-      "forbidden": "アドレスの接続先が、PleyがWebhookを送信しない場所だけです",
+      "forbidden": "PleyはこのアドレスにWebhookを送信しません",
       "refused": "HTTP {{status}}",
       "refusedSaid": "HTTP {{status}}：{{message}}",
-      "redirected": "HTTP {{status}}：Pleyはリダイレクトをたどりません。リダイレクト先のアドレスを入力してください。",
-      "sealed": "アドレスをこのサーバーのsecret.keyで読み取れません。もう一度入力してください",
-      "expired": "伝えるべき時間内に送信できませんでした",
+      "redirected": "HTTP {{status}}：リダイレクトされます。リダイレクト先のアドレスを使ってください。",
+      "sealed": "アドレスを読み取れません。もう一度入力してください",
+      "expired": "時間が過ぎたため送信しませんでした",
       "dropped": "破棄しました：待機中の配信が多すぎます",
       "disabled": "送信しませんでした：Webhookがオフになりました",
       "changed": "送信しませんでした：Webhookの対象から外れました"
@@ -1487,23 +1484,24 @@
       "nothingYet": "まだ何も送信していません",
       "failedInARow_other": "{{count}}件連続で失敗",
       "waiting_other": "{{count}}件が送信待ち",
-      "unreadable": "アドレスをこのサーバーのsecret.keyで読み取れません。編集して、アドレスをもう一度入力してください。",
+      "unreadable": "アドレスを読み取れません。Webhookを編集して、もう一度入力してください。",
       "more": "+{{count}}",
       "librariesGone_other": "削除されたライブラリ{{count}}件",
-      "usersGone_other": "削除されたアカウント{{count}}件",
+      "usersGone_other": "削除されたユーザー{{count}}人",
       "turnOn": "{{name}}をオンにする",
       "turnOff": "{{name}}をオフにする",
       "test": "{{name}}にテストを送信",
       "deliveries": "{{name}}の配信",
+      "deliveriesTip": "配信",
       "edit": "{{name}}を編集",
       "remove": "{{name}}を削除",
       "removeTitle": "{{name}}を削除しますか？",
-      "removeMessage": "イベントは送信されなくなり、これまでの配信の記録も消去されます。",
+      "removeMessage": "イベントは送信されなくなり、配信の記録も削除されます。",
       "removed": "{{name}}を削除しました"
     },
     "log": {
       "title": "配信 · {{name}}",
-      "subtitle": "{{origin}}に送信した内容を新しい順に表示します。Webhookごとに直近の50件を保存します。",
+      "subtitle": "{{origin}}への直近50件の配信（新しい順）。",
       "couldntLoad": "配信を読み込めませんでした",
       "empty": "まだ何も送信していません",
       "emptyHint": "テストを送信すると、ここに表示されます。",
