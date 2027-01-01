@@ -31,6 +31,7 @@ describes how they are made.
   Settings → Troubleshooting shows that it is missing.
 - Tools that read a Jellyfin server's libraries, such as Reviewarr, find
   Pley's with a token that may see everyone's activity.
+- Album and audiobook covers found online no longer go missing at random.
 
 ## [0.2.2] - 2027-01-01
 
