@@ -629,7 +629,7 @@ impl Requests {
                         "name": if s.number == 0 { "Specials".to_string() } else { format!("Season {}", s.number) },
                         "episodes": s.episodes,
                         "aired": s.aired,
-                        "air_date": if s.aired == 0 { Some("2027-03-04") } else { Some("2020-01-10") },
+                        "air_date": if s.aired == 0 { Some("2099-03-04") } else { Some("2020-01-10") },
                         "poster_url": format!("/api/discover/images/poster/s{}x{}.jpg", t.tmdb_id, s.number),
                         "in_library": if t.library.contains(&s.number) { s.episodes } else { 0 },
                         "requested": state == "requested",
