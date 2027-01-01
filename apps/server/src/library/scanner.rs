@@ -47,7 +47,9 @@ use crate::transcoder::{Transcoder, TranscoderError};
 use crate::util::{Pace, normalize_key, now, path_str, sort_title};
 
 const PROBE_CONCURRENCY: usize = 6;
-const WRITE_BATCH: usize = 64;
+/// Files read saved per transaction: each transaction writes the same pages of
+/// the indexes again, and holds the writer for as long as it takes.
+const WRITE_BATCH: usize = 256;
 /// Rows changed per transaction when a scan applies what changed.
 const CHANGE_BATCH: usize = 500;
 /// How often, at most, a scan writing titles has the query planner's
