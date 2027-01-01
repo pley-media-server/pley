@@ -578,7 +578,7 @@ components:
       properties:
         body: {type: string, description: "The request's body, JSON as text. An ntfy message's `topic` is made up too."}
       examples:
-        - body: '{"text":"Ana started Harbor Lights S1 · E1 · Pilot\nOn Living room TV","disable_web_page_preview":true}'
+        - body: '{"disable_web_page_preview":true,"text":"Ana started playing Harbor Lights S1 · E1 · Pilot\nOn Living room TV"}'
     WebhookTestResult:
       type: object
       description: How a test went.
