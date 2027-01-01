@@ -26,6 +26,9 @@ describes how they are made.
   finding new files.
 - Editing a library no longer warns that the limit on watched folders is reached
   when it isn't.
+- Without FFmpeg, or once it is uninstalled, the log says so once instead of
+  repeating "spawning ffprobe" for every file of each scan, and
+  Settings → Troubleshooting shows that it is missing.
 - Tools that read a Jellyfin server's libraries, such as Reviewarr, find
   Pley's with a token that may see everyone's activity.
 

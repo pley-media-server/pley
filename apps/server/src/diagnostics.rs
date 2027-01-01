@@ -15,7 +15,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
-use pley_transcoder_api::{API_VERSION, HwAccel, TranscoderInfo, VideoCodec};
+use pley_transcoder_api::{API_VERSION, Capabilities, HwAccel, TranscoderInfo, VideoCodec};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -561,6 +561,13 @@ fn database(state: &AppState) -> Check {
     }
 }
 
+/// Whether FFmpeg or ffprobe, on this computer, is no longer where the
+/// transcoder found it as it started (its package uninstalled).
+fn ffmpeg_gone(caps: &Capabilities) -> bool {
+    let gone = |program: &str| !program.is_empty() && !std::path::Path::new(program).is_file();
+    gone(&caps.ffmpeg_path) || gone(&caps.ffprobe_path)
+}
+
 fn transcoder(state: &AppState, info: Option<&TranscoderInfo>) -> Vec<Check> {
     let check = |status, reason| Check::new("transcoder", status, reason);
     let Some(info) = info else {
@@ -571,7 +578,8 @@ fn transcoder(state: &AppState, info: Option<&TranscoderInfo>) -> Vec<Check> {
         }];
     };
     let mut checks = Vec::new();
-    if !info.capabilities.ffmpeg_available || !info.capabilities.ffprobe_available {
+    let caps = &info.capabilities;
+    if !caps.ffmpeg_available || !caps.ffprobe_available || (state.transcoder.is_managed() && ffmpeg_gone(caps)) {
         checks.push(check(Status::Error, "no_ffmpeg"));
     }
     if info.api_version != API_VERSION {
@@ -693,6 +701,21 @@ fn memory(state: &AppState) -> Option<Check> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ffmpeg_uninstalled_since_the_start_is_gone() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = |name: &str| dir.path().join(name).to_string_lossy().into_owned();
+        let caps =
+            Capabilities { ffmpeg_path: program("ffmpeg"), ffprobe_path: program("ffprobe"), ..Default::default() };
+        std::fs::write(&caps.ffmpeg_path, b"").unwrap();
+        std::fs::write(&caps.ffprobe_path, b"").unwrap();
+        assert!(!ffmpeg_gone(&caps));
+        std::fs::remove_file(&caps.ffprobe_path).unwrap();
+        assert!(ffmpeg_gone(&caps));
+        // A transcoder that doesn't say where they are.
+        assert!(!ffmpeg_gone(&Capabilities::default()));
+    }
 
     #[test]
     fn a_disk_is_low_by_its_size() {

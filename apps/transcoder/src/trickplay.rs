@@ -150,7 +150,7 @@ fn probe_error(err: anyhow::Error) -> ApiError {
     if err.downcast_ref::<Rejected>().is_some() {
         ApiError::Failed(format!("probe failed: {err:#}"))
     } else {
-        ApiError::Internal(err.context("probe failed"))
+        err.context("probe failed").into()
     }
 }
 
@@ -801,7 +801,7 @@ mod tests {
         let unprobed = dir.path().join("unprobed.mkv");
         std::fs::write(&unprobed, b"not probed yet").unwrap();
         let req = TrickplayRequest { path: unprobed.to_string_lossy().into_owned(), ..Default::default() };
-        assert!(matches!(trickplay.generate(&req).await, Err(ApiError::Internal(_))));
+        assert!(matches!(trickplay.generate(&req).await, Err(ApiError::NoFfmpeg(_))));
     }
 
     #[tokio::test(start_paused = true)]

@@ -6,7 +6,8 @@
 //! ([`crate::devices`]), because FFmpeg start-up can be slow (antivirus
 //! scanning of large static builds).
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
@@ -14,12 +15,13 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use futures::FutureExt;
 use futures::future::Either;
+use parking_lot::Mutex;
 use pley_transcoder_api::{
     Capabilities, EncoderInfo, GpuPipeline, HwAccel, TonemapMode, TonemapQuality, TonemapSpeed, Tonemapper, VideoCodec,
 };
 use serde::{Deserialize, Serialize};
 use tokio::io::AsyncWriteExt;
-use tokio::process::Command;
+use tokio::process::{Child, Command};
 use tokio::sync::Semaphore;
 
 use crate::devices::{self, ChipHidden};
@@ -32,6 +34,52 @@ const DETECTION_REVISION: u32 = 42;
 /// applies its reshaping.
 pub const DOLBY_VISION_P5_OFF_COLORS: &str = "Dolby Vision P5 plays with off colors: it needs libplacebo, OpenCL \
                                               with BT.2390, or Pley's FFmpeg's tonemapx";
+
+/// FFmpeg's programs found missing, which the log has said: a library scan
+/// asks for every file, and each would say it again.
+static MISSING: Mutex<BTreeSet<OsString>> = Mutex::new(BTreeSet::new());
+
+/// One of FFmpeg's programs (`ffmpeg`, `ffprobe`) isn't on this computer.
+#[derive(Debug, Clone)]
+pub struct NotInstalled(pub String);
+
+impl std::fmt::Display for NotInstalled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} is missing or doesn't work: install FFmpeg, then restart Pley", self.0)
+    }
+}
+
+impl std::error::Error for NotInstalled {}
+
+/// Starts `cmd`, one of FFmpeg's programs. One that is gone since the
+/// transcoder started (its package uninstalled) fails as [`NotInstalled`],
+/// and the log says so once, until it has started again.
+pub fn start(cmd: &mut Command) -> anyhow::Result<Child> {
+    let program = cmd.as_std().get_program().to_owned();
+    let name = Path::new(&program).file_stem().unwrap_or(&program).to_string_lossy().into_owned();
+    match cmd.spawn() {
+        Ok(child) => {
+            MISSING.lock().remove(&program);
+            Ok(child)
+        }
+        // (Not found is also what a working folder that is gone says.)
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound && resolve_executable(Path::new(&program)).is_none() => {
+            if newly_missing(&program) {
+                tracing::error!(
+                    "{name} is no longer at {}: what needs FFmpeg fails until it is installed again",
+                    Path::new(&program).display()
+                );
+            }
+            Err(NotInstalled(name).into())
+        }
+        Err(err) => Err(anyhow::Error::from(err).context(format!("failed to start {name}"))),
+    }
+}
+
+/// Whether `program` wasn't known to be missing, as it is from now on.
+fn newly_missing(program: &OsStr) -> bool {
+    MISSING.lock().insert(program.to_owned())
+}
 
 pub struct Ffmpeg {
     pub ffmpeg: PathBuf,
@@ -70,6 +118,7 @@ impl Ffmpeg {
             warn_of_unknown_chip(&cached.caps);
             warn_of_closed_rockchip_devices(&cached.caps);
             hint_at_mali(&cached.caps, cached.tonemap_opencl);
+            say_ffprobe_missing(&cached.caps, &ffprobe);
             return Self { ffmpeg, ffprobe, caps: cached.caps, segment_times_relative: cached.segment_times_relative };
         }
 
@@ -88,12 +137,14 @@ impl Ffmpeg {
             warn_of_unknown_chip(&caps);
             warn_of_closed_rockchip_devices(&caps);
             hint_at_mali(&caps, tonemap_opencl);
+            say_ffprobe_missing(&caps, &ffprobe);
             let file = CacheFile { key, caps: caps.clone(), segment_times_relative: relative, tonemap_opencl };
             if let Ok(json) = serde_json::to_vec_pretty(&file) {
                 let _ = std::fs::write(cache_path, json);
             }
         } else {
             tracing::error!("ffmpeg not found or not working at {}", ffmpeg.display());
+            newly_missing(ffmpeg.as_os_str());
         }
         Self { ffmpeg, ffprobe, caps, segment_times_relative: relative }
     }
@@ -280,6 +331,15 @@ fn gpu_summary(caps: &Capabilities) -> String {
         parts.push("turned pictures turned by RGA".to_owned());
     }
     parts.iter().map(|p| format!(", {p}")).collect()
+}
+
+/// At every start without ffprobe, as library scans then learn nothing of
+/// the files they find.
+fn say_ffprobe_missing(caps: &Capabilities, ffprobe: &Path) {
+    if !caps.ffprobe_available {
+        tracing::error!("ffprobe not found or not working at {}", ffprobe.display());
+        newly_missing(ffprobe.as_os_str());
+    }
 }
 
 /// At every start, as long as Rockchip's MPP can't tell the chip
@@ -2096,6 +2156,37 @@ fn lists_option(help: &str, name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_program_that_is_gone_is_said_once_until_it_is_back() {
+        let dir = crate::testing::tempdir();
+        // (Windows starts a script that is gone all the same: a program.)
+        let program = match std::env::var_os("SystemRoot") {
+            Some(windows) => {
+                let program = dir.path().join("hostname.exe");
+                std::fs::copy(Path::new(&windows).join("System32").join("hostname.exe"), &program).unwrap();
+                program
+            }
+            None => crate::testing::program(dir.path(), "exit 0", ""),
+        };
+        let known = || MISSING.lock().contains(program.as_os_str());
+        let begin = || start(&mut util::command(&program));
+        begin().unwrap().wait().await.unwrap();
+        assert!(!known());
+        let aside = dir.path().join("aside");
+        std::fs::rename(&program, &aside).unwrap();
+        for _ in 0..2 {
+            assert!(begin().unwrap_err().is::<NotInstalled>());
+            assert!(known() && !newly_missing(program.as_os_str()), "nothing more to say");
+        }
+        // Installed again: the next time it goes is news.
+        std::fs::rename(&aside, &program).unwrap();
+        begin().unwrap().wait().await.unwrap();
+        assert!(!known());
+        // A working folder that is gone isn't FFmpeg's absence.
+        let nowhere = start(util::command(&program).current_dir(dir.path().join("nowhere")));
+        assert!(!nowhere.unwrap_err().is::<NotInstalled>() && !known());
+    }
 
     #[test]
     fn the_unknown_chip_warning_names_the_option_that_is_missing() {

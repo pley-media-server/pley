@@ -4,6 +4,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use pley_transcoder_api::ErrorBody;
 
+use crate::ffmpeg::NotInstalled;
+
 #[derive(Debug)]
 pub enum ApiError {
     BadRequest(String),
@@ -22,6 +24,8 @@ pub enum ApiError {
     Failed(String),
     /// ffprobe makes nothing of the file to play: damaged, or no video at all.
     Unreadable(String),
+    /// FFmpeg isn't on this computer, or no longer ([`NotInstalled`]).
+    NoFfmpeg(NotInstalled),
     Internal(anyhow::Error),
 }
 
@@ -41,6 +45,7 @@ impl ApiError {
             Self::Timeout(m) => Self::Timeout(m.clone()),
             Self::Failed(m) => Self::Failed(m.clone()),
             Self::Unreadable(m) => Self::Unreadable(m.clone()),
+            Self::NoFfmpeg(missing) => Self::NoFfmpeg(missing.clone()),
             Self::Internal(err) => Self::Internal(anyhow::anyhow!("{err:#}")),
         }
     }
@@ -48,7 +53,10 @@ impl ApiError {
 
 impl From<anyhow::Error> for ApiError {
     fn from(err: anyhow::Error) -> Self {
-        ApiError::Internal(err)
+        match err.downcast_ref::<NotInstalled>() {
+            Some(missing) => ApiError::NoFfmpeg(missing.clone()),
+            None => ApiError::Internal(err),
+        }
     }
 }
 
@@ -74,6 +82,8 @@ impl IntoResponse for ApiError {
             ApiError::Timeout(m) => (StatusCode::GATEWAY_TIMEOUT, "timeout", m),
             ApiError::Failed(m) => (StatusCode::INTERNAL_SERVER_ERROR, "ffmpeg_failed", m),
             ApiError::Unreadable(m) => (StatusCode::INTERNAL_SERVER_ERROR, "unreadable_file", m),
+            // The log has it already, once ([`crate::ffmpeg::start`]).
+            ApiError::NoFfmpeg(missing) => (StatusCode::INTERNAL_SERVER_ERROR, "no_ffmpeg", missing.to_string()),
             ApiError::Internal(e) => {
                 tracing::error!(error = ?e, "internal error");
                 // With its causes: "probe failed: ffprobe: Access is denied".
@@ -109,6 +119,7 @@ mod tests {
             (ApiError::Timeout("slow".into()), 504, "timeout"),
             (ApiError::Failed("unreadable".into()), 500, "ffmpeg_failed"),
             (ApiError::Unreadable("damaged".into()), 500, "unreadable_file"),
+            (anyhow::Error::from(NotInstalled("ffprobe".into())).context("probe failed").into(), 500, "no_ffmpeg"),
             (ApiError::Internal(anyhow::anyhow!("boom")), 500, "internal"),
         ] {
             // Each request that waited on the work gets the same answer.

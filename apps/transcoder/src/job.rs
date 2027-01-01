@@ -30,7 +30,7 @@ use crate::background::{self, Background, Starting, Transcoding};
 use crate::cpuload::CpuMeter;
 use crate::error::{ApiError, ApiResult};
 use crate::extract::Extractor;
-use crate::ffmpeg::Ffmpeg;
+use crate::ffmpeg::{Ffmpeg, NotInstalled};
 use crate::fmp4::{self, BoxReader, EMPTY_SEGMENT, Fragment, Init};
 use crate::hls;
 use crate::keyframes::KeyframeStore;
@@ -925,7 +925,7 @@ impl JobManager {
             return Err(ApiError::Busy("the transcoder is shutting down".into()));
         }
         if !self.ff.caps.ffmpeg_available {
-            return Err(ApiError::Failed("ffmpeg is not available on the transcoder host".into()));
+            return Err(ApiError::NoFfmpeg(NotInstalled("ffmpeg".into())));
         }
         self.note_creation();
         let creating = Instant::now();
@@ -2121,8 +2121,7 @@ impl JobManager {
             false => self.background.start(),
         };
         let spawned = Instant::now();
-        let mut child =
-            cmd.spawn().map_err(|err| ApiError::Internal(anyhow::anyhow!("failed to start ffmpeg: {err}")))?;
+        let mut child = crate::ffmpeg::start(&mut cmd)?;
         Metrics::inc(&self.metrics.processes_started);
         let (Some(stdout), Some(stderr)) = (child.stdout.take(), child.stderr.take()) else {
             return Err(ApiError::Internal(anyhow::anyhow!("ffmpeg pipes unavailable")));
@@ -4671,7 +4670,7 @@ mod tests {
         // 1e12 s would be 250 billion segments: never trusted, the file is
         // probed again (and ffprobe is missing too, which isn't the file's fault).
         let err = jobs.create(request(1_000_000_000_000_000)).await.unwrap_err();
-        assert!(matches!(&err, ApiError::Internal(e) if format!("{e:#}").contains("probe failed")), "{err:?}");
+        assert!(matches!(&err, ApiError::NoFfmpeg(_)), "{err:?}");
         assert_eq!(jobs.list().len(), 1);
     }
 

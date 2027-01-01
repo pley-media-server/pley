@@ -929,6 +929,7 @@ impl TrickplayService {
                         self.failed.lock().insert(file.id, fingerprint);
                     }
                     Outcome::Again => tracing::debug!("seek previews for file {file_id} wait: {err}"),
+                    _ if err.is_no_ffmpeg() => tracing::debug!("seek previews for file {file_id} not made: {err}"),
                     _ => tracing::warn!("seek previews for file {file_id} not made now: {err}"),
                 }
                 return outcome;
