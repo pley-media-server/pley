@@ -34,6 +34,7 @@ describes how they are made.
   Pley's with a token that may see everyone's activity.
 - Skipping to the last seconds of a converted MPEG-TS recording shows its
   picture: it could play only the sound.
+- Album and audiobook covers found online no longer go missing at random.
 
 ## [0.2.2] - 2027-01-01
 
