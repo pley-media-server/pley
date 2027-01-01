@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, CircleCheck, CircleX, Clock, Copy, History, RotateCw } from "lucide-react";
+import { ChevronDown, CircleCheck, CircleX, Clock, History, RotateCw } from "lucide-react";
 import { errorMessage } from "@/api/client";
 import { useRedeliver, useWebhookDeliveries, type Webhook, type WebhookDelivery } from "@/api/webhooks";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { Badge, Button, EmptyState, PageSpinner } from "@/components/ui";
-import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { formatAgo, formatRelative, formatTimestamp } from "@/lib/format";
-import { TipButton, TipIcon, useEventLabel, useFailureText } from "./common";
+import { JsonBody, TipButton, TipIcon, useEventLabel, useFailureText } from "./common";
 
 /** What was sent to `webhook` lately, newest first, and how each went. */
 export function DeliveriesModal({ webhook, onClose }: { webhook: Webhook; onClose: () => void }) {
@@ -47,7 +46,6 @@ function DeliveryRow({ webhook, delivery: d }: { webhook: Webhook; delivery: Web
   const toast = useToast();
   const again = useRedeliver();
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const Icon = d.state === "delivered" ? CircleCheck : d.state === "failed" ? CircleX : Clock;
   const tone = d.state === "delivered" ? "text-success" : d.state === "failed" ? "text-danger" : "text-warning";
   const details = [
@@ -57,13 +55,6 @@ function DeliveryRow({ webhook, delivery: d }: { webhook: Webhook; delivery: Web
     d.attempts > 1 || d.state === "pending" ? t("webhooks.log.attempts", { count: d.attempts }) : null,
     d.state === "pending" && d.next_at ? t("webhooks.log.nextTry", { when: formatRelative(d.next_at) }) : null,
   ].filter(Boolean);
-  const pretty = (() => {
-    try {
-      return JSON.stringify(JSON.parse(d.body), null, 2);
-    } catch {
-      return d.body;
-    }
-  })();
   return (
     <li className="bg-surface">
       <div className="flex items-start gap-3 px-4 py-3">
@@ -107,22 +98,8 @@ function DeliveryRow({ webhook, delivery: d }: { webhook: Webhook; delivery: Web
         </div>
       </div>
       {open ? (
-        <div className="relative border-t border-border bg-surface-2/60 px-4 py-3">
-          <TipButton
-            label={copied ? t("common:actions.copied") : t("common:actions.copy")}
-            size="sm"
-            className="absolute right-3 top-2"
-            onClick={() =>
-              void copyText(pretty).then((ok) => {
-                if (!ok) return;
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 1500);
-              })
-            }
-          >
-            {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}
-          </TipButton>
-          <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all pr-10 font-mono text-xs leading-relaxed text-fg/90">{pretty}</pre>
+        <div className="border-t border-border bg-surface-2/60 px-4 py-3">
+          <JsonBody body={d.body} />
         </div>
       ) : null}
     </li>

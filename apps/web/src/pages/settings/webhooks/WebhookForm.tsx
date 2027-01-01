@@ -8,9 +8,11 @@ import {
   useRotateWebhookSecret,
   useTestWebhook,
   useUpdateWebhook,
+  useWebhookExample,
   WEBHOOK_EVENT_GROUPS,
   type Webhook,
   type WebhookEvent,
+  type WebhookFormat,
   type WebhookHeaderInput,
 } from "@/api/webhooks";
 import { ConfirmModal, Modal } from "@/components/Modal";
@@ -18,7 +20,7 @@ import { useToast } from "@/components/Toast";
 import { Button, Select, TextInput } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatRelative } from "@/lib/format";
-import { FormatIcon, formatOf, LOOKS, plainHttpBeyondHome, PRESETS, SecretPanel, TestResultLine, TipButton, type Preset } from "./common";
+import { FormatIcon, formatOf, JsonBody, LOOKS, plainHttpBeyondHome, PRESETS, SecretPanel, TestResultLine, TipButton, useEventLabel, type Preset } from "./common";
 
 /** What a webhook may be sent as: the services, then Pley's own format. */
 const CHOICES: Preset[] = [...PRESETS, "pley"];
@@ -118,6 +120,35 @@ function Disclosure({ title, summary, open, onToggle, children }: { title: strin
   );
 }
 
+/** An example of what's sent about one of `events`, as the server would word it. */
+function Preview({ format, events }: { format: WebhookFormat; events: WebhookEvent[] }) {
+  const { t } = useTranslation("settings");
+  const label = useEventLabel();
+  const [picked, setPicked] = useState<WebhookEvent | null>(null);
+  // In the form's order; all of them while none is ticked.
+  const all = WEBHOOK_EVENT_GROUPS.flatMap((g) => g.events);
+  const offered = events.length ? all.filter((e) => events.includes(e)) : all;
+  const event = picked && offered.includes(picked) ? picked : offered[0]!;
+  const example = useWebhookExample(format, event);
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Select aria-label={t("webhooks.form.previewEvent")} value={event} onChange={(e) => setPicked(e.target.value as WebhookEvent)}>
+          {offered.map((e) => (
+            <option key={e} value={e}>
+              {label(e)}
+            </option>
+          ))}
+        </Select>
+        <p className="text-xs text-subtle">{t("webhooks.form.previewHint")}</p>
+      </div>
+      <div className="min-h-24 rounded-md bg-surface-2/60 p-3">
+        {example.data ? <JsonBody body={example.data.body} /> : example.isError ? <p className="text-xs text-danger">{errorMessage(example.error)}</p> : null}
+      </div>
+    </>
+  );
+}
+
 /**
  * Adding a webhook (from `preset`) or changing `webhook`: where it goes and
  * what it's sent, tested before it's saved. A new webhook of Pley's own
@@ -162,6 +193,7 @@ export function WebhookFormModal({
   );
   const [limitsOpen, setLimitsOpen] = useState(libraryIds !== null || userIds !== null);
   const [headersOpen, setHeadersOpen] = useState(headers.length > 0);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
   const [rotating, setRotating] = useState(false);
@@ -548,6 +580,9 @@ export function WebhookFormModal({
                   {t("webhooks.form.addHeader")}
                 </Button>
               ) : null}
+            </Disclosure>
+            <Disclosure title={t("webhooks.form.preview")} open={previewOpen} onToggle={() => setPreviewOpen((o) => !o)}>
+              <Preview format={format} events={events} />
             </Disclosure>
           </div>
 

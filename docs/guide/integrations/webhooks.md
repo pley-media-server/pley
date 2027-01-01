@@ -40,6 +40,9 @@ Messages are in the language chosen in **Settings → Server**.
 - **A key in a header:** some services want one, like a protected ntfy topic.
   Add it under **Headers**.
 
+To see what a message looks like before you save, open **Preview** and choose an
+event. Its titles and names are made up.
+
 To pause a webhook, turn off its switch in the list.
 
 ## See what was sent

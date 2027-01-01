@@ -88,7 +88,7 @@ so a restart loses nothing, and sent from there:
   are dropped first, then the oldest.
 - Turned off, a webhook's waiting deliveries aren't sent. Changed, those
   it no longer takes aren't: made for another format, or of events,
-  libraries or people it isn't sent now.
+  libraries or users it isn't sent now.
 
 Each webhook keeps its last 50 deliveries, besides those waiting:
 **Deliveries** lists them, and of those waiting the one being tried and

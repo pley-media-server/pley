@@ -21,6 +21,7 @@
 pub mod address;
 mod deliver;
 pub mod event;
+mod example;
 pub mod formats;
 mod watch;
 
@@ -364,6 +365,19 @@ pub struct TestRequest {
     pub url: Option<String>,
     #[serde(default)]
     pub headers: Option<Vec<HeaderInput>>,
+}
+
+/// Which example to make: a format's message about an event.
+#[derive(Debug, Deserialize)]
+pub struct ExampleRequest {
+    pub format: String,
+    pub event: String,
+}
+
+/// What a webhook would send, made up.
+#[derive(Debug, Clone, Serialize)]
+pub struct Example {
+    pub body: String,
 }
 
 /// How a test went.
@@ -1242,6 +1256,18 @@ impl Webhooks {
         )
         .await;
         Ok(result_of(&attempt))
+    }
+
+    /// The body a webhook would send about something made up ([`example`]),
+    /// worded as a real one.
+    pub fn example(&self, req: &ExampleRequest) -> Result<Example, AppError> {
+        let format = format_named(&req.format)?;
+        let kind = events_named(std::slice::from_ref(&req.event))?[0];
+        let language = self.language();
+        let rendered = formats::render(format, &self.event(kind, example::data(kind, language)), language);
+        let address = Url::parse(example::ADDRESS).map_err(anyhow::Error::from)?;
+        let body = formats::ready_to_send(format, &address, &rendered.body);
+        Ok(Example { body: String::from_utf8_lossy(&body).into_owned() })
     }
 
     /// Queues `event` for every enabled webhook it is for.

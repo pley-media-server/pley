@@ -242,6 +242,7 @@ They're in beta.
 | **Events** | What it hears about | By service |
 | **Filter by libraries or users** | Leaves out the others | All |
 | **Headers** | Sent with each message. A saved value is never shown again | None |
+| **Preview** | An example of what is sent about an event | |
 
 ## Troubleshooting
 

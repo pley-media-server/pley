@@ -278,6 +278,7 @@ pub fn router(state: AppState) -> Router {
         .route("/network/airplay", get(admin::airplay_pairings))
         .route("/network/airplay/{id}", delete(admin::unpair_airplay))
         .route("/webhooks", get(webhooks::list).post(webhooks::create).layer(DefaultBodyLimit::max(webhooks::BODY_MAX)))
+        .route("/webhooks/example", get(webhooks::example))
         .route("/webhooks/test", post(webhooks::test_draft).layer(DefaultBodyLimit::max(webhooks::BODY_MAX)))
         .route(
             "/webhooks/{id}",

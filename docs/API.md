@@ -6142,6 +6142,7 @@ These routes are the web app's: no app reaches them, `server` included.
 | DELETE | `/api/webhooks/{id}` | `admin` | `204`, with its deliveries |
 | POST | `/api/webhooks/{id}/test` | `admin` | `{ name?, format?, headers? }` (the form's, not saved yet: a header without a `value` keeps its saved one, and without `headers` the saved ones go) → `TestResult`: a `webhook.test` sent now to the saved address, signed, and kept in its deliveries. Delivered, what waits is sent at once |
 | POST | `/api/webhooks/test` | `admin` | `{ name?, format, url, headers? }` → `TestResult`: a test to an address not saved yet, every header's value typed, unsigned |
+| GET | `/api/webhooks/example?format=&event=` | `admin` | `{ body }`: what a webhook of `format` would send about `event`, as text, with made-up titles and people. Nothing is sent |
 | POST | `/api/webhooks/{id}/secret` | `admin` | → `Webhook` and its new `secret`, shown this once; the one before signs beside it for 24 hours (`previous_secret_until`). `409` when another was made meanwhile |
 | GET | `/api/webhooks/{id}/deliveries` | `admin` | `Delivery[]`, newest first: the last 50 done, and of those waiting the one being tried and the newest 50 |
 | POST | `/api/webhooks/{id}/deliveries/{delivery}/retry` | `admin` | `202`: a failed delivery queued again, under its `webhook-id`; `409` while the webhook is off, or when it was made for the format the webhook had before |

@@ -91,6 +91,38 @@ export function TipIcon({ label, className, children }: { label: string; classNa
   );
 }
 
+/** What a webhook sends, laid out to read, with a button that copies it. */
+export function JsonBody({ body }: { body: string }) {
+  const { t } = useTranslation("common");
+  const [copied, setCopied] = useState(false);
+  const pretty = (() => {
+    try {
+      return JSON.stringify(JSON.parse(body), null, 2);
+    } catch {
+      return body;
+    }
+  })();
+  return (
+    <div className="relative">
+      <TipButton
+        label={copied ? t("actions.copied") : t("actions.copy")}
+        size="sm"
+        className="absolute -top-1 right-0"
+        onClick={() =>
+          void copyText(pretty).then((ok) => {
+            if (!ok) return;
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+          })
+        }
+      >
+        {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}
+      </TipButton>
+      <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all pr-10 font-mono text-xs leading-relaxed text-fg/90">{pretty}</pre>
+    </div>
+  );
+}
+
 /** What went wrong, in the reader's language; what came from elsewhere as it came. */
 export function useFailureText() {
   const { t } = useTranslation("settings");

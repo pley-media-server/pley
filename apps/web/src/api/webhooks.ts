@@ -139,6 +139,8 @@ export const webhookKeys = {
   all: ["webhooks"] as const,
   list: () => ["webhooks", "list"] as const,
   deliveries: (id: Id) => ["webhooks", id, "deliveries"] as const,
+  // Apart from the others: nothing that changes a webhook changes it.
+  example: (format: WebhookFormat, event: WebhookEvent) => ["webhook-example", format, event] as const,
 };
 
 /** The webhooks; asked again every few seconds while deliveries wait, to see them go, and now and then otherwise. */
@@ -196,6 +198,14 @@ export function useTestWebhook() {
     onSuccess: (_, { id }) => {
       if (id) void qc.invalidateQueries({ queryKey: webhookKeys.all });
     },
+  });
+}
+
+/** What a webhook of `format` would send about `event`, with made-up titles. */
+export function useWebhookExample(format: WebhookFormat, event: WebhookEvent) {
+  return useQuery({
+    queryKey: webhookKeys.example(format, event),
+    queryFn: () => api.get<{ body: string }>(`/api/webhooks/example?format=${format}&event=${event}`),
   });
 }
 

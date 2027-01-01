@@ -2,7 +2,7 @@
 //! the web app; no app's token reaches these routes, which hold keys.
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use serde::Serialize;
 
@@ -10,7 +10,8 @@ use crate::auth::AdminUser;
 use crate::error::ApiResult;
 use crate::state::AppState;
 use crate::webhooks::{
-    Created, DeliveryView, Draft, MAX_WEBHOOKS, Patch, TestRequest, TestResult, Updated, WebhookView,
+    Created, DeliveryView, Draft, Example, ExampleRequest, MAX_WEBHOOKS, Patch, TestRequest, TestResult, Updated,
+    WebhookView,
 };
 
 /// The largest body these routes take: a webhook's fields, its headers and
@@ -90,6 +91,15 @@ pub async fn test_draft(
     Json(req): Json<TestRequest>,
 ) -> ApiResult<Json<TestResult>> {
     Ok(Json(state.webhooks.test_draft(req).await?))
+}
+
+/// `GET /api/webhooks/example`: what a webhook would send, made up.
+pub async fn example(
+    State(state): State<AppState>,
+    _admin: AdminUser,
+    Query(req): Query<ExampleRequest>,
+) -> ApiResult<Json<Example>> {
+    Ok(Json(state.webhooks.example(&req)?))
 }
 
 /// `GET /api/webhooks/{id}/deliveries`.

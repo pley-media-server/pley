@@ -131,9 +131,12 @@ async fn only_administrators_manage_webhooks_and_no_app_does() {
     assert_eq!(create(&app, &viewer, draft.clone()).await.status, StatusCode::FORBIDDEN);
     // An administrator's phone, allowed to manage the server: still not these.
     let (phone, _) = app.app_token(1, "library play server").await;
-    for (method, uri) in
-        [(Method::GET, "/api/webhooks"), (Method::POST, "/api/webhooks"), (Method::POST, "/api/webhooks/test")]
-    {
+    for (method, uri) in [
+        (Method::GET, "/api/webhooks"),
+        (Method::POST, "/api/webhooks"),
+        (Method::POST, "/api/webhooks/test"),
+        (Method::GET, "/api/webhooks/example?format=pley&event=playback.started"),
+    ] {
         let reply = app.app_call(method.clone(), uri, &phone, Some(draft.clone())).await;
         assert_eq!(reply.status, StatusCode::FORBIDDEN, "{method} {uri}: {:?}", reply.body);
     }
@@ -269,6 +272,53 @@ async fn a_test_is_signed_as_standard_webhooks_sign_and_logged() {
     assert_eq!(pley.body["type"], "webhook.test");
     assert!(pley.headers.get("webhook-signature").is_none(), "{:?}", pley.headers);
     assert!(pley.headers["webhook-id"].to_str().unwrap().starts_with("msg_"));
+}
+
+#[tokio::test]
+async fn an_example_shows_what_each_format_sends() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let listed = app.get("/api/webhooks", &admin).await.body;
+    let example = async |format: &str, event: &str| {
+        let got = app.get(&format!("/api/webhooks/example?format={format}&event={event}"), &admin).await;
+        assert_eq!(got.status, StatusCode::OK, "{format} {event}: {:?}", got.body);
+        serde_json::from_str::<Value>(got.body["body"].as_str().unwrap()).unwrap()
+    };
+    for event in [
+        "playback.started",
+        "playback.paused",
+        "playback.resumed",
+        "playback.stopped",
+        "playback.watched",
+        "library.added",
+        "request.created",
+        "request.approved",
+        "request.declined",
+        "request.available",
+        "request.failed",
+    ] {
+        let pley = example("pley", event).await;
+        assert_eq!(pley["type"], event);
+        assert_eq!(pley["server"]["id"], app.state.server_id());
+        for format in ["discord", "slack", "telegram", "ntfy", "gotify"] {
+            assert!(example(format, event).await.is_object(), "{format} {event}");
+        }
+    }
+    let stopped = example("pley", "playback.stopped").await;
+    assert_eq!(stopped["data"]["item"]["show"]["title"], "Harbor Lights");
+    assert_eq!(stopped["data"]["progress"], 0.5);
+    assert_eq!(example("pley", "library.added").await["data"]["count"], 2);
+    assert_eq!(example("pley", "request.declined").await["data"]["request"]["status"], "declined");
+    // What a service gets from its address is there too, made up.
+    assert_eq!(example("ntfy", "request.created").await["topic"], "my-topic");
+    // Nothing is kept of them.
+    assert_eq!(app.get("/api/webhooks", &admin).await.body, listed);
+    for wrong in
+        ["format=fax&event=playback.started", "format=pley&event=webhook.test", "format=pley&event=", "format=pley"]
+    {
+        let refused = app.get(&format!("/api/webhooks/example?{wrong}"), &admin).await;
+        assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{wrong}");
+    }
 }
 
 #[tokio::test]

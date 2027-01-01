@@ -41,6 +41,36 @@ paths:
               schema: {$ref: '#/components/schemas/WebhookWithSecret'}
         default: {$ref: '#/components/responses/Error'}
 
+  /api/webhooks/example:
+    get:
+      operationId: getWebhookExample
+      tags: [Webhooks]
+      summary: See what a webhook sends
+      description: |
+        The body that a webhook would send about an event, with made-up titles and people, in the
+        server's language. Nothing is sent or kept.
+
+        `400` for an event or a format that isn't one.
+      security: [{session: [admin]}]
+      parameters:
+        - name: format
+          in: query
+          required: true
+          description: What the webhook is sent as.
+          schema: {$ref: '#/components/schemas/WebhookFormat'}
+        - name: event
+          in: query
+          required: true
+          description: What it is about.
+          schema: {$ref: '#/components/schemas/WebhookEvent'}
+      responses:
+        '200':
+          description: The example.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WebhookExample'}
+        default: {$ref: '#/components/responses/Error'}
+
   /api/webhooks/test:
     post:
       operationId: testNewWebhook
@@ -541,6 +571,14 @@ components:
       examples:
         - format: ntfy
           url: https://ntfy.sh/our-movie-nights
+    WebhookExample:
+      type: object
+      description: What a webhook would send.
+      required: [body]
+      properties:
+        body: {type: string, description: "The request's body, JSON as text. An ntfy message's `topic` is made up too."}
+      examples:
+        - body: '{"text":"Ana started Harbor Lights S1 · E1 · Pilot\nOn Living room TV","disable_web_page_preview":true}'
     WebhookTestResult:
       type: object
       description: How a test went.
