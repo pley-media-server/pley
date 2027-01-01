@@ -79,9 +79,8 @@ import app.pley.android.ui.phone.theme.WidthClass
  * phone-show): the backdrop fading into the page, the breadcrumb and title
  * over its fade, the metadata line, what is left of a title being watched,
  * genres and collections, Play or Resume across the width, the actions
- * (From start, Watched, Playlist, Trailer), what requests say of it
- * ([requests]: its request's stage, Request more seasons), the tagline and
- * a four-line summary, and the profile's rating. From 600 dp the poster
+ * (From start, Watched, Playlist, Trailer), its request's stage
+ * ([requests]), the tagline and a four-line summary, and the profile's rating. From 600 dp the poster
  * stands beside it.
  */
 @Composable

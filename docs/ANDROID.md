@@ -1227,7 +1227,7 @@ On Android TV and Fire TV, as on the Samsung, LG and Xbox apps:
   the row says why, with Retry where trying again may help.
 - **A library title** from a request shows its stage under its facts,
   with the download's progress, and a show with seasons left to ask for
-  offers Request more seasons beside its play button.
+  offers Request more seasons in its … menu.
 - **News**: only what became ready to watch pops up, at the bottom right
   with the title's poster, Open and Close, once the remote has rested for
   1.5 s and nothing else holds focus (the open rail, a panel, a dialog,

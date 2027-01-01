@@ -315,7 +315,7 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
     if (!el) return;
     const h = HERO_PAD + el.offsetHeight;
     if (h !== heroH) setHeroH(h);
-  }, [item, target, file, partOf.data, !!requested, !!askMore]);
+  }, [item, target, file, partOf.data, !!requested]);
 
   // ---- the primary button
   const playable = kind === "movie" || kind === "episode" ? item.files.length > 0 : !!target;
@@ -398,7 +398,6 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
         onMore={() => setPanel("more")}
         onSummaryCut={setSummaryCut}
         request={requested}
-        onRequestMore={askMore ? () => ui.nav.open({ name: "title", kind: askMore.kind, tmdbId: askMore.tmdb_id, pick: true }) : null}
       />,
     ],
   });
@@ -607,6 +606,14 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
           summaryCut={summaryCut}
           partOf={partOf.data ?? []}
           showId={showId}
+          onRequestMore={
+            askMore
+              ? () => {
+                  setPanel(null);
+                  ui.nav.open({ name: "title", kind: askMore.kind, tmdbId: askMore.tmdb_id, pick: true });
+                }
+              : null
+          }
           onSummary={() => {
             setPanel(null);
             setSummaryOpen(true);
@@ -758,8 +765,6 @@ function ItemHero(p: {
   onSummaryCut: (cut: boolean) => void;
   /** The title's request (any of its stage); `null` without one. */
   request: MediaRequest | null;
-  /** The title's page with its season picker; `null` when nothing more may be asked for. */
-  onRequestMore: (() => void) | null;
 }) {
   const app = useApp();
   const item = p.item;
@@ -832,7 +837,6 @@ function ItemHero(p: {
           </F>
         </div>
         {p.resume && <Round label={t("browse.actions.fromStart")} icon="rotate-ccw" fid="fromStart" onFocus={focus} onSelect={() => p.onPlay(true)} />}
-        {p.onRequestMore && <Round label={t("browse.item.requestMore")} icon="plus" fid="requestMore" onFocus={focus} onSelect={p.onRequestMore} />}
         <Round
           label={p.watched ? t("browse.actions.markUnwatched") : t("browse.actions.markWatched")}
           icon={p.watched ? "eye-off" : "circle-check"}
@@ -1123,12 +1127,14 @@ function TrackRows(p: TracksProps) {
   );
 }
 
-/** More (TvPanels): the full summary, the person's rating, the show and season, the collections. */
+/** More (TvPanels): the full summary, Request more seasons of a show that lacks some, the person's rating, the show and season, the collections. */
 function MorePanel(p: {
   item: ItemDetail;
   summaryCut: boolean;
   partOf: { id: number; title: string }[];
   showId: number | null;
+  /** The title's page with its season picker; `null` when nothing more may be asked for. */
+  onRequestMore: (() => void) | null;
   onSummary: () => void;
   onClose: () => void;
 }) {
@@ -1154,6 +1160,7 @@ function MorePanel(p: {
     <SidePanel onClose={p.onClose} label={t("browse.actions.more")}>
       <PanelTitle>{t("browse.actions.more")}</PanelTitle>
       {p.summaryCut && <PanelRow label={t("browse.item.fullSummary")} icon="info" onSelect={p.onSummary} />}
+      {p.onRequestMore && <PanelRow label={t("browse.item.requestMore")} icon="plus" onSelect={p.onRequestMore} />}
       {rateable && (
         <>
           <PanelHeading>{t("browse.item.yourRating")}</PanelHeading>

@@ -24,6 +24,7 @@ describes how they are made.
   an episode still at 90%.
 - Scans read most MKV, MP4, FLAC and MP3 files many times faster, and WebM, TS,
   FLV and AVI files faster.
+- On the web, a show's Request more seasons is in the … menu.
 
 ### Fixed
 

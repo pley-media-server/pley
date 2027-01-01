@@ -14,7 +14,7 @@ struct PleyButtonStyle: ButtonStyle {
         case primary
         /// A symbol alone, in a square.
         case icon
-        /// Words, outlined, as wide as they are (Request more seasons).
+        /// Words, outlined, as wide as they are (the profile's rating, the version).
         case outlined
     }
 
@@ -67,8 +67,6 @@ extension ButtonStyle where Self == PleyButtonStyle {
     static var pleyPrimary: PleyButtonStyle { PleyButtonStyle(kind: .primary) }
     /// A symbol alone in an outlined square.
     static var pleyIcon: PleyButtonStyle { PleyButtonStyle(kind: .icon) }
-    /// Words in an outline.
-    static var pleyOutlined: PleyButtonStyle { PleyButtonStyle(kind: .outlined) }
 }
 
 /// A title's facts in a line, as the other TV apps write them: "2024 ·

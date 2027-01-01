@@ -34,6 +34,7 @@ import app.pley.android.screens.PleyGraphOwner
 import app.pley.android.screens.ScreensGraph
 import app.pley.android.testing.auth.FakeAuthGraph
 import app.pley.android.testing.data.FakeRequests
+import app.pley.android.ui.phone.item.ItemData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,16 +43,17 @@ import kotlinx.coroutines.flow.flowOf
 /**
  * The app's graph for the request screens' tests: [requests] as the test
  * drives them, a server whose pictures nobody answers for, and nothing
- * else (the rest fails when asked).
+ * else (the rest fails when asked); or a library title's data ([library]),
+ * for its action sheet.
  */
-class RequestsTestGraph(val requests: FakeRequests = FakeRequests()) : ScreensGraph {
+class RequestsTestGraph internal constructor(val requests: FakeRequests = FakeRequests(), private val library: ItemData? = null) : ScreensGraph {
     override val device = DeviceProfile(FormFactor.Phone, fireTv = false, tier = Tier.T2, model = "test", totalRamBytes = 8L shl 30, lowRam = false)
     override val auth: AuthGraph = FakeAuthGraph()
     override val caps: CapsGraph get() = unused("caps")
     override val player: PlayerGraph get() = unused("player")
-    override val playerLauncher: PlayerLauncher get() = unused("playerLauncher")
+    override val playerLauncher: PlayerLauncher get() = library?.launcher ?: unused("playerLauncher")
 
-    override val data: DataGraph = object : DataGraph {
+    override val data: DataGraph = library ?: object : DataGraph {
         override val requests: RequestsRepository get() = this@RequestsTestGraph.requests
         override val servers = object : ServersRepository {
             override val saved: Flow<List<SavedServer>> = flowOf(emptyList())

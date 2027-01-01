@@ -179,10 +179,11 @@ sealed interface PleyKey : NavKey {
     /**
      * What can be done with an item: play from the start, mark watched, add
      * to a playlist… Opened from a Continue Watching tile ([continueWatching]),
-     * also taking it out of that row.
+     * also taking it out of that row; from the page of a show with seasons
+     * left to ask for, also asking for them ([requestMore]).
      */
     @Serializable
-    data class ItemActions(val itemId: Long, val continueWatching: Boolean = false) : PleyKey
+    data class ItemActions(val itemId: Long, val continueWatching: Boolean = false, val requestMore: DiscoverTitle? = null) : PleyKey
 
     @Serializable
     data class AddToPlaylist(val itemIds: List<Long>) : PleyKey

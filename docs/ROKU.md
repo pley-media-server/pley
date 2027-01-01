@@ -974,8 +974,8 @@ its number counts what waits: a manager's pending and failed requests
   for the words ("Results for “dune”") of every title TMDB has for them,
   with its badge, a page at a time as See all's are; Back goes back to
   Search. A library title that was asked for shows its request's stage
-  under the poster, and a show with seasons left to ask for ends its
-  seasons with Request more seasons.
+  under the poster, and a show with seasons left to ask for has
+  Request more seasons in More.
 - **Ready to watch:** a requested title that arrives is told of in a
   card at the bottom right: its poster, "“The Last Lighthouse” is ready
   to watch." (a show's seasons once each batch is ready; "3 of your
