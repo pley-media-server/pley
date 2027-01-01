@@ -336,20 +336,28 @@ impl LibraryWatcher {
         let roots = self.roots.lock().clone();
         for folder in outermost(&roots, paths) {
             let watched = armed.watch_below(&roots, &folder);
-            if let Some(err) = watched.problem {
+            if watched.ran_out()
+                && let Some(err) = &watched.problem
+            {
                 let mut problems = self.problems.lock();
                 for root in holders(&roots, &folder).into_values() {
                     problems.entry(root.path.clone()).or_insert_with(|| {
-                        let problem = problem(&root.path, &err);
+                        let problem = problem(&root.path, err);
                         tracing::warn!("cannot watch {problem}");
                         problem
                     });
                 }
+            } else if let Some(err) = &watched.problem {
+                // One folder, which may be opened up or deleted later.
+                tracing::warn!("cannot watch {}", problem(&folder, err));
             }
-            // What was put in it before it was watched went unnoticed.
+            // What was put in it before it was watched went unnoticed, in
+            // the library folders in it too.
             if watched.folders > 0 {
-                let is_root = roots.iter().any(|root| root.path == folder);
-                let _ = self.tx.send(if is_root { Notice::Missed(vec![folder]) } else { Notice::Changed(folder) });
+                for root in roots.iter().filter(|root| root.path.starts_with(&folder)) {
+                    let _ = self.tx.send(Notice::Changed(root.path.clone()));
+                }
+                let _ = self.tx.send(Notice::Changed(folder));
             }
         }
     }
@@ -582,11 +590,17 @@ mod tests {
         let media = dir.path().join("media");
         let folder = |rel: &str| std::fs::create_dir_all(media.join(rel)).unwrap();
         folder("Band/Album/@eaDir/01 - Song.flac");
+        folder(".kids/music/Band");
         let mut config = crate::config::Config::for_data_dir(&dir.path().join("data"));
         config.transcoder_path = Some(dir.path().join("no-transcoder-in-tests"));
         let state = crate::state::AppState::init(config).await.unwrap();
         sqlx::query("INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Music', 'music', ?, 0)")
             .bind(serde_json::json!([media]).to_string())
+            .execute(&state.db.write)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (2, 'Kids', 'music', ?, 0)")
+            .bind(serde_json::json!([media.join(".kids/music")]).to_string())
             .execute(&state.db.write)
             .await
             .unwrap();
@@ -596,7 +610,7 @@ mod tests {
         assert_eq!(state.watcher.problems(), [""; 0]);
 
         let is_watched = |rel: &str| watched_inodes().contains(&std::fs::metadata(media.join(rel)).unwrap().ino());
-        for rel in ["", "Band", "Band/Album"] {
+        for rel in ["", "Band", "Band/Album", ".kids/music/Band"] {
             assert!(is_watched(rel), "{rel}");
         }
         // Made one in the other, moved in whole, renamed, made again, and
@@ -610,13 +624,31 @@ mod tests {
         folder("Again/Two");
         folder(".unpacking/CD 1");
         std::fs::rename(media.join(".unpacking"), media.join("Unpacked")).unwrap();
-        for rel in ["New/Deep/Deeper/Deepest", "Moved in/CD 1", "Renamed/Album", "Again/Two", "Unpacked/CD 1"] {
+        std::fs::remove_dir_all(media.join(".kids")).unwrap();
+        folder(".kids/music/New band");
+        // One that can't be read, moved in before those looked for below.
+        let closed = dir.path().join("Closed");
+        std::fs::create_dir(&closed).unwrap();
+        std::fs::set_permissions(&closed, std::os::unix::fs::PermissionsExt::from_mode(0o300)).unwrap();
+        std::fs::rename(&closed, media.join("Closed")).unwrap();
+        folder("Last");
+        for rel in [
+            "New/Deep/Deeper/Deepest",
+            "Moved in/CD 1",
+            "Renamed/Album",
+            "Again/Two",
+            "Unpacked/CD 1",
+            ".kids/music/New band",
+            "Last",
+        ] {
             let deadline = Instant::now() + Duration::from_secs(20);
             while !is_watched(rel) {
                 assert!(Instant::now() < deadline, "{rel} isn't watched");
                 tokio::time::sleep(Duration::from_millis(20)).await;
             }
         }
+        assert_eq!(state.watcher.problems(), [""; 0], "one folder that can't be read is none");
+        std::fs::set_permissions(media.join("Closed"), std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
         for rel in ["Renamed/Album/@eaDir", "New/Deep/Deeper/Deepest/@eaDir", "Moved in/CD 1/@eaDir"] {
             assert!(!is_watched(rel), "{rel} is watched");
         }

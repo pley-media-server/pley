@@ -45,21 +45,27 @@ pub fn holders<'a>(roots: &'a [Root], path: &Path) -> BTreeMap<i64, &'a Root> {
     holders
 }
 
-/// The library folder from which a scan walks into `folder`, if one does:
-/// libraries that share a folder don't all leave out the same.
-fn walked_from<'a>(roots: &'a [Root], folder: &Path) -> Option<&'a Root> {
-    holders(roots, folder)
-        .into_values()
-        .find(|root| folder.strip_prefix(&root.path).is_ok_and(|rel| goes_into(rel, root.kind)))
+/// The library folder whose walk leads to watching `folder`, if one does: a
+/// scan goes into it (libraries that share a folder don't all leave out the
+/// same), or a library folder is in it, which comes and goes with it even
+/// where the library around it leaves it out.
+fn watched_from<'a>(roots: &'a [Root], folder: &Path) -> Option<&'a Root> {
+    let holders = holders(roots, folder);
+    let mut walks = holders.values().filter(|root| {
+        let rel = folder.strip_prefix(&root.path);
+        rel.is_ok_and(|rel| goes_into(rel, root.kind))
+    });
+    let leads_on = || roots.iter().any(|root| root.path.starts_with(folder));
+    walks.next().or_else(|| holders.values().next().filter(|_| leads_on())).copied()
 }
 
 /// The folders among `paths` to watch with all that is in them: not one
-/// that is in another, nor what scans leave out.
+/// that is in another, nor what isn't watched.
 pub fn outermost(roots: &[Root], paths: Vec<PathBuf>) -> Vec<PathBuf> {
-    let walked: BTreeSet<PathBuf> = paths.into_iter().filter(|path| walked_from(roots, path).is_some()).collect();
+    let watched: BTreeSet<PathBuf> = paths.into_iter().filter(|path| watched_from(roots, path).is_some()).collect();
     let mut outermost: Vec<PathBuf> = Vec::new();
     // In order, a folder comes right before all that is in it.
-    for path in walked {
+    for path in watched {
         if outermost.last().is_none_or(|folder| !path.starts_with(folder)) {
             outermost.push(path);
         }
@@ -84,14 +90,14 @@ impl Watched {
 
 /// Has `watch` watch `top`, a library folder or one in it, and the folders
 /// in it that scans walk, links to folders followed as they do. Nothing when
-/// `top` isn't a folder they walk, or is gone.
+/// `top` isn't a folder to watch, or is gone.
 ///
 /// Each folder is watched before it is listed: one made in it meanwhile is
 /// then in the listing, or noticed, or both. Listed first, it could be in
 /// neither, and never be watched.
 pub fn watch_folders(roots: &[Root], top: &Path, mut watch: impl FnMut(&Path) -> notify::Result<()>) -> Watched {
     let mut watched = Watched::default();
-    let Some(root) = walked_from(roots, top) else { return watched };
+    let Some(root) = watched_from(roots, top) else { return watched };
     let mut folders = Vec::from_iter(trail_to(&root.path, top));
     while let Some(folder) = folders.pop() {
         match watch(&folder.path) {
@@ -117,7 +123,7 @@ pub fn watch_folders(roots: &[Root], top: &Path, mut watch: impl FnMut(&Path) ->
                 continue;
             }
             let path = entry.path();
-            if walked_from(roots, &path).is_some() && is_followed(&folder, &path, file_type) {
+            if watched_from(roots, &path).is_some() && is_followed(&folder, &path, file_type) {
                 folders.push(Trail::new(path, Some(folder.clone())));
             }
         }
@@ -269,6 +275,21 @@ mod tests {
         let only = BTreeSet::from([dir.path().to_owned()]);
         assert_eq!(watched(std::slice::from_ref(&movies), dir.path()), only);
         assert_eq!(watched(&[movies, music], dir.path()), BTreeSet::from([dir.path().to_owned(), sample]));
+    }
+
+    #[test]
+    fn what_leads_to_a_library_folder_is_watched_though_others_leave_it_out() {
+        let dir = tempdir();
+        let show = folder(dir.path(), ".kids/tv/Show");
+        folder(dir.path(), ".kids/other");
+        let (kids, tv) = (dir.path().join(".kids"), dir.path().join(".kids/tv"));
+        let all = root(dir.path(), 1, LibraryKind::Movies);
+        let roots = [all.clone(), root(&tv, 2, LibraryKind::Shows)];
+        let in_kids = BTreeSet::from([kids.clone(), tv, show]);
+        assert_eq!(watched(&roots, &kids), in_kids);
+        assert_eq!(watched(&roots, dir.path()), &in_kids | &BTreeSet::from([dir.path().to_owned()]));
+        assert!(watched(&[all], &kids).is_empty());
+        assert!(watched(&roots[1..], &kids).is_empty(), "no library has the folder around it");
     }
 
     #[test]
