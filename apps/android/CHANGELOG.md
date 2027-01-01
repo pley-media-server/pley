@@ -10,16 +10,14 @@ describes how they are made.
 
 ### Changed
 
-- A download played offline counts as watched just before its credits, as on
-  the server, instead of at 90%.
-- On a show's page, Request more seasons is in the … menu.
+- Offline downloads count as watched just before their credits, not at 90%.
+- Request more seasons is in a show's … menu.
 
 ### Fixed
 
-- A movie or an episode stopped late in a longer version shows as started, and
-  a shorter version starts over instead of ending at once.
-- On Android TV, a show's season buttons line up with the buttons and episodes
-  around them.
+- A title left late in a longer version shows as started, and a shorter version
+  starts over instead of ending at once.
+- On Android TV, a show's season buttons line up with the rest of the page.
 
 ## [0.1.35] - 2026-12-30
 

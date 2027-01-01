@@ -10,12 +10,12 @@ describes how they are made.
 
 ### Changed
 
-- On a show's page, Request more seasons is in the … menu.
+- Request more seasons is in a show's … menu.
 
 ### Fixed
 
-- A movie or an episode left near its end, before the credits, or late in a
-  longer version, resumes there instead of starting over.
+- A title left near its end, before the credits, resumes there instead of
+  starting over.
 
 ## [0.1.27] - 2026-12-29
 

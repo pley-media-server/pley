@@ -10,15 +10,14 @@ describes how they are made.
 
 ### Changed
 
-- On a show's page, Request more seasons is in the … menu.
+- Request more seasons is in a show's … menu.
 
 ### Fixed
 
-- A movie or an episode stopped late in a longer version shows as started, and
-  a shorter version starts over instead of ending at once.
-- Text of several lines, such as a summary, is evenly spaced on every page.
-- Full summary shows a long summary whole.
-- A show's season buttons line up with the buttons and episodes around them.
+- A title left late in a longer version shows as started, and a shorter version
+  starts over instead of ending at once.
+- Long text is evenly spaced, and Full summary shows all of it.
+- A show's season buttons line up with the rest of the page.
 
 ## [0.1.27] - 2026-12-29
 

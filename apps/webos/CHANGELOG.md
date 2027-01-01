@@ -10,13 +10,13 @@ describes how they are made.
 
 ### Changed
 
-- On a show's page, Request more seasons is in the … menu.
+- Request more seasons is in a show's … menu.
 
 ### Fixed
 
-- A movie or an episode stopped late in a longer version shows as started, and
-  a shorter version starts over instead of ending at once.
 - Videos show their picture on webOS 4 TVs.
+- A title left late in a longer version shows as started, and a shorter version
+  starts over instead of ending at once.
 
 ## [0.2.0] - 2026-12-29
 

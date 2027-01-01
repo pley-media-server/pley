@@ -11,37 +11,31 @@ describes how they are made.
 
 ### Added
 
-- Movies and shows made in the languages you choose keep their titles and
-  summaries in them (Settings → Metadata → Keep original language).
-- Webhooks tell Discord, Slack, Telegram, ntfy, Gotify, Home Assistant or your
-  own service when something plays, titles are added and requests are made or
-  ready (Settings → Webhooks, in beta).
+- Movies and shows made in the languages you choose keep their original titles
+  and summaries (Settings → Metadata → Keep original language).
+- Webhooks, in beta: tell Discord, Slack, Telegram, ntfy, Gotify, Home
+  Assistant or your own service what plays, is added or is requested
+  (Settings → Webhooks).
 
 ### Changed
 
-- A movie or an episode counts as watched 20 seconds before its credits instead
-  of at 90%. When Pley doesn't know where they begin, a movie does at 92.5% and
-  an episode still at 90%.
 - First scans are faster: a large library on a network share takes about 30%
   less time, and one on a local disk gains more.
-- On the web, a show's Request more seasons is in the … menu.
+- Movies and episodes count as watched just before their credits, where Pley
+  knows them, instead of at 90%.
+- On the web, Request more seasons is in a show's … menu.
 
 ### Fixed
 
-- Going back a little as a movie or an episode ends no longer counts it as
-  played twice or puts it back in Continue Watching, and neither does playing
-  on in a Plex or Jellyfin app that marked it watched itself.
-- On the web and on a Chromecast or an AirPlay device, a shorter version of a
-  movie or an episode left late in a longer one starts over instead of ending
-  at once.
-- An episode whose file has a short name, such as `show.102.mkv`, takes its
-  season and number from its own folder, such as `Show.S01E02.720p-GROUP`. The
-  next scan corrects those already in the library.
-- An episode's title keeps the number it starts with, as in `S01E02 - 31st
-  Street`, when it comes from the file's name.
-- A converted or remuxed movie or episode no longer ends early, or goes silent
-  or still before its end, because where its picture and sound end was misread.
-  The next scan looks again at the files this may have happened to.
+- Converted videos no longer end early, or lose picture or sound near the end.
+  The next scan looks again at the files affected.
+- Going back a little at the end no longer counts a title as played twice or
+  returns it to Continue Watching.
+- A shorter version of a title left late in a longer one starts over instead of
+  ending at once.
+- Episodes with short file names, such as `show.102.mkv`, take their season and
+  number from their folder.
+- Episode titles keep a number they start with, such as "31st Street".
 
 ## [0.2.1] - 2026-12-30
 
