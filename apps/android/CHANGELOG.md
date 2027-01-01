@@ -17,6 +17,8 @@ describes how they are made.
 
 - A movie or an episode stopped late in a longer version shows as started, and
   a shorter version starts over instead of ending at once.
+- On Android TV, a show's season buttons line up with the buttons and episodes
+  around them.
 
 ## [0.1.35] - 2026-12-30
 

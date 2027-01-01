@@ -198,7 +198,8 @@ private fun SeasonTabs(seasons: SeasonsSection, onSelect: (Long) -> Unit, modifi
     val selected = remember { FocusRequester() }
     val density = LocalDensity.current
     val scroll = rememberScrollState()
-    val start = PleyTv.Gutter - TabInset
+    // The tabs' pills line up with the buttons above and the episodes below.
+    val start = PleyTv.Gutter
     val inView = remember(density, start) { with(density) { TvScrolling.inView(start.toPx(), TvSafeArea.Horizontal.toPx()) } }
     // The tab of the season shown is in sight as the tabs open: a long show lists its newest
     // season first, and opens on the season to watch. Once: after that focus moves the tabs.

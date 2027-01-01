@@ -731,7 +731,7 @@ sealed class SeasonsView : View
         Group = new FocusGroup(Axis.Column, "episodes");
         if (ItemText.ShowsTabs(seasons))
         {
-            tabs.Position = new Position(Ui.Dp(PleyTv.Gutter - 20), 0);
+            tabs.Position = new Position(Ui.Dp(PleyTv.Gutter), 0);
             Add(tabs);
             Group.Add(tabGroup);
             tabGroup.Exit = d => d == Direction.Right || (d == Direction.Left && Scrolling.Left(gate, toRail));
