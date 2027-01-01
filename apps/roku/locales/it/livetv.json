@@ -91,7 +91,7 @@
     "listHint": "OK: guarda   ·   Opzioni (*): preferito   ·   Indietro: chiudi",
     "listMoreHint": "Sinistra: categorie   ·   Replay: cerca",
     "categoriesHint": "OK: i suoi canali   ·   Indietro: i canali",
-    "stalled": "Si è interrotta e non è riuscita a riprendere.",
+    "stalled": "La riproduzione si è fermata e non è riuscita a ripartire.",
     "channelStopped": "{{channel}} si è interrotto",
     "watchAgain": "Guarda di nuovo",
     "otherChannels": "Altri canali",

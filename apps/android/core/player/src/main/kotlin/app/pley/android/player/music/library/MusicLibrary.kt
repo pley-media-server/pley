@@ -972,7 +972,8 @@ private fun nameOf(said: String): String? =
  * "called" as an ending on the name ("Night Drive라는 재생목록").
  */
 private const val PLAYLIST_WORDS =
-    "playlist|liste de lecture|lista de reproducción|lista de reproduccion|lista odtwarzania|listę odtwarzania|" +
+    "playlist|liste de lecture|lista de reproducción|lista de reproduccion|lista di riproduzione|liste di riproduzione|" +
+        "lista odtwarzania|listę odtwarzania|" +
         "listy odtwarzania|wiedergabeliste|çalma listesini|çalma listesi|çalma listemi|çalma listem|" +
         "oynatma listesini|oynatma listesi|oynatma listemi|oynatma listem|playlistimi|playlistim|" +
         "playlistę|playlista|playlisty|listesini|listesi|listemi|listem|lista|listę|listy|" +

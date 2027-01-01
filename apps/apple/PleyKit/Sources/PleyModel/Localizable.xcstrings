@@ -935,7 +935,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abbinamento di %@ non riuscita."
+            "value" : "Abbinamento di %@ non riuscito."
           }
         },
         "ja" : {

@@ -659,6 +659,7 @@ class MusicLibraryTest {
         assertEquals("road trip", named("ma liste de lecture road trip"))
         assertEquals("road trip", named("mis lista road trip"))
         assertEquals("Night Drive", named("la mia playlist Night Drive"))
+        assertEquals("Night Drive", named("la mia lista di riproduzione Night Drive"))
         assertEquals("road trip", named("playlist road trip"))
         // Polish says the word as the sentence needs it.
         assertEquals("Night Drive", named("moją playlistę Night Drive"))
