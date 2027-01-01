@@ -285,8 +285,8 @@ async fn the_report_names_no_one() {
     let saved = app.put("/api/settings", &admin, settings).await;
     assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.body);
     sqlx::query(
-        "INSERT INTO live_sources (uid, name, kind, url, username, password, created_at)
-         VALUES ('u1', 'Cousin''s TV', 'xtream', 'http://tv.example.org:8080', 'cousin77', 'hunter22', 0)",
+        "INSERT INTO live_sources (uid, name, kind, url, username, password, mac, created_at)
+         VALUES ('u1', 'Cousin''s TV', 'stalker', 'http://tv.example.org:8080', 'cousin77', 'hunter22', '00:1A:79:77:22:11', 0)",
     )
     .execute(&app.state.db.write)
     .await
@@ -308,6 +308,7 @@ async fn the_report_names_no_one() {
         "tv.example.org",
         "cousin77",
         "hunter22",
+        "00:1A:79:77:22:11",
         "192.168.7.8",
         "ann@example.com",
         &invite,

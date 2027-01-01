@@ -27,8 +27,8 @@
 ## Features
 
 - Movies, TV shows, music and audiobooks
-- [Live TV](docs/guide/live-tv.md) from IPTV playlists, Xtream Codes and
-  HDHomeRun tuners
+- [Live TV](docs/guide/live-tv.md) from IPTV playlists, Xtream Codes,
+  Stalker portals and HDHomeRun tuners
 - [Hardware transcoding](docs/guide/server/transcoding.md) on NVIDIA, Intel, AMD,
   Apple and Rockchip chips
 - Quality that follows your connection

@@ -2512,3 +2512,215 @@ async fn silicondust_isnt_asked_again_within_the_hour_after_it_refused() {
     assert_eq!(device.silicondust_asked.load(Ordering::SeqCst), 1, "SiliconDust isn't asked again within the hour");
     assert!(!app.get("/api/live/sources", &admin).await.body.to_string().contains("device-auth-not-to-show"));
 }
+
+/// What a stand-in Stalker portal was asked, and how it behaves.
+#[derive(Default)]
+struct Portal {
+    /// The token good now; each handshake gives another.
+    tokens: AtomicUsize,
+    /// Links made, each good for one connection.
+    links: AtomicUsize,
+    /// Streams asked for, by their link.
+    played: std::sync::Mutex<Vec<String>>,
+    /// Every connection of the account is in use.
+    full: AtomicBool,
+    /// It asks for a user name and password, and they were given.
+    login: AtomicBool,
+    signed_in: AtomicBool,
+}
+
+/// A stand-in Stalker portal at `/stalker_portal/server/load.php`, which
+/// knows one MAC address: a token for each handshake, good until the next
+/// one; channels that play only from a link made for them, but one; and a
+/// guide by channel id.
+async fn stalker() -> (String, Arc<Portal>) {
+    let state = Arc::new(Portal::default());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let here = base.clone();
+    let load = move |State(portal): State<Arc<Portal>>,
+                     axum::extract::Query(asked): axum::extract::Query<std::collections::HashMap<String, String>>,
+                     headers: axum::http::HeaderMap| {
+        let base = here.clone();
+        async move {
+            let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).unwrap_or_default().to_owned();
+            let action = asked["action"].as_str();
+            let known =
+                header("cookie").contains("mac=00%3A1A%3A79%3A00%3A00%3A01") && header("user-agent").contains("MAG");
+            let token = format!("Bearer t{}", portal.tokens.load(Ordering::SeqCst));
+            if !known || (action != "handshake" && header("authorization") != token) {
+                return "Authorization failed.".into_response();
+            }
+            let now = pley::util::now();
+            let js = match action {
+                "handshake" => {
+                    portal.signed_in.store(false, Ordering::SeqCst);
+                    json!({"token": format!("t{}", portal.tokens.fetch_add(1, Ordering::SeqCst) + 1)})
+                }
+                "do_auth" => {
+                    let right = asked["login"] == "sam" && asked["password"] == "portal-pass";
+                    portal.signed_in.store(right, Ordering::SeqCst);
+                    json!(right)
+                }
+                "get_profile" if portal.login.load(Ordering::SeqCst) && !portal.signed_in.load(Ordering::SeqCst) => {
+                    json!({"status": 2, "msg": "login"})
+                }
+                "get_profile" => json!({"id": "5", "status": 0}),
+                "get_genres" => json!([{"id": "*", "title": "All"}, {"id": "3", "title": "News"}]),
+                "get_all_channels" => json!({"data": [
+                    {"id": "11", "name": "Made", "number": "1", "cmd": "ffrt http://localhost/ch/11_",
+                     "tv_genre_id": "3", "use_http_tmp_link": "1", "xmltv_id": ""},
+                    {"id": "12", "name": "Plain", "number": "2", "cmd": format!("ffmpeg {base}/plain"),
+                     "tv_genre_id": "3", "use_http_tmp_link": "0", "xmltv_id": "plain.test"},
+                ]}),
+                "create_link" if portal.full.load(Ordering::SeqCst) => json!({"error": "limit", "cmd": ""}),
+                "create_link" => {
+                    assert_eq!(asked["cmd"], "ffrt http://localhost/ch/11_");
+                    let link = portal.links.fetch_add(1, Ordering::SeqCst) + 1;
+                    json!({"error": "", "cmd": format!("ffmpeg {base}/made/{link}")})
+                }
+                "get_epg_info" => {
+                    let news = |name: &str| json!([{"name": name, "start_timestamp": now - 300, "stop_timestamp": now + 3000}]);
+                    json!({"data": {"11": news("Made News"), "12": news("Plain & Simple")}})
+                }
+                other => panic!("the portal was asked for {other}"),
+            };
+            axum::Json(json!({"js": js})).into_response()
+        }
+    };
+    let play = |State(portal): State<Arc<Portal>>, uri: axum::http::Uri| async move {
+        let first = {
+            let mut played = portal.played.lock().unwrap();
+            let first = !played.iter().any(|p| p == uri.path());
+            played.push(uri.path().to_owned());
+            first
+        };
+        // A link plays once, and breaks off for another to be made.
+        if !first {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        let packets = futures::stream::iter(
+            (0..50).map(|_| Ok::<_, std::io::Error>(bytes::Bytes::from(vec![0x47; 1880]))),
+        )
+        .then(|chunk| async {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            chunk
+        });
+        ([(header::CONTENT_TYPE, "video/mp2t")], Body::from_stream(packets)).into_response()
+    };
+    let app = Router::new()
+        .route("/stalker_portal/server/load.php", get(load))
+        .route("/made/{link}", get(play))
+        .route("/plain", get(play))
+        .with_state(state.clone());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (base, state)
+}
+
+/// A Stalker portal is added by its address and a MAC address: its groups,
+/// channels and guide. A channel gets another link each time it is
+/// connected to, a token another box ended is asked for again, and a full
+/// account doesn't make the channel offline.
+#[tokio::test]
+async fn a_stalker_portal_is_a_source() {
+    let (base, portal) = stalker().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let details = |mac: &str| json!({"name": "Portal", "kind": "stalker", "url": format!("{base}/c/"), "mac": mac});
+    for bad in ["", "00:1A:79"] {
+        let refused = app.post("/api/live/sources", &admin, details(bad)).await;
+        assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{bad}");
+    }
+    let unknown = app.post("/api/live/sources/test", &admin, details("00:1A:79:00:00:02")).await;
+    assert_eq!(unknown.status, StatusCode::BAD_REQUEST, "{:?}", unknown.body);
+    assert!(unknown.body["message"].as_str().unwrap().contains("refused the MAC address"), "{:?}", unknown.body);
+    let elsewhere =
+        json!({"kind": "stalker", "name": "P", "url": format!("{base}/nothing/c/"), "mac": "00:1A:79:00:00:01"});
+    let elsewhere = app.post("/api/live/sources/test", &admin, elsewhere).await;
+    assert!(elsewhere.body["message"].as_str().unwrap().contains("as a Stalker portal does"), "{:?}", elsewhere.body);
+    let test = app.post("/api/live/sources/test", &admin, details("001a79000001")).await;
+    assert_eq!(test.status, StatusCode::OK, "{:?}", test.body);
+    assert_eq!((test.body["channels"].as_i64(), test.body["groups"].as_i64()), (Some(2), Some(1)));
+
+    let added = app.post("/api/live/sources", &admin, details("00-1a-79-00-00-01")).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    assert_eq!(added.body["mac"], "00:1A:79:00:00:01");
+    let source = wait_until_read(&app, &admin).await;
+    assert_eq!((&source["channels_error"], &source["guide_error"]), (&Value::Null, &Value::Null), "{source:?}");
+    let channels = app.get("/api/live/channels", &admin).await.body;
+    let id =
+        |name: &str| channels.as_array().unwrap().iter().find(|c| c["name"] == name).unwrap()["id"].as_i64().unwrap();
+    let (made, plain) = (id("Made"), id("Plain"));
+    assert_eq!(channels[0]["group"], "News");
+    assert_eq!(on_now(&app, &admin, made).await["title"], "Made News");
+    assert_eq!(on_now(&app, &admin, plain).await["title"], "Plain & Simple");
+
+    // A box signed in meanwhile: the token Pley had is no good any more.
+    portal.tokens.fetch_add(1, Ordering::SeqCst);
+    let (status, body) = open_stream(&app, &admin, made, "tv").await;
+    assert_eq!(status, StatusCode::OK);
+    let (got, playing) = first_bytes(body).await;
+    assert_eq!(got[0], 0x47);
+    for _ in 0..100 {
+        if portal.links.load(Ordering::SeqCst) >= 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let played = portal.played.lock().unwrap().clone();
+    assert!(played.starts_with(&["/made/1".to_owned(), "/made/2".to_owned()]), "{played:?}");
+    drop(playing);
+
+    // One whose address is its own plays from it, and asks for no link.
+    let links = portal.links.load(Ordering::SeqCst);
+    let (status, body) = open_stream(&app, &admin, plain, "tv").await;
+    assert_eq!(status, StatusCode::OK);
+    drop(first_bytes(body).await);
+    assert!(portal.played.lock().unwrap().contains(&"/plain".to_owned()));
+    assert_eq!(portal.links.load(Ordering::SeqCst), links);
+
+    // Its connections in use elsewhere: said, and the channel isn't offline.
+    portal.full.store(true, Ordering::SeqCst);
+    let (_, _full) = open_stream(&app, &admin, made, "tv").await;
+    let mut error = Value::Null;
+    for _ in 0..50 {
+        let tuners = app.get("/api/live/tuners", &admin).await.body;
+        error = tuners
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["channel_id"] == made)
+            .map_or(Value::Null, |t| t["error"].clone());
+        if error.is_string() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(error.as_str().is_some_and(|e| e.contains("connections are all in use")), "{error}");
+    let lineup = app.get("/api/live/lineup", &admin).await.body;
+    assert!(lineup.as_array().unwrap().iter().all(|c| c["offline"] != true), "{lineup:?}");
+}
+
+/// A portal that wants a user name and password besides the MAC address
+/// says so without them, and lists its channels with them.
+#[tokio::test]
+async fn a_stalker_portal_may_ask_for_a_password_too() {
+    let (base, portal) = stalker().await;
+    portal.login.store(true, Ordering::SeqCst);
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let test = async |username: &str, password: &str| {
+        let details = json!({"name": "P", "kind": "stalker", "url": format!("{base}/stalker_portal/c/"),
+            "mac": "00:1A:79:00:00:01", "username": username, "password": password});
+        app.post("/api/live/sources/test", &admin, details).await
+    };
+    let without = test("", "").await;
+    assert_eq!(without.status, StatusCode::BAD_REQUEST);
+    assert!(without.body["message"].as_str().unwrap().contains("asks for a user name"), "{:?}", without.body);
+    let wrong = test("sam", "wrong-pass").await;
+    assert_eq!(wrong.status, StatusCode::BAD_REQUEST);
+    assert!(!wrong.body.to_string().contains("wrong-pass"), "{:?}", wrong.body);
+    let right = test("sam", "portal-pass").await;
+    assert_eq!(right.status, StatusCode::OK, "{:?}", right.body);
+    assert_eq!(right.body["channels"], 2);
+}

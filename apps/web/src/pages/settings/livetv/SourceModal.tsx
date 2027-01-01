@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Antenna, ChevronDown, CircleCheck, FileText, KeyRound, TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Antenna, ChevronDown, CircleCheck, FileText, KeyRound, Router, TriangleAlert } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import { useAddSource, useTestSource, useUpdateSource, type LiveSource, type SourceInput, type SourceKind, type SourceTest } from "@/api/livetv";
@@ -16,6 +16,7 @@ function blank(kind: SourceKind): SourceInput {
     url: "",
     username: "",
     password: "",
+    mac: "",
     guide_url: "",
     user_agent: "",
     max_connections: 1,
@@ -31,6 +32,7 @@ function fromSource(s: LiveSource): SourceInput {
     kind: s.kind,
     url: s.url,
     username: s.username,
+    mac: s.mac,
     guide_url: s.guide_url,
     user_agent: s.user_agent,
     max_connections: s.max_connections,
@@ -60,6 +62,7 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
     setTestError(null);
   };
   const xtream = form.kind === "xtream";
+  const stalker = form.kind === "stalker";
   const device = form.kind === "hdhomerun";
   const saving = add.isPending || update.isPending;
   const body = (): SourceInput => {
@@ -71,7 +74,12 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
   // What a test found holds while only how its channels are shown and shared changes.
   const key = JSON.stringify({ ...form, sort_groups: undefined, failover: undefined });
   const result = tested?.form === key ? tested.result : null;
-  const complete = form.url.trim() !== "" && (!xtream || form.username.trim() !== "");
+  // What a test found is the form's last line, often out of sight.
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (result || testError) answer.current?.scrollIntoView?.({ block: "nearest" });
+  }, [result, testError]);
+  const complete = form.url.trim() !== "" && (!xtream || form.username.trim() !== "") && (!stalker || form.mac.trim() !== "");
 
   const runTest = () => {
     setTestError(null);
@@ -98,6 +106,32 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
     if (source) update.mutate({ id: source.id, input: body() }, done);
     else add.mutate(body(), done);
   };
+
+  const account = (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Field
+        label={t("settings.source.userName")}
+        htmlFor="live-user"
+        hint={stalker ? t("settings.source.loginHint") : undefined}
+      >
+        <TextInput id="live-user" value={form.username} onChange={(e) => set("username", e.target.value)} autoComplete="off" spellCheck={false} />
+      </Field>
+      <Field
+        label={t("settings.source.password")}
+        htmlFor="live-pass"
+        hint={source?.password_set ? t("settings.source.passwordSaved") : undefined}
+      >
+        <TextInput
+          id="live-pass"
+          type="password"
+          value={form.password ?? ""}
+          onChange={(e) => set("password", e.target.value)}
+          placeholder={source?.password_set ? "••••••••" : ""}
+          autoComplete="new-password"
+        />
+      </Field>
+    </div>
+  );
 
   return (
     <Modal
@@ -128,7 +162,7 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
         }}
       >
         {!source ? (
-          <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label={t("settings.source.kind")}>
+          <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t("settings.source.kind")}>
             <KindCard
               active={form.kind === "m3u"}
               onClick={() => set("kind", "m3u")}
@@ -142,6 +176,13 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
               icon={<KeyRound className="size-5" />}
               title="Xtream Codes"
               text={t("settings.source.xtreamText")}
+            />
+            <KindCard
+              active={stalker}
+              onClick={() => set("kind", "stalker")}
+              icon={<Router className="size-5" />}
+              title="Stalker"
+              text={t("settings.source.stalkerText")}
             />
             <KindCard
               active={device}
@@ -175,25 +216,32 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
                 spellCheck={false}
               />
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("settings.source.userName")} htmlFor="live-user">
-                <TextInput id="live-user" value={form.username} onChange={(e) => set("username", e.target.value)} autoComplete="off" spellCheck={false} />
-              </Field>
-              <Field
-                label={t("settings.source.password")}
-                htmlFor="live-pass"
-                hint={source?.password_set ? t("settings.source.passwordSaved") : undefined}
-              >
-                <TextInput
-                  id="live-pass"
-                  type="password"
-                  value={form.password ?? ""}
-                  onChange={(e) => set("password", e.target.value)}
-                  placeholder={source?.password_set ? "••••••••" : ""}
-                  autoComplete="new-password"
-                />
-              </Field>
-            </div>
+            {account}
+          </>
+        ) : stalker ? (
+          <>
+            <Field label={t("settings.source.portal")} htmlFor="live-url" hint={t("settings.source.portalHint")}>
+              <TextInput
+                id="live-url"
+                value={form.url}
+                onChange={(e) => set("url", e.target.value)}
+                placeholder="http://provider.example/c/"
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </Field>
+            <Field label={t("settings.source.mac")} htmlFor="live-mac" hint={t("settings.source.macHint")}>
+              <TextInput
+                id="live-mac"
+                value={form.mac}
+                onChange={(e) => set("mac", e.target.value)}
+                placeholder="00:1A:79:00:00:00"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </Field>
+            {account}
           </>
         ) : device ? (
           <Field label={t("settings.source.address")} htmlFor="live-url" hint={t("settings.source.addressHint")}>
@@ -226,7 +274,7 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
             label={t("settings.source.guide")}
             htmlFor="live-guide"
             hint={
-              xtream
+              xtream || stalker
                 ? t("settings.source.guideHintXtream")
                 : device
                   ? t("settings.source.guideHintHdhomerun")
@@ -311,7 +359,7 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
         </div>
 
         {result ? (
-          <div className="flex items-start gap-3 rounded-lg border border-success/30 bg-success/[0.08] p-3 text-sm animate-fade-in">
+          <div ref={answer} className="flex items-start gap-3 rounded-lg border border-success/30 bg-success/[0.08] p-3 text-sm animate-fade-in">
             <CircleCheck className="mt-0.5 size-5 shrink-0 text-success" />
             <div className="min-w-0">
               <div className="font-medium">
@@ -335,7 +383,11 @@ function SourceForm({ source, onClose }: { source: LiveSource | null; onClose: (
             </div>
           </div>
         ) : testError ? (
-          <div className="flex items-start gap-3 rounded-lg border border-danger/30 bg-danger/[0.08] p-3 text-sm animate-fade-in" role="alert">
+          <div
+            ref={answer}
+            className="flex items-start gap-3 rounded-lg border border-danger/30 bg-danger/[0.08] p-3 text-sm animate-fade-in"
+            role="alert"
+          >
             <TriangleAlert className="mt-0.5 size-5 shrink-0 text-danger" />
             <div className="min-w-0 break-words">{testError}</div>
           </div>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Antenna, CalendarClock, CircleAlert, CircleDot, FileText, KeyRound, LoaderCircle, Pencil, Plus, Radio, RefreshCw, Satellite, Square, Trash2, Users } from "lucide-react";
+import { Antenna, CalendarClock, CircleAlert, CircleDot, FileText, KeyRound, LoaderCircle, Pencil, Plus, Radio, RefreshCw, Router, Satellite, Square, Trash2, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import {
@@ -106,7 +106,8 @@ export function Sources() {
 }
 
 /** Each kind of source as its badge names it: product names, the same in every language. */
-const KIND_NAMES: Record<SourceKind, string> = { m3u: "M3U", xtream: "Xtream Codes", hdhomerun: "HDHomeRun" };
+const KIND_NAMES: Record<SourceKind, string> = { m3u: "M3U", xtream: "Xtream Codes", stalker: "Stalker", hdhomerun: "HDHomeRun" };
+const KIND_ICONS = { m3u: FileText, xtream: KeyRound, stalker: Router, hdhomerun: Antenna } satisfies Record<SourceKind, unknown>;
 
 function SourceCard({ source: s, onEdit, onDelete }: { source: LiveSource; onEdit: () => void; onDelete: () => void }) {
   const { t } = useTranslation(["livetv", "common"]);
@@ -119,7 +120,7 @@ function SourceCard({ source: s, onEdit, onDelete }: { source: LiveSource; onEdi
   // Of the channels people see: hiding the many a provider has with no guide
   // leaves the rest.
   const guided = visible ? Math.round((s.guided_count / visible) * 100) : 0;
-  const Kind = s.kind === "xtream" ? KeyRound : s.kind === "hdhomerun" ? Antenna : FileText;
+  const Kind = KIND_ICONS[s.kind];
   return (
     <Card className={cn("p-4 transition-opacity sm:p-5", !s.enabled && "opacity-60")}>
       <div className="flex items-start gap-4">
@@ -210,6 +211,7 @@ function SourceCard({ source: s, onEdit, onDelete }: { source: LiveSource; onEdi
                     kind: s.kind,
                     url: s.url,
                     username: s.username,
+                    mac: s.mac,
                     guide_url: s.guide_url,
                     user_agent: s.user_agent,
                     max_connections: s.max_connections,

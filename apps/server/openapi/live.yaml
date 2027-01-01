@@ -2412,6 +2412,7 @@ components:
         - url
         - username
         - password_set
+        - mac
         - guide_url
         - user_agent
         - max_connections
@@ -2438,18 +2439,25 @@ components:
         name: {type: string}
         kind:
           type: string
-          enum: [m3u, xtream, hdhomerun]
-          description: A playlist, an Xtream Codes account or an HDHomeRun tuner.
+          enum: [m3u, xtream, stalker, hdhomerun]
+          description: A playlist, an Xtream Codes account, a Stalker portal or an HDHomeRun tuner.
         url:
           type: string
           description: Its address. A playlist's may carry the account's password.
-        username: {type: string, description: The Xtream account's. Empty for other kinds.}
+        username:
+          type: string
+          description: The Xtream account's, or the Stalker portal's if it has one. Empty for other kinds.
         password_set: {type: boolean, description: Whether a password is saved.}
+        mac:
+          type: string
+          description: >-
+            The MAC address a Stalker portal knows the account by, as `00:1A:79:00:00:00`. Empty for
+            other kinds.
         guide_url:
           type: string
           description: >-
-            The guide's address. Empty for the Xtream account's own or the HDHomeRun's. For a
-            playlist that names a guide, it is filled in once the playlist was read.
+            The guide's address. Empty for the Xtream account's own, the Stalker portal's or the
+            HDHomeRun's. For a playlist that names a guide, it is filled in once the playlist was read.
         user_agent:
           type: string
           description: The `User-Agent` sent to the provider. Empty for Pley's own.
@@ -2526,6 +2534,7 @@ components:
           url: http://iptv.example:8080
           username: sam
           password_set: true
+          mac: ''
           guide_url: ''
           user_agent: ''
           max_connections: 2
@@ -2592,12 +2601,13 @@ components:
         name: {type: string}
         kind:
           type: string
-          enum: [m3u, xtream, hdhomerun]
+          enum: [m3u, xtream, stalker, hdhomerun]
           description: |
             What it is:
 
             - `m3u`: a playlist
             - `xtream`: an account with a provider that has the Xtream Codes API
+            - `stalker`: a Stalker (Ministra) portal, signed in to with a MAC address
             - `hdhomerun`: an HDHomeRun tuner on the network
         url:
           type: string
@@ -2606,20 +2616,30 @@ components:
 
             - `m3u`: the playlist's, with `http://` or `https://`
             - `xtream`: the server's, with `http://` or `https://`
+            - `stalker`: the portal's, with `http://` or `https://`, such as `http://iptv.example/c/`
             - `hdhomerun`: the device's name or IP address, such as `hdhomerun.local`
-        username: {type: string, default: '', description: Needed for `xtream`.}
+        username:
+          type: string
+          default: ''
+          description: Needed for `xtream`, and for `stalker` when the portal asks for one.
         password:
           type: [string, "null"]
           description: >-
-            The Xtream account's. When a saved source is changed, leaving it out keeps the saved
-            one, and an empty one removes it.
+            The Xtream account's or the Stalker portal's. When a saved source is changed, leaving it
+            out keeps the saved one, and an empty one removes it.
+        mac:
+          type: string
+          default: ''
+          description: >-
+            Needed for `stalker`: the MAC address the provider has for the account. Twelve
+            hexadecimal digits, with or without `:` or `-` between them.
         guide_url:
           type: string
           default: ''
           description: >-
             An XMLTV guide, gzipped or not. It is a web address, or a file on the server, as `/…` or
-            `file://…`. Empty for the one the playlist names, the Xtream account's or, for an
-            HDHomeRun, SiliconDust's.
+            `file://…`. Empty for the one the playlist names, the Xtream account's, the
+            Stalker portal's or, for an HDHomeRun, SiliconDust's.
         user_agent:
           type: string
           default: ''

@@ -89,6 +89,17 @@ In **Settings → Live TV → Options**, check:
    tuner's IP address, like `192.168.1.20`, instead of `hdhomerun.local`.
 3. Choose **Test**.
 
+## A Stalker portal doesn't work
+
+| Message | What to do |
+|---|---|
+| **the portal refused the MAC address** | Compare the MAC address with your provider's, and check that your account hasn't expired |
+| **the portal asks for a user name and password** | Ask your provider for them |
+| **the address doesn't answer as a Stalker portal does** | Use the address as your provider gives it. It often ends in `/c/` |
+
+Some portals also check a box's serial number. Pley doesn't send one: ask your
+provider for an M3U or Xtream Codes login instead.
+
 ## A recording failed
 
 **Live TV → Recordings** says why:

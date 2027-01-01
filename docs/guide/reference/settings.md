@@ -35,10 +35,11 @@ folder** needs a restart.
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Kind of source** | M3U playlist, Xtream Codes or HDHomeRun | M3U playlist |
+| **Kind of source** | M3U playlist, Xtream Codes, Stalker or HDHomeRun | M3U playlist |
 | **Name** | What lists call it | The provider's address |
 | **Playlist address** | For M3U: its `http://` or `https://` address | None |
 | **Server**, **User name**, **Password** | For Xtream Codes: your account | None |
+| **Portal address**, **MAC address** | For Stalker: what your provider gave you, with a user name and password if it asks for them | None |
 | **Address** | For HDHomeRun: its name or IP address | None |
 | **Guide (XMLTV)** | A guide's address, or its path on the server | The one that comes with the source |
 | **Connections** | How many channels can play at once, up to 100. For no limit, type 0. An HDHomeRun uses its number of tuners | 1 |

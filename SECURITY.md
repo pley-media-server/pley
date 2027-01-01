@@ -702,6 +702,11 @@ one is read).
   no more than once a day at a random time, at most hourly when an
   administrator asks, and an hour after a read that failed. Between reads,
   the copy last read is read again.
+- A Stalker portal's answers are read up to 200 MB for its channels and its
+  guide, as a playlist is, and 4 MB for anything else. The addresses it gives
+  for channels must be `http://` or `https://`. Its MAC address, which signs
+  in to the account, is shown only to administrators, in the source's
+  settings, and is left out of the troubleshooting report.
 - A profile picture is decoded only up to 4096 pixels.
 - What the metadata services answer is read up to a limit, whatever its
   headers say, and refused past it: 32 MiB from TMDB, 16 MiB from TheTVDB,
