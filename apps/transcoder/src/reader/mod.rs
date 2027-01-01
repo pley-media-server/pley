@@ -773,6 +773,9 @@ pub fn read(path: &Path) -> Sure<(Reader, MediaInfo, bool)> {
                 crate::probe::take_first_frames(video, frames.as_bytes());
                 frames_read = true;
             }
+            // H.264's messages may replace the transfer its parameters say, in
+            // what ffprobe says of the stream too: HLG that is SDR without.
+            Err(unsure) if video.codec == "h264" => return Err(unsure),
             Err(Unsure(why)) => tracing::debug!("{}: its first frames are left to ffprobe: {why}", path.display()),
         }
     }

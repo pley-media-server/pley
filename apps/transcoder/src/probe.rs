@@ -1744,6 +1744,32 @@ mod tests {
         assert_eq!(prober.probe(&film).await.unwrap().video().unwrap().width, Some(128));
     }
 
+    /// H.264 may say in a message that it is HLG, in place of what its
+    /// parameters say. ffprobe says so of the stream, which it decodes: such
+    /// a file is left to it, and one without the message isn't.
+    #[test]
+    fn h264_that_a_message_makes_hlg_is_left_to_ffprobe() {
+        if !crate::testing::has_encoder("libx264") {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        for (name, message) in [("sdr", ""), ("hlg", ":alternative-transfer=arib-std-b67")] {
+            for container in ["mkv", "mp4"] {
+                let film = dir.path().join(format!("{name}.{container}"));
+                let colors = format!("colorprim=bt2020:transfer=bt2020-10:colormatrix=bt2020nc{message}");
+                let made = std::process::Command::new("ffmpeg")
+                    .args(["-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=128x72:r=24:d=2"])
+                    .args(["-c:v", "libx264", "-pix_fmt", "yuv420p", "-x264-params", &colors])
+                    .arg(&film)
+                    .status();
+                assert!(made.unwrap().success());
+                let why = crate::reader::read(&film).err().map(|Unsure(why)| why);
+                let left = (!message.is_empty()).then_some("a transfer that replaces the stream's");
+                assert_eq!(why, left, "{film:?}");
+            }
+        }
+    }
+
     /// One run of ffprobe says what three do, and is only taken where it
     /// does: the sound of one of these films goes from stereo to 5.1, which
     /// ffprobe takes it for once it has read its end.
