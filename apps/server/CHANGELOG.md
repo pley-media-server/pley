@@ -14,6 +14,11 @@ describes how they are made.
 - The log says when a Plex or Jellyfin tool is refused: what it asked for, its
   address and its token's name.
 
+### Fixed
+
+- Tools that read a Jellyfin server's libraries, such as Reviewarr, find
+  Pley's with a token that may see everyone's activity.
+
 ## [0.2.2] - 2027-01-01
 
 ### Added

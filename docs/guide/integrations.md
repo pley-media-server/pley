@@ -17,8 +17,13 @@ apps](apps/jellyfin-apps.md) work.
 | [Radarr and Sonarr](integrations/radarr-sonarr.md) | Jellyfin | **Manage libraries** |
 | [Tracearr](#tracearr) | Jellyfin | **See everyone's activity** |
 | LatestArr | Plex or Jellyfin | **See everyone's activity** |
+| Reviewarr | Jellyfin | **See everyone's activity** |
 | [CrossWatch](integrations/crosswatch.md) | Jellyfin | No token: a Pley username and password |
 | [Home Assistant](integrations/home-assistant.md) | Pley | No token: a code |
+
+> [!WARNING]
+> Clean-up tools such as Janitorr only see the favorites in your own My List, and
+> might delete files that others have in theirs.
 
 To have Pley tell Discord, Telegram, ntfy or a script what happens, add a
 [webhook](integrations/webhooks.md). It needs no token.
