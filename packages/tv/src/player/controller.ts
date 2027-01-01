@@ -499,7 +499,7 @@ export class PlaybackController {
       this.update({ speeds: this.engineRef.setSpeed ? SPEEDS : [] });
       this.caps = caps;
       this.load(detail, this.current, known);
-      await this.begin(startOfPlay(detail, this.current), generation);
+      await this.begin(startOfPlay(detail, this.current, this.file), generation);
     } catch (e) {
       if (generation === this.generation) this.failWith(e);
     }
@@ -2060,7 +2060,7 @@ export class PlaybackController {
       const ceiling = await known;
       if (generation !== this.generation || this.closed) return;
       this.load(detail, req, ceiling);
-      await this.begin(req.startMs ?? 0, generation);
+      await this.begin(startOfPlay(detail, req, this.file), generation);
     })().catch((e: unknown) => {
       if (generation === this.generation) this.failWith(e);
     });

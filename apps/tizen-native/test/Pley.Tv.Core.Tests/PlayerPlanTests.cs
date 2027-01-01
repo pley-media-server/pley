@@ -79,6 +79,10 @@ public class PlaybackPlanTests
         Assert.Equal(5_000, PlaybackPlan.StartMs(resumed, 5_000, false));
         // A rewatch stopped part way resumes too.
         Assert.Equal(60_000, PlaybackPlan.StartMs(resumed with { UserState = new UserState { PositionMs = 60_000, Watched = true } }, null, false));
+        // A longer version's place is the start of a file that ends before it.
+        Assert.Equal(60_000, PlaybackPlan.StartMs(resumed, null, false, File with { DurationMs = 60_001 }));
+        Assert.Equal(0, PlaybackPlan.StartMs(resumed, null, false, File with { DurationMs = 60_000 }));
+        Assert.Equal(60_000, PlaybackPlan.StartMs(resumed, null, false, File with { DurationMs = null }));
     }
 
     [Fact]

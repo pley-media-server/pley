@@ -226,6 +226,8 @@ fn timed(mut info: MediaInfo, row: &RecordingRow) -> MediaInfo {
         info.duration_ms.is_some_and(|d| d <= recorded + recorded / 4 + 120_000 && !(whole && d < recorded / 2));
     if recorded > 0 && !can_be {
         info.duration_ms = Some(recorded);
+        // By the same timestamps: a stream of it is as long as it recorded.
+        info.streams.iter_mut().for_each(|s| s.ends_ms = None);
         info.bitrate = row.file_size.map(|size| size.saturating_mul(8000) / recorded);
     }
     info
@@ -4546,7 +4548,11 @@ mod tests {
             ..a_day_long()
         };
         let read = |ms: Option<i64>, row: &RecordingRow| {
-            let info = timed(MediaInfo { duration_ms: ms, bitrate: Some(7), ..MediaInfo::default() }, row);
+            let picture = pley_transcoder_api::MediaStream { ends_ms: ms, ..Default::default() };
+            let file = MediaInfo { duration_ms: ms, bitrate: Some(7), streams: vec![picture], ..MediaInfo::default() };
+            let info = timed(file, row);
+            // Nor do its times say then where the picture ends.
+            assert_eq!(info.streams[0].ends_ms, ms.filter(|_| info.bitrate == Some(7)));
             (info.duration_ms, info.bitrate)
         };
         // What the file says, a little more or less than the clock.

@@ -589,5 +589,5 @@ try {
   for (const size of [58, 77, 97, 116, 124, 143, 159]) writeFileSync(join(setup, `setup-small-${size}.png`), await r.png(inset(size, 0.7), size));
   console.log("rendered the web's icons and PNG favicon, the desktop's PNGs, .ico and .icns, the server's and transcoder's .ico and the tray's, the Apple apps' icons and Top Shelf pictures, the Samsung and LG apps' icons and LG's splash, the Xbox app's pictures, Kodi's icon and fanart, Roku's icons and splash screens, the Android TV banner, the stores' pictures, and the Windows installer's");
 } finally {
-  r.close();
+  await r.close();
 }

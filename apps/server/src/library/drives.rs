@@ -403,6 +403,8 @@ mod tests {
                 size: 1,
                 mtime: 1,
                 extra: None,
+                hint: None,
+                hinted: None,
                 device: None,
             });
             let walked = Walked { media: media.collect(), drives: drives(there), ..Default::default() };

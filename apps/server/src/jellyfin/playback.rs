@@ -854,8 +854,19 @@ async fn report(
     // gone to where it resumes), leaves the resume point as it was.
     let recorded = match position.filter(|ms| *ms > 0 || !starting) {
         Some(ms) => {
-            catalog::record_progress(&state.db, &state.events, user.id, row.id, ms, duration, device, play_state)
-                .await?
+            let played = file.as_ref().map(|f| f.id);
+            catalog::record_progress(
+                &state.db,
+                &state.events,
+                user.id,
+                row.id,
+                played,
+                ms,
+                duration,
+                device,
+                play_state,
+            )
+            .await?
         }
         None => catalog::Recorded::default(),
     };

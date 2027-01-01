@@ -27,6 +27,13 @@ private func playing(_ rig: Rig) async throws -> ServerPlaybackSession {
 @Suite("The playback controller")
 @MainActor
 struct ControllerTests {
+    @Test func aPlaceAtTheEndOfTheFileThatPlaysIsItsStart() async throws {
+        let rig = try await rig(positionMs: 600_000)
+        defer { rig.cleanUp() }
+        _ = try await playing(rig)
+        #expect(rig.engine.loads.first?.startMs == 0, "a longer version's place")
+    }
+
     @Test func itPlaysTheKeyedFileAndReportsOnCadence() async throws {
         let rig = try await rig(positionMs: 30_000)
         defer { rig.cleanUp() }

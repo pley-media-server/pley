@@ -88,7 +88,7 @@ public final class ServerPlaybackSession {
 
     /// A download playing from this device, with no session on the server.
     public let local: Bool
-    private let played: (@MainActor (Int) -> Void)?
+    private let played: (@MainActor (Int) -> Bool)?
 
     public var id: String { info.sessionId }
 
@@ -103,7 +103,7 @@ public final class ServerPlaybackSession {
     }
 
     private init(api: PleyAPI, itemId: Int, info: PlaybackInfo, reporter: SessionReporter, late: LateReports?,
-                 played: @escaping @MainActor (Int) -> Void) {
+                 played: @escaping @MainActor (Int) -> Bool) {
         self.api = api
         self.itemId = itemId
         self.info = info
@@ -118,7 +118,7 @@ public final class ServerPlaybackSession {
     /// hears each position reported.
     public static func local(api: PleyAPI, itemId: Int, fileId: Int, url: URL, durationMs: Int,
                              reporter: SessionReporter, late: LateReports?,
-                             played: @escaping @MainActor (Int) -> Void) -> ServerPlaybackSession {
+                             played: @escaping @MainActor (Int) -> Bool) -> ServerPlaybackSession {
         let info = PlaybackInfo(sessionId: "", method: .direct, url: url.absoluteString, hls: false, fileId: fileId,
                                 durationMs: durationMs)
         return ServerPlaybackSession(api: api, itemId: itemId, info: info, reporter: reporter, late: late,
@@ -128,16 +128,16 @@ public final class ServerPlaybackSession {
     /// `POST /api/items/{id}/progress` with the session, so it and its transcode stay alive.
     public func progress(positionMs: Int, state: ProgressState) {
         guard !ended else { return }
-        played?(max(positionMs, 0))
-        send(report(positionMs, state), heard: !local)
+        let again = played?(max(positionMs, 0)) ?? false
+        send(report(positionMs, state), heard: !local, kept: !again)
     }
 
     /// Reports `stopped` at `positionMs`, then `DELETE /api/playback/{session}`.
     public func end(positionMs: Int) {
         guard !ended else { return }
         ended = true
-        played?(max(positionMs, 0))
-        send(report(positionMs, .stopped), heard: false)
+        let again = played?(max(positionMs, 0)) ?? false
+        send(report(positionMs, .stopped), heard: false, kept: !again)
         guard !local else { return }
         let (api, id) = (api, id)
         reporter.send { try? await api.stopPlayback(id) }
@@ -148,8 +148,8 @@ public final class ServerPlaybackSession {
     public func stoppedByServer(positionMs: Int) {
         guard !ended else { return }
         ended = true
-        played?(max(positionMs, 0))
-        send(report(positionMs, .stopped), heard: false)
+        let again = played?(max(positionMs, 0)) ?? false
+        send(report(positionMs, .stopped), heard: false, kept: !again)
     }
 
     /// Deletes a session that never played, or one moved away from: no
@@ -173,10 +173,17 @@ public final class ServerPlaybackSession {
     /// server is kept to send later (`LateReports`); `heard`: its answer
     /// about the session goes to `onAnswer`.
     /// A download's `playing` report is kept too, as `paused`: offline,
-    /// it may be all that says where it got to.
-    private func send(_ report: ProgressReport, heard: Bool) {
-        let (api, itemId, late, local) = (api, itemId, late, local)
+    /// it may be all that says where it got to. Without `kept`, the one
+    /// before it is what waits, and goes first: told of a newer place, the
+    /// server would drop it as late.
+    private func send(_ report: ProgressReport, heard: Bool, kept: Bool) {
+        let (api, itemId, waiting, late, local) = (api, itemId, late, kept ? late : nil, local)
         reporter.send { [weak self] in
+            if !kept, let waiting {
+                await waiting.send(using: api)
+                // Another send has it, or it couldn't go: this one says no more than it.
+                if await waiting.pending().contains(where: { $0.itemId == itemId }) { return }
+            }
             do {
                 try await api.reportProgress(itemId: itemId, report)
             } catch PleyError.sessionStopped(let message) {

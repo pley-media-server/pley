@@ -1989,7 +1989,8 @@ async fn a_series_changed_as_the_plan_is_made_records_as_it_is_now() {
         new,
         ..Prog::default()
     };
-    let (d, _) = dvr(vec![at(3600, Some("0.0."), true), at(9000, Some("0.1."), false)], 1).await;
+    let news = Prog { channel: "two", start: 18_000, stop: 19_800, title: "News", ..Prog::default() };
+    let (d, _) = dvr(vec![at(3600, Some("0.0."), true), at(9000, Some("0.1."), false), news], 1).await;
     let rule = d.app.post("/api/live/rules", &d.admin, json!({"title": "Quiz", "new_only": false})).await;
     let rule = format!("/api/live/rules/{}", rule.body["id"].as_i64().unwrap());
     // Many accounts' series: the plan reads who may record between the
@@ -2002,15 +2003,23 @@ async fn a_series_changed_as_the_plan_is_made_records_as_it_is_now() {
     ] {
         sqlx::query(sql).execute(&d.app.state.db.write).await.unwrap();
     }
+    let titled = |l: &Value, title: &str| l.as_array().unwrap().iter().filter(|r| r["title"] == title).count();
     for wait in [5, 10, 20, 30, 40] {
-        wait_for(&d.app, &d.admin, 20, |l| l.as_array().unwrap().len() == 2).await;
+        wait_for(&d.app, &d.admin, 60, |l| titled(l, "Quiz") == 2).await;
         d.app.state.live.recordings_changed();
         tokio::time::sleep(Duration::from_millis(wait)).await;
         d.app.put(&rule, &d.admin, json!({"new_only": true})).await;
-        // The plan being made then is done, and the one after it.
-        tokio::time::sleep(Duration::from_secs(1)).await;
-        let list = d.app.get("/api/live/recordings", &d.admin).await.body;
-        assert_eq!(list.as_array().unwrap().len(), 1, "the repeat came back, changed after {wait} ms: {list:#}");
+        // Plans are made one after another, so one that has a series asked
+        // for now comes after the one being made then. Once that series is
+        // stopped, a plan's last step drops its recording, and with it every
+        // other nobody wants.
+        let news = d.app.post("/api/live/rules", &d.admin, json!({"title": "News", "new_only": false})).await;
+        assert_eq!(news.status, StatusCode::CREATED, "{:?}", news.body);
+        wait_for(&d.app, &d.admin, 60, |l| titled(l, "News") == 1).await;
+        let news = format!("/api/live/rules/{}", news.body["id"].as_i64().unwrap());
+        assert_eq!(d.app.delete(&news, &d.admin).await.status, StatusCode::NO_CONTENT);
+        let list = wait_for(&d.app, &d.admin, 60, |l| titled(l, "News") == 0).await;
+        assert_eq!(titled(&list, "Quiz"), 1, "the repeat came back, changed after {wait} ms: {list:#}");
         d.app.put(&rule, &d.admin, json!({"new_only": false})).await;
     }
     d.recorder.cancel();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ItemDetail, ItemSummary, MediaFile, MediaStream, PlaybackInfo, TranscodeInfo } from "../src/api/types";
-import { automaticAudioLabel, dynamicRangeBadges, isForcedSubtitle, isInProgress, qualityBadges, startingAudio, streamLabel, streamRange, summaryBadges } from "../src/format/format";
+import { automaticAudioLabel, dynamicRangeBadges, formatTimeLeft, isForcedSubtitle, isInProgress, qualityBadges, startingAudio, streamLabel, streamRange, summaryBadges } from "../src/format/format";
 import { dolbyVisionDetails, streamBlock } from "../src/format/media-info";
 import { buildDetails, shownAs, videoLabel } from "../src/player/details";
 import { startMs } from "../src/player/plan";
@@ -125,11 +125,20 @@ describe("a place to resume", () => {
     expect(isInProgress(movie(30_000, false))).toBe(true);
     expect(isInProgress(movie(30_000, true))).toBe(true);
     expect(isInProgress(movie(0, true))).toBe(false);
+    // In a longer version than the length here.
+    expect(isInProgress(movie(125_000, false))).toBe(true);
+    expect(formatTimeLeft(125_000, 120_000)).toBe("");
   });
 
   it("is where Play starts, unless asked for the start", () => {
     const rewatch = movie(30_000, true) as ItemDetail;
     expect(startMs(rewatch, { itemId: 1 })).toBe(30_000);
     expect(startMs(rewatch, { itemId: 1, fromStart: true })).toBe(0);
+    // A longer version's place is the start of a file that ends before it.
+    const version = (duration_ms: number | null) => ({ id: 1, duration_ms }) as MediaFile;
+    expect(startMs(rewatch, { itemId: 1 }, version(30_001))).toBe(30_000);
+    expect(startMs(rewatch, { itemId: 1 }, version(30_000))).toBe(0);
+    expect(startMs(rewatch, { itemId: 1, startMs: 90_000 }, version(30_000))).toBe(0);
+    expect(startMs(rewatch, { itemId: 1 }, version(null))).toBe(30_000);
   });
 });

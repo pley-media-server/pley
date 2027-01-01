@@ -141,6 +141,10 @@
     "nfoToggle": "读取 NFO 文件",
     "language": "标题和简介",
     "languageHint": "适用于 TMDB 和 TheTVDB。TVmaze 仅提供英文。",
+    "originalLanguages": "保留原始语言",
+    "originalLanguagesHint": "以这些语言制作的电影和剧集，其标题和简介使用原始语言；缺少时使用上面的语言。不适用于 TVmaze。更改后会重新获取所有电影和剧集。",
+    "originalLanguagesAdd": "添加语言…",
+    "originalLanguagesRemove": "移除{{language}}",
     "attribution": "本产品使用 TMDB API，但未获得 TMDB 的认可或认证。剧集元数据来自 <tvdb>TheTVDB</tvdb>。TVmaze 的剧集数据采用 <license>CC BY-SA</license> 许可；MusicBrainz 的音乐数据和 Open Library 的有声书数据属于公有领域；Audnexus 的有声书数据和封面以及 fanart.tv 的艺人图片归其所有者所有。",
     "introdb": {
       "label": "使用 TheIntroDB",

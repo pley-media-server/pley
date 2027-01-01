@@ -32,9 +32,9 @@ use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::Duration;
 
 use parking_lot::Mutex;
-use tokio::io::{AsyncRead, AsyncReadExt};
-use tokio::process::{Child, Command};
-use tokio::sync::watch;
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
+use tokio::process::{Child, ChildStdin, Command};
+use tokio::sync::{mpsc, watch};
 use tokio::time::Instant;
 
 use crate::error::{ApiError, ApiResult};
@@ -170,7 +170,6 @@ impl Background {
     }
 
     /// Whether background work must wait now.
-    #[cfg(test)]
     pub fn held(&self) -> bool {
         self.held_until().is_some()
     }
@@ -239,15 +238,53 @@ impl Background {
     /// [`Background::run`] keeping at most `limit` bytes of the output, for
     /// output a file decides the size of: more is an error, and is read on
     /// and dropped meanwhile, so the process isn't held up.
-    pub async fn run_limited(&self, mut cmd: Command, timeout: Duration, limit: usize) -> ApiResult<(Vec<u8>, String)> {
+    pub async fn run_limited(&self, cmd: Command, timeout: Duration, limit: usize) -> ApiResult<(Vec<u8>, String)> {
+        self.run_with(cmd, timeout, limit, None).await
+    }
+
+    /// [`Background::run`] with `input` written to the process's standard
+    /// input as it comes, which is closed once `input` ends. A paused process
+    /// holds its input up, and the sender with it once the channel is full.
+    pub async fn run_fed(
+        &self,
+        cmd: Command,
+        timeout: Duration,
+        input: mpsc::Receiver<Vec<u8>>,
+    ) -> ApiResult<(Vec<u8>, String)> {
+        self.run_with(cmd, timeout, usize::MAX, Some(input)).await
+    }
+
+    async fn run_with(
+        &self,
+        mut cmd: Command,
+        timeout: Duration,
+        limit: usize,
+        input: Option<mpsc::Receiver<Vec<u8>>>,
+    ) -> ApiResult<(Vec<u8>, String)> {
         self.wait().await;
-        cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let stdin = if input.is_some() { Stdio::piped() } else { Stdio::null() };
+        cmd.stdin(stdin).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = cmd.spawn().map_err(|e| ApiError::Internal(anyhow::anyhow!("failed to start ffmpeg: {e}")))?;
         let (Some(stdout), Some(stderr)) = (child.stdout.take(), child.stderr.take()) else {
             return Err(ApiError::Internal(anyhow::anyhow!("ffmpeg pipes unavailable")));
         };
-        let (status, stdout, stderr) =
-            tokio::join!(self.supervise(&mut child, timeout), read_up_to(stdout, limit), read_all(stderr));
+        // Whoever reads its input waits while background work must.
+        let waits = input.is_some();
+        let feed = feed(child.stdin.take(), input);
+        // The input may be waited for long after the process has ended.
+        let (running, ended) = tokio::sync::oneshot::channel::<()>();
+        let supervised = async {
+            let status = self.supervise_with(&mut child, timeout, waits).await;
+            drop(running);
+            status
+        };
+        let fed = async {
+            tokio::select! {
+                () = feed => {}
+                _ = ended => {}
+            }
+        };
+        let (status, stdout, stderr, ()) = tokio::join!(supervised, read_up_to(stdout, limit), read_all(stderr), fed);
         let stderr = String::from_utf8_lossy(&stderr).trim().to_owned();
         if !status?.success() {
             let message = stderr.lines().last().unwrap_or("ffmpeg failed").to_owned();
@@ -261,6 +298,13 @@ impl Background {
     /// starts, a transcode runs or a player's subtitles are read; it is
     /// stopped once it has run for `timeout`, paused time not counted.
     pub async fn supervise(&self, child: &mut Child, timeout: Duration) -> ApiResult<ExitStatus> {
+        self.supervise_with(child, timeout, false).await
+    }
+
+    /// [`Background::supervise`] of a process whose input `waits` while
+    /// background work must: that time doesn't count either, even where the
+    /// process itself can't be paused (macOS).
+    async fn supervise_with(&self, child: &mut Child, timeout: Duration, waits: bool) -> ApiResult<ExitStatus> {
         let mut changed = self.changed.subscribe();
         changed.mark_unchanged();
         let mut left = timeout;
@@ -272,6 +316,7 @@ impl Background {
                 let what = if paused.on { "paused: playback comes first" } else { "resumed" };
                 tracing::debug!("background process {} {what}", child.id().unwrap_or_default());
             }
+            let stands = paused.on || waits && until.is_some();
             let since = Instant::now();
             tokio::select! {
                 status = child.wait() => {
@@ -281,14 +326,14 @@ impl Background {
                 }
                 _ = changed.changed() => {}
                 () = tokio::time::sleep_until(until.unwrap_or(since)), if until.is_some() => {}
-                () = tokio::time::sleep(left), if !paused.on => {
+                () = tokio::time::sleep(left), if !stands => {
                     let _ = child.start_kill();
                     let _ = child.wait().await;
                     paused.set(false);
                     return Err(ApiError::Timeout("ffmpeg took too long".into()));
                 }
             }
-            if !paused.on {
+            if !stands {
                 left = left.saturating_sub(since.elapsed());
             }
         }
@@ -372,6 +417,17 @@ impl Drop for Paused<'_> {
         // A supervision dropped midway (its request went away) kills the
         // process (`kill_on_drop`): no resuming needed.
         self.set(false);
+    }
+}
+
+/// Writes what comes from `input` to `stdin` until either ends (the
+/// process exited), then closes it.
+async fn feed(stdin: Option<ChildStdin>, input: Option<mpsc::Receiver<Vec<u8>>>) {
+    let (Some(mut stdin), Some(mut input)) = (stdin, input) else { return };
+    while let Some(piece) = input.recv().await {
+        if stdin.write_all(&piece).await.is_err() {
+            break;
+        }
     }
 }
 
@@ -534,6 +590,43 @@ mod tests {
         };
         cmd.kill_on_drop(true);
         cmd
+    }
+
+    /// A run is over when its process is, or its time: whoever reads its
+    /// input may be held up for long (a share that no longer answers).
+    #[cfg(any(windows, target_os = "linux"))]
+    #[tokio::test]
+    async fn a_run_doesnt_outlast_its_process_for_more_input() {
+        let bg = Background::new();
+        for (process, limit) in [(slow(0), Duration::from_secs(60)), (slow(60), Duration::from_millis(100))] {
+            let (_reader, input) = mpsc::channel(1);
+            let run = bg.run_fed(process, limit, input);
+            let ran = tokio::time::timeout(Duration::from_secs(30), run).await.expect("over");
+            assert_eq!(ran.is_ok(), limit.as_secs() > 0, "{ran:?}");
+        }
+    }
+
+    /// The time a run's input waits for a playback or a transcode doesn't
+    /// count against its limit, even where the run can't be paused (macOS).
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_run_isnt_out_of_time_while_its_input_waits() {
+        let bg = Background::new();
+        let (reader, input) = mpsc::channel(1);
+        let mut cat = Command::new("cat");
+        cat.kill_on_drop(true);
+        let run = tokio::spawn({
+            let bg = bg.clone();
+            async move { bg.run_fed(cat, Duration::from_secs(2), input).await }
+        });
+        reader.send(b"before ".to_vec()).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        bg.hold(Duration::from_secs(4));
+        bg.wait().await;
+        assert!(reader.send(b"after".to_vec()).await.is_ok(), "the run is over");
+        drop(reader);
+        let (out, _) = run.await.unwrap().expect("it had time left");
+        assert_eq!(out, b"before after");
     }
 
     /// Whether a line comes from `lines` within `wait`.

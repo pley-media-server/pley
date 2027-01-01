@@ -33,6 +33,8 @@
     <string name="session_fallback_unplayable">To urządzenie nie mogło odtworzyć oryginalnego pliku.</string>
     <string name="session_fallback_audio_unplayable">To urządzenie nie mogło odtworzyć oryginalnego dźwięku.</string>
     <string name="session_fallback_not_smooth">Oryginał nie odtwarzał się płynnie na tym urządzeniu.</string>
+    <string name="session_fallback_not_seekable">Oryginalnego pliku nie można przewijać.</string>
+    <string name="session_not_seekable">Tego pliku nie można przewijać</string>
     <string name="session_slow_server">Serwer nie nadąża z tym wideo. Spróbuj niższej jakości.</string>
 
     <string name="session_row_video">Wideo</string>

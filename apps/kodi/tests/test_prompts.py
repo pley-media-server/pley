@@ -81,8 +81,8 @@ class MomentsTest(unittest.TestCase):
         self.now = 111.0
         self.assertIsNone(self.moments.offer(17_000))
         self.assertIsNone(self.moments.offer(25_000), "a seek inside the intro keeps it away")
-        self.assertEqual(self.moments.credits_from(), 80_000)
-        self.assertIsNone(prompts.Moments([INTRO]).credits_from())
+        self.assertEqual(self.moments.credits(), CREDITS)
+        self.assertIsNone(prompts.Moments([INTRO]).credits())
 
     def test_entering_a_marker_again_gives_a_fresh_eight_seconds(self):
         self.moments.offer(6_000)

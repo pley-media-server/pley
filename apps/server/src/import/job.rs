@@ -3426,7 +3426,7 @@ mod tests {
     async fn a_resume_point_from_plex_is_a_play() {
         let dir = crate::testing::tempdir();
         let db = db_with_movies(dir.path(), 1).await;
-        crate::catalog::set_watched(&db, &EventBus::new(), 1, 1, "movie", true, None).await.unwrap();
+        crate::catalog::set_watched(&db, &EventBus::new(), 1, 1, "movie", true, None, None).await.unwrap();
         let later = now() + 60;
         let begun = Item { view_offset: Some(60_000), last_viewed_at: Some(later), ..Default::default() };
         assert_eq!(merge(&db, 1, "resume", &[(1, begun)]).await.unwrap(), 1);
@@ -3440,7 +3440,7 @@ mod tests {
     async fn a_title_plex_has_twice_keeps_its_latest_view() {
         let dir = crate::testing::tempdir();
         let db = db_with_movies(dir.path(), 2).await;
-        crate::catalog::set_watched(&db, &EventBus::new(), 1, 2, "movie", true, None).await.unwrap();
+        crate::catalog::set_watched(&db, &EventBus::new(), 1, 2, "movie", true, None, None).await.unwrap();
         for id in [1, 2] {
             for (at, latest) in [(500, 500), (900, 900), (500, 900), (900, 900)] {
                 merge(&db, 1, "watched", &seen(id, Some(at))).await.unwrap();

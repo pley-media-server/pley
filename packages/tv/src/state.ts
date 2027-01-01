@@ -81,7 +81,7 @@ const SERVERS_KEY = "pley.servers";
 const PROFILES_KEY = "pley.householdProfiles";
 /** How long an item's details are kept for pages and playbacks. */
 const ITEM_TTL_MS = 5 * 60_000;
-/** Watch state changes come in bursts (an episode, its season and show; a play reaching 90 %): gathered this long. */
+/** Watch state changes come in bursts (an episode, its season and show; a play that ends): gathered this long. */
 const STATE_GATHER_MS = 300;
 /** How long "Pley is offline" shows: as long as an error's toast. */
 const OFFLINE_NOTICE_MS = 6_000;

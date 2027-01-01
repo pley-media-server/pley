@@ -6,6 +6,8 @@ import unittest
 from unittest import mock
 
 import support  # noqa: F401
+import xbmc
+import xbmcgui
 from pley import layout as L
 from pley import window
 
@@ -386,6 +388,21 @@ class WindowTest(unittest.TestCase):
         win.session.get = Client({"/api/items/52/children": {"items": []}}).get
         win.play({"id": 52, "kind": "album"})
         self.assertEqual(win.toasts, [window.T("no_tracks")])
+
+    def test_a_title_starts_where_its_version_can(self):
+        """Where `prepare` says, as a longer version's place can be past this one's end."""
+        item = {"id": 9, "kind": "movie", "user_state": {"position_ms": 7_000_000}}
+        for starts, offset in ((7_000_000, "7000.000"), (None, None)):
+            def prepare(*args, **kwargs):
+                li = xbmcgui.ListItem(path="http://proxy/stream")
+                if starts:
+                    li.setProperty(window.playback.STARTS, str(starts))
+                return li
+            win = FakeWindow()
+            win.session.client = win.session.cached = mock.Mock()
+            with mock.patch.object(window.playback, "prepare", prepare):
+                win.play(item)
+            self.assertEqual(xbmc.played[-1][1].properties.get("StartOffset"), offset)
 
     def test_casts_wait_while_whos_watching_is_asked_as_kodi_starts(self):
         # The service plays no cast from the remote past its PINs.

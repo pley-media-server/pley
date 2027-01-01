@@ -51,11 +51,9 @@ sub test_format_episode_codes()
 end sub
 
 sub test_format_resume_points()
-    tkTrue(fmtResumable(600000, 6000000))
-    tkFalse(fmtResumable(0, 6000000))
-    tkFalse(fmtResumable(500, 6000000), "under a second")
-    tkFalse(fmtResumable(5500000, 6000000), "past 90 %, which counts as watched")
-    tkTrue(fmtResumable(600000, 0), "a duration the server doesn't know")
+    tkTrue(fmtResumable(600000))
+    tkFalse(fmtResumable(0))
+    tkFalse(fmtResumable(500), "under a second")
 end sub
 
 sub test_format_library_counts()

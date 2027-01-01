@@ -62,13 +62,11 @@ function fmtEpisode(season as dynamic, episode as dynamic) as string
     return t("format.episode.both", { season: Int(s), episode: Int(e) })
 end function
 
-' Whether a title has a place to resume from: started, not near its end.
-function fmtResumable(positionMs as dynamic, durationMs as dynamic) as boolean
-    position = httpNumber(positionMs, 0)
-    if position < 1000 then return false
-    duration = httpNumber(durationMs, 0)
-    if duration <= 0 then return true
-    return position < duration * 0.9
+' Whether a title has a place to resume from. However near the end, it is
+' one: the server clears it once the title counts as watched. It may even be
+' past the title's length, which another version of it can have.
+function fmtResumable(positionMs as dynamic) as boolean
+    return httpNumber(positionMs, 0) >= 1000
 end function
 
 ' The line under a title on its details: "2019 · 1 h 42 min · PG-13 · ★ 7.5".

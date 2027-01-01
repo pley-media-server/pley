@@ -54,6 +54,10 @@ pub struct MediaInfo {
     /// An embedded cover picture exists (MP3/M4A/FLAC artwork, MP4 cover).
     #[serde(default)]
     pub has_cover_art: bool,
+    /// Where its tracks end was looked for ([`MediaStream::ends_ms`]),
+    /// found or not: older probes didn't.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ends_read: bool,
 }
 
 impl MediaInfo {
@@ -71,6 +75,10 @@ impl MediaInfo {
         self.streams.iter().find(|s| s.index == index)
     }
 }
+
+/// Sound that ends more than this before the picture does (ms) isn't copied:
+/// silence follows it, which only converted sound can go on with.
+pub const SOUND_COPIED_MS: i64 = 10_000;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Chapter {
@@ -163,6 +171,12 @@ pub struct MediaStream {
     pub bitrate: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
+    /// When its last packet ends, from the container's start (ms), as read
+    /// from the file: its picture or sound may end before the container
+    /// says it does. Only in files with a picture, and absent where it
+    /// couldn't be read ([`MediaInfo::ends_read`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ends_ms: Option<i64>,
 
     // ---- video ----
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -905,6 +919,12 @@ pub struct Capabilities {
     /// works, only if the filter rewrote its stream in a start-up test).
     #[serde(default)]
     pub hevc_metadata: bool,
+    /// FFmpeg shows every keyframe of H.264 and HEVC when it decodes only
+    /// those, an open GOP's too (Pley's FFmpeg), as a start-up test found.
+    /// Without it, the seek previews of a Matroska film with open GOPs are
+    /// made from the whole file.
+    #[serde(default)]
+    pub keyframes_alone: bool,
     /// Rockchip's video engines are here, but their library (MPP) can't
     /// read the device tree it tells the chip by: a container that hides it
     /// (Docker, without `systempaths=unconfined`), or one whose AppArmor

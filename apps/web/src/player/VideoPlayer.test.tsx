@@ -612,6 +612,14 @@ describe("VideoPlayer with hls.js", () => {
     expect(hlsInstances[0]?.config.startPosition).toBe(90);
   });
 
+  it("starts over in a file that ends before the resume point, a longer version's", async () => {
+    const requests = serve([session("s1")]);
+    renderPlayer(6_000_000);
+    await waitFor(() => expect(hlsInstances).toHaveLength(1));
+    expect(hlsInstances[0]?.config.startPosition).toBe(0.001);
+    expect(requests.find((r) => r.path === "/api/playback")?.body).toMatchObject({ start_ms: 0 });
+  });
+
   it("asks for the first segment without waiting for the video element", async () => {
     serve([session("s1")]);
     renderPlayer(0);

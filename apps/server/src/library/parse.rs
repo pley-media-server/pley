@@ -20,6 +20,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+use super::plexmatch::FileHint;
 use crate::catalog::FileRow;
 use crate::util::normalize_key;
 
@@ -447,6 +448,12 @@ pub(super) fn film_like_season(folder: &str, stem: &str) -> bool {
 }
 
 pub fn parse_episode(path: &Path, root: &Path) -> EpisodeName {
+    parse_hinted_episode(path, root, None)
+}
+
+/// [`parse_episode`] with what `.plexmatch` files say of the file. A season
+/// given to a folder counts as one its name would give, and wins over it.
+pub(super) fn parse_hinted_episode(path: &Path, root: &Path, hint: Option<&FileHint>) -> EpisodeName {
     let comps = rel_components(path, root);
     let dirs = &comps[..comps.len().saturating_sub(1)];
     let stem = file_stem(path);
@@ -458,10 +465,14 @@ pub fn parse_episode(path: &Path, root: &Path) -> EpisodeName {
     let folder_show = show_folder.as_deref().map(|f| title_and_year(f).0).filter(|t| !t.is_empty());
     let mut season_dir = None;
     let mut dir_season = None;
+    let hinted_season = hint.and_then(|hint| hint.season.as_ref());
     for (i, d) in dirs.iter().enumerate().rev() {
-        if let Some(n) = season_from_dir(d) {
+        let dir = || dirs[..=i].iter().fold(root.to_path_buf(), |p, c| p.join(c));
+        let hinted = hinted_season.filter(|(_, of)| *of == dir()).map(|(n, _)| *n);
+        if let Some(n) = hinted.or_else(|| season_from_dir(d)) {
             dir_season = Some(n);
-            season_dir = Some(dirs[..=i].iter().fold(root.to_path_buf(), |p, c| p.join(c)));
+            // The show's own folder is no season's.
+            season_dir = (i > 0 || show_folder.is_none()).then(dir);
             break;
         }
     }
@@ -576,6 +587,17 @@ pub fn parse_episode(path: &Path, root: &Path) -> EpisodeName {
             (!t.is_empty() && !t.eq_ignore_ascii_case(&show)).then_some(t)
         }
         (_, title) => title,
+    };
+
+    let (show, show_year) = match hint {
+        Some(FileHint { title: Some(title), year, .. }) => (title.clone(), year.or(show_year)),
+        Some(FileHint { year, .. }) => (show, year.or(show_year)),
+        None => (show, show_year),
+    };
+    // An episode's line without a season means its folder's.
+    let (season, episode, episode_end) = match hint.and_then(|hint| hint.number) {
+        Some(number) => (number.season.or(dir_season).unwrap_or(season), Some(number.episode), number.end),
+        None => (season, episode, episode_end),
     };
 
     EpisodeName {

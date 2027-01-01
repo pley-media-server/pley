@@ -92,6 +92,6 @@ try {
   }
   sweep(roku, /^placeholder-.*\.png$/, rokuMade);
 } finally {
-  draw.close();
+  await draw.close();
 }
 console.log(`${glyphs.length} glyphs: ${glyphs.join(", ")}`);

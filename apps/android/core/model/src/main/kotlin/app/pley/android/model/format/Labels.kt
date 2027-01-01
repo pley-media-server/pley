@@ -93,13 +93,14 @@ fun isPlayableVideo(kind: ItemKind): Boolean = kind == ItemKind.Movie || kind ==
 
 /**
  * An item's resume point is worth showing: started and not finished. A
- * video stopped part way through a rewatch is too, since reaching 90 %
- * clears its place; a book heard to its end is not.
+ * video stopped part way through a rewatch is too, since finishing it
+ * clears its place, and its place may be past [ItemSummary.durationMs], the
+ * length of another version of it; a book heard to its end is not.
  */
 fun isInProgress(item: ItemSummary): Boolean {
     val duration = item.durationMs ?: return false
-    if (item.userState.watched && !isPlayableVideo(item.kind)) return false
-    return item.userState.positionMs > 0 && item.userState.positionMs < duration
+    val position = item.userState.positionMs
+    return position > 0 && (isPlayableVideo(item.kind) || (!item.userState.watched && position < duration))
 }
 
 /**

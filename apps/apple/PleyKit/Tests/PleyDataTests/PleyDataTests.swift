@@ -366,7 +366,7 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         let events = ServerEvents()
         var changes: [ServerChange] = []
         events.onChange = { changes.append($0) }
-        // A play reaching 90 % sends both.
+        // A play that ends sends both.
         events.heard(.userStateChanged(itemIds: [202, 203, 201], children: false))
         events.heard(.libraryChanged(libraryId: 2))
         try await Task.sleep(for: .milliseconds(100))

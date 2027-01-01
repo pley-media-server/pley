@@ -142,6 +142,10 @@
     "nfoToggle": "NFO dosyalarını oku",
     "language": "Adlar ve özetler",
     "languageHint": "TMDB ve TheTVDB için. TVmaze İngilizcedir.",
+    "originalLanguages": "Özgün dili koru",
+    "originalLanguagesHint": "Bu dillerde çekilen film ve dizilerin adları ve özetleri kendi dillerinde, eksik olanlar yukarıdaki dilde gösterilir. TVmaze için geçerli değildir. Değişiklik her film ve diziyi yeniden getirir.",
+    "originalLanguagesAdd": "Dil ekle…",
+    "originalLanguagesRemove": "Kaldır: {{language}}",
     "attribution": "Bu ürün TMDB API’sini kullanır, ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır. TV meta verileri <tvdb>TheTVDB</tvdb>’den alınır. TVmaze’den alınan TV verileri <license>CC BY-SA</license> lisanslıdır; MusicBrainz’den alınan müzik verileri ve Open Library’den alınan sesli kitap verileri kamu malıdır; Audnexus’tan alınan sesli kitap verileri ve kapakları ile fanart.tv’den alınan sanatçı resimleri sahiplerine aittir.",
     "introdb": {
       "label": "TheIntroDB’yi kullan",

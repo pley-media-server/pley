@@ -74,6 +74,9 @@ interface PlayerTexts {
 
     fun fallback(reason: FallbackReason): String
     val slowServer: String
+
+    /** A seek that can't be made: the file has no index, and no server is there to make a stream of it. */
+    val notSeekable: String
     fun failure(failure: Failure, detail: String?): String
     val noFile: String
 
@@ -217,10 +220,12 @@ class ResourcePlayerTexts(context: Context) : PlayerTexts {
             FallbackReason.Unplayable -> R.string.session_fallback_unplayable
             FallbackReason.AudioUnplayable -> R.string.session_fallback_audio_unplayable
             FallbackReason.NotSmooth -> R.string.session_fallback_not_smooth
+            FallbackReason.NotSeekable -> R.string.session_fallback_not_seekable
         },
     )
 
     override val slowServer: String get() = s(R.string.session_slow_server)
+    override val notSeekable: String get() = s(R.string.session_not_seekable)
 
     override fun failure(failure: Failure, detail: String?): String = when (failure) {
         Failure.Unplayable -> s(R.string.session_error_unplayable)

@@ -11,9 +11,9 @@
 <a href="https://ca.unraid.net/apps/pley-0qqukvc0gs8hmc"><img src="https://img.shields.io/badge/unraid-community%20apps-F15A2C?logo=unraid&logoColor=white" alt="Pley in Unraid's Community Apps"></a>
 <br>
 <!-- latest releases: written by scripts/release.mjs when an app is released -->
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29"><img src="https://img.shields.io/badge/Media%20Server-0.2.0-0284C7" alt="Media Server 0.2.0"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-30"><img src="https://img.shields.io/badge/Media%20Server-0.2.1-0284C7" alt="Media Server 0.2.1"></a>
 <a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29"><img src="https://img.shields.io/badge/Desktop-0.1.19-0284C7" alt="Desktop 0.1.19"></a>
-<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29"><img src="https://img.shields.io/badge/Android-0.1.34-0284C7" alt="Android 0.1.34"></a>
+<a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-30"><img src="https://img.shields.io/badge/Android-0.1.35-0284C7" alt="Android 0.1.35"></a>
 <a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29"><img src="https://img.shields.io/badge/Samsung%20(web)-0.1.29-0284C7" alt="Samsung (web) 0.1.29"></a>
 <a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29"><img src="https://img.shields.io/badge/Samsung-0.1.27-0284C7" alt="Samsung 0.1.27"></a>
 <a href="https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29"><img src="https://img.shields.io/badge/LG-0.2.0-0284C7" alt="LG 0.2.0"></a>
@@ -22,58 +22,62 @@
 <!-- /latest releases -->
 </p>
 
-> [!WARNING]
-> Pley is still in testing: expect rough edges, and keep backups of your data.
-
 ![Pley TV and phone apps](docs/images/apps.webp)
 
 ## Features
 
-- Support for Movies, TV Shows, Music and Audiobooks
-- IPTV from M3U playlists and Xtream Codes, and HDHomeRun tuners, with XMLTV guides
-- Hardware accelerated transcoding with dynamic quality adjustment, also on
-  [Rockchip boards](deploy/docker/README.md#hardware-transcoding) (RK3588,
-  RK3568 and similar)
-- HDR10, HLG and Dolby Vision, tone mapping for SDR screens
+- Movies, TV shows, music and audiobooks
+- [Live TV](docs/guide/live-tv.md) from IPTV playlists, Xtream Codes and
+  HDHomeRun tuners
+- [Hardware transcoding](docs/guide/server/transcoding.md) on NVIDIA, Intel, AMD,
+  Apple and Rockchip chips
+- Quality that follows your connection
+- HDR10, HLG and Dolby Vision, tone mapped for SDR screens
 - Skip Intro and Skip Credits
-- Customizable Collections (TMDB, hand-picked or smart)
-- Search by title, person, channel or words from the summary
-- Control playback on your other devices, or cast to Chromecast and AirPlay
-- [Home Assistant integration](https://github.com/pley-media-server/pley-homeassistant)
-  to see and control what's playing
-- Works offline on your home network, with downloads for when you're away
-- Profiles, PINs, two-step sign-in and age-based parental controls
-- Nine themes and six accents, picked per profile on each device
-- Ten languages: English, French, Spanish, German, Polish, Turkish,
-  Simplified and Traditional Chinese, Japanese and Korean
-- Requests for movies and shows, sent to Radarr and Sonarr
-- Import from Plex: libraries, users and watch history
-- Plex and Jellyfin compatible APIs for tools like Kometa
-
-[All features](docs/FEATURES.md)
+- [Collections](docs/guide/libraries/collections.md) from TMDB, by hand or by
+  rules, and playlists
+- [Search](docs/guide/watch/home-and-search.md) by title, person, channel or
+  summary
+- [Casting](docs/guide/watch/casting-and-remote.md) to Google Cast and AirPlay,
+  and a remote for your other devices
+- [Downloads](docs/guide/watch/downloads.md) for when you're away
+- Profiles with PINs, [age limits](docs/guide/server/age-limits.md) and two-step
+  sign-in
+- Nine themes and ten languages
+- [Requests](docs/guide/watch/requests.md) sent to Radarr and Sonarr
+- [Import from Plex](docs/guide/moving-from-plex.md): libraries, users and watch
+  history
+- Works with [Home Assistant](docs/guide/integrations/home-assistant.md),
+  [Kometa](docs/guide/integrations/kometa.md),
+  [Tautulli](docs/guide/integrations/tautulli.md) and
+  [apps made for Jellyfin](docs/guide/apps/jellyfin-apps.md)
+- No Pley account, no analytics, and it plays at home without the internet
 
 ## Apps
 
-Web, Windows, macOS, Linux, [Android](docs/ANDROID.md) (phones, tablets,
-Android Auto, Android TV, Google TV and Fire TV), [Kodi](docs/KODI.md),
-[Roku](docs/ROKU.md), [Samsung TV](docs/TV_PLATFORMS.md),
-[LG TV](docs/LG.md), [Xbox](docs/XBOX.md). Apps for iPhone, iPad, Mac and
-Apple TV are [in development](docs/APPLE.md). Jellyfin clients, Kometa and Tautulli
-also work, through the [compatibility APIs](docs/COMPATIBILITY.md).
+- TVs: [Android TV, Google TV and Fire TV](docs/guide/apps/android-tv.md),
+  [Samsung](docs/guide/apps/samsung.md), [LG](docs/guide/apps/lg.md),
+  [Roku](docs/guide/apps/roku.md) and [Kodi](docs/guide/apps/kodi.md)
+- Phones and tablets: [Android](docs/guide/apps/android.md), with Android Auto
+- Computers: [web](docs/guide/apps/web.md), and
+  [desktop](docs/guide/apps/desktop.md) for Windows, macOS and Linux
+- In development: [iPhone, iPad, Mac and Apple TV](docs/APPLE.md), and
+  [Xbox](docs/XBOX.md)
+
+[Get an app](docs/guide/apps.md) says where to download them and how to sign in on
+a TV.
 
 ## Install
 
-- [Docker](deploy/docker/README.md)
-- [Unraid](deploy/unraid/README.md)
-- [Synology](deploy/synology/README.md)
-- [Windows](deploy/windows/README.md)
-- [macOS](deploy/macos/README.md)
-- [Linux](deploy/linux/README.md)
+The [quick start](docs/guide/quick-start.md) goes from installing Pley to watching
+on your TV. Each system also has a page of its own:
 
-Then [first start](docs/CONFIGURATION.md#first-start), and
-[moving from Plex](docs/MOVING_FROM_PLEX.md) if you're coming from it.
-[Running Pley](deploy/README.md) covers ports, remote access and reverse
-proxies.
+- [Windows](docs/guide/install/windows.md)
+- [macOS](docs/guide/install/macos.md)
+- [Linux](docs/guide/install/linux.md)
+- [Docker](docs/guide/install/docker.md)
+- [Unraid](docs/guide/install/unraid.md)
+- [Synology](docs/guide/install/synology.md)
 
 ## Architecture
 
@@ -81,26 +85,32 @@ proxies.
 
 ## Docs
 
-- [Features](docs/FEATURES.md)
-- [Running Pley](deploy/README.md)
-- [Configuration](docs/CONFIGURATION.md)
-- [Moving from Plex](docs/MOVING_FROM_PLEX.md)
-- [Quality](docs/QUALITY.md)
-- [Storage](docs/STORAGE.md)
+- [User guide](docs/guide/quick-start.md), also at
+  [pley.media/docs](https://pley.media/docs)
+- [Contributing](CONTRIBUTING.md)
+- [Development](docs/DEVELOPMENT.md)
+- [Packages](deploy/README.md)
+- [Releasing](docs/RELEASING.md)
 - [API](docs/API.md)
 - [Compatibility APIs](docs/COMPATIBILITY.md)
 - [Webhooks](docs/WEBHOOKS.md)
 - [Transcoder](docs/TRANSCODER.md)
+- [Quality](docs/QUALITY.md)
+- [Storage](docs/STORAGE.md)
 - [Themes](docs/THEMES.md)
-- [Development](docs/DEVELOPMENT.md)
-- [Releasing](docs/RELEASING.md)
 - [Security](SECURITY.md)
 - [Privacy](PRIVACY.md)
+
+## Help
+
+Look in [troubleshooting](docs/guide/troubleshooting.md), ask on
+[Discord](https://discord.gg/wSsVdRRnT3) or open an
+[issue](https://github.com/pley-media-server/pley/issues). Report a security
+problem [privately](SECURITY.md#reporting-a-vulnerability).
 
 ## License
 
 Pley is free software under the GNU Affero General Public License, version
 3, with an additional permission for app stores ([LICENSE](LICENSE)). The
-Kodi add-on is GPL-2.0-or-later. What that means, and third-party notices:
-[LICENSING.md](LICENSING.md). How to contribute, and the license of a
-contribution: [CONTRIBUTING.md](CONTRIBUTING.md) and [CLA.md](CLA.md).
+Kodi add-on is GPL-2.0-or-later. [LICENSING.md](LICENSING.md) explains both and
+has the third-party notices, and [CLA.md](CLA.md) covers contributions.

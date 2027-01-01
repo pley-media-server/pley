@@ -13,10 +13,12 @@ use std::time::Duration;
 use axum::Json;
 use axum::Router;
 use axum::extract::State;
+use axum::http::{Method, StatusCode};
+use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use pley_transcoder_api::{
-    API_VERSION, Capabilities, Chapter, Fingerprint, FingerprintRequest, MediaInfo, MediaStream, ProbeRequest,
-    StreamKind, TranscoderInfo, TranscoderStatus,
+    API_VERSION, Capabilities, Chapter, Fingerprint, FingerprintRequest, FrameStats, Frames, FramesRequest, MediaInfo,
+    MediaStream, ProbeRequest, StreamKind, TranscoderInfo, TranscoderStatus,
 };
 use serde_json::{Value, json};
 
@@ -60,20 +62,24 @@ fn theme_at(path: &str) -> usize {
         .map_or(usize::MAX / 2, |(_, at)| at)
 }
 
+/// Files named "Dub" have a theme of their own, those named "NoCredits" share
+/// no credits.
 fn fingerprint(req: &FingerprintRequest) -> Fingerprint {
     let first = (req.start_ms as f64 / item_ms()).round() as usize;
     let count = (req.duration_ms as f64 / item_ms()) as usize;
     let total = (duration_ms(&req.path) as f64 / item_ms()) as usize;
     let theme = theme_at(&req.path);
-    // From the file's name, not its path, which has the test's temporary
-    // folder in it: the same noise every run.
-    let name = std::path::Path::new(&req.path).file_name().unwrap().to_string_lossy();
+    // From the file's stem, not its path (which has the test's temporary folder)
+    // or extension (so two versions of one episode share the same audio).
+    let name = std::path::Path::new(&req.path).file_stem().unwrap().to_string_lossy();
     let own = name.bytes().fold(7u64, |h, b| h.wrapping_mul(31).wrapping_add(b as u64));
+    let song = if req.path.contains("Dub") { 3_000_000 } else { 1_000_000 };
+    let shared_credits = !req.path.contains("NoCredits");
     let data = (first..first + count)
         .map(|i| {
             if (theme..theme + THEME_ITEMS).contains(&i) {
-                noise(1_000_000 + (i - theme) as u64)
-            } else if i + CREDITS_ITEMS >= total {
+                noise(song + (i - theme) as u64)
+            } else if shared_credits && i + CREDITS_ITEMS >= total {
                 noise(2_000_000 + (i + CREDITS_ITEMS - total) as u64)
             } else {
                 noise(own.wrapping_mul(1_000_003).wrapping_add(i as u64))
@@ -81,6 +87,16 @@ fn fingerprint(req: &FingerprintRequest) -> Fingerprint {
         })
         .collect();
     Fingerprint { start_ms: req.start_ms, item_seconds: ITEM_SECONDS, data }
+}
+
+/// Key frames 5 s apart: pictures, then text on black for the last minute.
+fn frames(req: &FramesRequest) -> Frames {
+    let picture = FrameStats { black: 10.0, ylow: 30.0, yhigh: 150.0, ymax: 235.0, sat: 20.0, ..Default::default() };
+    let text = FrameStats { black: 97.0, ylow: 16.0, yhigh: 16.0, ymax: 235.0, ..Default::default() };
+    let asked = req.start_ms..req.start_ms + req.duration_ms;
+    let at = (0..DURATION_MS).step_by(5_000).filter(|ms| asked.contains(ms));
+    let frame = |ms| FrameStats { ms, ..if ms < DURATION_MS - 60_000 { picture } else { text } };
+    Frames { frames: at.map(frame).collect(), cues: None }
 }
 
 fn probe(path: &str) -> MediaInfo {
@@ -130,7 +146,21 @@ async fn start_transcoder() -> (Arc<AtomicUsize>, Arc<AtomicU32>, String) {
             "/v1/fingerprint",
             post(|State(count): State<Arc<AtomicUsize>>, Json(req): Json<FingerprintRequest>| async move {
                 count.fetch_add(1, Ordering::SeqCst);
-                Json(fingerprint(&req))
+                if req.path.contains("Silent") {
+                    let error = json!({"code": "no_audio", "message": "no audio"});
+                    return (StatusCode::UNPROCESSABLE_ENTITY, Json(error)).into_response();
+                }
+                Json(fingerprint(&req)).into_response()
+            }),
+        )
+        .route(
+            "/v1/frames",
+            post(|Json(req): Json<FramesRequest>| async move {
+                // Only of files named "Cards": the others' can't be read.
+                match req.path.contains("Cards") {
+                    true => Json(frames(&req)).into_response(),
+                    false => StatusCode::NOT_FOUND.into_response(),
+                }
             }),
         )
         .route("/v1/keyframes", post(|| async { axum::http::StatusCode::ACCEPTED }))
@@ -456,5 +486,228 @@ async fn a_replaced_file_is_analyzed_again_in_each_library_that_has_it() {
     for (&first, before) in firsts.iter().zip(before) {
         let later = summary(&markers(&app, &admin, first, 2).await[1]).1 - before;
         assert!((later - (LONGER_MS - DURATION_MS) / 1000).abs() <= 1, "{later} s later");
+    }
+}
+
+#[tokio::test]
+async fn versions_of_one_episode_are_not_compared_with_each_other() {
+    let (app, _, admin) = world().await;
+    // Two versions (identical audio) of each episode, with a shared theme but
+    // no shared credits. Season 2 has a single episode with two versions.
+    for (s, e) in [(1, 1), (1, 3), (2, 1)] {
+        for ext in ["mkv", "mp4"] {
+            app.media_file(&format!("tv/NoCredits (2020)/Season {s:02}/NoCredits - S{s:02}E{e:02}.{ext}"), 1024);
+        }
+    }
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let show = app.ids(tv, &admin).await["NoCredits"];
+    let seasons = app.children(show, &admin).await;
+    let s1 = app.children(seasons["Season 1"], &admin).await;
+    let s2 = app.children(seasons["Season 2"], &admin).await;
+    assert_eq!(
+        app.post(&format!("/api/items/{show}/analyze"), &admin, json!({})).await.status,
+        axum::http::StatusCode::ACCEPTED
+    );
+
+    // Each version gets its intro from the other episodes, and no credits from
+    // its own other version.
+    for (id, expected_start) in [(s1["Episode 1"], seconds(242)), (s1["Episode 3"], 0), (s2["Episode 1"], seconds(400))]
+    {
+        let found = markers(&app, &admin, id, 2).await;
+        assert_eq!(found.len(), 2, "unexpected markers for item {id}: {found:?}");
+        for marker in &found {
+            let intro = summary(marker);
+            assert_eq!((intro.0.as_str(), intro.3.as_str()), ("intro", "fingerprint"));
+            assert!((intro.1 - expected_start).abs() <= 1, "{intro:?}");
+        }
+    }
+}
+
+/// Analyzes the show `files` make, and gives the kind, start, end and source of
+/// every file's markers, by the file's name.
+async fn analyzed(files: &[&str]) -> std::collections::BTreeMap<String, Vec<(String, i64, i64, String)>> {
+    let (app, _, admin) = world().await;
+    for file in files {
+        app.media_file(&format!("tv/NoCredits (2020)/Season {}/NoCredits - {file}.mkv", &file[1..3]), 1024);
+    }
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let show = app.ids(tv, &admin).await["NoCredits"];
+    app.post(&format!("/api/items/{show}/analyze"), &admin, json!({})).await;
+    let done = async || -> i64 {
+        let sql = "SELECT COUNT(*) FROM marker_analysis WHERE fingerprinted";
+        sqlx::query_scalar(sql).fetch_one(&app.state.db.read).await.unwrap()
+    };
+    for _ in 0..1000 {
+        if done().await == files.len() as i64 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(done().await, files.len() as i64, "not every file was analyzed");
+    let mut found = std::collections::BTreeMap::new();
+    for file in files {
+        let markers: Vec<(String, i64, i64, String)> = sqlx::query_as(
+            "SELECT m.kind, m.start_ms, m.end_ms, m.source FROM markers m JOIN media_files f ON f.id = m.file_id
+             WHERE f.path LIKE ? ORDER BY m.start_ms",
+        )
+        .bind(format!("%NoCredits - {file}.mkv"))
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+        let seconds = |ms: i64| (ms as f64 / 1000.0).round() as i64;
+        let markers =
+            markers.into_iter().map(|(kind, start, end, source)| (kind, seconds(start), seconds(end), source));
+        found.insert(file.to_string(), markers.collect());
+    }
+    found
+}
+
+#[tokio::test]
+async fn a_dub_is_compared_with_the_other_episodes_dubs() {
+    // The second season's other episode has no theme: its first one gets its
+    // own from the first season's.
+    let files = [
+        "S01E01",
+        "S01E01 Dub",
+        "S01E03",
+        "S01E03 Dub",
+        "S01E04",
+        "S01E04 Dub",
+        "S02E01",
+        "S02E01 Dub",
+        "S02E02",
+        "S02E02 Dub",
+    ];
+    let found = analyzed(&files).await;
+    for (file, markers) in found {
+        let theme = theme_at(&file);
+        if theme > THEME_ITEMS * 10 {
+            assert_eq!(markers, [], "{file} has no theme");
+            continue;
+        }
+        let [(kind, start, _, source)] = &markers[..] else { panic!("{file}: {markers:?}") };
+        assert_eq!((kind.as_str(), source.as_str()), ("intro", "fingerprint"), "{file}");
+        assert!((start - seconds(theme)).abs() <= 1, "{file}: {markers:?}");
+    }
+}
+
+#[tokio::test]
+async fn an_episode_is_compared_with_the_version_that_has_sound() {
+    let found = analyzed(&["S01E01", "S01E03", "S01E03 Silent"]).await;
+    assert_eq!(found["S01E01"].len(), 1, "{found:?}");
+    assert_eq!(found["S01E03 Silent"], []);
+}
+
+#[tokio::test]
+async fn the_only_episode_of_a_show_gets_its_credits_from_the_pictures() {
+    let end = DURATION_MS / 1000;
+    let credits = [("credits".to_owned(), end - 60, end, "frames".to_owned())];
+    for files in [&["S01E01 Cards"][..], &["S01E01 Cards", "S01E01 Cards Dub"]] {
+        for (file, markers) in analyzed(files).await {
+            assert_eq!(markers, credits, "{file}");
+        }
+    }
+}
+
+/// An app of another server marks what it plays itself, before Pley would:
+/// one play, from its device, whichever version it played.
+#[tokio::test]
+async fn a_play_an_app_marks_itself_is_in_the_history() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Film (2001)/Film (2001).mkv", 2048);
+    app.media_file("movies/Film (2001)/Film (2001) {edition-Extended}.mkv", 2049);
+    let library = app.library(&admin, "Movies", "movies", "movies").await;
+    let film = app.ids(library, &admin).await["Film"];
+    let (short, long) = (6_000_000, 7_500_000);
+    let db = &app.state.db;
+    for (sql, length) in [
+        ("UPDATE media_files SET duration_ms = ?", short),
+        ("UPDATE media_files SET duration_ms = ? WHERE id = (SELECT MAX(id) FROM media_files)", long),
+        ("UPDATE items SET duration_ms = ?", long),
+    ] {
+        sqlx::query(sql).bind(length).execute(&db.write).await.unwrap();
+    }
+    let source = app
+        .jf_source(sqlx::query_scalar("SELECT MIN(id) FROM media_files").fetch_one(&db.read).await.unwrap(), &admin)
+        .await;
+    let item = app.jf_item(film);
+    let at = |ms: i64| Some(json!({"ItemId": item, "MediaSourceId": source, "PositionTicks": ms * 10_000}));
+    app.jf(Method::POST, "/Sessions/Playing/Progress", &admin, at(5_460_000)).await;
+    app.jf(Method::POST, &format!("/UserPlayedItems/{item}"), &admin, None).await;
+    app.jf(Method::POST, "/Sessions/Playing/Stopped", &admin, at(5_990_000)).await;
+    let history = app.get("/api/history", &admin).await.body;
+    let state = &app.get(&format!("/api/items/{film}"), &admin).await.body["user_state"];
+    assert_eq!((&history["total"], &state["play_count"], &state["position_ms"]), (&json!(1), &json!(1), &json!(0)));
+    assert_ne!(history["entries"][0]["device"], json!(null), "{history}");
+}
+
+/// Two versions as long as each other, whose credits begin elsewhere: the
+/// one that plays says when the movie is watched.
+#[tokio::test]
+async fn the_credits_of_the_version_that_plays_count() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Film (2001)/Film (2001).mkv", 2048);
+    app.media_file("movies/Film (2001)/Film (2001) {edition-Extended}.mkv", 2049);
+    let library = app.library(&admin, "Movies", "movies", "movies").await;
+    let film = app.ids(library, &admin).await["Film"];
+    let (hour, place) = (3_600_000, 3_450_000);
+    let db = &app.state.db;
+    sqlx::query("UPDATE media_files SET duration_ms = ?").bind(hour).execute(&db.write).await.unwrap();
+    let files: Vec<i64> = sqlx::query_scalar("SELECT id FROM media_files").fetch_all(&db.read).await.unwrap();
+    let caps = json!({"containers": ["mkv"], "video_codecs": ["h264"], "audio_codecs": ["aac"]});
+    let item = app.jf_item(film);
+    for (played, other) in [(files[0], files[1]), (files[1], files[0])] {
+        for (file, credits) in [(played, 3_500_000), (other, 3_000_000)] {
+            sqlx::query(
+                "INSERT OR REPLACE INTO markers (file_id, kind, start_ms, end_ms, source, created_at)
+                 VALUES (?, 'credits', ?, ?, 'chapter', 0)",
+            )
+            .bind(file)
+            .bind(credits)
+            .bind(hour)
+            .execute(&db.write)
+            .await
+            .unwrap();
+        }
+        // Whether the place was kept, once: each way starts from nothing.
+        let kept = async || {
+            let state = app.get(&format!("/api/items/{film}"), &admin).await.body["user_state"].clone();
+            sqlx::query("DELETE FROM user_item_state").execute(&db.write).await.unwrap();
+            (state["position_ms"].as_i64(), state["watched"].as_bool()) == (Some(place), Some(false))
+        };
+        let body = json!({"item_id": film, "file_id": played, "caps": caps, "mode": "direct"});
+        let session = app.post("/api/playback", &admin, body).await.body["session_id"].as_str().unwrap().to_owned();
+        let progress = format!("/api/items/{film}/progress");
+        let report = json!({"position_ms": place, "duration_ms": hour, "session_id": session, "state": "playing"});
+        app.post(&progress, &admin, report.clone()).await;
+        assert!(kept().await, "its session plays {played}");
+        app.delete(&format!("/api/sessions/{session}"), &admin).await;
+        assert_eq!(app.post(&progress, &admin, report).await.status, StatusCode::GONE);
+        assert!(kept().await, "stopped by someone");
+        let source = app.jf_source(played, &admin).await;
+        let report = json!({"ItemId": item, "MediaSourceId": source, "PositionTicks": place * 10_000});
+        app.jf(Method::POST, "/Sessions/Playing/Progress", &admin, Some(report)).await;
+        assert!(kept().await, "a Jellyfin app plays {played}");
+    }
+}
+
+/// A place in a longer version can be past the end of the one that plays.
+#[tokio::test]
+async fn a_start_past_the_end_of_the_version_that_plays_is_its_beginning() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Film (2001)/Film (2001).mkv", 2048);
+    let library = app.library(&admin, "Movies", "movies", "movies").await;
+    let film = app.ids(library, &admin).await["Film"];
+    sqlx::query("UPDATE media_files SET duration_ms = 3600000").execute(&app.state.db.write).await.unwrap();
+    let caps = json!({"containers": ["mkv"], "video_codecs": ["h264"], "audio_codecs": ["aac"]});
+    for (asked, starts) in [(3_599_999, 3_599_999), (3_600_000, 0), (4_000_000, 0)] {
+        let body = json!({"item_id": film, "caps": caps, "mode": "direct", "start_ms": asked});
+        app.post("/api/playback", &admin, body).await;
+        let session = app.state.sessions.list().pop().expect("a session");
+        assert_eq!(session.position_ms(), starts, "asked for {asked}");
+        app.state.sessions.remove(&session.id);
     }
 }

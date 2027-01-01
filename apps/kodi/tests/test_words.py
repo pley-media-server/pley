@@ -49,6 +49,10 @@ class WordsTest(unittest.TestCase):
         watched = {"kind": "movie", "duration_ms": 100, "user_state": {"position_ms": 25, "watched": True}}
         self.assertTrue(words.in_progress(watched))
         self.assertFalse(words.in_progress(dict(watched, kind="part")))
+        # A place in a longer version than the length here.
+        longer = {"kind": "movie", "duration_ms": 100, "user_state": {"position_ms": 102, "watched": False}}
+        self.assertTrue(words.in_progress(longer))
+        self.assertEqual((words.progress(longer), words.time_left(102, 100)), (1.0, ""))
         self.assertEqual(words.unwatched({"kind": "show", "leaf_count": 10, "viewed_leaf_count": 4}), 6)
         self.assertEqual(words.unwatched({"kind": "movie", "leaf_count": 10}), 0)
 

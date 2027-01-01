@@ -8,9 +8,9 @@ paths:
       description: |
         The profile's own plays, newest first: 50 without `limit`, and 200 at most.
 
-        A play is added once a movie, an episode or a track is 90 % played, or 30 seconds before the
-        end of an audiobook's part. Playing a title again adds another. Marking it watched by hand
-        doesn't.
+        A play is added once a title is played to its end: just before the credits of a movie or an
+        episode, as `POST /items/{id}/progress` says. Playing a title again adds another. Marking
+        it watched by hand doesn't, unless it was left in its last fifth.
 
         Plays of titles the account can't see are left out. An administrator can also list one
         account's plays with `user_id`, or everyone's with `all`. Of the apps, only Pley's own with
@@ -74,8 +74,8 @@ paths:
       description: |
         The rows in the order to show them, without the empty ones. Go by a row's `key`:
 
-        - `continue_watching`: movies and episodes part way through, and the next episode of shows
-          watched lately. 20 at most.
+        - `continue_watching`: movies and episodes part way through (of a show with several, the
+          one its Play starts), and the next episode of shows watched lately. 20 at most.
         - `continue_listening`: audiobooks part way through. 20 at most.
         - `my_list`: the 20 titles last added to My List.
         - Any other: a row an administrator put on Home, 30 titles at most. It shows collections, or
@@ -189,7 +189,7 @@ paths:
         - name: q
           in: query
           description: What to look for. Without it, or when it is blank, nothing is found.
-          schema: {type: string}
+          schema: {type: string, examples: [lantern]}
         - $ref: '#/components/parameters/limit'
         - $ref: '#/components/parameters/summaries'
       responses:

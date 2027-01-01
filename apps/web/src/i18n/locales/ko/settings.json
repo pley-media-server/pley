@@ -141,6 +141,10 @@
     "nfoToggle": "NFO 파일 읽기",
     "language": "제목 및 줄거리",
     "languageHint": "TMDB와 TheTVDB에 적용됩니다. TVmaze는 영어로 제공됩니다.",
+    "originalLanguages": "원래 언어 유지",
+    "originalLanguagesHint": "이 언어로 제작된 영화와 프로그램은 제목과 줄거리가 원래 언어로 표시되고, 없으면 위에서 고른 언어로 표시됩니다. TVmaze에는 적용되지 않습니다. 바꾸면 모든 영화와 프로그램의 정보를 다시 가져옵니다.",
+    "originalLanguagesAdd": "언어 추가…",
+    "originalLanguagesRemove": "삭제: {{language}}",
     "attribution": "이 제품은 TMDB API를 사용하지만 TMDB의 보증이나 인증을 받지 않았습니다. TV 메타데이터는 <tvdb>TheTVDB</tvdb>에서 가져옵니다. TVmaze의 TV 데이터는 <license>CC BY-SA</license> 라이선스를 따르며, MusicBrainz의 음악 데이터와 Open Library의 오디오북 데이터는 퍼블릭 도메인입니다. Audnexus의 오디오북 데이터와 커버, fanart.tv의 아티스트 사진은 각 소유자에게 권리가 있습니다.",
     "introdb": {
       "label": "TheIntroDB 사용",

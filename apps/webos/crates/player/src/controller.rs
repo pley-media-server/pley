@@ -1115,7 +1115,7 @@ impl PlaybackController {
             Then::Start => (self.current.clone(), false),
             Then::Switch { req, flush } => (req, flush),
         };
-        let at = plan::start_ms(&detail, &req);
+        let at = plan::start_ms(&detail, &req, choose_file(&detail, req.file_id, self.caps.as_ref()));
         self.load(detail, req, known);
         self.begin(at, gather.g, false, false, flush);
     }

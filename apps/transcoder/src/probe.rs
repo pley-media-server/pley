@@ -21,7 +21,7 @@ use crate::ffmpeg::Ffmpeg;
 use crate::metrics::Metrics;
 use crate::plan::MAX_DURATION_MS;
 use crate::readable::{LOOKS_AT_ONCE, says_unread, why_unread};
-use crate::util::{file_key, input_arg, input_options};
+use crate::util::{file_key, input_arg, input_options, secs};
 
 const CACHE_ENTRIES: usize = 4096;
 /// Packets read from the start of an MP4 or MOV file with its streams, for
@@ -31,6 +31,20 @@ const TIMED_PACKETS: &str = "%+#128";
 const MIN_TIMED_PACKETS: usize = 8;
 /// Packets of a suspect stream decoded to see the order its frames come out in.
 const ORDERED_PACKETS: &str = "%+#48";
+/// How far before a file's end its last packets are looked for (ms): a seek
+/// lands on the keyframe before that.
+const TAIL_MS: i64 = 1_000;
+/// How far past where a file says a track ends its last packet may (ms).
+const LATE_MS: i64 = 100;
+/// Longest wait for where a file's tracks end: one without an index is read
+/// all through for it.
+const TAIL_WAIT: Duration = Duration::from_secs(20);
+/// The same while a playback waits for the probe.
+const TAIL_WAIT_PLAYER: Duration = Duration::from_secs(5);
+/// How much is read at each place the end of a track is looked for (ms).
+const TRACK_LOOK_MS: i64 = 10_000;
+/// At how many places after where a track seems to end it is looked for again.
+const GAP_LOOKS: i64 = 6;
 /// What ffprobe shows of the first frames' side data: each kind's type, the
 /// brightness HDR10's static metadata gives ([`hdr10_peak_in_frames`]), and
 /// of Dolby Vision's metadata what tells its profile
@@ -75,24 +89,38 @@ impl Prober {
     }
 
     pub async fn probe(&self, path: &Path) -> anyhow::Result<Arc<MediaInfo>> {
-        self.probe_with(path, &self.limiter).await
+        self.probe_with(path, false, |_| true).await
+    }
+
+    /// [`Self::probe`] for the server, which keeps what it says: one a
+    /// playback waited for, which may not say where the tracks end, isn't
+    /// taken.
+    pub async fn probe_to_keep(&self, path: &Path) -> anyhow::Result<Arc<MediaInfo>> {
+        self.probe_with(path, false, |known| known.ends_read || known.video().is_none()).await
     }
 
     /// [`Self::probe`] for a playback waiting for it: on slots of its own,
     /// not in line behind the others.
     pub async fn probe_now(&self, path: &Path) -> anyhow::Result<Arc<MediaInfo>> {
-        self.probe_with(path, &self.urgent).await
+        self.probe_with(path, true, |_| true).await
     }
 
-    async fn probe_with(&self, path: &Path, slots: &Semaphore) -> anyhow::Result<Arc<MediaInfo>> {
+    /// Probes `path`, on the slots of its own when `urgent`, unless what is
+    /// known of it `will_do`.
+    async fn probe_with(
+        &self,
+        path: &Path,
+        urgent: bool,
+        will_do: impl Fn(&MediaInfo) -> bool,
+    ) -> anyhow::Result<Arc<MediaInfo>> {
         let key = file_key(path).with_context(|| format!("cannot access {}", path.display()))?;
-        if let Some(hit) = self.cache.lock().map.get(&key) {
+        if let Some(hit) = self.cache.lock().map.get(&key).filter(|known| will_do(known)) {
             return Ok(hit.clone());
         }
-        let _permit = slots.acquire().await?;
+        let _permit = if urgent { &self.urgent } else { &self.limiter }.acquire().await?;
         let started = Instant::now();
         Metrics::inc(&self.metrics.probes);
-        let result = self.run_ffprobe(path).await;
+        let result = self.run_ffprobe(path, urgent).await;
         self.metrics
             .probe_ms_total
             .fetch_add(started.elapsed().as_millis() as u64, std::sync::atomic::Ordering::Relaxed);
@@ -100,6 +128,10 @@ impl Prober {
             Ok(info) => {
                 let info = Arc::new(info);
                 let mut cache = self.cache.lock();
+                // Another may have said meanwhile what this one had no time to.
+                if let Some(whole) = cache.map.get(&key).filter(|known| known.ends_read && !info.ends_read) {
+                    return Ok(whole.clone());
+                }
                 if cache.map.insert(key.clone(), info.clone()).is_none() {
                     cache.order.push_back(key);
                     while cache.order.len() > CACHE_ENTRIES {
@@ -135,12 +167,12 @@ impl Prober {
         if crate::source::is_remote(path) {
             return ApiError::Failed(format!("{err:#}"));
         }
-        let slots = if urgent { &self.urgent } else { &self.limiter };
         match why_unread(self.looks.clone(), path).await {
             // The file reads now, though ffprobe says that it couldn't: it
             // says so of files that end early too, whenever it is asked.
             Ok(None)
-                if says_unread(message) && !self.probe_with(path, slots).await.is_err_and(|e| e.is::<Rejected>()) =>
+                if says_unread(message)
+                    && !self.probe_with(path, urgent, |_| true).await.is_err_and(|e| e.is::<Rejected>()) =>
             {
                 ApiError::Internal(err)
             }
@@ -169,7 +201,7 @@ impl Prober {
         cache.order.push_back(key);
     }
 
-    async fn run_ffprobe(&self, path: &Path) -> anyhow::Result<MediaInfo> {
+    async fn run_ffprobe(&self, path: &Path, urgent: bool) -> anyhow::Result<MediaInfo> {
         if !self.ff.caps.ffprobe_available {
             bail!("ffprobe is not available");
         }
@@ -206,7 +238,124 @@ impl Prober {
             }
         }
         self.read_first_frames(path, &mut info).await;
+        let limit = if urgent { TAIL_WAIT_PLAYER } else { TAIL_WAIT };
+        let read = tokio::time::timeout(limit, self.read_ends(path, &mut info)).await;
+        if read.is_err() {
+            tracing::debug!("{}: where its tracks end was not read in time", path.display());
+        }
+        // One a playback waited for had less time: it is looked for again.
+        info.ends_read = read.is_ok() || !urgent;
         Ok(info)
+    }
+
+    /// Reads where the picture and each sound of `info` end
+    /// ([`MediaStream::ends_ms`], which holds what the file says of it until
+    /// then): from the file's last packets, and for a track that has none
+    /// there, from what the file says, if that is before them, or else by
+    /// looking for its last. The container says only how long its longest
+    /// track is, and players ask for all of that.
+    async fn read_ends(&self, path: &Path, info: &mut MediaInfo) {
+        let said: Vec<Option<i64>> = info.streams.iter_mut().map(|s| s.ends_ms.take()).collect();
+        let Some(duration) = info.duration_ms.filter(|d| *d > 0) else { return };
+        // Whoever relays an address may not have its end.
+        if info.video().is_none() || crate::source::is_remote(path) {
+            return;
+        }
+        let start = info.start_ms.unwrap_or(0);
+        let tail = (duration - TAIL_MS).max(0);
+        let Some(last) = self.last_packets(path, start, tail, false).await else { return };
+        let latest = last.values().copied().max().unwrap_or(0);
+        for (stream, said) in info.streams.iter_mut().zip(said).filter(|(s, _)| s.kind != StreamKind::Subtitle) {
+            stream.ends_ms = match (last.get(&stream.index), said.filter(|said| *said <= latest)) {
+                (Some(end), _) => Some(*end),
+                (None, Some(said)) if self.ends_near(path, start, said, stream.index).await => Some(said),
+                (None, _) => self.end_of(path, start, tail, stream.index).await,
+            };
+        }
+    }
+
+    /// Whether `stream` may end at `said`, as the file says: it has packets
+    /// just before, and none past it. A track that starts late doesn't, where
+    /// that is how long it lasts (mkvmerge's tag), or how long the file is
+    /// (what ffprobe says of one it hasn't come to).
+    async fn ends_near(&self, path: &Path, start: i64, said: i64, stream: i64) -> bool {
+        let Some(last) = self.last_packets(path, start, (said - TAIL_MS).max(0), true).await else { return true };
+        last.get(&stream).is_some_and(|end| *end <= said + LATE_MS)
+    }
+
+    /// Where `stream`, which has no packet from `until` on, ends (in MPEG-TS
+    /// up to a third of a second early: a track's last frames come only with
+    /// those after them, or the file's end). `None` where it can't be told: a
+    /// look that finds nothing may be in a gap of the track's.
+    async fn end_of(&self, path: &Path, start: i64, until: i64, stream: i64) -> Option<i64> {
+        let (mut end, mut none_from) = (0, until);
+        while none_from - end > TRACK_LOOK_MS {
+            let middle = i64::midpoint(end, none_from);
+            match self.last_packets(path, start, middle, true).await?.get(&stream) {
+                Some(&later) if later > middle => end = later,
+                _ => none_from = middle,
+            }
+        }
+        let last = self.last_packets(path, start, end, true).await?.get(&stream).copied();
+        let end = last.unwrap_or(0).max(end);
+        for part in 1..=GAP_LOOKS {
+            let at = end + (until - end) * part / (GAP_LOOKS + 1);
+            let later = self.last_packets(path, start, at, true).await?.get(&stream).copied();
+            if later.is_some_and(|later| later > end + TAIL_MS) {
+                tracing::debug!("{}: stream {stream} goes on after a gap", path.display());
+                return None;
+            }
+        }
+        Some(end).filter(|end| *end > 0)
+    }
+
+    /// When the last packet of each stream ends, from the keyframe at or
+    /// before `from` on, to the file's end or a `part` of a little more than
+    /// [`TRACK_LOOK_MS`]: times from the container's `start`. `None` when
+    /// they can't be read.
+    async fn last_packets(&self, path: &Path, start: i64, from: i64, part: bool) -> Option<HashMap<i64, i64>> {
+        let mut cmd = self.ff.probe_command();
+        cmd.args(["-v", "error", "-show_entries", "packet=stream_index,pts_time,duration_time", "-of", "csv=p=0"]);
+        // (Of every stream: with one selected, ffprobe reads on until that
+        // one gets there, past its end to the file's.)
+        let most = if part { format!("+{}", secs(TRACK_LOOK_MS + TAIL_MS)) } else { String::new() };
+        cmd.args(["-read_intervals", &format!("{}%{most}", secs(from + start))])
+            .args(input_options(path))
+            .arg(input_arg(path))
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        let output = cmd.spawn().ok()?.wait_with_output().await.ok()?;
+        if !output.status.success() {
+            tracing::debug!("{}: its last packets were not read", path.display());
+            return None;
+        }
+        let mut ends = HashMap::new();
+        for line in String::from_utf8_lossy(&output.stdout).lines() {
+            let mut fields = line.split(',');
+            let index = fields.next().and_then(|index| index.parse().ok());
+            let shown = fields.next().and_then(|at| at.parse::<f64>().ok());
+            let (Some(index), Some(shown)) = (index, shown) else { continue };
+            let lasts = fields.next().and_then(parse_secs_ms).unwrap_or(0);
+            let end = ((shown * 1000.0).round() as i64).saturating_add(lasts).saturating_sub(start);
+            let end = end.clamp(-MAX_DURATION_MS, MAX_DURATION_MS);
+            ends.entry(index).and_modify(|last: &mut i64| *last = end.max(*last)).or_insert(end);
+        }
+        Some(ends)
+    }
+
+    /// `media` (the server's) with where its picture and sound end, which
+    /// it lacks from before probes read that: from the file's own probe,
+    /// which the prober keeps, for a playback that waits for it.
+    pub async fn with_ends(&self, path: &Path, media: &MediaInfo) -> MediaInfo {
+        let mut known = media.clone();
+        if let Ok(probed) = self.probe_now(path).await {
+            for stream in &mut known.streams {
+                stream.ends_ms = probed.stream(stream.index).and_then(|p| p.ends_ms);
+            }
+            known.ends_read = probed.ends_read;
+        }
+        known
     }
 
     /// `media` (the server's) with what Rockchip's jobs need of its video
@@ -661,6 +810,7 @@ struct RawStream {
     sample_rate: Option<String>,
     bit_rate: Option<String>,
     duration: Option<String>,
+    start_time: Option<String>,
     #[serde(default)]
     disposition: HashMap<String, i64>,
     #[serde(default)]
@@ -712,6 +862,7 @@ pub fn parse_ffprobe_json(json: &[u8], path: &Path) -> anyhow::Result<MediaInfo>
     let raw: RawOutput = serde_json::from_slice(json).context("parsing ffprobe output")?;
     let format = raw.format.as_ref();
     let format_name = format.and_then(|f| f.format_name.clone());
+    let start_ms = format.and_then(|f| parse_start_ms(f.start_time.as_deref()));
 
     let mut has_cover_art = false;
     let mut streams = Vec::new();
@@ -737,6 +888,11 @@ pub fn parse_ffprobe_json(json: &[u8], path: &Path) -> anyhow::Result<MediaInfo>
             .and_then(parse_secs_ms)
             .or_else(|| tags.get("duration").and_then(|d| parse_clock_ms(d)));
         stream_durations.extend(duration);
+        // Until its packets say (`Prober::read_ends`): Matroska's tag is
+        // when it ends (FFmpeg's; mkvmerge's is how long it lasts, which
+        // `Prober::ends_near` sees), the others' how long it lasts.
+        let began = parse_start_ms(s.start_time.as_deref()).filter(|_| s.duration.is_some());
+        let ends_ms = duration.map(|d| d + began.unwrap_or(0) - start_ms.unwrap_or(0));
         let mut stream = MediaStream {
             index: s.index,
             kind,
@@ -751,6 +907,7 @@ pub fn parse_ffprobe_json(json: &[u8], path: &Path) -> anyhow::Result<MediaInfo>
                 .or_else(|| tags.get("bps").and_then(|b| b.parse().ok())),
             profile: s.profile.clone().filter(|p| !p.is_empty() && p != "unknown"),
             codec: codec.clone(),
+            ends_ms,
             ..Default::default()
         };
         match kind {
@@ -858,13 +1015,8 @@ pub fn parse_ffprobe_json(json: &[u8], path: &Path) -> anyhow::Result<MediaInfo>
         })
         .collect();
 
-    let start_ms = format
-        .and_then(|f| f.start_time.as_deref())
-        .and_then(|v| v.trim().parse::<f64>().ok())
-        .filter(|v| v.is_finite() && v.abs() * 1000.0 <= MAX_DURATION_MS as f64)
-        .map(|v| (v * 1000.0).round() as i64);
-
     Ok(MediaInfo {
+        ends_read: false,
         container: normalize_container(format_name.as_deref(), path, &streams),
         format_name,
         duration_ms,
@@ -926,7 +1078,14 @@ fn size_over_bitrate(format: Option<&RawFormat>, streams: &[MediaStream]) -> Opt
     i64::try_from(i128::from(size) * 8_000 / bitrate).ok()
 }
 
-fn parse_rate(value: Option<&str>) -> Option<f64> {
+/// Where a file or a stream starts (ms), which may be before 0.
+fn parse_start_ms(value: Option<&str>) -> Option<i64> {
+    let secs: f64 = value?.trim().parse().ok()?;
+    let plausible = secs.is_finite() && secs.abs() * 1000.0 <= MAX_DURATION_MS as f64;
+    plausible.then(|| (secs * 1000.0).round() as i64)
+}
+
+pub(crate) fn parse_rate(value: Option<&str>) -> Option<f64> {
     let value = value?;
     let (num, den) = value.split_once('/').unwrap_or((value, "1"));
     let num: f64 = num.parse().ok()?;
@@ -1094,6 +1253,120 @@ mod tests {
         let mut none = prober("x");
         Arc::get_mut(&mut none.ff).unwrap().ffprobe = dir.path().join("no-ffprobe");
         assert!(matches!(answer(&none, &movie).await, ApiError::Internal(_)));
+    }
+
+    /// Where the picture and the sound end is read from the file: from what
+    /// it says, and where it says nothing (or wrong) by looking for it. The
+    /// server's media info from before gets it too. Needs FFmpeg (skipped
+    /// otherwise).
+    #[tokio::test]
+    async fn where_the_picture_and_the_sound_end_is_read() {
+        if !crate::testing::has_encoder("libx264") {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        let make = |name: &str, picture: u32, sound: u32| {
+            let file = dir.path().join(name);
+            let mut ffmpeg = std::process::Command::new("ffmpeg");
+            ffmpeg.args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i"]);
+            ffmpeg.arg(format!("color=black:s=64x36:r=10:d={picture}"));
+            ffmpeg.args([
+                "-f",
+                "lavfi",
+                "-i",
+                &format!("sine=d={sound}"),
+                "-c:v",
+                "libx264",
+                "-tune",
+                "zerolatency",
+                "-g",
+                "20",
+                "-c:a",
+                "aac",
+            ]);
+            assert!(ffmpeg.arg(&file).status().unwrap().success());
+            file
+        };
+        let ff = Ffmpeg {
+            ffmpeg: "ffmpeg".into(),
+            ffprobe: "ffprobe".into(),
+            caps: pley_transcoder_api::Capabilities { ffprobe_available: true, ..Default::default() },
+            segment_times_relative: true,
+        };
+        let prober = Prober::new(Arc::new(ff), Arc::new(Metrics::default()), 1);
+        // A sound that pauses for longer than a look isn't taken to end
+        // there.
+        let pauses = dir.path().join("pauses.mkv");
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=black:s=64x36:r=10:d=120"])
+            .args(["-f", "lavfi", "-i", "sine=d=110", "-bsf:a", "noise=drop=between(pts*tb\\,40\\,75)"])
+            .args(["-c:v", "libx264", "-g", "20", "-c:a", "aac"])
+            .arg(&pauses)
+            .status()
+            .unwrap();
+        assert!(made.success());
+        assert_eq!(prober.end_of(&pauses, 0, 119_000, 1).await, None);
+        // A sound that starts late, in a file that says how long it lasts, as
+        // mkvmerge writes, not when it ends, as FFmpeg does. (Of the later
+        // one, ffprobe says it is as long as the file.)
+        for (starts, lasts) in [("0.6", "7.0"), ("20", "25.0")] {
+            let late = dir.path().join("late.mkv");
+            let made = std::process::Command::new("ffmpeg")
+                .args([
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-y",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "color=black:s=64x36:r=10:d=60",
+                ])
+                .args(["-itsoffset", starts, "-f", "lavfi", "-i", &format!("sine=d={lasts}")])
+                .args(["-c:v", "libx264", "-g", "20", "-c:a", "aac"])
+                .arg(&late)
+                .status()
+                .unwrap();
+            assert!(made.success());
+            let ends = starts.parse::<f64>().unwrap() + lasts.parse::<f64>().unwrap();
+            let mut bytes = std::fs::read(&late).unwrap();
+            let tag = format!("00:00:{:02}.", ends as u32);
+            let at = bytes.windows(tag.len()).rposition(|w| w == tag.as_bytes()).expect("the sound's DURATION");
+            let said = format!("00:00:{:012.9}", lasts.parse::<f64>().unwrap());
+            bytes[at..at + said.len()].copy_from_slice(said.as_bytes());
+            std::fs::write(&late, bytes).unwrap();
+            let found = prober.probe(&late).await.unwrap().streams[1].ends_ms.unwrap();
+            assert!((found - (ends * 1000.0) as i64).abs() < 150, "from {starts} s for {lasts} s: {found}");
+        }
+        for (picture, sound) in [(7, 60), (60, 7), (33, 60), (12, 12)] {
+            for kind in ["mkv", "mp4", "ts"] {
+                let file = make(&format!("p{picture}s{sound}.{kind}"), picture, sound);
+                let info = prober.probe(&file).await.unwrap();
+                let near = |end: Option<i64>, s: u32| (end.unwrap() - i64::from(s) * 1_000).abs() < 150;
+                let ends = |info: &MediaInfo| info.streams.iter().map(|s| s.ends_ms).collect::<Vec<_>>();
+                let found = ends(&info);
+                assert!(near(found[0], picture) && near(found[1], sound), "{}: {found:?}", file.display());
+                // Looked for, as where the file says nothing of it: MPEG-TS gives
+                // the last frames of a track only with those after them.
+                let (start, until) = (info.start_ms.unwrap_or(0), info.duration_ms.unwrap() - TAIL_MS);
+                let shorter = if picture < sound { 0 } else { 1 };
+                if picture != sound {
+                    let end = prober.end_of(&file, start, until, shorter).await.unwrap();
+                    assert!((end - found[shorter as usize].unwrap()).abs() < 350, "{}: {end}", file.display());
+                }
+                let mut older = (*info).clone();
+                older.streams.iter_mut().for_each(|s| s.ends_ms = None);
+                let known = prober.with_ends(&file, &older).await;
+                assert_eq!(ends(&known), found);
+                // One that couldn't say in time does for a player, not for
+                // the server to keep.
+                older.ends_read = false;
+                prober.remember(&file, older);
+                assert!(!prober.probe_now(&file).await.unwrap().ends_read);
+                assert!(!prober.probe(&file).await.unwrap().ends_read);
+                assert_eq!(ends(&prober.probe_to_keep(&file).await.unwrap()), found);
+            }
+        }
     }
 
     /// Media info from before probes read the pixels' shape (the server's)

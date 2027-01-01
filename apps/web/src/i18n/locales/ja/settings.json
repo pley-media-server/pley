@@ -141,6 +141,10 @@
     "nfoToggle": "NFOファイルを読み込む",
     "language": "タイトルとあらすじ",
     "languageHint": "TMDBとTheTVDB用です。TVmazeは英語です。",
+    "originalLanguages": "原語のままにする",
+    "originalLanguagesHint": "これらの言語で作られた映画や番組は、タイトルとあらすじがその言語になります。ない場合は上の言語になります。TVmazeには適用されません。変更すると、すべての映画と番組を取得し直します。",
+    "originalLanguagesAdd": "言語を追加…",
+    "originalLanguagesRemove": "{{language}}を削除",
     "attribution": "この製品はTMDB APIを使用していますが、TMDBによる承認または認定を受けたものではありません。テレビ番組のメタデータは <tvdb>TheTVDB</tvdb> から取得しています。TVmazeのテレビ番組データは <license>CC BY-SA</license> でライセンスされています。MusicBrainzの音楽データとOpen Libraryのオーディオブックデータはパブリックドメインです。Audnexusのオーディオブックデータとカバー、fanart.tv のアーティストの写真は、それぞれの所有者に帰属します。",
     "introdb": {
       "label": "TheIntroDBを使う",

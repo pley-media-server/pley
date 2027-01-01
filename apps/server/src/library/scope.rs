@@ -23,7 +23,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
 use super::LibraryKind;
-use super::walk::{Part, is_subtitle_folder, left_out_folder};
+use super::walk::{Part, is_plexmatch, is_subtitle_folder, left_out_folder};
 
 /// More paths than this changing at once (a folder of titles copied in)
 /// have the whole library scanned: some systems drop notifications when
@@ -110,8 +110,11 @@ impl Scope {
             // The library folder itself: all of it.
             let &name = names.first()?;
             // Nothing changes in what a walk never looks at, whatever the
-            // depth: hidden files and folders, system folders, samples.
-            if names.iter().any(|name| left_out_folder(name, kind)) {
+            // depth: hidden files and folders, system folders, samples. A
+            // `.plexmatch` file is read in the folders of a library's folder.
+            let hints = names.len() > 1 && !kind.is_audio() && is_plexmatch(path);
+            let looked_at = if hints { &names[..names.len() - 1] } else { &names[..] };
+            if looked_at.iter().any(|name| left_out_folder(name, kind)) {
                 continue;
             }
             let part = &mut parts[index];
@@ -289,6 +292,10 @@ mod tests {
         }
         let scope = changed(&left_out.iter().map(PathBuf::as_path).collect::<Vec<_>>()).unwrap();
         assert!(scope.is_empty(), "{scope:?}");
+        // But for a show's `.plexmatch` file.
+        let hints = movies.join("Film One (2001)/Season 1/.plexmatch");
+        assert!(changed(&[&hints]).unwrap().holds(&movies.join("Film One (2001)/Film One (2001).mkv")));
+        assert!(changed(&[&movies.join(".plexmatch")]).unwrap().is_empty());
         // Music keeps sample folders.
         let music = Scope::of(&roots, LibraryKind::Music, &[movies.join("Sample/x.mp3")]).unwrap();
         assert!(music.holds(&movies.join("Sample/x.mp3")));

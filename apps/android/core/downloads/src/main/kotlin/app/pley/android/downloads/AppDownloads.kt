@@ -19,6 +19,7 @@ import app.pley.android.data.Session
 import app.pley.android.model.ItemDetail
 import app.pley.android.model.ItemKind
 import app.pley.android.model.ItemSummary
+import app.pley.android.model.MarkerKind
 import app.pley.android.model.MediaFile
 import app.pley.android.model.PleyJson
 import app.pley.android.model.ProgressReport
@@ -85,6 +86,7 @@ class AppDownloads internal constructor(
 
     private val runner = DownloadRunner(store, sources, gate, ::mobileAllowed, io, clock, profile = ::current)
     private val flushing = Mutex()
+    private val finished = FinishedPlays(clock)
 
     /** Until when reports go straight to the queue: the server didn't answer a moment ago. */
     @Volatile
@@ -246,17 +248,33 @@ class AppDownloads internal constructor(
     override suspend fun report(itemId: Long, report: ProgressReport) {
         val (server, userId) = current() ?: return
         val key = Key(server, userId, itemId)
-        val duration = report.durationMs ?: store.get(key)?.durationMs
-        val finished = duration != null && duration > 0 && report.positionMs >= duration * WATCHED_SHARE
+        val saved = store.get(key)
+        val duration = report.durationMs ?: saved?.durationMs
+        // The credits, from the details saved with it: read near the end only.
+        val credits = if (duration != null && report.positionMs >= duration * FinishedPlays.ENDING_SHARE) {
+            detail(itemId)?.markers?.firstOrNull { it.fileId == saved?.fileId && it.kind == MarkerKind.Credits }
+        } else {
+            null
+        }
+        if (saved == null || !saved.watched || saved.positionMs > 0) finished.forget(key)
+        val said = finished.report(key, saved?.kind, report.positionMs, duration, credits)
         withContext(io) {
             // Where it was left, on the download too: Resume works offline.
             store.update(key, persist = report.state != ProgressState.Playing) {
-                it.copy(positionMs = if (finished) 0 else report.positionMs, watched = it.watched || finished)
+                it.copy(positionMs = if (said.watched) 0 else report.positionMs, watched = it.watched || said.watched)
             }
         }
+        // Gone back a little from where it was finished, that report is the one that waits: it says it was watched.
         val pending = PendingReport(server, userId, itemId, report.positionMs, report.durationMs, report.state, clock())
+            .takeUnless { said.again }
+        // And it goes first: told of a newer place, the server would drop it as late.
+        if (said.again && clock() >= offlineUntil) {
+            flushReports(server, userId)
+            // Another is sending it, or it couldn't go: this one says no more than it.
+            if (withContext(io) { reports.of(server, userId).any { it.itemId == itemId } }) return
+        }
         if (clock() < offlineUntil) {
-            withContext(io) { reports.add(pending) }
+            withContext(io) { pending?.let(reports::add) }
             return
         }
         try {
@@ -267,12 +285,12 @@ class AppDownloads internal constructor(
         } catch (e: ApiException) {
             // The server answered: there is nothing to send again, unless what
             // answered was trouble on the way (a proxy, a tunnel).
-            if (e.status >= 500) withContext(io) { reports.add(pending) }
+            if (e.status >= 500) withContext(io) { pending?.let(reports::add) }
         } catch (_: IOException) {
             offlineUntil = clock() + OFFLINE_MS
-            withContext(io) { reports.add(pending) }
+            withContext(io) { pending?.let(reports::add) }
         } catch (_: Exception) {
-            withContext(io) { reports.add(pending) }
+            withContext(io) { pending?.let(reports::add) }
         }
     }
 
@@ -427,9 +445,6 @@ class AppDownloads internal constructor(
                 .filter { it.kind == ItemKind.Episode && it.showId == now.showId && it.state == DownloadState.Done && order.compare(it, now) > 0 }
                 .minWithOrNull(order)
         }
-
-        /** A share of the duration past which a download played here counts as watched, as on the server. */
-        const val WATCHED_SHARE = 0.9
 
         /** After a report couldn't go, the next ones wait this long before trying the network again. */
         const val OFFLINE_MS = 60_000L

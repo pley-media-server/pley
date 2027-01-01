@@ -8,6 +8,23 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- A download played offline counts as watched just before its credits, as on
+  the server, instead of at 90%.
+
+### Fixed
+
+- A movie or an episode stopped late in a longer version shows as started, and
+  a shorter version starts over instead of ending at once.
+
+## [0.1.35] - 2026-12-30
+
+### Fixed
+
+- Skipping or resuming in an MKV file without a seek index no longer starts
+  it over.
+
 ## [0.1.34] - 2026-12-29
 
 ### Added
@@ -1240,7 +1257,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-29...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-30...HEAD
+[0.1.35]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-30
 [0.1.34]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22

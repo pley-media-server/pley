@@ -762,11 +762,12 @@ async fn stop_on_device(w: &World) {
 async fn a_new_cast_takes_the_device_over_without_stopping_it() {
     let mut w = world().await;
     w.app.get("/api/remote/devices?nearby=1", &w.admin).await;
-    for start_ms in [0, 600_000] {
+    // The first from the place of a longer version, past the end of this one: it starts over.
+    for (start_ms, from) in [(LENGTH_MS, 0), (600_000, 600_000)] {
         let body = json!({"item_id": w.film, "start_ms": start_ms});
         let cast = w.app.post("/api/remote/devices/cast:dev/cast", &w.admin, body).await;
         assert_eq!(cast.status, StatusCode::NO_CONTENT, "{}", cast.text());
-        assert_eq!(next(&mut w.sent, "LOAD").await.1["currentTime"], start_ms as f64 / 1000.0);
+        assert_eq!(next(&mut w.sent, "LOAD").await.1["currentTime"], from as f64 / 1000.0);
     }
     // The first cast's session ends as the second plays, and nothing
     // stopped the device on the way (the first checks its session every 5 s).

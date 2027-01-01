@@ -125,6 +125,8 @@ sub init()
     m.restarts = []
     ' The caption mode before pley turned captions on for its subtitles.
     m.captionMode = invalid
+    ' Whether a report said it was played to where it counts as watched.
+    m.counted = false
     ' The file's intro and credits, and the one the playhead is in; Skip
     ' for it (Player.brs's playerSkipNew): when it first showed, and a part
     ' just skipped, which keeps its button away until the playhead is past
@@ -450,6 +452,8 @@ end sub
 sub open(itemId as dynamic, startMs as integer, item as dynamic, mode as string)
     abandonPlayback()
     m.attempt = m.attempt + 1
+    ' The same title in another quality is still the play that finished it.
+    if httpNumber(itemId, 0) <> httpNumber(m.itemId, 0) then m.counted = false
     m.itemId = itemId
     m.startMs = startMs
     m.positionMs = startMs
@@ -674,10 +678,12 @@ end sub
 ' Plays once both the item and the session are there.
 sub begin()
     if m.item = invalid or m.info = invalid then return
+    m.durationMs = httpNumber(m.info.duration_ms, 0)
+    m.startMs = playerWithin(m.startMs, m.durationMs)
+    m.positionMs = m.startMs
     m.stillAt = m.startMs
     m.stillSince = m.clock.TotalMilliseconds()
     m.stallTimer.control = "start"
-    m.durationMs = httpNumber(m.info.duration_ms, 0)
     m.markers = playerFileMarkers(m.item, m.info.file_id, m.durationMs)
     m.upNextAt = playerUpNextAt(m.durationMs, m.markers)
     ' The sync remembered for this file moves every text track.
@@ -1252,7 +1258,8 @@ end sub
 ' screens showing the title follow (Ui.brs's uiNoteChange).
 sub report(state as string)
     if m.sessionId = "" then return
-    if state = "stopped" then uiNoteChange({ itemId: m.itemId, action: "played", positionMs: m.positionMs, durationMs: m.durationMs, watched: playerWatched(m.positionMs, m.durationMs) })
+    m.counted = playerWatched(httpString(m.item.kind), m.positionMs, m.durationMs, m.markers, m.counted)
+    if state = "stopped" then uiNoteChange({ itemId: m.itemId, action: "played", positionMs: m.positionMs, durationMs: m.durationMs, watched: m.counted })
     m.lastReportAt = m.clock.TotalMilliseconds()
     path = "/api/items/" + urlValue(m.itemId) + "/progress"
     ' With the tracks playing and the quality picked, which the user's

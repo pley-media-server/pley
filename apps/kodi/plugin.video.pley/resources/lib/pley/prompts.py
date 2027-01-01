@@ -97,10 +97,9 @@ class Moments:
         time only. A seek inside the marker keeps them where they are."""
         self.shown_since.setdefault(key(marker), self.clock())
 
-    def credits_from(self):
-        """Where the credits start, if a marker says (ms)."""
-        starts = [m["start_ms"] for m in self.markers if m["kind"] == "credits"]
-        return min(starts) if starts else None
+    def credits(self):
+        """The credits' marker, if there is one."""
+        return min((m for m in self.markers if m["kind"] == "credits"), key=lambda m: m["start_ms"], default=None)
 
     def dismiss(self, marker: dict) -> None:
         self.dismissed.add(key(marker))

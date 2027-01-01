@@ -622,7 +622,7 @@ pub struct HistoryUser {
     pub avatar_color: Option<String>,
 }
 
-/// A play, recorded once it reached 90 %, with the device it played on.
+/// A play, recorded once the item counted as watched, with the device it played on.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct HistoryEntry {
     pub id: i64,

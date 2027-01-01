@@ -58,12 +58,15 @@ public static class PlaybackPlan
         return best ?? preferred ?? item.Files.FirstOrDefault();
     }
 
-    /// <summary>Where to start: as asked, else from the start when asked, else the resume point (a rewatch's too).</summary>
-    public static long StartMs(ItemDetail item, long? startMs, bool fromStart)
+    /// <summary>
+    /// Where to start in <paramref name="file"/>: as asked, else from the start when asked, else the resume
+    /// point (a rewatch's too). A longer version's place is the start of a file that ends before it: it would
+    /// end at once.
+    /// </summary>
+    public static long StartMs(ItemDetail item, long? startMs, bool fromStart, MediaFile? file = null)
     {
-        if (startMs is long at) return Math.Max(0, at);
-        if (fromStart) return 0;
-        return Math.Max(0, item.UserState.PositionMs);
+        var start = Math.Max(0, startMs ?? (fromStart ? 0 : item.UserState.PositionMs));
+        return file?.DurationMs is long ends && ends > 0 && start >= ends ? 0 : start;
     }
 
     public static IReadOnlyList<MediaStream> AudioStreams(MediaFile? file) => (file?.Streams ?? new MediaStream[0]).Where(s => s.Kind == "audio").ToList();
