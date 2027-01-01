@@ -375,7 +375,7 @@ export interface RecordingsSpace {
   }[];
 }
 
-export type SourceKind = "m3u" | "xtream" | "hdhomerun";
+export type SourceKind = "m3u" | "xtream" | "stalker" | "hdhomerun";
 
 /** What an HDHomeRun tuner says it is. */
 export interface HdhomerunDevice {
@@ -402,6 +402,8 @@ export interface LiveSource {
   url: string;
   username: string;
   password_set: boolean;
+  /** What a Stalker portal knows the account by; empty for other kinds. */
+  mac: string;
   guide_url: string;
   user_agent: string;
   /** 0: no limit. */
@@ -432,6 +434,7 @@ export interface SourceInput {
   username: string;
   /** Omitted: the saved one is kept. */
   password?: string;
+  mac: string;
   guide_url: string;
   user_agent: string;
   max_connections: number;

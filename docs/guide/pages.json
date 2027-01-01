@@ -62,7 +62,7 @@
     {
       "title": "Live TV",
       "pages": [
-        { "path": "live-tv", "label": "Set up Live TV", "title": "Set up Live TV in Pley: IPTV, M3U and HDHomeRun", "description": "Add channels from an M3U playlist, Xtream Codes or an HDHomeRun tuner, tidy the list, and choose who can watch.", "keywords": ["IPTV", "M3U", "Xtream", "HDHomeRun", "antenna", "tuner", "connections", "EPG", "XMLTV", "hide channels", "rename channel", "channels", "free channels"] },
+        { "path": "live-tv", "label": "Set up Live TV", "title": "Set up Live TV in Pley: IPTV, M3U and HDHomeRun", "description": "Add channels from an M3U playlist, Xtream Codes, a Stalker portal or an HDHomeRun tuner, tidy the list, and choose who can watch.", "keywords": ["IPTV", "M3U", "Xtream", "Stalker", "Ministra", "MAC address", "HDHomeRun", "antenna", "tuner", "connections", "EPG", "XMLTV", "hide channels", "rename channel", "channels", "free channels"] },
         { "path": "live-tv/watch", "label": "Watch Live TV", "title": "Watch Live TV in Pley: channels, favorites and the guide", "description": "Find a channel, keep favorites, use the guide, and change channels from the couch.", "keywords": ["EPG", "program guide", "favorites", "change channel", "channel list", "pause live TV", "rewind live TV"] },
         { "path": "live-tv/recordings", "label": "Record programs", "description": "Record a program or a whole series, choose who may record and how much space recordings may take.", "beta": true, "keywords": ["DVR", "recording", "series", "padding", "schedule"] }
       ]

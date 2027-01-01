@@ -2066,6 +2066,7 @@ impl LiveTv {
                             max_connections: source.max_connections,
                             user_agent: source.user_agent.clone(),
                             device: source.device,
+                            portal: source.portal.clone(),
                         })
                         .collect();
                     // The channel the plan placed it on first: what records

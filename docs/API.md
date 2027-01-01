@@ -5241,10 +5241,11 @@ interface LiveRecordingRule {
   scheduled: number;                   // its recordings to come
 }
 interface LiveSourceInput {
-  name: string; kind: "m3u" | "xtream" | "hdhomerun";
-  url: string;                         // the playlist (m3u), the Xtream server, or the HDHomeRun's name or IP address on the network (hdhomerun.local, 192.168.1.20: http, no path)
-  username?: string; password?: string; // Xtream
-  guide_url?: string;                  // XMLTV: a web address, or a file on this computer (/…, file://…), not a share; empty: the playlist's own (an http(s) address), Xtream's, or SiliconDust's for an HDHomeRun
+  name: string; kind: "m3u" | "xtream" | "stalker" | "hdhomerun";
+  url: string;                         // the playlist (m3u), the Xtream server, the Stalker portal (http://host/c/, or its API), or the HDHomeRun's name or IP address on the network (hdhomerun.local, 192.168.1.20: http, no path)
+  username?: string; password?: string; // Xtream; stalker, where the portal asks for them
+  mac?: string;                        // stalker, required: twelve hex digits, kept as 00:1A:79:00:00:00
+  guide_url?: string;                  // XMLTV: a web address, or a file on this computer (/…, file://…), not a share; empty: the playlist's own (an http(s) address), Xtream's or the portal's, or SiliconDust's for an HDHomeRun
   user_agent?: string; max_connections?: number /* 1 */; enabled?: boolean /* true */; // an HDHomeRun's: its tuners, whatever is sent
   sort_groups?: boolean /* false */;  // its groups listed A to Z, by every app, not in the provider's order
   failover?: boolean /* false */;     // its channels play on another source with it too, when its connections are all in use (Watching, below)
@@ -5405,6 +5406,14 @@ interface LiveTuner {                  // a connection in use
   unless its device reads the channel's `stream.ts` for it instead (as
   `<client_id>-stream`): it stays while that is read.
   `DELETE /api/live/sessions/{session}` says so at once.
+- **Stalker portals.** The server signs in to the portal as a set-top box
+  does, with the MAC address, and looks for its API where portals keep it
+  (`portal.php`, `stalker_portal/server/load.php`, `server/load.php`). A
+  portal keeps one sign-in for a MAC address: when another box ends it, the
+  server signs in again. Most channels have no address of their own: the
+  server asks the portal for one each time it connects to the channel, and
+  again when the connection breaks. A portal saying that the account's
+  connections are in use doesn't make the channel offline.
 - **Large lineups.** Providers list tens of thousands of channels in
   hundreds of groups. Apps list them by group (`groups`), a page at a
   time (`browse`), and ask the guide for the channels in view (`ids`);

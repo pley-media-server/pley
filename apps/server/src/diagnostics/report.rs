@@ -136,11 +136,11 @@ async fn known(state: &AppState, settings: &Settings) -> anyhow::Result<Known> {
     }
     known.names.push(settings.server_name.clone());
     let db = &state.db.read;
-    let sources: Vec<(String, String, String, String, String)> =
-        sqlx::query_as("SELECT name, url, username, password, guide_url FROM live_sources").fetch_all(db).await?;
-    for (name, url, username, password, guide_url) in sources {
+    let sources: Vec<(String, String, String, String, String, String)> =
+        sqlx::query_as("SELECT name, url, username, password, mac, guide_url FROM live_sources").fetch_all(db).await?;
+    for (name, url, username, password, mac, guide_url) in sources {
         known.names.push(name);
-        known.secrets.extend([username, password]);
+        known.secrets.extend([username, password, mac]);
         known.address(&url);
         known.address(&guide_url);
     }

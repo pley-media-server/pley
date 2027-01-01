@@ -13,6 +13,8 @@ describes how they are made.
 
 - Movies and shows made in the languages you choose keep their titles and
   summaries in them (Settings → Metadata → Keep original language).
+- Live TV plays channels from Stalker (Ministra) portals, with their groups and
+  guide (Settings → Live TV → Add source).
 
 ### Changed
 

@@ -289,6 +289,7 @@ pub(crate) async fn start_watching(
             max_connections: source.max_connections,
             user_agent: source.user_agent,
             device: source.device,
+            portal: source.portal,
         });
     }
     let watching = state.live.tuners.watch(user, &tunes, how).await?;

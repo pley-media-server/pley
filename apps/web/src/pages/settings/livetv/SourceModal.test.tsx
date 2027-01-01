@@ -13,6 +13,7 @@ const source: LiveSource = {
   url: "http://provider.test/list.m3u",
   username: "",
   password_set: false,
+  mac: "",
   guide_url: "",
   user_agent: "",
   max_connections: 2,
@@ -64,5 +65,27 @@ describe("SourceModal", () => {
     const saved = requests.find((r) => r.method === "PUT")!.body as Record<string, unknown>;
     expect(saved.failover).toBe(true);
     expect(saved.sort_groups).toBe(false);
+  });
+
+  it("adds a Stalker portal by its address and MAC address", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({ "POST /api/live/sources": ({ body }) => ({ ...source, ...(body as object) }) });
+    renderWithProviders(<SourceModal source={null} open onClose={() => {}} />);
+
+    await user.click(screen.getByRole("radio", { name: /Stalker/ }));
+    await user.type(screen.getByLabelText("Portal address"), "http://portal.test/c/");
+    const add = screen.getByRole("button", { name: "Add source" });
+    expect(add).toBeDisabled();
+    await user.type(screen.getByLabelText("MAC address"), "00:1A:79:00:00:01");
+    await user.click(add);
+
+    await waitFor(() => expect(requests.some((r) => r.method === "POST")).toBe(true));
+    expect(requests.find((r) => r.method === "POST")!.body).toMatchObject({
+      name: "portal.test",
+      kind: "stalker",
+      url: "http://portal.test/c/",
+      mac: "00:1A:79:00:00:01",
+      username: "",
+    });
   });
 });

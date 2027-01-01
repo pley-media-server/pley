@@ -86,7 +86,7 @@ rust-embed = "8"
 # round in circles (already used by walkdir).
 same-file = "1"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 sha2 = "0.11"
 # Bonjour's socket: port 5353 shared with the system's responder, and the
 # multicast group joined and sent to on each adapter (src/bonjour.rs).

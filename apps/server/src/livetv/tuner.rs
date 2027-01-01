@@ -40,7 +40,7 @@ use serde::Serialize;
 use tokio::sync::{broadcast, mpsc};
 use tokio_util::sync::CancellationToken;
 
-use super::{ChannelRow, LiveSettings};
+use super::{ChannelRow, LiveSettings, stalker};
 use crate::auth::AuthUser;
 use crate::error::AppError;
 use crate::events::{EventBus, ServerEvent};
@@ -554,6 +554,8 @@ struct Tuner {
     user_agent: String,
     /// An HDHomeRun's channel ([`Tune::device`]).
     device: bool,
+    /// What makes its address each time it is connected to ([`Tune::portal`]).
+    portal: Option<Arc<stalker::Portal>>,
     started_at: i64,
     feed: Mutex<Feed>,
     state: Mutex<TunerState>,
@@ -682,6 +684,9 @@ pub struct Tune<'a> {
     /// The source is an HDHomeRun ([`super::hdhomerun`]): its streams are
     /// MPEG-TS from the device itself, and a `503` means no tuner is free.
     pub device: bool,
+    /// The Stalker portal the source is, which gives the channel an address
+    /// good for one connection.
+    pub portal: Option<Arc<stalker::Portal>>,
 }
 
 impl Tuners {
@@ -1166,6 +1171,7 @@ impl Tuners {
             url: tune.channel.stream_url.clone(),
             user_agent: tune.user_agent.clone(),
             device: tune.device,
+            portal: tune.portal.clone(),
             started_at: now(),
             feed: Mutex::new(Feed::new()),
             state: Mutex::new(TunerState::default()),
@@ -1903,7 +1909,14 @@ async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
 /// One connection to the provider, until it ends: `Err` says how it failed.
 /// `place` is how far the ones before got.
 async fn pull_once(tuner: &Tuner, http: &reqwest::Client, place: &mut Place) -> Result<(), String> {
-    let mut req = http.get(&tuner.url);
+    let address = match &tuner.portal {
+        Some(portal) => portal.link(&tuner.url).await.map_err(|e| match e {
+            stalker::Failure::Refused(why) => format!("{REFUSED}: {why}"),
+            stalker::Failure::Failed(why) => why,
+        })?,
+        None => tuner.url.clone(),
+    };
+    let mut req = http.get(&address);
     if !tuner.user_agent.is_empty() {
         req = req.header(reqwest::header::USER_AGENT, &tuner.user_agent);
     }
@@ -2742,7 +2755,14 @@ mod tests {
     }
 
     fn tune(channel: &ChannelRow, max_connections: i64) -> Tune<'_> {
-        Tune { channel, source_name: "Tuner".into(), max_connections, user_agent: String::new(), device: false }
+        Tune {
+            channel,
+            source_name: "Tuner".into(),
+            max_connections,
+            user_agent: String::new(),
+            device: false,
+            portal: None,
+        }
     }
 
     fn account(id: i64, is_admin: bool) -> AuthUser {
@@ -2974,6 +2994,7 @@ mod tests {
             url: url.to_string(),
             user_agent: String::new(),
             device: false,
+            portal: None,
             started_at: 0,
             feed: Mutex::new(Feed::new()),
             state: Mutex::default(),

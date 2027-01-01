@@ -1,5 +1,5 @@
-//! Live TV: channels from M3U playlists, Xtream Codes accounts and
-//! HDHomeRun tuners, their guide from XMLTV, watched through this server.
+//! Live TV: channels from M3U playlists, Xtream Codes accounts, Stalker
+//! portals and HDHomeRun tuners, their guide from XMLTV, watched through this server.
 //!
 //! The server holds the connections to the provider ([`tuner`]): a channel
 //! is pulled once however many watch it, and a source plays no more channels
@@ -15,6 +15,7 @@ pub mod m3u;
 pub mod paths;
 pub mod plan;
 pub mod recordings;
+pub mod stalker;
 mod timeline;
 pub mod tuner;
 pub mod xmltv;
@@ -276,6 +277,8 @@ impl LiveSettings {
 pub enum SourceKind {
     M3u,
     Xtream,
+    /// A Stalker portal ([`stalker`]).
+    Stalker,
     /// An HDHomeRun tuner on the network ([`hdhomerun`]).
     Hdhomerun,
 }
@@ -285,6 +288,7 @@ impl SourceKind {
         match self {
             SourceKind::M3u => "m3u",
             SourceKind::Xtream => "xtream",
+            SourceKind::Stalker => "stalker",
             SourceKind::Hdhomerun => "hdhomerun",
         }
     }
@@ -301,6 +305,8 @@ pub struct Source {
     pub url: String,
     pub username: String,
     pub password_set: bool,
+    /// What a Stalker portal knows the account by.
+    pub mac: String,
     pub guide_url: String,
     pub user_agent: String,
     pub max_connections: i64,
@@ -339,6 +345,9 @@ pub struct SourceInput {
     /// `None` keeps the one saved.
     #[serde(default)]
     pub password: Option<String>,
+    /// For a Stalker portal.
+    #[serde(default)]
+    pub mac: String,
     #[serde(default)]
     pub guide_url: String,
     #[serde(default)]
@@ -380,6 +389,7 @@ struct SourceRow {
     url: String,
     username: String,
     password: String,
+    mac: String,
     guide_url: String,
     user_agent: String,
     max_connections: i64,
@@ -399,12 +409,14 @@ impl SourceRow {
     fn kind(&self) -> SourceKind {
         match self.kind.as_str() {
             "xtream" => SourceKind::Xtream,
+            "stalker" => SourceKind::Stalker,
             "hdhomerun" => SourceKind::Hdhomerun,
             _ => SourceKind::M3u,
         }
     }
 
-    /// The guide read for it: its own, an Xtream account's, or an
+    /// The guide read for it: its own, an Xtream account's, a Stalker
+    /// portal's (the portal itself, asked through [`stalker::Portal`]), or an
     /// HDHomeRun's from SiliconDust ([`hdhomerun::GUIDE`], which is read
     /// with the device's key of the moment).
     fn effective_guide_url(&self) -> Option<String> {
@@ -413,6 +425,7 @@ impl SourceRow {
         }
         match self.kind() {
             SourceKind::Xtream => Some(xtream::guide_url(&xtream::base(&self.url), &self.username, &self.password)),
+            SourceKind::Stalker => Some(self.url.clone()),
             SourceKind::Hdhomerun => Some(hdhomerun::GUIDE.to_owned()),
             SourceKind::M3u => None,
         }
@@ -422,6 +435,11 @@ impl SourceRow {
     /// time of its own ([`hdhomerun::next_guide_in`]).
     fn silicondust_guide(&self) -> bool {
         self.kind() == SourceKind::Hdhomerun && self.guide_url.trim().is_empty()
+    }
+
+    /// Whether its guide is its portal's ([`stalker::Portal::guide`]).
+    fn portal_guide(&self) -> bool {
+        self.kind() == SourceKind::Stalker && self.guide_url.trim().is_empty()
     }
 
     /// What an HDHomeRun said it is, kept in `account`.
@@ -639,6 +657,8 @@ pub struct LiveTv {
     /// redirect elsewhere isn't followed.
     device_http: reqwest::Client,
     pub tuners: Arc<Tuners>,
+    /// The Stalker portals signed in to, by source ([`LiveTv::portal_of`]).
+    portals: Mutex<HashMap<i64, Arc<stalker::Portal>>>,
     /// Logos and program pictures, kept a while ([`PICTURE_FRESH`]).
     pictures: PathBuf,
     /// Pictures whose download failed lately (by URL).
@@ -889,6 +909,7 @@ impl LiveTv {
             http,
             device_http,
             tuners,
+            portals: Mutex::default(),
             pictures,
             failed_pictures: Mutex::default(),
             pictures_pruned: Mutex::default(),
@@ -1221,9 +1242,15 @@ impl LiveTv {
                 if self.tuners.source_busy(source.id) {
                     break;
                 }
-                let agent =
-                    channel.user_agent.clone().filter(|a| !a.is_empty()).unwrap_or_else(|| source.user_agent.clone());
-                if self.plays(&channel.stream_url, &agent).await {
+                let url = match self.portal_of(&source) {
+                    Some(portal) => portal.link(&channel.stream_url).await.ok(),
+                    None => Some(channel.stream_url.clone()),
+                };
+                let plays = match url {
+                    Some(url) => self.plays(&url, &stream_agent(&channel, &source)).await,
+                    None => false,
+                };
+                if plays {
                     self.mark_played(Played { channel_id: channel.id, played: true }).await;
                 } else {
                     let _ = sqlx::query("UPDATE live_channels SET offline_checked = ? WHERE id = ?")
@@ -1319,6 +1346,7 @@ impl LiveTv {
                         .flatten(),
                     device: r.device(),
                     password_set: !r.password.is_empty(),
+                    mac: r.mac,
                     channel_count: count,
                     hidden_count: hidden,
                     guided_count: guided.get(&r.id).copied().unwrap_or(0),
@@ -1376,6 +1404,9 @@ impl LiveTv {
         if input.kind == SourceKind::Xtream && input.username.trim().is_empty() {
             return Err(AppError::bad_request("an Xtream Codes account needs its user name"));
         }
+        if input.kind == SourceKind::Stalker && stalker::mac(&input.mac).is_none() {
+            return Err(AppError::bad_request("a Stalker portal needs a MAC address, such as 00:1A:79:00:00:00"));
+        }
         if !input.guide_url.trim().is_empty()
             && url::Url::parse(input.guide_url.trim()).is_err_and(|_| !input.guide_url.trim().starts_with('/'))
         {
@@ -1395,10 +1426,11 @@ impl LiveTv {
     pub async fn add_source(self: &Arc<Self>, input: SourceInput) -> Result<Source, AppError> {
         Self::check_input(&input)?;
         let url = source_url(&input);
+        let mac = source_mac(&input);
         let id: i64 = sqlx::query_scalar(
-            "INSERT INTO live_sources (uid, name, kind, url, username, password, guide_url, user_agent, \
+            "INSERT INTO live_sources (uid, name, kind, url, username, password, mac, guide_url, user_agent, \
              max_connections, enabled, sort_groups, failover, created_at) \
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
         )
         .bind(new_source_uid())
         .bind(input.name.trim())
@@ -1406,6 +1438,7 @@ impl LiveTv {
         .bind(url)
         .bind(input.username.trim())
         .bind(input.password.unwrap_or_default())
+        .bind(mac)
         .bind(input.guide_url.trim())
         .bind(input.user_agent.trim())
         .bind(input.max_connections)
@@ -1424,15 +1457,17 @@ impl LiveTv {
         Self::check_input(&input)?;
         let before = self.source_row(id).await?;
         let url = source_url(&input);
+        let mac = source_mac(&input);
         let password = input.password.clone().unwrap_or(before.password.clone());
         let reread = url != before.url
             || input.kind != before.kind()
             || input.username.trim() != before.username
             || password != before.password
+            || mac != before.mac
             || input.guide_url.trim() != before.guide_url
             || (input.enabled && !before.enabled);
         sqlx::query(
-            "UPDATE live_sources SET name = ?, kind = ?, url = ?, username = ?, password = ?, guide_url = ?, \
+            "UPDATE live_sources SET name = ?, kind = ?, url = ?, username = ?, password = ?, mac = ?, guide_url = ?, \
              user_agent = ?, max_connections = ?, enabled = ?, sort_groups = ?, failover = ? WHERE id = ?",
         )
         .bind(input.name.trim())
@@ -1440,6 +1475,7 @@ impl LiveTv {
         .bind(url)
         .bind(input.username.trim())
         .bind(password)
+        .bind(mac)
         .bind(input.guide_url.trim())
         .bind(input.user_agent.trim())
         .bind(input.max_connections)
@@ -1467,6 +1503,7 @@ impl LiveTv {
         self.tuners.stop_source(id).await;
         let _ = tokio::fs::remove_file(self.kept_guides.join(format!("{id}.xml"))).await;
         self.silicondust_asked.lock().remove(&id);
+        self.portals.lock().remove(&id);
         let done = sqlx::query("DELETE FROM live_sources WHERE id = ?")
             .bind(id)
             .execute(&self.db.write)
@@ -1510,6 +1547,7 @@ impl LiveTv {
             url: source_url(&input),
             username: input.username.trim().into(),
             password,
+            mac: source_mac(&input),
             guide_url: input.guide_url.trim().into(),
             user_agent: input.user_agent.trim().into(),
             max_connections: input.max_connections,
@@ -1705,6 +1743,14 @@ impl LiveTv {
                     .collect();
                 Ok(Listed { entries, guide_url: None, account: Some(account), device: None })
             }
+            SourceKind::Stalker => {
+                let portal = self.portal_of(source).context("the source isn't a Stalker portal")?;
+                let entries = portal.channels(&source.uid).await?;
+                if entries.is_empty() {
+                    bail!("the portal lists no channels for this MAC address");
+                }
+                Ok(Listed { entries, guide_url: None, account: None, device: None })
+            }
             SourceKind::Hdhomerun => {
                 let base = hdhomerun::base(&source.url).context("the HDHomeRun's address isn't one")?;
                 let found = self.discover(&base).await?;
@@ -1717,6 +1763,30 @@ impl LiveTv {
                 Ok(Listed { entries, guide_url: None, account: None, device: Some(found.device) })
             }
         }
+    }
+
+    /// The Stalker portal a source is: the one signed in to already, unless
+    /// what signs in to it changed. Details being tested keep none.
+    fn portal_of(&self, source: &SourceRow) -> Option<Arc<stalker::Portal>> {
+        if source.kind() != SourceKind::Stalker {
+            return None;
+        }
+        let details = stalker::Details {
+            url: source.url.clone(),
+            mac: source.mac.clone(),
+            username: source.username.clone(),
+            password: source.password.clone(),
+            user_agent: source.user_agent.clone(),
+        };
+        let mut portals = self.portals.lock();
+        if let Some(portal) = portals.get(&source.id).filter(|p| p.details == details) {
+            return Some(portal.clone());
+        }
+        let portal = Arc::new(stalker::Portal::new(self.http.clone(), details));
+        if source.id != 0 {
+            portals.insert(source.id, portal.clone());
+        }
+        Some(portal)
     }
 
     /// What the HDHomeRun at `base` says it is (`discover.json`).
@@ -1842,6 +1912,7 @@ impl LiveTv {
         // that can't be read still leaves its channels' own guides to read.
         let downloaded = match &main {
             Some(_) if source.silicondust_guide() => Some(self.silicondust_guide(&source, scheduled).await),
+            Some(_) if source.portal_guide() => Some(self.portal_guide(&source).await),
             Some(url) => Some(self.download_guide(url, &source, "").await),
             None => None,
         };
@@ -2261,6 +2332,26 @@ impl LiveTv {
         asked
     }
 
+    /// A Stalker portal's own guide, in a file to read.
+    async fn portal_guide(&self, source: &SourceRow) -> anyhow::Result<PathBuf> {
+        let portal = self.portal_of(source).context("the source isn't a Stalker portal")?;
+        let channels: Vec<(String, String, String)> = sqlx::query_as(
+            "SELECT key, guide_id, name FROM live_channels WHERE source_id = ? AND missing_since IS NULL",
+        )
+        .bind(source.id)
+        .fetch_all(&self.db.read)
+        .await?;
+        let channels = channels.into_iter().map(|(key, guide_id, name)| (key, (guide_id, name))).collect();
+        tokio::fs::create_dir_all(&self.downloads).await?;
+        let path = self.downloads.join(format!("{}.xml", uuid::Uuid::new_v4().simple()));
+        let hours = i64::from(self.settings().guide_days) * 24;
+        if let Err(err) = portal.guide(hours, channels, path.clone()).await {
+            let _ = tokio::fs::remove_file(&path).await;
+            return Err(err);
+        }
+        Ok(path)
+    }
+
     /// The guide at `url` (or a file on this computer) in a file to read;
     /// `secret`, a key the address carries besides the source's password,
     /// is kept out of errors too.
@@ -2359,8 +2450,8 @@ impl LiveTv {
     pub(crate) async fn source_of(&self, channel: &ChannelRow) -> Result<SourceOf, AppError> {
         let s = self.source_row(channel.source_id).await?;
         let device = s.kind() == SourceKind::Hdhomerun;
-        let agent = channel.user_agent.clone().filter(|a| !a.is_empty()).unwrap_or(s.user_agent);
-        Ok(SourceOf { name: s.name, max_connections: s.max_connections, user_agent: agent, device })
+        let (user_agent, portal) = (stream_agent(channel, &s), self.portal_of(&s));
+        Ok(SourceOf { name: s.name, max_connections: s.max_connections, user_agent, device, portal })
     }
 
     async fn favorites(&self, user_id: i64) -> Result<HashSet<i64>, AppError> {
@@ -3119,6 +3210,17 @@ pub(crate) struct SourceOf {
     pub user_agent: String,
     /// An HDHomeRun's ([`hdhomerun`]).
     pub device: bool,
+    /// The Stalker portal its channels' links come from.
+    pub portal: Option<Arc<stalker::Portal>>,
+}
+
+/// The `User-Agent` a channel's stream is asked for with: its playlist's,
+/// else its source's, else a set-top box's for a Stalker portal's.
+fn stream_agent(channel: &ChannelRow, source: &SourceRow) -> String {
+    let set = [channel.user_agent.as_deref(), Some(source.user_agent.as_str())];
+    let set = set.into_iter().flatten().find(|a| !a.is_empty());
+    let own = if source.kind() == SourceKind::Stalker { stalker::USER_AGENT } else { "" };
+    set.unwrap_or(own).to_owned()
 }
 
 struct Listed {
@@ -3193,12 +3295,20 @@ fn split_region(name: &str) -> Option<(&str, &str)> {
 }
 
 /// A source's address as it is kept: an Xtream server's base, an
-/// HDHomeRun's `http://host/`, a playlist's as typed.
+/// HDHomeRun's `http://host/`, a playlist's or a portal's as typed.
 fn source_url(input: &SourceInput) -> String {
     match input.kind {
         SourceKind::Xtream => xtream::base(&input.url),
         SourceKind::Hdhomerun => hdhomerun::base(&input.url).map(String::from).unwrap_or_default(),
-        SourceKind::M3u => input.url.trim().to_owned(),
+        SourceKind::M3u | SourceKind::Stalker => input.url.trim().to_owned(),
+    }
+}
+
+/// A Stalker portal's MAC address as it is kept; other sources have none.
+fn source_mac(input: &SourceInput) -> String {
+    match input.kind {
+        SourceKind::Stalker => stalker::mac(&input.mac).unwrap_or_default(),
+        _ => String::new(),
     }
 }
 

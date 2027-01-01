@@ -30,6 +30,21 @@ Pley skips the movies and series in the playlist.
 - **Guide (XMLTV)**: leave it empty for your provider's guide.
 - **Connections**: **Test** fills it in.
 
+#### Stalker
+
+For a provider that gives you a portal address and a MAC address.
+
+- **Portal address**: the link from your provider, like
+  `http://provider.example/c/`.
+- **MAC address**: the one your provider has for you, like `00:1A:79:00:00:00`.
+- **User name** and **Password**: leave them empty unless your provider gave you
+  some.
+- **Guide (XMLTV)**: leave it empty for your provider's guide.
+- **Connections**: how many channels your plan plays at once. It starts at 1.
+
+A portal usually signs out one device when another uses the same MAC address. If
+a set-top box uses it too, they may interrupt each other.
+
 #### HDHomeRun
 
 - **Address**: the tuner's IP address, like `192.168.1.20`. HDHomeRun's own app
