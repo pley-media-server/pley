@@ -1744,6 +1744,51 @@ mod tests {
         assert_eq!(prober.probe(&film).await.unwrap().video().unwrap().width, Some(128));
     }
 
+    /// Films and music as people have them are read here, and ffprobe says
+    /// the same of each. ([`says_the_same_both_ways`] compares a folder.)
+    #[tokio::test(flavor = "multi_thread")]
+    async fn what_is_read_here_is_what_ffprobe_says() {
+        if !["libx264", "libx265", "libmp3lame"].into_iter().all(crate::testing::has_encoder) {
+            return;
+        }
+        let (here, ffprobes) = (prober_here(true), prober_here(false));
+        if !follows(&here.ff.caps) {
+            return crate::testing::skip("another ffprobe than those the reader was compared with");
+        }
+        let dir = crate::testing::tempdir();
+        let words = "1\n00:00:00,500 --> 00:00:02,000\nWords\n";
+        std::fs::write(dir.path().join("words.srt"), words).unwrap();
+        let hdr10 = "log-level=none:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:max-cll=1000,400:\
+            master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,50)";
+        let sdr = "-c:v libx264 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709";
+        let hdr = format!("-c:v libx265 -pix_fmt yuv420p10le -x265-params {hdr10}");
+        let sound = "-c:a eac3 -ac 6 -b:a 384k -metadata:s:a language=fre -metadata:s:a title=Commentary";
+        let said = "-c:s srt -metadata:s:s language=ger -disposition:s forced -metadata title=Film";
+        let tags = "-map 1:a -metadata title=Song -metadata artist=Somebody -metadata track=3/12";
+        for (name, how) in [
+            ("sdr.mkv", format!("-map 0 -map 1 -map 2 {sdr} -c:a aac -ac 2 {said}")),
+            ("hdr10.mkv", format!("-map 0 -map 1 -map 2 {hdr} {sound} {said}")),
+            ("lossless.mkv", format!("-map 0 -map 1 {hdr} -c:a flac -ac 2")),
+            ("sdr.mp4", format!("-map 0 -map 1 {sdr} -c:a aac -ac 2 -metadata title=Film")),
+            ("hdr10.mp4", format!("-map 0 -map 1 {hdr} -tag:v hvc1 {sound}")),
+            ("song.flac", format!("{tags} -c:a flac")),
+            ("song.mp3", format!("{tags} -c:a libmp3lame -b:a 128k")),
+        ] {
+            let file = dir.path().join(name);
+            let made = std::process::Command::new("ffmpeg")
+                .args(["-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=256x144:r=24:d=4"])
+                .args(["-f", "lavfi", "-i", "sine=r=48000:d=4", "-i"])
+                .arg(dir.path().join("words.srt"))
+                .args(how.split(' '))
+                .arg(&file)
+                .status();
+            assert!(made.unwrap().success(), "{name}");
+            let read = crate::reader::read(&file).map(|(_, info, frames)| frames || info.video().is_none());
+            assert_eq!(read.map_err(|Unsure(why)| why), Ok(true), "{name} is left to ffprobe");
+            assert_eq!(says(&here, &file, name).await, says(&ffprobes, &file, name).await, "{name}");
+        }
+    }
+
     /// H.264 may say in a message that it is HLG, in place of what its
     /// parameters say. ffprobe says so of the stream, which it decodes: such
     /// a file is left to it, and one without the message isn't.
