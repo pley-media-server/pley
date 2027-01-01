@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- On a show's page, Request more seasons is in the … menu.
+
 ### Fixed
 
 - A movie or an episode left near its end, before the credits, or late in a

@@ -17,6 +17,7 @@ import { DiscoverListScreen, DiscoverScreen, DiscoverSearchScreen } from "../../
 import { ItemRequestLine, useItemRequest } from "../../src/ui/screens/request-kit";
 import { RequestsScreen } from "../../src/ui/screens/requests-page";
 import { SearchScreen } from "../../src/ui/screens/search";
+import { ItemScreen } from "../../src/ui/screens/item";
 import { TitleScreen } from "../../src/ui/screens/title";
 import { RequestNotices } from "../../src/ui/shell/notice";
 import type { Entry, PageKey } from "../../src/ui/shell/navigator";
@@ -164,7 +165,7 @@ function mount(screen: (entry: Entry, app: AppState) => ComponentChildren, api: 
   // The shell's page root, which pages look for when focus went with what they removed.
   root.className = "screen";
   document.body.appendChild(root);
-  const platform = { name: "tizen", clientId: "test", storage: memoryStore() } as unknown as Platform;
+  const platform = { name: "tizen", clientId: "test", storage: memoryStore(), probe: () => new Promise(() => undefined) } as unknown as Platform;
   const app = new AppState(platform, () => Promise.reject(new Error("no network in tests")));
   (app.api as { value: unknown }).value = api;
   app.server.value = "http://pley.test";
@@ -970,6 +971,31 @@ describe("a library title's request", () => {
     await t.settle();
     expect(calls).toEqual([7]);
     expect(t.text(".item-request")).toEqual(["Approved"]);
+  });
+
+  it("has Request more seasons in the show's More, above the rating, not beside Play", async () => {
+    const show = { id: 7, library_id: 2, kind: "show", title: "Driftline", files: [], cast: [], crew: [], extras: [], genres: [], user_state: {} };
+    const none = () => Promise.resolve({ items: [] });
+    const api = {
+      item: () => Promise.resolve(show),
+      onDeck: () => Promise.resolve({ item: null }),
+      children: none,
+      related: none,
+      itemCollections: () => Promise.resolve({ collections: [] }),
+      itemRequest: () => Promise.resolve(ANSWER),
+    };
+    const t = mount((entry) => <ItemScreen entry={entry} id={7} />, api, summary(), { name: "item", id: 7 });
+    await t.settle();
+    t.advance(16);
+    await t.settle();
+    expect(t.text(".item-request")).toEqual(["Approved"]);
+    expect(t.el("requestMore")).toBeNull();
+    t.select("more");
+    await t.settle();
+    expect(t.text(".side-panel .panel-row").slice(0, 2)).toEqual(["Request more seasons", "No rating"]);
+    t.press("up");
+    t.press("ok");
+    expect(t.opened).toEqual([{ name: "title", kind: "show", tmdbId: 20, pick: true }]);
   });
 
   it("isn't asked for where the profile may not ask and has asked for nothing, nor for a season", async () => {

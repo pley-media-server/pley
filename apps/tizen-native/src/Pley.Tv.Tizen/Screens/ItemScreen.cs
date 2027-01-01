@@ -48,7 +48,6 @@ sealed class ItemScreen : ShellPage
     ItemPage? shown;
     /// <summary>What requests say of a movie or show: its request's stage, and Request more seasons.</summary>
     readonly ItemRequestModel? requests;
-    FocusItem? moreSeasons;
     string shownSections = "";
     EpisodeLine? focusedEpisode;
     EpisodeLine? restedEpisode;
@@ -358,8 +357,6 @@ sealed class ItemScreen : ShellPage
         if (!first && buttonsShown != null && buttons.SequenceEqual(buttonsShown)) return;
         buttonsShown = buttons;
         HeroButtonKind? focusedKind = Tree.Current != null && buttonKinds.TryGetValue(Tree.Current, out var k) ? k : null;
-        var wasMore = moreSeasons != null && Tree.Current == moreSeasons;
-        moreSeasons = null;
         buttonKinds.Clear();
         // Let go only once focus is on their replacements: the one with focus hears it leave.
         var old = heroButtons.Children.ToList();
@@ -399,17 +396,6 @@ sealed class ItemScreen : ShellPage
             x += view.SizeWidth / Ui.Scale + PleyTv.ButtonGap;
             if (b.Kind == ItemText.FirstFocus(page)) start = item;
             if (b.Kind == focusedKind) again = item;
-            // After Play, a show with seasons to ask for: its Discover page, Which seasons? open.
-            if (b.Kind == HeroButtonKind.Primary && requests?.State.Value is { More: true } request)
-            {
-                var more = new ButtonView(RequestText.MoreSeasons, ButtonKind.Pill, () => go(request.Picker), iconName: "plus");
-                more.PositionX = Ui.Dp(x);
-                heroButtons.Add(more);
-                heroButtons.Group.Add(more.Item);
-                x += more.WidthDp + PleyTv.ButtonGap;
-                if (wasMore) again = more.Item;
-                moreSeasons = more.Item;
-            }
         }
         heroButtons.SizeWidth = Ui.Dp(x);
         if (first)
@@ -419,8 +405,8 @@ sealed class ItemScreen : ShellPage
             if (start != null) heroButtons.Group.RememberChild(heroButtons.Group.Children.ToList().IndexOf(start));
         }
         if (again != null) Tree.Focus(again);
-        // The focused button went (Trailer, From start, Request more seasons once asked): focus to where the page starts.
-        else if ((first || focusedKind != null || wasMore) && start != null) Tree.Focus(start);
+        // The focused button went (Trailer, From start): focus to where the page starts.
+        else if ((first || focusedKind != null) && start != null) Tree.Focus(start);
         foreach (var child in old) child.Dispose();
     }
 
@@ -452,7 +438,7 @@ sealed class ItemScreen : ShellPage
                 go(new AddToPlaylistPage(page.Id));
                 break;
             case HeroButtonKind.More:
-                Panel(ItemText.MorePanel(page, summaryCut), page.Item);
+                Panel(ItemText.MorePanel(page, summaryCut, requests?.State.Value is { More: true } request ? request.Picker : null), page.Item);
                 break;
         }
     }
@@ -752,7 +738,7 @@ sealed class SeasonsView : View
         Group = new FocusGroup(Axis.Column, "episodes");
         if (ItemText.ShowsTabs(seasons))
         {
-            tabs.Position = new Position(Ui.Dp(PleyTv.Gutter - 20), 0);
+            tabs.Position = new Position(Ui.Dp(PleyTv.Gutter), 0);
             Add(tabs);
             Group.Add(tabGroup);
             tabGroup.Exit = d => d == Direction.Right || (d == Direction.Left && Scrolling.Left(gate, toRail));

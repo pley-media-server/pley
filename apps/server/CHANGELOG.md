@@ -22,6 +22,7 @@ describes how they are made.
 - A movie or an episode counts as watched 20 seconds before its credits instead
   of at 90%. When Pley doesn't know where they begin, a movie does at 92.5% and
   an episode still at 90%.
+- On the web, a show's Request more seasons is in the … menu.
 
 ### Fixed
 
@@ -36,6 +37,9 @@ describes how they are made.
   next scan corrects those already in the library.
 - An episode's title keeps the number it starts with, as in `S01E02 - 31st
   Street`, when it comes from the file's name.
+- A converted or remuxed movie or episode no longer ends early, or goes silent
+  or still before its end, because where its picture and sound end was misread.
+  The next scan looks again at the files this may have happened to.
 
 ## [0.2.1] - 2026-12-30
 

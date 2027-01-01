@@ -518,7 +518,7 @@ also what waits for them, in red while some failed.
   server's key", "Requests aren't open to this account"), with Retry
   where it can help. TMDB gets the words cut to the server's 200
   characters. A movie's or show's page in a library shows its request's
-  stage, and Request more seasons for a show missing some.
+  stage, and its … menu has Request more seasons for a show missing some.
 - **Answers:** a requests route's `503` with Pley's `{ code }` is an
   answer, never the server being away: "TMDB isn't answering" with
   Retry, "TMDB refused this server's key", "Requests are off". The app
@@ -1100,7 +1100,7 @@ web app has but for Find subtitles and Voice Guide
 - **Discover and requests,** ported from Android TV ([Requests](#requests)):
   the rail's entry and its number, Discover's hero and rows, a title's page
   and Which seasons?, the requests and their actions, Discover's row in
-  Search, Request more seasons on a show's page, what is ready to watch
+  Search, Request more seasons in a show's … menu, what is ready to watch
   popping up, and TMDB's credit in Settings → About. Overview opens in a panel
   beside the page, where the TV's dialogs hold four lines.
 - **The player:** the stream on the TV's own player, chosen with the TV's

@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- On a show's page, Request more seasons is in the … menu.
+
 ### Fixed
 
 - A movie's or show's page shows its tagline above the summary, and More

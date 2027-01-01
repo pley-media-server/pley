@@ -12,6 +12,7 @@ describes how they are made.
 
 - A download played offline counts as watched just before its credits, as on
   the server, instead of at 90%.
+- On a show's page, Request more seasons is in the … menu.
 
 ### Fixed
 
@@ -22,6 +23,7 @@ On Android TV:
 
 - A movie's or show's page shows its tagline above the summary, and More
   always offers Full summary when there is one.
+- A show's season buttons line up with the buttons and episodes around them.
 
 ## [0.1.35] - 2026-12-30
 

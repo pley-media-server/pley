@@ -2053,8 +2053,8 @@ fixtures. On iPhone, iPad and Mac:
   list again; it reads on 30 at a time as it scrolls. Once it shows, the
   person's news is seen and the number goes.
 - **A library title** from a request shows its stage under its buttons,
-  with the download's bar, and a show with seasons left to ask for
-  offers Request more seasons, which opens its page with Which seasons?.
+  with the download's bar, and a show with seasons left to ask for has
+  Request more seasons in More, which opens its page with Which seasons?.
 - **News** (ready to watch, approved, declined; for administrators, new
   requests and ones that couldn't be sent) shows as a toast with Open:
   ready to watch opens the title, the rest the list. It never shows over
@@ -2127,8 +2127,8 @@ On Apple TV, as on Android TV:
   help. Before anything is typed there is no Discover card: the rail is
   the way in.
 - **A library title** from a request shows its stage under its facts,
-  with the download's bar, and a show with seasons left to ask for offers
-  Request more seasons beside Play.
+  with the download's bar, and a show with seasons left to ask for has
+  Request more seasons in More.
 - **News**: only what became ready to watch pops up, at the bottom right
   with the title's poster (a green tick without one), Open and Close,
   once the remote has rested for 1.5 s and nothing holds it (a panel, a
