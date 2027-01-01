@@ -1,0 +1,68 @@
+{
+  "start": {
+    "failed": "Impossibile avviare Pley. Riavvia questo dispositivo, poi apri di nuovo Pley."
+  },
+  "network": {
+    "cancelled": "annullato",
+    "timedOut": "nessuna risposta in tempo",
+    "refused": "lì non risponde nulla",
+    "unknownHost": "questo indirizzo è sconosciuto su questa rete",
+    "secureConnection": "la sua connessione sicura non è riuscita",
+    "tooBig": "la risposta del server è troppo grande",
+    "connectionFailed": "la connessione al server non è riuscita",
+    "anotherDevice": "a quell’indirizzo risponde un altro dispositivo",
+    "serverFailed": "il server non è riuscito a rispondere"
+  },
+  "server": {
+    "refused": "il server ha rifiutato (HTTP {{status}})",
+    "refusedCode": "il server ha rifiutato ({{code}})",
+    "couldntAnswer": "il server non è riuscito a rispondere (HTTP {{status}})",
+    "stoppedByAdmin": "La riproduzione è stata interrotta dall’amministratore del server",
+    "signedOut": "la sessione è terminata: accedi di nuovo",
+    "unreadable": "impossibile leggere la risposta del server: è Pley, ed è aggiornato?",
+    "check": "{{reason}} Controlla che il server sia acceso e che questo dispositivo sia sulla sua rete."
+  },
+  "signIn": {
+    "tooOld": "questo server è troppo vecchio per questa app",
+    "noCodes": "questo server non può ancora far accedere le TV con un codice: aggiornalo",
+    "widerScope": "il server ha concesso più di quanto chiede questa app: accesso annullato",
+    "unencrypted": "l’indirizzo di questo server non è sulla tua rete e la connessione non è crittografata: aprilo dal suo indirizzo https per accedere",
+    "notAddress": "non è l’indirizzo di un server",
+    "unknownApp": "questo server non conosce ancora le app TV di Pley: aggiornalo",
+    "busy": "in questo momento troppe TV stanno accedendo qui: riprova tra un minuto",
+    "codeSpent": "questo codice non funziona più: ottienine uno nuovo",
+    "unreadable": "impossibile leggere la risposta del server: riprova",
+    "approveElsewhere": "questo server manda a un altro indirizzo per approvare le TV: Pley non lo fa",
+    "signInElsewhere": "questo server manda le app a un altro indirizzo per accedere: Pley non lo fa",
+    "callsItself": "questo server si presenta come {{address}}: aprilo con quell’indirizzo, o controlla che il proxy che ha davanti trasmetta Host",
+    "unreachable": "impossibile raggiungere il server: controlla il suo indirizzo e che sia acceso",
+    "otherServer": "questi token sono di un altro server"
+  },
+  "oauth": {
+    "invalidClient": "il server non conosce questa app",
+    "unauthorizedClient": "il server non consente a questa app di accedere in questo modo",
+    "invalidGrant": "il server ha rifiutato questo accesso",
+    "accessDenied": "l’accesso è stato rifiutato",
+    "expiredToken": "il codice è scaduto",
+    "invalidScope": "il server ha rifiutato ciò che questa app ha chiesto",
+    "invalidRequest": "il server non ha capito la richiesta",
+    "unsupportedGrantType": "il server non accetta questo tipo di accesso"
+  },
+  "profiles": {
+    "wrongPin": "PIN errato.",
+    "throttled": "troppi PIN errati: riprova tra qualche minuto",
+    "pinLocked": "Il PIN di questo profilo è bloccato dopo troppi tentativi errati. Può ripristinarlo la persona a cui appartiene o un amministratore.",
+    "needsPassword": "Questo profilo richiede la sua password: accedi di nuovo per usarlo.",
+    "notAllowed": "Non puoi passare a questo profilo.",
+    "cantSwitch": "Questo accesso non consente di cambiare profilo: accedi di nuovo per permetterlo.",
+    "ticketSpent": "Questa trasmissione non può più cambiare profilo: trasmetti di nuovo.",
+    "unreachable": "Impossibile raggiungere il tuo server: {{reason}}.",
+    "signedOut": "La sessione è terminata: accedi di nuovo.",
+    "refused": "Il server ha rifiutato: riprova."
+  },
+  "connect": {
+    "badAddress": "Inserisci un indirizzo come nas, 192.168.1.20 o pley.example.com.",
+    "notPley": "Qualcosa risponde su {{address}}, ma non è Pley.",
+    "unreachable": "Impossibile raggiungere {{address}}: {{reason}}."
+  }
+}

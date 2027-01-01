@@ -1,0 +1,40 @@
+{
+  "field": "Cerca film, serie, persone…",
+  "searching": "Ricerca in corso…",
+  "recent": {
+    "title": "Ricerche recenti",
+    "clear": "Cancella"
+  },
+  "empty": {
+    "title": "Cerca nelle tue librerie",
+    "body": "Trova film, serie, episodi, persone, artisti, album, brani e canali della TV in diretta. Premi OK sul campo per scrivere."
+  },
+  "none": {
+    "title": "Nessun risultato per “{{query}}”",
+    "body": "Prova a scrivere in un altro modo o con meno parole."
+  },
+  "failed": "Ricerca non riuscita",
+  "offline": "Impossibile raggiungere il tuo server",
+  "retry": "Riprova",
+  "keyboardAction": "Cerca",
+  "discover": "Scopri",
+  "seeAll": "Vedi tutto",
+  "nothingInLibraries": "Nessuna corrispondenza nelle tue librerie",
+  "tmdbFailed": "Impossibile cercare su TMDB",
+  "groups": {
+    "people": "Persone",
+    "liveTv": "TV in diretta",
+    "movies": "Film",
+    "shows": "Serie",
+    "seasons": "Stagioni",
+    "episodes": "Episodi",
+    "artists": "Artisti",
+    "albums": "Album",
+    "tracks": "Brani",
+    "audiobooks": "Audiolibri"
+  },
+  "channel": {
+    "nothingNow": "Niente in guida adesso",
+    "noGuide": "Nessuna guida per questo canale"
+  }
+}

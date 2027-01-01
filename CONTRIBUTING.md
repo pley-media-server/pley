@@ -10,7 +10,7 @@ To report a bug or correct a translation, see
 2. Make a branch named for the change, such as `fix/server_address_input`.
 3. Add what the change needs: tests, a line under `## [Unreleased]` in the
    `CHANGELOG.md` of each app it changes, its documentation, and any new words
-   in all ten languages.
+   in all eleven languages.
 4. [Run the checks](AGENTS.md#check-your-work) for the parts you changed.
    GitHub runs them too.
 5. Open a pull request with a short title that starts with the area, such as

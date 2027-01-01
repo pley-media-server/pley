@@ -78,9 +78,11 @@ const IMAGE_HOSTS: &[&str] = &[
     "archive.org",
 ];
 
-/// The Internet Archive serves Open Library's covers from numbered servers
-/// (`ia801609.us.archive.org`).
-const IMAGE_HOST_SUFFIXES: &[&str] = &[".us.archive.org"];
+/// The Internet Archive serves the Cover Art Archive's and Open Library's
+/// covers from numbered servers, in the United States
+/// (`ia801609.us.archive.org`) and Canada (`dn721806.ca.archive.org`). The
+/// same cover may come from either.
+const IMAGE_HOST_SUFFIXES: &[&str] = &[".us.archive.org", ".ca.archive.org"];
 
 /// Whether a stored reference is a blob (as opposed to a local file path).
 pub fn is_blob(reference: &str) -> bool {
@@ -381,7 +383,8 @@ impl Store {
         Ok(fp)
     }
 
-    /// Fingerprint media files scanned since the last run, one at a time.
+    /// Fingerprint media files scanned since the last run: read one at a time,
+    /// saved a batch at a time.
     ///
     /// Each pending file is read once per run, whether or not its fingerprint
     /// could be saved: when saving fails (a full disk, a read-only or damaged
@@ -394,8 +397,8 @@ impl Store {
         let (mut after, mut done, mut failed, mut in_a_row) = (0i64, 0u64, 0u64, 0u32);
         let mut last_error = None;
         'run: loop {
-            // New libraries filling in go first: each file is read, and its
-            // fingerprint written, one at a time.
+            // New libraries filling in go first: each file is read, one at a
+            // time.
             self.hold.released().await;
             let batch: Vec<(i64, String, i64, i64)> = match sqlx::query_as(
                 "SELECT id, path, size, mtime FROM media_files
@@ -414,6 +417,7 @@ impl Store {
             if batch.is_empty() {
                 break;
             }
+            let mut read = Vec::with_capacity(batch.len());
             for (id, path, size, mtime) in batch {
                 after = id;
                 let owned = PathBuf::from(&path);
@@ -423,28 +427,54 @@ impl Store {
                 if valid_fingerprint(&fp) {
                     self.hand_out(&fp);
                 }
-                let saved =
-                    sqlx::query("UPDATE media_files SET fingerprint = ? WHERE id = ? AND size = ? AND mtime = ?")
-                        .bind(&fp)
-                        .bind(id)
-                        .bind(size)
-                        .bind(mtime)
-                        .execute(&self.db.write)
-                        .await;
-                match saved {
-                    Ok(_) => {
-                        done += 1;
-                        in_a_row = 0;
-                    }
-                    Err(err) => {
-                        failed += 1;
-                        in_a_row += 1;
-                        last_error = Some(err);
-                        if in_a_row >= MAX_FINGERPRINT_FAILURES {
-                            break 'run;
+                read.push((fp, id, size, mtime));
+            }
+            // Saved together: a transaction each would take longer than
+            // reading the files.
+            let (mut saved, mut unsaved, mut row) = (0, 0, in_a_row);
+            let written: sqlx::Result<()> = async {
+                let mut tx = self.db.write.begin().await?;
+                for (fp, id, size, mtime) in &read {
+                    let save =
+                        sqlx::query("UPDATE media_files SET fingerprint = ? WHERE id = ? AND size = ? AND mtime = ?")
+                            .bind(fp)
+                            .bind(id)
+                            .bind(size)
+                            .bind(mtime)
+                            .execute(&mut *tx)
+                            .await;
+                    match save {
+                        Ok(_) => {
+                            saved += 1;
+                            row = 0;
+                        }
+                        Err(err) => {
+                            unsaved += 1;
+                            row += 1;
+                            last_error = Some(err);
+                            if row >= MAX_FINGERPRINT_FAILURES {
+                                break;
+                            }
                         }
                     }
                 }
+                tx.commit().await
+            }
+            .await;
+            match written {
+                Ok(()) => {
+                    done += saved;
+                    failed += unsaved;
+                    in_a_row = row;
+                }
+                Err(err) => {
+                    failed += read.len() as u64;
+                    in_a_row += 1;
+                    last_error = Some(err);
+                }
+            }
+            if in_a_row >= MAX_FINGERPRINT_FAILURES {
+                break 'run;
             }
         }
         if let Some(err) = last_error {
@@ -1131,6 +1161,11 @@ mod tests {
             "https://a.b.us.archive.org/x.jpg",
             "https://evil.example/.us.archive.org/x.jpg",
             "https://ia801609.us.archive.org:8080@127.0.0.1/x.jpg",
+            "https://ca.archive.org/x.jpg",
+            "https://a.b.ca.archive.org/x.jpg",
+            "https://evil.example/.ca.archive.org/x.jpg",
+            "https://dn721806.ca.archive.org.evil.example/x.jpg",
+            "https://dn721806.ca.archive.org:8080@127.0.0.1/x.jpg",
         ] {
             let err = store.remote(url).await.unwrap_err();
             assert!(err.to_string().contains("not downloaded"), "{url}: {err}");
@@ -1143,6 +1178,8 @@ mod tests {
         assert!(allowed_image_url("https://covers.openlibrary.org/b/id/7-L.jpg"));
         assert!(allowed_image_url("https://ia801609.us.archive.org/view_archive.php?archive=x&file=7-L.jpg"));
         assert!(!allowed_image_url("http://ia801609.us.archive.org/x.jpg"));
+        assert!(allowed_image_url("https://dn721806.ca.archive.org/0/items/mbid-x/mbid-x-7_thumb500.jpg"));
+        assert!(!allowed_image_url("http://dn721806.ca.archive.org/x.jpg"));
     }
 
     #[test]

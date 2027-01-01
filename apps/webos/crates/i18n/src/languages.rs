@@ -10,6 +10,7 @@ pub enum Language {
     En,
     Fr,
     Es,
+    It,
     De,
     Pl,
     Tr,
@@ -21,10 +22,11 @@ pub enum Language {
 
 impl Language {
     /// Every language, English first: the fallback.
-    pub const ALL: [Language; 10] = [
+    pub const ALL: [Language; 11] = [
         Language::En,
         Language::Fr,
         Language::Es,
+        Language::It,
         Language::De,
         Language::Pl,
         Language::Tr,
@@ -40,6 +42,7 @@ impl Language {
             Language::En => "en",
             Language::Fr => "fr",
             Language::Es => "es",
+            Language::It => "it",
             Language::De => "de",
             Language::Pl => "pl",
             Language::Tr => "tr",
@@ -56,6 +59,7 @@ impl Language {
             Language::En => "English",
             Language::Fr => "Français",
             Language::Es => "Español",
+            Language::It => "Italiano",
             Language::De => "Deutsch",
             Language::Pl => "Polski",
             Language::Tr => "Türkçe",
@@ -72,6 +76,7 @@ impl Language {
             Language::En => "EN",
             Language::Fr => "FR",
             Language::Es => "ES",
+            Language::It => "IT",
             Language::De => "DE",
             Language::Pl => "PL",
             Language::Tr => "TR",
@@ -90,13 +95,14 @@ impl Language {
         match i {
             1 => Language::Fr,
             2 => Language::Es,
-            3 => Language::De,
-            4 => Language::Pl,
-            5 => Language::Tr,
-            6 => Language::ZhCn,
-            7 => Language::ZhTw,
-            8 => Language::Ja,
-            9 => Language::Ko,
+            3 => Language::It,
+            4 => Language::De,
+            5 => Language::Pl,
+            6 => Language::Tr,
+            7 => Language::ZhCn,
+            8 => Language::ZhTw,
+            9 => Language::Ja,
+            10 => Language::Ko,
             _ => Language::En,
         }
     }

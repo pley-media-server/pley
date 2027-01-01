@@ -67,6 +67,13 @@ describe("the languages' words", () => {
     expect(seasons(22, "1–22")).toBe("Sezony 1–22");
   });
 
+  it("are counted in Italian as in Spanish", () => {
+    const news = (count: number) => t("notices.news", { lng: "it", count });
+    expect(news(1)).toBe("1 delle tue richieste ha novità.");
+    expect(news(3)).toBe("3 delle tue richieste hanno novità.");
+    expect(t("notices.seasonList", { lng: "it", count: 3, list: "1–3" })).toBe("Stagioni 1–3");
+  });
+
   it("are counted in Turkish as in English, the noun staying singular after a number", () => {
     const news = (count: number) => t("notices.news", { lng: "tr", count });
     expect(news(1)).toBe("1 isteğinizde yenilik var.");
@@ -96,11 +103,11 @@ describe("the desktop's language", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("is the first of its languages that Pley has, else none", () => {
-    vi.stubGlobal("navigator", { language: "it-IT", languages: ["it-IT", "es-MX", "fr-FR"] });
+    vi.stubGlobal("navigator", { language: "nl-NL", languages: ["nl-NL", "es-MX", "fr-FR"] });
     expect(deviceLanguage()).toBe("es");
     vi.stubGlobal("navigator", { language: "fr-CA", languages: [] });
     expect(deviceLanguage()).toBe("fr");
-    vi.stubGlobal("navigator", { language: "it-IT", languages: ["it-IT"] });
+    vi.stubGlobal("navigator", { language: "nl-NL", languages: ["nl-NL"] });
     expect(deviceLanguage()).toBeUndefined();
   });
 
@@ -118,6 +125,9 @@ describe("the desktop's language", () => {
     expect(supportedLanguage("de")).toBe("de");
     expect(supportedLanguage("de-AT")).toBe("de");
     expect(supportedLanguage("de_CH")).toBe("de");
+    expect(supportedLanguage("it")).toBe("it");
+    expect(supportedLanguage("it-IT")).toBe("it");
+    expect(supportedLanguage("IT_ch")).toBe("it");
     expect(supportedLanguage("tr")).toBe("tr");
     expect(supportedLanguage("tr-TR")).toBe("tr");
     expect(supportedLanguage("TR_cy")).toBe("tr");
@@ -127,7 +137,7 @@ describe("the desktop's language", () => {
     expect(supportedLanguage("ko")).toBe("ko");
     expect(supportedLanguage("ko-KR")).toBe("ko");
     expect(supportedLanguage("KO_kr")).toBe("ko");
-    expect(supportedLanguage("it")).toBeUndefined();
+    expect(supportedLanguage("nl")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });
 });

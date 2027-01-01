@@ -110,7 +110,7 @@ data class ItemRequestState(
     val manage: Boolean,
 ) {
     /** Where Request more seasons goes: the Discover page, its picker open. */
-    val picker: PleyKey get() = PleyKey.DiscoverTitle(kind, tmdbId, pick = true)
+    val picker: PleyKey.DiscoverTitle get() = PleyKey.DiscoverTitle(kind, tmdbId, pick = true)
 
     companion object {
         fun of(answer: ItemRequest, mayAsk: Boolean, manage: Boolean): ItemRequestState = ItemRequestState(

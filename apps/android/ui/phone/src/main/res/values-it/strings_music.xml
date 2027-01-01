@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_artist">Artista</string>
+    <string name="music_album">Album</string>
+    <string name="music_albums">Album</string>
+    <string name="music_play">Riproduci</string>
+    <string name="music_pause">Pausa</string>
+    <string name="music_shuffle">Casuale</string>
+    <string name="music_more">Altro</string>
+    <string name="music_less">Meno</string>
+    <string name="music_disc">Disco %1$d</string>
+    <string name="music_no_albums">Nessun album trovato.</string>
+    <string name="music_no_tracks">Nessun brano trovato</string>
+    <string name="music_nothing_to_play">Niente da riprodurre: non ci sono brani.</string>
+    <string name="music_artist_not_found">Artista non trovato</string>
+    <string name="music_album_not_found">Album non trovato</string>
+    <string name="music_not_found_body">Potrebbe essere stato rimosso, oppure questo profilo non può vederlo.</string>
+    <string name="music_artist_failed">Impossibile caricare questo artista</string>
+    <string name="music_album_failed">Impossibile caricare questo album</string>
+
+    <string name="music_now_playing">In riproduzione</string>
+    <string name="music_close_now_playing">Chiudi il player</string>
+    <string name="music_queue">Coda</string>
+    <string name="music_next">Avanti</string>
+    <string name="music_previous">Precedente</string>
+    <string name="music_shuffle_on">Riproduzione casuale</string>
+    <string name="music_shuffle_off">Interrompi la riproduzione casuale</string>
+    <!-- Repeat's button, named for what a press does: the queue repeats, then the track, then nothing. -->
+    <string name="music_repeat_on">Ripeti</string>
+    <string name="music_repeat_one">Ripeti questo brano</string>
+    <string name="music_repeat_off">Non ripetere più</string>
+    <string name="music_position">Posizione nel brano</string>
+    <string name="music_loading">Caricamento…</string>
+    <string name="music_nothing_playing">Niente in riproduzione</string>
+    <string name="music_nothing_playing_body">Riproduci un album o un artista e lo vedrai qui.</string>
+    <string name="music_error_offline">Impossibile raggiungere il server.</string>
+    <string name="music_error_signed_out">Accedi di nuovo per riprodurre.</string>
+    <string name="music_error_stopped">Il server ha interrotto la riproduzione.</string>
+    <string name="music_error_unplayable">Impossibile riprodurre questo brano.</string>
+    <plurals name="music_error_unplayable_next">
+        <item quantity="one">Impossibile riprodurre questo brano. Il prossimo parte tra %1$d secondo.</item>
+        <item quantity="many">Impossibile riprodurre questo brano. Il prossimo parte tra %1$d di secondi.</item>
+        <item quantity="other">Impossibile riprodurre questo brano. Il prossimo parte tra %1$d secondi.</item>
+    </plurals>
+</resources>

@@ -41,8 +41,8 @@ fn the_language_is_picked_in_the_shared_order() {
 #[test]
 fn automatic_is_the_tvs_language_else_the_servers_else_english() {
     assert_eq!(of_system(Some("es"), &["fr-CA".into()]), Language::Fr);
-    assert_eq!(of_system(Some("es"), &["it-IT".into()]), Language::Es);
-    assert_eq!(of_system(None, &["it-IT".into()]), Language::En);
+    assert_eq!(of_system(Some("es"), &["nl-NL".into()]), Language::Es);
+    assert_eq!(of_system(None, &["nl-NL".into()]), Language::En);
     assert_eq!(of_system(Some("pt"), &[]), Language::En);
 }
 
@@ -67,6 +67,18 @@ fn polish_tags_pick_polish() {
     }
     assert_eq!(of_system(Some("en"), &["pl-PL".into()]), Language::Pl);
     assert_eq!((Language::Pl.code(), Language::Pl.name(), Language::Pl.letters()), ("pl", "Polski", "PL"));
+}
+
+#[test]
+fn italian_tags_pick_italian() {
+    for tag in ["it", "it-IT", "it_CH", "IT", "it_IT.UTF-8"] {
+        assert_eq!(supported(Some(tag)), Some(Language::It), "{tag}");
+    }
+    assert_eq!(of_system(Some("en"), &["it-IT".into()]), Language::It);
+    assert_eq!((Language::It.code(), Language::It.name(), Language::It.letters()), ("it", "Italiano", "IT"));
+    // In the lists right after Spanish.
+    assert_eq!(Language::ALL[3], Language::It);
+    assert_eq!(Language::ALL[2], Language::Es);
 }
 
 #[test]
@@ -95,8 +107,8 @@ fn japanese_tags_pick_japanese() {
     assert_eq!(of_system(Some("en"), &["ja-JP".into()]), Language::Ja);
     assert_eq!((Language::Ja.code(), Language::Ja.name(), Language::Ja.letters()), ("ja", "日本語", "JA"));
     // In the lists right after the Chinese ones.
-    assert_eq!(Language::ALL[8], Language::Ja);
-    assert_eq!(Language::ALL[7], Language::ZhTw);
+    assert_eq!(Language::ALL[9], Language::Ja);
+    assert_eq!(Language::ALL[8], Language::ZhTw);
 }
 
 #[test]
@@ -105,11 +117,11 @@ fn korean_tags_pick_korean() {
         assert_eq!(supported(Some(tag)), Some(Language::Ko), "{tag}");
     }
     assert_eq!(of_system(Some("en"), &["ko-KR".into()]), Language::Ko);
-    assert_eq!(pick(None, None, Some("ko"), &["it-IT".into()]), Language::Ko);
+    assert_eq!(pick(None, None, Some("ko"), &["nl-NL".into()]), Language::Ko);
     assert_eq!((Language::Ko.code(), Language::Ko.name(), Language::Ko.letters()), ("ko", "한국어", "KO"));
     // Korean comes last in the lists, after Japanese.
     assert_eq!(Language::ALL.last(), Some(&Language::Ko));
-    assert_eq!(Language::ALL[8], Language::Ja);
+    assert_eq!(Language::ALL[9], Language::Ja);
 }
 
 #[test]
@@ -242,8 +254,8 @@ fn xbox_has_its_own_words_for_the_interfaces() {
 }
 
 #[test]
-fn french_spanish_polish_german_and_turkish_are_punctuated_as_they_write() {
-    for language in ["fr", "es", "pl", "de", "tr"] {
+fn french_spanish_italian_polish_german_and_turkish_are_punctuated_as_they_write() {
+    for language in ["fr", "es", "it", "pl", "de", "tr"] {
         for (key, text) in &words_of(language) {
             assert!(!text.contains('\''), "{language} {key} uses a straight apostrophe: {text}");
             assert!(!text.contains("..."), "{language} {key} writes three points rather than …: {text}");
@@ -255,6 +267,16 @@ fn french_spanish_polish_german_and_turkish_are_punctuated_as_they_write() {
         for mark in [" ?", " !", " :", " ;", "« ", " »"] {
             assert!(!text.contains(mark), "fr {key}: a breaking space in \"{mark}\": {text}");
         }
+    }
+    // Italian quotes “so”, sets no space before its double punctuation, and elides nothing before a
+    // value, whose first letter the words can't know.
+    for (key, text) in &words_of("it") {
+        assert!(!text.contains(['"', '„', '«', '»']), "it {key} doesn't quote “so”: {text}");
+        assert_eq!(text.matches('“').count(), text.matches('”').count(), "it {key}: {text}");
+        for mark in [" ?", " !", " :", " ;"] {
+            assert!(!text.contains(mark), "it {key}: a space before \"{}\": {text}", mark.trim());
+        }
+        assert!(!text.contains("’{{") && !text.contains("’“{{"), "it {key}: an elision before a value: {text}");
     }
     // Polish quotes „so”, with «so» inside, and sets no space before its double punctuation.
     for (key, text) in &words_of("pl") {
@@ -392,6 +414,11 @@ fn plural_forms_follow_cldr() {
         assert_eq!(plural(Language::Pl, n), form, "{n}");
     }
     assert_eq!(plural_forms(Language::Pl), &["one", "few", "many", "other"]);
+    // Italian counts as Spanish does, with a form of its own for an exact million.
+    for (n, form) in [(0, "other"), (1, "one"), (2, "other"), (1_000_000, "many"), (1_500_000, "other"), (-1, "one")] {
+        assert_eq!(plural(Language::It, n), form, "{n}");
+    }
+    assert_eq!(plural_forms(Language::It), &["one", "many", "other"]);
     // German counts as English does.
     for (n, form) in [(0, "other"), (1, "one"), (2, "other"), (1_000_000, "other"), (-1, "one")] {
         assert_eq!(plural(Language::De, n), form, "{n}");
@@ -439,6 +466,11 @@ fn numbers_are_grouped_as_each_language_writes_them() {
     assert_eq!(group(Language::Pl, -1234567), "-1\u{A0}234\u{A0}567");
     assert_eq!(write_decimal(Language::Pl, 7.4, 1), "7,4");
     assert_eq!(write_decimal(Language::Pl, 12345.5, 1), "12\u{A0}345,5");
+    // Italian as Spanish does.
+    assert_eq!(group(Language::It, 1234), "1234");
+    assert_eq!(group(Language::It, -1234567), "-1.234.567");
+    assert_eq!(write_decimal(Language::It, 7.4, 1), "7,4");
+    assert_eq!(write_decimal(Language::It, 12345.5, 1), "12.345,5");
     // German groups from four digits on, with a point, and writes a decimal comma.
     assert_eq!(group(Language::De, 999), "999");
     assert_eq!(group(Language::De, 1234), "1.234");
@@ -474,6 +506,20 @@ fn korean_counts_take_their_counter_and_times_say_the_half_of_the_day_first() {
     });
     // Every other language writes the half of the day after the time.
     assert_eq!(with_language(Language::En, || crate::time_of_day(21, 5, false)), "9:05 PM");
+}
+
+#[test]
+fn italian_counts_put_di_after_an_exact_million() {
+    with_language(Language::It, || {
+        let movies = |n: i64| t!("library.count.movies", count = n);
+        assert_eq!(movies(1), "1 film");
+        assert_eq!(movies(12_345), "12.345 film");
+        assert_eq!(movies(2_000_000), "2.000.000 di film");
+        assert_eq!(t!("music.count.tracks", count = 1), "1 brano");
+        assert_eq!(t!("music.count.tracks", count = 3), "3 brani");
+        assert_eq!(t!("history.time.agoMinute", count = 5), "5 minuti fa");
+        assert_eq!(t!("requests.download.progress", percent = 42), "Download: 42%");
+    });
 }
 
 #[test]
@@ -701,6 +747,10 @@ fn other_languages_write_their_own_names_in_the_named_formats() {
     assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Long), "5. Dezember 2026");
     assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Short), "5. Dez.");
     assert_eq!(at(Language::De, DateFormat::Auto, DateForm::Weekday), "Sa., 5. Dez.");
+    assert_eq!(at(Language::It, DateFormat::Auto, DateForm::Full), "5 dic 2026");
+    assert_eq!(at(Language::It, DateFormat::Auto, DateForm::Long), "5 dicembre 2026");
+    assert_eq!(at(Language::It, DateFormat::Auto, DateForm::Short), "5 dic");
+    assert_eq!(at(Language::It, DateFormat::Auto, DateForm::Weekday), "sab 5 dic");
     assert_eq!(at(Language::Tr, DateFormat::Auto, DateForm::Full), "5 Ara 2026");
     assert_eq!(at(Language::Tr, DateFormat::Auto, DateForm::Long), "5 Aralık 2026");
     assert_eq!(at(Language::Tr, DateFormat::Auto, DateForm::Short), "5 Ara");

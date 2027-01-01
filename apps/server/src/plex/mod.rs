@@ -42,7 +42,7 @@ use tower_http::compression::predicate::{NotForContentType, Predicate, SizeAbove
 use tower_http::compression::{CompressionLayer, CompressionLevel};
 
 use crate::auth::grants::APP_TOKEN_PREFIX;
-use crate::auth::{AuthUser, ClientIp, UsedFrom, compatibility, token_without_cookie};
+use crate::auth::{AuthUser, ClientIp, UsedFrom, compatibility, refusals, token_without_cookie};
 use crate::error::AppError;
 use crate::state::AppState;
 pub use xml::Node;
@@ -344,6 +344,7 @@ fn router(state: AppState, info: Arc<PlexInfo>) -> Router {
         .nest("/audio", transcode)
         .fallback(|| async { PlexError::NotFound })
         .layer(middleware::from_fn(render))
+        .layer(middleware::from_fn_with_state((state.clone(), "Plex"), refusals::log))
         .layer(CompressionLayer::new().quality(CompressionLevel::Precise(4)).compress_when(compressible))
         .layer(axum::Extension(info))
         .with_state(state)
@@ -374,7 +375,8 @@ fn normalize(mut req: Request) -> Request {
         let mut parts = req.uri().clone().into_parts();
         parts.path_and_query = Some(pq);
         if let Ok(uri) = Uri::from_parts(parts) {
-            *req.uri_mut() = uri;
+            let sent = std::mem::replace(req.uri_mut(), uri);
+            req.extensions_mut().insert(refusals::AsSent(sent));
         }
     }
     req
@@ -441,6 +443,8 @@ pub enum PlexError {
     /// which this API took before: `401`, saying what to use instead.
     NotACompatibilityToken,
     Forbidden,
+    /// A change only a token that may manage libraries makes (`403`).
+    NeedsManage,
     NotFound,
     BadRequest(String),
     Unavailable(String),
@@ -495,13 +499,14 @@ impl From<sqlx::Error> for PlexError {
 
 impl IntoResponse for PlexError {
     fn into_response(self) -> Response {
+        let why = matches!(self, PlexError::NeedsManage).then_some(axum::Extension(refusals::NEEDS_MANAGE));
         let (status, detail) = match self {
             PlexError::Unauthorized => (StatusCode::UNAUTHORIZED, String::new()),
             PlexError::NotACompatibilityToken => (
                 StatusCode::UNAUTHORIZED,
                 "this API takes tokens for other apps only: make one in Pley, under Account".to_owned(),
             ),
-            PlexError::Forbidden => (StatusCode::FORBIDDEN, String::new()),
+            PlexError::Forbidden | PlexError::NeedsManage => (StatusCode::FORBIDDEN, String::new()),
             PlexError::NotFound => (StatusCode::NOT_FOUND, String::new()),
             PlexError::BadRequest(m) => (StatusCode::BAD_REQUEST, m),
             PlexError::Unavailable(m) => (StatusCode::SERVICE_UNAVAILABLE, m),
@@ -513,7 +518,7 @@ impl IntoResponse for PlexError {
         let title = format!("{} {}", status.as_u16(), status.canonical_reason().unwrap_or(""));
         let detail = if detail.is_empty() { String::new() } else { format!("<p>{}</p>", html_escape(&detail)) };
         let body = format!("<html><head><title>{title}</title></head><body><h1>{title}</h1>{detail}</body></html>");
-        (status, [(header::CONTENT_TYPE, "text/html")], body).into_response()
+        (status, why, [(header::CONTENT_TYPE, "text/html")], body).into_response()
     }
 }
 
@@ -546,6 +551,7 @@ impl FromRequestParts<AppState> for PlexUser {
         let user = match parts.extensions.get::<AuthUser>() {
             Some(user) => user.clone(),
             None => {
+                refusals::sent(&parts.extensions, any_token(parts).as_deref());
                 let token = request_token(parts).ok_or(PlexError::Unauthorized)?;
                 if !token.starts_with(compatibility::PREFIX) {
                     return Err(PlexError::NotACompatibilityToken);
@@ -597,7 +603,7 @@ impl FromRequestParts<AppState> for PlexAdmin {
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
         let PlexUser(user) = PlexUser::from_request_parts(parts, state).await?;
         if !user.compatibility_allows(compatibility::Scope::Manage) {
-            return Err(PlexError::Forbidden);
+            return Err(PlexError::NeedsManage);
         }
         Ok(PlexAdmin(AuthUser { is_admin: true, ..user }))
     }
@@ -608,9 +614,12 @@ impl FromRequestParts<AppState> for PlexAdmin {
 /// a browser send that. Never an app's token (`pley_…` but `pley_ct_…`):
 /// apps use pley's own API only, within what they were allowed.
 pub(super) fn request_token(parts: &Parts) -> Option<String> {
-    plex_token(parts)
-        .or_else(|| token_without_cookie(parts))
-        .filter(|token| token.starts_with(compatibility::PREFIX) || !token.starts_with(APP_TOKEN_PREFIX))
+    any_token(parts).filter(|token| token.starts_with(compatibility::PREFIX) || !token.starts_with(APP_TOKEN_PREFIX))
+}
+
+/// The token a request was sent with, whatever it is for.
+fn any_token(parts: &Parts) -> Option<String> {
+    plex_token(parts).or_else(|| token_without_cookie(parts))
 }
 
 fn plex_token(parts: &Parts) -> Option<String> {

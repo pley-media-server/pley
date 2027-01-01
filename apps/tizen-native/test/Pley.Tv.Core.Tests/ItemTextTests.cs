@@ -83,6 +83,18 @@ public class ItemTextTests
     }
 
     [Fact]
+    public void More_offers_the_seasons_a_show_lacks_above_the_rating()
+    {
+        var show = new ItemDetail { Id = 10, LibraryId = 2, Kind = "show", Title = "Driftline" };
+        var picker = new PageKey.Item(99);
+        var panel = ItemText.MorePanel(Page(show), summaryCut: true, picker);
+        Assert.Equal(new[] { "Full summary", "Request more seasons", "Your rating", "No rating" }, panel.Rows.Take(4).Select(r => r.Label));
+        Assert.Equal(picker, panel.Rows[1].Key);
+        Assert.Equal("No rating", panel.Rows[panel.Focus].Label);
+        Assert.DoesNotContain(ItemText.MorePanel(Page(show), summaryCut: true).Rows, r => r.Label == "Request more seasons");
+    }
+
+    [Fact]
     public void Media_info_in_full_names_every_fact_known()
     {
         var video = new MediaStream

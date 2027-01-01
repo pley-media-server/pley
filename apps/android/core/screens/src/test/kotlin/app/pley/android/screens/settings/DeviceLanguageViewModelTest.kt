@@ -65,6 +65,7 @@ class DeviceLanguageViewModelTest {
                 Language.English,
                 Language.French,
                 Language.Spanish,
+                Language.Italian,
                 Language.German,
                 Language.Polish,
                 Language.Turkish,
@@ -76,7 +77,7 @@ class DeviceLanguageViewModelTest {
             state.choices,
         )
         assertEquals(
-            listOf("Automatic (Français)", "English", "Français", "Español", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어"),
+            listOf("Automatic (Français)", "English", "Français", "Español", "Italiano", "Deutsch", "Polski", "Türkçe", "简体中文", "繁體中文", "日本語", "한국어"),
             state.choices.map { state.label(it).inEnglish() },
         )
     }

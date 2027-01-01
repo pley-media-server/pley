@@ -131,6 +131,7 @@ describe("the globe on Choose your server", () => {
       "English",
       "Français",
       "Español",
+      "Italiano",
       "Deutsch",
       "Polski",
       "Türkçe",
@@ -163,6 +164,7 @@ describe("the globe on Choose your server", () => {
       "English",
       "Français",
       "Español",
+      "Italiano",
       "Deutsch",
       "Polski",
       "Türkçe",
@@ -198,7 +200,7 @@ describe("the globe on Choose your server", () => {
     expect(page.querySelector(".address-entry")).not.toBeNull();
     act(() => void focus.focus(globe()));
     press("ok");
-    expect(rows()).toHaveLength(11);
+    expect(rows()).toHaveLength(12);
     press("back");
     expect(document.querySelector(".side-panel")).toBeNull();
     expect(page.querySelector(".address-entry")).not.toBeNull();
@@ -212,12 +214,29 @@ describe("the globe on Choose your server", () => {
   });
 });
 
+describe("the globe in Italian", () => {
+  it("marks it IT, after Spanish, and draws the screen in it", async () => {
+    const { focus, page, press, globe, checked } = await show(<ServersScreen />);
+    act(() => void focus.focus(globe()));
+    press("ok");
+    for (let i = 0; i < 4; i++) press("down");
+    expect(focus.current?.textContent).toBe("Italiano");
+    press("ok");
+    expect(currentLanguage()).toBe("it");
+    expect(globe()!.textContent).toBe("IT");
+    expect(globe()!.getAttribute("aria-label")).toBe("Scegli una lingua, Italiano");
+    expect(page.querySelector(".servers-header .t-page")!.textContent).toBe("Scegli il tuo server");
+    press("ok");
+    expect(checked()).toEqual(["Italiano"]);
+  });
+});
+
 describe("the globe in Polish", () => {
   it("marks it PL, and draws the screen in it", async () => {
     const { focus, page, press, globe, checked } = await show(<ServersScreen />);
     act(() => void focus.focus(globe()));
     press("ok");
-    for (let i = 0; i < 5; i++) press("down");
+    for (let i = 0; i < 6; i++) press("down");
     expect(focus.current?.textContent).toBe("Polski");
     press("ok");
     expect(currentLanguage()).toBe("pl");
@@ -234,7 +253,7 @@ describe("the globe in Turkish", () => {
     const { focus, page, press, globe, checked } = await show(<ServersScreen />);
     act(() => void focus.focus(globe()));
     press("ok");
-    for (let i = 0; i < 6; i++) press("down");
+    for (let i = 0; i < 7; i++) press("down");
     expect(focus.current?.textContent).toBe("Türkçe");
     press("ok");
     expect(currentLanguage()).toBe("tr");
@@ -251,7 +270,7 @@ describe("the globe in Japanese", () => {
     const { focus, page, press, globe, checked } = await show(<ServersScreen />);
     act(() => void focus.focus(globe()));
     press("ok");
-    for (let i = 0; i < 9; i++) press("down");
+    for (let i = 0; i < 10; i++) press("down");
     expect(focus.current?.textContent).toBe("日本語");
     press("ok");
     expect(currentLanguage()).toBe("ja");
@@ -268,7 +287,7 @@ describe("the globe in Korean", () => {
     const { focus, page, press, globe, checked } = await show(<ServersScreen />);
     act(() => void focus.focus(globe()));
     press("ok");
-    for (let i = 0; i < 10; i++) press("down");
+    for (let i = 0; i < 11; i++) press("down");
     expect(focus.current?.textContent).toBe("한국어");
     press("ok");
     expect(currentLanguage()).toBe("ko");
@@ -296,7 +315,7 @@ describe("the globe on the sign-in code", () => {
   });
 
   it("says what Automatic is with the server's language, on a TV in a language Pley doesn't have", async () => {
-    const { focus, press, globe, rows } = await show(<LinkScreen server={SERVER} />, { device: ["it-IT"], server: "fr" });
+    const { focus, press, globe, rows } = await show(<LinkScreen server={SERVER} />, { device: ["nl-NL"], server: "fr" });
     expect(currentLanguage()).toBe("fr");
     act(() => void focus.focus(globe()));
     press("ok");

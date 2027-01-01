@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_shell_rail_search">Cerca</string>
+    <string name="tv_shell_rail_home">Home</string>
+    <string name="tv_shell_rail_live_tv">TV in diretta</string>
+    <string name="tv_shell_rail_libraries">Librerie</string>
+    <string name="tv_shell_rail_playlists">Playlist</string>
+    <string name="tv_shell_rail_collections">Collezioni</string>
+    <string name="tv_shell_rail_now_playing">In riproduzione</string>
+    <string name="tv_shell_rail_drive">Unità USB</string>
+    <string name="tv_shell_rail_settings">Impostazioni</string>
+    <string name="tv_shell_switch_profile">Cambia profilo</string>
+
+    <string name="tv_shell_offline">Pley è offline</string>
+    <string name="tv_shell_offline_title">Impossibile raggiungere il tuo server</string>
+    <string name="tv_shell_offline_body">%1$s Controlla che il server sia acceso e che questo dispositivo sia sulla sua rete.</string>
+
+    <string name="tv_shell_placeholder_title">%1$s non è ancora disponibile</string>
+    <string name="tv_shell_placeholder_body">Questo è Pley per TV, in arrivo: navigazione con il telecomando, accesso con un codice e riproduzione con la frequenza fotogrammi e l’HDR della TV.</string>
+    <string name="tv_shell_placeholder_next">Apri un’altra schermata</string>
+</resources>

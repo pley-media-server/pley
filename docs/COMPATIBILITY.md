@@ -117,7 +117,7 @@ used.
 | Scope | In Pley | What it allows |
 |---|---|---|
 | `play` | Watch | Every token has it. Browsing what the account may open, playing, its own watch state, ratings, sessions, history, playlists and play queues, adding subtitles to a title, and notifications about its own sessions and the libraries it may open. |
-| `activity` | See everyone's activity | Every account's sessions, history and accounts, notifications about everyone's sessions, and where files are, as activity monitors such as Tautulli and Tracearr need. It changes nothing. |
+| `activity` | See everyone's activity | Every account's sessions, history and accounts, notifications about everyone's sessions, where files are, and Jellyfin's list of libraries for administrators, as activity monitors such as Tautulli and Tracearr need. It changes nothing. |
 | `manage` | Manage libraries | Refreshing libraries and items, editing metadata, artwork and collections (those still empty listed too), stopping anyone's session and deleting anyone's history, as library tools such as Kometa need. It shows no one else's sessions or history, nor where files are: a tool that reads them, as Kometa does, needs `activity` too. |
 
 A token is never an administrator: each scope allows what it says, checked
@@ -138,8 +138,8 @@ Jellyfin-compatible API takes every token for what `play` allows, one
 with `manage` for changing collections and editing metadata too
 ([Playlists and collections](#playlists-and-collections),
 [Editing metadata](#editing-metadata)), and one with `activity` for
-seeing what everyone is playing ([Activity monitors](#activity-monitors));
-it never acts as an administrator otherwise.
+seeing what everyone is playing ([Activity monitors](#activity-monitors))
+and for `/Library/VirtualFolders`; it never acts as an administrator otherwise.
 
 ### Origins
 
@@ -177,6 +177,36 @@ Refused (`401`):
 
 A token for other apps opens nothing of Pley's own API (`/api/…`): `401`
 wherever it is sent there.
+
+### Refused requests in the log
+
+When either API answers `401` or `403`, the server's log says so:
+
+```text
+INFO Jellyfin-compatible API refused POST /Library/Refresh from 192.168.1.20 (403): token "Reviewarr", which allows play; this needs manage
+INFO Plex-compatible API refused GET /library/sections from 192.168.1.20 (401): its token is unknown, or was revoked
+```
+
+A line has the method, the path without its query, the address origins go
+by, the status, and the token's name when it is one of this server's. The
+client isn't told why a token doesn't work, but the log is: it has ended, its
+account is disabled or lacks the two-step sign-in the server requires, or it
+may not be used from there. The token itself is never in it
+([SECURITY.md](../SECURITY.md#the-log-and-reports)).
+
+The lines are `info`, not warnings: anyone can send a bad token, and some apps
+ask at every start for what no token may have. They are limited as well. The
+same refusal (all of the line but the path, which counts by its route: the
+same thing asked of another title is the same) is logged once an hour, and in
+an hour there are at most:
+
+- 10 lines for one token, or for one address without a known token;
+- 60 for this server's tokens together;
+- 30 for requests without a known token from the home network, and 30 for
+  those from the internet, so that strangers don't keep one's own tools out
+  of the log.
+
+A line says when one of the last three limits is reached.
 
 ### When they end
 
@@ -941,10 +971,15 @@ token's account may open, the same as `/UserViews`, sorted by name.
 Jellyfin lists every library there to its administrators, with keys that
 are server-wide; a token here is one account's. None is hidden, so
 `IsHidden=true` finds none.
-`/Library/VirtualFolders`, the libraries' folders on disk, is Jellyfin's
-for administrators and answers `403` here, as Jellyfin answers everyone
-else. `/Plugins` and `/Packages`, where apps look for a plugin of their
-own (Infuse's library mode does), list none.
+`/Library/VirtualFolders`, which Jellyfin keeps for administrators, lists
+the same ones to a token with `activity`, as Reviewarr and Tracearr need:
+their `Name`, `ItemId` and `CollectionType` (`mixed` for a library of movies
+and shows, whose view has none). `Locations`, where a library is on disk, is
+always empty. Other tokens, apps' sign-ins included, get `403`, as Jellyfin
+answers everyone else. Libraries can't be added, changed or removed through
+it.
+`/Plugins` and `/Packages`, where apps look for a plugin of their own
+(Infuse's library mode does), list none.
 
 ### Playlists and collections
 
@@ -1074,7 +1109,8 @@ signed-in user.
   folders hold that path.
 - `POST /Library/Refresh` scans every library, as tools ask when they
   can't tell which libraries changed: HolyArrs does, since
-  `/Library/VirtualFolders`, where it would find them, answers `403`.
+  `/Library/VirtualFolders`, where it would find them, gives no library's
+  folders, or `403` without `activity`.
 
 Both answer `204` at once; the scans go on after the answer, where
 Jellyfin answers `/Library/Refresh` once its scan is done. Both scan
@@ -1108,7 +1144,10 @@ that has `activity` (See everyone's activity) as their API key.
   users need: the token's own in full, others by name and picture alone.
 - They read titles and watch state as the token's own account alone: a tool
   that asks account by account, as Streamystats does, gets `403` for the
-  others. `/Users` lists the token's own account first.
+  others. `/Users` lists the token's own account first. So don't have a tool
+  delete what nobody watched or favorited by what it reads here: one that
+  passes over the refusal, as Janitorr does for favorites, takes the others
+  to have none.
 - Monitors don't get players' addresses, so they can't show where someone
   watches from. They can't stop a session or send it a message, and see
   no history from before they were connected.
@@ -1119,7 +1158,7 @@ that has `activity` (See everyone's activity) as their API key.
 |---|---|
 | Server | `GET /System/Info/Public`, `/System/Info`, `/System/Ping`, `/System/Endpoint`, `/System/Configuration` (the server's name), `/Branding/Configuration`, `/Branding/Css`, `/QuickConnect/Enabled` (`false`; `/QuickConnect/Initiate` and `/Connect` answer `401`), `/Plugins` and `/Packages` (none), `/Localization/Cultures`, `/Playback/BitrateTest` (`size` random bytes for a speed test, at most 100 MB) |
 | Users | `POST /Users/AuthenticateByName`, `GET /Users/Me`, `/Users`, `/Users/Public`, `/Users/{id}`, `POST /Users/Configuration`, `/Users/{id}/Configuration`, `GET /Users/{id}/Images/Primary`, `/UserImage?userId=`, `POST /Sessions/Logout`, `/Sessions/Capabilities[/Full]`, `GET|POST /DisplayPreferences/{id}` |
-| Browsing | `GET /UserViews`, `/UserViews/GroupingOptions`, `/Library/MediaFolders`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `MinOfficialRating`, `MaxOfficialRating` (a rating or an age; unrated titles pass), `HasParentalRating`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Intros`, `/ThemeMedia`, `/ThemeSongs` and `/Collections` (these four none), `/Videos/{id}/AdditionalParts` (none), `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
+| Browsing | `GET /UserViews`, `/UserViews/GroupingOptions`, `/Library/MediaFolders`, `/Library/VirtualFolders` (`activity`), `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `MinOfficialRating`, `MaxOfficialRating` (a rating or an age; unrated titles pass), `HasParentalRating`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Intros`, `/ThemeMedia`, `/ThemeSongs` and `/Collections` (these four none), `/Videos/{id}/AdditionalParts` (none), `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
 | Playlists | `POST /Playlists` (a `CreatePlaylistDto` body, or `Name`, `Ids`, `MediaType` in the query), `GET|POST /Playlists/{id}`, `POST|DELETE /Playlists/{id}/Items` (`ids`, `position`; `entryIds`), `POST /Playlists/{id}/Items/{entry}/Move/{index}`, `GET /Playlists/{id}/Users[/{user}]`, `DELETE /Items/{id}` |
 | Collections | `POST /Collections?name=&ids=&parentId=`, `POST|DELETE /Collections/{id}/Items?ids=`, `DELETE /Items/{id}` (`manage`) |
 | Editing | `POST /Items/{id}`, `GET /Items/{id}/MetadataEditor`, `/Items/{id}/ExternalIdInfos` (none), `POST /Items/{id}/Refresh`, `POST /Library/Refresh`, `POST /Library/Media/Updated`, `GET /Items/{id}/RemoteImages`, `/Items/{id}/RemoteImages/Providers`, `POST /Items/{id}/RemoteImages/Download`, `POST|DELETE /Items/{id}/Images/{type}[/0]`, `POST /Items/RemoteSearch/Movie`, `/Items/RemoteSearch/Series`, `/Items/RemoteSearch/Apply/{id}` (`manage`) |

@@ -122,8 +122,8 @@ pub fn kind_of_type(name: &str) -> Option<&'static str> {
 
 /// A library's collection type.
 pub fn collection_type(lib: &LibraryRow) -> Option<&'static str> {
-    // Jellyfin omits CollectionType for a mixed view. The value "mixed"
-    // is a creation option, not a collection type in client SDKs.
+    // Jellyfin omits CollectionType for a mixed view: "mixed" is no type of
+    // a view in client SDKs, only of a library (`VirtualFolder`).
     if lib.is_mixed() {
         return None;
     }
@@ -164,6 +164,31 @@ pub struct UserData {
 pub struct NameId {
     pub name: String,
     pub id: String,
+}
+
+/// A library as `/Library/VirtualFolders` lists it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct VirtualFolder {
+    pub name: String,
+    /// Its folders on disk: always empty, since this API never says where
+    /// files are. Tools that look for a changed file's library here
+    /// (HolyArrs) find none, and have every library scanned.
+    pub locations: [String; 0],
+    /// As its view's, or `mixed`, which Jellyfin says here alone.
+    pub collection_type: &'static str,
+    pub item_id: String,
+}
+
+impl VirtualFolder {
+    pub fn of(jellyfin: &Jellyfin, lib: &LibraryRow) -> VirtualFolder {
+        VirtualFolder {
+            name: lib.name.clone(),
+            locations: [],
+            collection_type: collection_type(lib).unwrap_or("mixed"),
+            item_id: jellyfin.ids.of(Kind::Library, lib.id),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -966,6 +966,60 @@ mod tests {
         db.close().await;
     }
 
+    /// ffprobe stopped early now and then as probes read where a video's
+    /// picture and sound end: an upgrade has videos probed again where one
+    /// may be too early, and only those.
+    #[tokio::test]
+    async fn videos_whose_tracks_may_end_too_early_are_probed_again() {
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("pley.db");
+        let pool = database_before(108, &path).await;
+        sqlx::raw_sql(
+            "INSERT INTO libraries (id, name, kind, created_at) VALUES (1, 'Movies', 'movies', 0);
+             INSERT INTO items (id, library_id, kind, key, title, sort_title, added_at, updated_at)
+             VALUES (1, 1, 'movie', 'a', 'A', 'a', 0, 0);",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        let info = |picture: &str, sound: &str| {
+            format!(
+                r#"{{"duration_ms":60000,"ends_read":true,"streams":[{{"kind":"video"{picture}}},
+                    {{"kind":"audio"{sound}}},{{"kind":"subtitle"}}]}}"#
+            )
+        };
+        for (name, link, info) in [
+            ("whole.mkv", None, info(r#","ends_ms":60000"#, r#","ends_ms":59600"#)),
+            ("sound.mkv", None, info(r#","ends_ms":60000"#, r#","ends_ms":13013"#)),
+            ("picture.mkv", None, info(r#","ends_ms":10040"#, r#","ends_ms":60000"#)),
+            ("unfound.mkv", None, info("", "")),
+            ("unread.mkv", None, info("", "").replace("true", "false")),
+            ("link.strm", Some("k"), info("", "")),
+            ("damaged.mkv", None, "not json".into()),
+        ] {
+            sqlx::query(
+                "INSERT INTO media_files (item_id, library_id, path, size, mtime, container, video_codec, link_key,
+                                          media_info, probed, added_at, updated_at)
+                 VALUES (1, 1, ?, 1, 0, 'mkv', 'h264', ?, ?, 1, 0, 0)",
+            )
+            .bind(name)
+            .bind(link)
+            .bind(info)
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        let again: Vec<String> = sqlx::query_scalar("SELECT path FROM media_files WHERE probed = 0 ORDER BY id")
+            .fetch_all(&db.read)
+            .await
+            .unwrap();
+        assert_eq!(again, ["sound.mkv", "picture.mkv", "unfound.mkv"]);
+        db.close().await;
+    }
+
     /// Probes now find Dolby Vision in the frames of 10-bit HEVC whose file
     /// doesn't name it: an upgrade has those files probed again, and only
     /// those.

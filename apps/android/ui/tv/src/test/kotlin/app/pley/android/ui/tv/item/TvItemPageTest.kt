@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -59,7 +60,7 @@ import org.robolectric.annotation.Config
  * keeps it, saves a choice, and Back closes it with focus back on its button;
  * the page glides to a row and back to its buttons as a page of rows does.
  * A movie or show from a request shows its stage, and a show with seasons
- * left to ask for offers Request more seasons. Up from a show's episodes
+ * left to ask for offers Request more seasons in More. Up from a show's episodes
  * goes to the shown season's tab, and tabs past the screen's edge scroll in.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -149,7 +150,7 @@ class TvItemPageTest {
     }
 
     @Test
-    fun aShowFromARequestShowsItsStageAndAsksForMoreSeasonsOnItsPage() {
+    fun aShowFromARequestShowsItsStageAndAsksForMoreSeasonsInMore() {
         val requests = FakeRequests()
         val downloading = Fixtures.decode<RequestList>("requests/list.json").requests.first { it.id == 42L }
         requests.api.answer("itemRequest", ItemRequest(TitleKind.Show, 1396, TitleStatus.Requested, downloading, askable = listOf(3)))
@@ -158,8 +159,14 @@ class TvItemPageTest {
         // Asked once the page has drawn.
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Downloading 42%", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(TestTags.ITEM_PLAY).assertIsFocused()
-        press(Key.DirectionRight)
-        compose.onNode(isFocused()).assert(hasContentDescription("Request more seasons"))
+        compose.onAllNodes(hasContentDescription("Request more seasons")).assertCountEquals(0)
+        press(Key.DirectionRight, 8)
+        compose.onNode(isFocused()).assert(hasContentDescription("More"))
+        press(Key.Enter)
+        // The panel starts on the rating; Request more seasons is above it.
+        compose.onNode(isFocused()).assert(hasText("No rating"))
+        press(Key.DirectionUp)
+        compose.onNode(isFocused()).assert(hasText("Request more seasons"))
         press(Key.Enter)
         assertEquals(PleyKey.DiscoverTitle(TitleKind.Show, 1396, pick = true), stack.last())
     }

@@ -14,6 +14,7 @@ import i18next from "i18next";
 import en from "./locales/en.json";
 import es from "./locales/es.json";
 import fr from "./locales/fr.json";
+import it from "./locales/it.json";
 import de from "./locales/de.json";
 import pl from "./locales/pl.json";
 import tr from "./locales/tr.json";
@@ -22,7 +23,7 @@ import zhTW from "./locales/zh-TW.json";
 import ja from "./locales/ja.json";
 import ko from "./locales/ko.json";
 
-export const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"] as const;
+export const LANGUAGES = ["en", "fr", "es", "it", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /**
@@ -32,7 +33,7 @@ export type Language = (typeof LANGUAGES)[number];
  * word; Polish has four (`_one`, `_few`, `_many` and `_other`, for a
  * fraction).
  */
-export const CATALOGS = { en, fr, es, de, pl, tr, "zh-CN": zhCN, "zh-TW": zhTW, ja, ko };
+export const CATALOGS = { en, fr, es, it, de, pl, tr, "zh-CN": zhCN, "zh-TW": zhTW, ja, ko };
 
 /** The language Pley has for a tag ("fr-CA" → "fr", "de-AT" → "de", "zh-Hant" → "zh-TW"), if any. */
 export function supportedLanguage(tag: string | null | undefined): Language | undefined {

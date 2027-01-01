@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_requests_loading">Caricamento di Scopri</string>
+    <string name="tv_requests_nothing_title">Per ora non c’è nulla</string>
+    <string name="tv_requests_nothing_body">Nelle liste di TMDB non c’è nulla che questo profilo possa richiedere. Prova a cercare un titolo.</string>
+    <string name="tv_requests_list_nothing_body">La lista di TMDB non ha nulla che questo profilo possa richiedere.</string>
+    <string name="tv_requests_list_failed">Impossibile caricare</string>
+    <string name="tv_requests_none_yet">Ancora niente qui</string>
+    <string name="tv_requests_search_none_yet">Ancora niente per “%1$s”</string>
+    <string name="tv_requests_none_yet_body">Le pagine di TMDB lette finora non hanno nulla che questo profilo possa richiedere.</string>
+    <string name="tv_requests_show_more">Mostra altro</string>
+    <string name="tv_requests_results_for">Risultati per “%1$s”</string>
+
+    <string name="tv_requests_overview">Trama</string>
+    <string name="tv_requests_back">Indietro</string>
+
+    <string name="tv_requests_sign_in_title">Accedere di nuovo?</string>
+    <string name="tv_requests_sign_in_body">Questa TV mostra un codice per collegarla di nuovo a %1$s.</string>
+
+    <string name="tv_requests_kind_all">Film e serie</string>
+    <string name="tv_requests_asked_by">Richiesto da</string>
+    <string name="tv_requests_find">Trova qualcosa da richiedere</string>
+
+    <string name="tv_requests_close">Chiudi</string>
+</resources>

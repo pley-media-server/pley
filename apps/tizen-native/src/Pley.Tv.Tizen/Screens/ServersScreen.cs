@@ -269,7 +269,7 @@ sealed class ServersScreen : Sheet
     {
         var label = Text.Label(text, PleyType.Body, color, maxLines: 3, width: RowWidth);
         label.VerticalAlignment = VerticalAlignment.Top;
-        var height = Math.Min(label.GetHeightForWidth(Ui.Dp(RowWidth)), Ui.Dp(PleyType.Body.Line * 3));
+        var height = Math.Min(label.GetHeightForWidth(Ui.Dp(RowWidth)), Text.LineHeight(PleyType.Body) * 3);
         label.SizeHeight = height;
         heightDp = height / Ui.Scale;
         return label;

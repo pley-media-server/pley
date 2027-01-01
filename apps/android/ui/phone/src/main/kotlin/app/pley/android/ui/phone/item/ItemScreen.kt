@@ -213,7 +213,9 @@ private fun ItemPageBody(page: ItemPage, model: ItemViewModel, navigator: Naviga
                 item(key = "media", contentType = "media") { MediaInfoSection(page.mediaInfo, sides) }
             }
         }
-        ItemTopBar(page, list, onBack = navigator::back, onMore = { navigator.open(PleyKey.ItemActions(page.id)) })
+        ItemTopBar(page, list, onBack = navigator::back, onMore = {
+            navigator.open(PleyKey.ItemActions(page.id, requestMore = request?.takeIf { it.more }?.picker))
+        })
     }
 }
 

@@ -282,9 +282,20 @@ async fn episodes_their_folders_number_now_keep_their_state() {
         progress(&app, &admin, id, 40_000).await;
     }
     sqlx::query("UPDATE media_files SET probed = 1").execute(&app.state.db.write).await.unwrap();
+    // The migration looks at whole paths, and a temporary folder's may have
+    // an episode's number in it (`4x2`): it sees the library in a folder whose
+    // path has none.
+    let library_at = async |from: &str, to: &str| {
+        let sql = "UPDATE media_files SET path = ?2 || substr(path, length(?1) + 1) WHERE instr(path, ?1) = 1";
+        let moved = sqlx::query(sql).bind(from).bind(to).execute(&app.state.db.write).await.unwrap();
+        assert_eq!(moved.rows_affected(), 5);
+    };
+    let folder = app.media_path("tv");
+    library_at(&folder, "/media/tv").await;
     let migration = include_str!("../migrations/0106_episodes_their_folders_number.sql");
     let marked = sqlx::query(migration).execute(&app.state.db.write).await.unwrap();
     assert_eq!(marked.rows_affected(), 4);
+    library_at("/media/tv", &folder).await;
     rescan(&app, &admin, tv).await;
 
     let found = episodes().await;

@@ -8,10 +8,22 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Italian (Italiano).
+
+## [0.1.28] - 2027-01-01
+
+### Changed
+
+- Request more seasons is in a show's … menu.
+
 ### Fixed
 
-- A movie or an episode stopped late in a longer version shows as started, and
-  a shorter version starts over instead of ending at once.
+- A title left late in a longer version shows as started, and a shorter version
+  starts over instead of ending at once.
+- Long text is evenly spaced, and Full summary shows all of it.
+- A show's season buttons line up with the rest of the page.
 
 ## [0.1.27] - 2026-12-29
 
@@ -717,7 +729,8 @@ describes how they are made.
 
 - The version of the builds made by hand before the app had releases.
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-29...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2027-01-01...HEAD
+[0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2027-01-01
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22

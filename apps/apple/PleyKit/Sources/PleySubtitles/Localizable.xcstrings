@@ -22,6 +22,12 @@
             "value" : "%@ s"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",

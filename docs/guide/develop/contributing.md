@@ -18,7 +18,7 @@ Don't open an issue for it. In the repository's **Security** tab on GitHub, choo
 
 ## Correct a translation
 
-Pley is in English, French, Spanish, German, Polish, Turkish, Simplified and
+Pley is in English, French, Spanish, Italian, German, Polish, Turkish, Simplified and
 Traditional Chinese, Japanese and Korean. You can do all of this in the browser.
 
 1. Open the folder of the app where you saw the words:

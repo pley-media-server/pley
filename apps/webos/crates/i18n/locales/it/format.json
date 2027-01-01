@@ -1,0 +1,148 @@
+{
+  "duration": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
+    "hoursMinutes": "{{hours}} h {{minutes}} min",
+    "runtime": "{{n}} min",
+    "left": "{{time}} rimanenti"
+  },
+  "clock": {
+    "am": "AM",
+    "pm": "PM"
+  },
+  "dates": {
+    "full": "{{day}} {{month}} {{year}}",
+    "long": "{{day}} {{month}} {{year}}",
+    "short": "{{day}} {{month}}",
+    "weekday": "{{weekday}} {{day}} {{month}}",
+    "months": {
+      "short": {
+        "jan": "gen",
+        "feb": "feb",
+        "mar": "mar",
+        "apr": "apr",
+        "may": "mag",
+        "jun": "giu",
+        "jul": "lug",
+        "aug": "ago",
+        "sep": "set",
+        "oct": "ott",
+        "nov": "nov",
+        "dec": "dic"
+      },
+      "long": {
+        "january": "gennaio",
+        "february": "febbraio",
+        "march": "marzo",
+        "april": "aprile",
+        "may": "maggio",
+        "june": "giugno",
+        "july": "luglio",
+        "august": "agosto",
+        "september": "settembre",
+        "october": "ottobre",
+        "november": "novembre",
+        "december": "dicembre"
+      }
+    },
+    "weekdays": {
+      "sun": "dom",
+      "mon": "lun",
+      "tue": "mar",
+      "wed": "mer",
+      "thu": "gio",
+      "fri": "ven",
+      "sat": "sab"
+    }
+  },
+  "episode": {
+    "both": "S{{season}} · E{{episode}}",
+    "season": "S{{season}}",
+    "episode": "E{{episode}}"
+  },
+  "season": {
+    "specials": "Speciali",
+    "numbered": "Stagione {{number}}",
+    "plain": "Stagione"
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} stagione",
+    "seasons_many": "{{count, number}} di stagioni",
+    "seasons_other": "{{count, number}} stagioni",
+    "episodes_one": "{{count, number}} episodio",
+    "episodes_many": "{{count, number}} di episodi",
+    "episodes_other": "{{count, number}} episodi",
+    "albums_one": "{{count, number}} album",
+    "albums_many": "{{count, number}} di album",
+    "albums_other": "{{count, number}} album"
+  },
+  "channels": {
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "count": "{{n}} canali"
+  },
+  "track": {
+    "unknown": "Sconosciuto",
+    "forced": "Forzati",
+    "external": "Esterni",
+    "bitDepth": "{{n}} bit",
+    "automatic": "Automatica",
+    "automaticLanguage": "Automatica ({{language}})",
+    "version": "Versione {{number}}"
+  },
+  "sizes": {
+    "bytes": "{{n}} B",
+    "kilobytes": "{{n}} KB",
+    "megabytes": "{{n}} MB",
+    "gigabytes": "{{n}} GB",
+    "terabytes": "{{n}} TB"
+  },
+  "rates": {
+    "mbps": "{{n}} Mbps",
+    "kbps": "{{n}} kbps",
+    "kilohertz": "{{rate}} kHz",
+    "fps": "{{rate}} fps",
+    "fpsInterlaced": "{{rate}} fps, interlacciato"
+  },
+  "media": {
+    "file": "File",
+    "video": "Video",
+    "audio": "Audio",
+    "subtitles": "Sottotitoli",
+    "numbered": "{{kind}} {{n}}",
+    "name": "Nome",
+    "container": "Contenitore",
+    "size": "Dimensioni",
+    "duration": "Durata",
+    "overallBitrate": "Bitrate totale",
+    "codec": "Codec",
+    "profile": "Profilo",
+    "resolution": "Risoluzione",
+    "frameRate": "Fotogrammi",
+    "bitDepth": "Profondità bit",
+    "hdr": "HDR",
+    "dolbyVision": "Dolby Vision",
+    "primaries": "Primari",
+    "transfer": "Trasferimento",
+    "matrix": "Matrice",
+    "bitrate": "Bitrate",
+    "title": "Titolo",
+    "channels": "Canali",
+    "sampleRate": "Campionamento",
+    "language": "Lingua",
+    "flags": "Attributi",
+    "format": "Formato",
+    "default": "Predefinito",
+    "forced": "Forzato",
+    "beside": "In un file a parte",
+    "picture": "immagine",
+    "text": "testo",
+    "level": "Livello {{level}}",
+    "dvProfile": "Profilo {{profile}}",
+    "noBaseLayer": "nessun livello base compatibile",
+    "baseLayer": "livello base compatibile con {{range}}",
+    "fullLayer": "livello di miglioramento completo",
+    "minimalLayer": "livello di miglioramento minimo"
+  }
+}

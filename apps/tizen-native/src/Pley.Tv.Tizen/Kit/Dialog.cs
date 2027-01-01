@@ -18,6 +18,9 @@ sealed class Dialog : Sheet
 
     const float Padding = 24, Radius = 16;
 
+    /// <summary>The body's lines at most: as many as the safe area holds, with a title of two lines.</summary>
+    const int BodyLines = 16;
+
     readonly float width;
 
     readonly Shell shell;
@@ -33,11 +36,11 @@ sealed class Dialog : Sheet
         var inner = width - Padding * 2;
         var titleLabel = Text.Label(title, PleyType.Title, PleyColors.Fg, maxLines: 2, width: inner);
         titleLabel.VerticalAlignment = VerticalAlignment.Top;
-        var bodyLabel = Text.Label(body, PleyType.Body, PleyColors.Muted, maxLines: 4, width: inner);
+        var bodyLabel = Text.Label(body, PleyType.Body, PleyColors.Muted, maxLines: BodyLines, width: inner);
         bodyLabel.VerticalAlignment = VerticalAlignment.Top;
         // As tall as the text in each: the card fits its words.
-        var titleHeight = Math.Min(titleLabel.GetHeightForWidth(Ui.Dp(inner)), Ui.Dp(PleyType.Title.Line * 2));
-        var bodyHeight = Math.Min(bodyLabel.GetHeightForWidth(Ui.Dp(inner)), Ui.Dp(PleyType.Body.Line * 4));
+        var titleHeight = Math.Min(titleLabel.GetHeightForWidth(Ui.Dp(inner)), Text.LineHeight(PleyType.Title) * 2);
+        var bodyHeight = Math.Min(bodyLabel.GetHeightForWidth(Ui.Dp(inner)), Text.LineHeight(PleyType.Body) * BodyLines);
         titleLabel.SizeHeight = titleHeight;
         bodyLabel.SizeHeight = bodyHeight;
         titleLabel.Position = new Position(Ui.Dp(Padding), Ui.Dp(Padding));

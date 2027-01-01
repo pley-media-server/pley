@@ -1,0 +1,207 @@
+{
+  "names": {
+    "requests": "Richieste",
+    "yourRequests": "Le tue richieste",
+    "discover": "Scopri"
+  },
+  "counts": {
+    "episodes_one": "{{count}} episodio",
+    "episodes_many": "{{count}} di episodi",
+    "episodes_other": "{{count}} episodi",
+    "seasons_one": "{{count}} stagione",
+    "seasons_many": "{{count}} di stagioni",
+    "seasons_other": "{{count}} stagioni"
+  },
+  "shared": {
+    "loadFailed": "Impossibile caricare: {{error}}",
+    "couldNotLoad": "Impossibile caricare",
+    "seeAll": "Vedi tutto",
+    "progress": "{{title}}: {{stage}}",
+    "tmdbCredit": "Dettagli e immagini da TMDB.",
+    "tmdbEndorsement": "Questo prodotto usa l’API di TMDB ma non è approvato né certificato da TMDB.",
+    "checkKey": "Verifica la chiave",
+    "signIn": "Accedi",
+    "pickSeason": "Scegli una stagione.",
+    "seasons": "Stagioni",
+    "request": "Richiedi",
+    "reason": "Motivo",
+    "approve": "Approva",
+    "decline": "Rifiuta"
+  },
+  "off": {
+    "title": "Le richieste sono disattivate",
+    "text": "Attivale per permettere a tutti di richiedere film e serie, e per inviare ciò che approvi a Radarr e Sonarr.",
+    "setUp": "Configura le richieste"
+  },
+  "discover": {
+    "documentTitle": "Scopri: {{query}}",
+    "lists": {
+      "trending": "Tendenze della settimana",
+      "movies": "Film popolari",
+      "shows": "Serie popolari",
+      "upcoming": "Prossimamente al cinema",
+      "anime": "Anime popolari"
+    },
+    "backToSearch": "Torna alla ricerca",
+    "resultsFor": "Risultati per “{{query}}”",
+    "searchFailed": "Impossibile cercare su TMDB",
+    "nothingFound": "Nessun risultato su TMDB per “{{query}}”",
+    "nothingFoundHint": "Prova con un’altra grafia o con il titolo in lingua originale.",
+    "backToDiscover": "Torna a Scopri",
+    "emptyList": "Per ora non c’è nulla",
+    "emptyListAgeLimit": "I titoli che TMDB propone qui superano il limite di età di questo profilo.",
+    "emptyListToday": "Oggi TMDB non ha nulla in questa lista.",
+    "trendingNow": "Tendenze del momento",
+    "moreAboutIt": "Più informazioni",
+    "waiting_one": "in attesa",
+    "waiting_many": "in attesa",
+    "waiting_other": "in attesa",
+    "loadFailed": "Impossibile caricare Scopri",
+    "seeYourRequests": "Vedi le tue richieste"
+  },
+  "page": {
+    "manageHint": "Ciò che le persone hanno richiesto. Quando approvi una richiesta, il titolo viene inviato a Radarr o Sonarr, se sono connessi.",
+    "ownHint": "Ciò che hai richiesto o segui, e a che punto è.",
+    "signInToDecide": "Accedi di nuovo per approvare e rifiutare qui.",
+    "loadFailed": "Impossibile caricare le richieste",
+    "tabs": {
+      "attention": "Da gestire",
+      "all": "Tutte le richieste",
+      "mine": "Le tue"
+    },
+    "statusGroup": "Stato",
+    "kindGroup": "Tipo",
+    "all": "Tutte",
+    "statuses": {
+      "pending": "In attesa",
+      "approved": "Approvate",
+      "available": "Disponibili",
+      "declined": "Rifiutate",
+      "failed": "Non riuscite"
+    },
+    "movies": "Film",
+    "shows": "Serie",
+    "whoAsked": "Chi ha richiesto",
+    "everyone": "Tutti",
+    "findTitle": "Cerca un titolo",
+    "searchLabel": "Richieste di titoli che contengono",
+    "clearFilters": "Cancella filtri",
+    "attentionHint": "Qui compaiono le nuove richieste e quelle che non è stato possibile inviare.",
+    "seeAll": "Vedi tutte le richieste",
+    "findSomething": "Trova qualcosa da richiedere",
+    "empty": {
+      "match": "Nessuna richiesta corrisponde.",
+      "attention": "Non c’è nulla da gestire.",
+      "everyone": {
+        "pending": "Nessuna richiesta attende una decisione.",
+        "approved": "Nessuna richiesta è in arrivo.",
+        "available": "Nessuna richiesta è ancora pronta da guardare.",
+        "declined": "Nessuna richiesta è stata rifiutata.",
+        "failed": "Nessuna richiesta è fallita.",
+        "none": "Nessuno ha ancora richiesto nulla."
+      },
+      "yours": {
+        "pending": "Nessuna tua richiesta attende una decisione.",
+        "approved": "Nessuna tua richiesta è in arrivo.",
+        "available": "Nessuna tua richiesta è ancora pronta da guardare.",
+        "declined": "Nessuna tua richiesta è stata rifiutata.",
+        "failed": "Nessuna tua richiesta è fallita.",
+        "none": "Non hai ancora richiesto nulla."
+      }
+    }
+  },
+  "bulk": {
+    "region": "Richieste selezionate",
+    "picked_one": "{{count}} richiesta selezionata",
+    "picked_many": "{{count}} di richieste selezionate",
+    "picked_other": "{{count}} richieste selezionate",
+    "approved_one": "{{count}} richiesta approvata.",
+    "approved_many": "{{count}} di richieste approvate.",
+    "approved_other": "{{count}} richieste approvate.",
+    "declined_one": "{{count}} richiesta rifiutata.",
+    "declined_many": "{{count}} di richieste rifiutate.",
+    "declined_other": "{{count}} richieste rifiutate.",
+    "approvedSome": "Approvate: {{done}} di {{total}}. “{{title}}”: {{error}}",
+    "declinedSome": "Rifiutate: {{done}} di {{total}}. “{{title}}”: {{error}}",
+    "declineTitle_one": "Rifiutare {{count}} richiesta?",
+    "declineTitle_many": "Rifiutare {{count}} di richieste?",
+    "declineTitle_other": "Rifiutare {{count}} richieste?",
+    "reasonHint": "Facoltativo. Lo vedrà chi ha fatto la richiesta."
+  },
+  "card": {
+    "select": "Seleziona {{title}}",
+    "new": "Nuovo",
+    "watch": "Guarda",
+    "youAsked": "L’hai richiesto <when/>",
+    "nameAsked": "<name>{{name}}</name> l’ha richiesto <when/>",
+    "someoneAsked": "Richiesto da un’altra persona <when/>",
+    "youFollow": "Segui questa richiesta",
+    "followers_one": "{{count}} persona la segue",
+    "followers_many": "{{count}} di persone la seguono",
+    "followers_other": "{{count}} persone la seguono",
+    "declined": "Rifiutata",
+    "declinedBy": "Rifiutata da {{name}}",
+    "declinedWhen": "Rifiutata <when/>",
+    "declinedByWhen": "Rifiutata da {{name}} <when/>",
+    "reason": ": “{{reason}}”",
+    "sentTo": "Inviata a {{where}}",
+    "outOfReach": "Pronta, in una libreria che non puoi aprire: chiedi a un amministratore"
+  },
+  "actions": {
+    "more": "Altre azioni per {{title}}",
+    "markedByHand": "“{{title}}” è segnato come aggiunto a mano.",
+    "unfollowed": "Non riceverai più avvisi su “{{title}}”.",
+    "deleteText": "La richiesta sparisce per tutti quelli che hanno richiesto <strong>{{title}}</strong> o la seguono. Radarr e Sonarr conservano ciò che hanno.",
+    "askAgain": "Si potrà richiedere di nuovo.",
+    "noMore": "Non sarà più richiesto.",
+    "noMoreUnlessFollowed": "Non sarà più richiesto, a meno che chi segue la richiesta non la mantenga."
+  },
+  "approve": {
+    "title": "Approva “{{title}}”",
+    "retryTitle": "Riprova “{{title}}”",
+    "withSettings": "Approva con le scelte delle impostazioni",
+    "retryWithSettings": "Riprova con le scelte delle impostazioni",
+    "notConnected": "{{service}} non è connesso",
+    "notConnectedText": "La richiesta resta approvata finché non lo sarà, o finché qualcuno non aggiunge il titolo a mano.",
+    "lastOptions": "I suoi profili e le sue cartelle sono gli ultimi che ha fornito.",
+    "optionsFailed": "Impossibile caricare i profili e le cartelle di {{service}}",
+    "qualityProfile": "Profilo di qualità",
+    "folder": "Cartella",
+    "settingsChoice": "La scelta delle impostazioni",
+    "goneProfile": "Profilo {{id}} (non esiste più)",
+    "goneFolder": "{{folder}} (non esiste più)",
+    "freeSpace": "{{path}} ({{free}} liberi)",
+    "seasonsHint": "Le stagioni che escludi escono dalla richiesta e si potranno richiedere di nuovo."
+  },
+  "decline": {
+    "title": "Rifiutare “{{title}}”?",
+    "nameHears": "{{name}} riceverà un avviso del rifiuto, con il motivo se ne indichi uno.",
+    "someoneHears": "Chi ha fatto la richiesta riceverà un avviso del rifiuto, con il motivo se ne indichi uno.",
+    "followersHear": "Anche chi segue la richiesta riceverà l’avviso, senza il motivo.",
+    "optional": "Facoltativo.",
+    "placeholder": "Lo abbiamo già su disco"
+  },
+  "title": {
+    "coming": "In arrivo: {{date}}",
+    "open": "Apri",
+    "inLibrary": "In libreria",
+    "requestMoreSeasons": "Richiedi altre stagioni",
+    "notOpen": "Le richieste non sono disponibili per questo account.",
+    "signInToAsk": "Accedi di nuovo per richiedere film e serie",
+    "requested": "Richiesto",
+    "following": "Segui già",
+    "stopFollowing": "Non seguire più",
+    "tellMeToo": "Avvisa anche me",
+    "askedAlready": "Qualcuno l’ha già richiesto.",
+    "requests_one": "Richiesta",
+    "requests_many": "Richieste",
+    "requests_other": "Richieste",
+    "cast": "Cast",
+    "loadFailed": "Impossibile caricare questo titolo"
+  },
+  "picker": {
+    "title": "Quali stagioni?",
+    "auto": "Approvata appena la fai, poi inviata per il download.",
+    "decided": "Decide un amministratore. Riceverai un avviso quando sarà pronto da guardare."
+  }
+}

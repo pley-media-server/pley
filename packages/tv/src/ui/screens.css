@@ -487,7 +487,8 @@
   to { opacity: 1; }
 }
 .reduced .item-info { animation: none; }
-.season-tabs { display: flex; padding-left: 76px; }
+/* The tabs' pills line up with the buttons above and the episodes below. */
+.season-tabs { display: flex; padding-left: 96px; }
 .season-tabs > * + * { margin-left: 4px; }
 .season-tab {
   position: relative;
