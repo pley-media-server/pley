@@ -143,22 +143,20 @@ export function VideoItemView({ item }: { item: ItemDetail }) {
           {isEpisode ? (
             <div className="space-y-1">
               {item.grandparent_id ? (
-                <div>
-                  {/* An episode's logo is its show's: it names the show, and the episode's own title stays words. */}
-                  <TitleLogo
-                    url={item.logo_url}
-                    aspect={item.logo_aspect}
-                    title={item.grandparent_title ?? ""}
-                    place={SHOW_LINE_LOGO}
-                    to={itemUrl(item.grandparent_id)}
-                    className={(logo) =>
-                      cn(
-                        "text-lg font-semibold text-fg/90 transition-colors hover:text-accent",
-                        logo && "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                      )
-                    }
-                  />
-                </div>
+                /* An episode's logo is its show's: it names the show, and the episode's own title stays words. */
+                <TitleLogo
+                  url={item.logo_url}
+                  aspect={item.logo_aspect}
+                  title={item.grandparent_title ?? ""}
+                  place={SHOW_LINE_LOGO}
+                  to={itemUrl(item.grandparent_id)}
+                  className={(logo) =>
+                    cn(
+                      "text-lg font-semibold text-fg/90 transition-colors hover:text-accent",
+                      logo && "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                    )
+                  }
+                />
               ) : null}
               <div className="text-sm text-muted">
                 {item.parent_id ? (
