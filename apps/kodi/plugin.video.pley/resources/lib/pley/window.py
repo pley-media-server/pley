@@ -1517,7 +1517,7 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, b
         win.place(ids["title"], L.GUTTER, title_top)
         y = title_top + max(count, 1) * 82
     win.put(ids["title"], title)
-    for piece in ("context", "meta", "left", "bar", "genres", "summary", "credits"):
+    for piece in ("context", "meta", "left", "bar", "genres", "tagline", "summary", "credits"):
         if piece not in ids:
             continue
         value = info.get(piece)
@@ -1556,7 +1556,7 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, b
             continue
         win.visible(ids[piece], shown)
         if shown:
-            height = {"context": 44}.get(piece, 34)
+            height = {"context": 44, "tagline": 40}.get(piece, 34)
             y += gaps[piece]
             win.place(ids[piece], L.GUTTER, y)
             win.put(ids[piece], value)
@@ -2287,6 +2287,7 @@ class Item(Screen):
         book = kind == "audiobook"
         label, target, resumes = self.primary()
         genres = list(d.get("genres") or [])
+        tagline = (d.get("tagline") or "").strip()
         info = {
             "title": show_title or d.get("title"),
             "context": context,
@@ -2294,6 +2295,7 @@ class Item(Screen):
             "left": words.time_left(words.state(target).get("position_ms"), target.get("duration_ms")) if resumes and target else "",
             "bar": None,
             "genres": " · ".join(genres),
+            "tagline": "[I]%s[/I]" % tagline if tagline else "",
             "summary": (d.get("summary") or "").strip(),
             "credits": credits_line(d),
         }
@@ -2313,10 +2315,15 @@ class Item(Screen):
             "left": L.ITEM_LEFT,
             "bar": L.ITEM_BAR,
             "genres": L.ITEM_GENRES,
+            "tagline": L.ITEM_TAGLINE,
             "summary": L.ITEM_SUMMARY,
             "credits": L.ITEM_CREDITS,
         }
-        gaps = {"context": 16, "meta": 24, "left": 16, "bar": 12, "genres": 12, "summary": 20, "credits": 16, "buttons": 44}
+        gaps = {"context": 16, "meta": 24, "left": 16, "bar": 12, "genres": 12, "tagline": 20, "summary": 20, "credits": 16, "buttons": 44}
+        if tagline:
+            # Two lines under a tagline, so the rows below stay where they were.
+            gaps["summary"] = 12
+            info["summary_lines"] = 2
         top = hero_lines(win, ids, info, gaps)
         win.place(L.ITEM_BUTTONS_BOX, L.GUTTER, top)
         self.first_y = top + L.BUTTON + L.BUTTON_LABEL_ROOM + 16 + L.ROW_GAP

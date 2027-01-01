@@ -195,6 +195,41 @@ class Dialogs:
         window.xbmcgui.Dialog = self.real
 
 
+class TaglineTest(unittest.TestCase):
+    """A title's tagline over its summary, which then has two lines."""
+
+    IDS = {"title": L.ITEM_TITLE, "tagline": L.ITEM_TAGLINE, "summary": L.ITEM_SUMMARY}
+    GAPS = {"tagline": 20, "summary": 12, "buttons": 44}
+
+    def page(self, **said):
+        detail = dict({"id": 5, "kind": "movie", "title": "Glasshouse", "user_state": {}}, **said)
+        win = FakeWindow()
+        page = window.Item(win, 5, detail)
+        page.detail = detail
+        found = {}
+        with mock.patch.object(window, "hero_lines", lambda win, ids, info, gaps: found.update(ids=ids, info=info, gaps=gaps) or 600):
+            page.draw()
+        return page, found
+
+    def test_it_is_over_the_summary_and_more_offers_both(self):
+        page, found = self.page(summary="Short.", tagline="Look twice.")
+        self.assertEqual(found["ids"]["tagline"], L.ITEM_TAGLINE)
+        self.assertEqual((found["info"]["tagline"], found["info"]["summary_lines"]), ("[I]Look twice.[/I]", 2))
+        self.assertIn("full_summary", [action.__name__ for _, action in page.more_actions()])
+        # It is placed after the title and before the summary.
+        win = FakeWindow()
+        places = {}
+        win.place = lambda control, x, y: places.update({control: y})
+        window.hero_lines(win, self.IDS, found["info"], self.GAPS)
+        self.assertEqual(places[L.ITEM_SUMMARY] - places[L.ITEM_TAGLINE], 40 + 12)
+
+    def test_without_one_the_summary_keeps_its_three_lines(self):
+        for none in (None, "", " "):
+            _, found = self.page(summary="Short.", tagline=none)
+            self.assertEqual(found["info"]["tagline"], "")
+            self.assertNotIn("summary_lines", found["info"])
+
+
 class WindowTest(unittest.TestCase):
     def test_text_as_wide_as_kodi_draws_it(self):
         # As Kodi's screenshots measure them (Estuary at 1080p).

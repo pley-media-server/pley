@@ -284,6 +284,8 @@
 .hero-zone { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .hero-title { height: 72px; display: flex; flex-direction: column; justify-content: flex-end; }
 .hero-summary { margin-top: 10px; color: rgba(var(--fg-rgb), 0.85); }
+.hero-tagline { margin-top: 10px; font-style: italic; color: rgba(var(--fg-rgb), 0.75); }
+.hero-tagline + .hero-summary { margin-top: 6px; }
 .hero-buttons { margin-top: 20px; }
 /* A featured title: why it is there, over its name. */
 .hero-label {

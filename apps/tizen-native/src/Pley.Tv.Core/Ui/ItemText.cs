@@ -334,8 +334,8 @@ public static class ItemText
     }
 
     /// <summary>
-    /// More: the whole summary when the hero cut it (<paramref name="summaryCut"/>), the profile's
-    /// rating, then going to the show or season, and the collections it is part of. Focus starts
+    /// More: the whole summary when the hero cut it (<paramref name="summaryCut"/>) or there is a
+    /// tagline, the profile's rating, then going to the show or season, and the collections it is part of. Focus starts
     /// on the rating chosen; without a rating to choose, on the first row after it; Add to
     /// playlist is offered here only when nothing else is.
     /// </summary>
@@ -348,7 +348,7 @@ public static class ItemText
             if (takesFocus && focus == null) focus = rows.Count;
             rows.Add(row);
         }
-        if (summaryCut) rows.Add(new PanelRow(PanelRowKind.FullSummary, FullSummary, Icon: "info"));
+        if (summaryCut || page.Tagline != null) rows.Add(new PanelRow(PanelRowKind.FullSummary, FullSummary, Icon: "info"));
         if (page.Rateable)
         {
             rows.Add(new PanelRow(PanelRowKind.Heading, YourRating));

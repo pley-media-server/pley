@@ -10,6 +10,10 @@ describes how they are made.
 
 ### Fixed
 
+- A movie's or show's page shows its tagline above the summary, and More
+  always offers Full summary when there is one.
+- On a movie's or show's page, the summary's lines are evenly spaced, and a
+  short one leaves no gap above the buttons.
 - A movie or an episode stopped late in a longer version shows as started, and
   a shorter version starts over instead of ending at once.
 

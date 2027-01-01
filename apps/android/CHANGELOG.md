@@ -18,6 +18,11 @@ describes how they are made.
 - A movie or an episode stopped late in a longer version shows as started, and
   a shorter version starts over instead of ending at once.
 
+On Android TV:
+
+- A movie's or show's page shows its tagline above the summary, and More
+  always offers Full summary when there is one.
+
 ## [0.1.35] - 2026-12-30
 
 ### Fixed

@@ -251,8 +251,9 @@ sealed class ItemScreen : ShellPage
 
     /// <summary>
     /// The hero (the Android app's TvHero): the title bottom-aligned in the logo's 72 dp box, an
-    /// episode's context line, the metadata line, the time left, genres, three lines of summary,
-    /// the credits, then the buttons. Focus starts on Resume or Play.
+    /// episode's context line, the metadata line, the time left, genres, the tagline, three
+    /// lines of summary (two under a tagline, so the rows stay where they were), the credits, then
+    /// the buttons. Focus starts on Resume or Play.
     /// </summary>
     void ShowHero(ItemPage page, bool first)
     {
@@ -295,13 +296,29 @@ sealed class ItemScreen : ShellPage
         if (ItemText.TimeLeft(page) is { } left) Line(Text.Label(left, PleyType.Caption, PleyColors.Fg, width: TextColumn), 8, PleyType.Caption.Line);
         var genres = ItemText.GenresLine(page);
         if (genres.Length > 0) Line(Text.Label(genres, PleyType.Caption, PleyColors.Muted, width: TextColumn), 6, PleyType.Caption.Line);
+        if (page.Tagline is { } tagline)
+        {
+            var line = Text.Label("", PleyType.Body, new Color(PleyColors.Fg.R, PleyColors.Fg.G, PleyColors.Fg.B, 0.75f), width: TextColumn);
+            line.EnableMarkup = true;
+            line.Text = $"<font slant='italic'>{Escape(Text.Fit(tagline, PleyType.Body, TextColumn - 4))}</font>";
+            Line(line, 10, PleyType.Body.Line);
+        }
+        summaryCut = false;
         if (page.Summary is { } summary)
         {
-            var text = Text.Label(summary, PleyType.BodyLarge, Faded, maxLines: (int)SummaryLines, width: TextColumn);
+            var lines = page.Tagline == null ? SummaryLines : SummaryLines - 1;
+            var text = Text.Label(summary, PleyType.BodyLarge, Faded, maxLines: (int)lines, width: TextColumn);
             text.VerticalAlignment = VerticalAlignment.Top;
-            // Longer than its lines: More offers it all.
-            summaryCut = text.GetHeightForWidth(Ui.Dp(TextColumn)) > Text.LineHeight(PleyType.BodyLarge) * SummaryLines + 1;
-            Line(text, 10, PleyType.BodyLarge.Line * SummaryLines);
+            // Its lines as far apart as the design has them: the font's own are closer.
+            var lineHeight = Text.LineHeight(PleyType.BodyLarge);
+            text.MinLineSize = lineHeight;
+            text.VerticalLineAlignment = VerticalLineAlignment.Center;
+            var wanted = (float)Math.Ceiling((text.GetHeightForWidth(Ui.Dp(TextColumn)) - 1) / lineHeight);
+            // Longer than its lines: More offers it all. Shorter, and the buttons come up to it.
+            summaryCut = wanted > lines;
+            lines = Math.Max(1, Math.Min(wanted, lines));
+            text.SizeHeight = lineHeight * lines;
+            Line(text, page.Tagline == null ? 10 : 6, PleyType.BodyLarge.Line * lines);
         }
         if (ItemText.Credits(page) is { } credits)
         {
@@ -315,10 +332,12 @@ sealed class ItemScreen : ShellPage
         ShowButtons(page, first);
     }
 
+    /// <summary><paramref name="s"/> as markup text.</summary>
+    static string Escape(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+
     /// <summary>"Directed by Lena Okafor · Starring Idris Vale, Maren Holt": the labels in Muted.</summary>
     static string CreditsMarkup(CreditsLine credits)
     {
-        static string Escape(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
         var muted = "#A1A9B6";
         var parts = new List<string>();
         if (credits.Made != null && credits.Makers.Length > 0) parts.Add($"<color value='{muted}'>{Escape(credits.Made)} </color>{Escape(credits.Makers)}");

@@ -169,8 +169,8 @@ class TvItemPageTest {
      * its own. [next] is the season of the episode to watch, its first: one the profile [started], or
      * the one the server names when nothing of the show has been watched.
      */
-    private fun showOf(count: Int, posters: Boolean = false, next: Int? = null, started: Boolean = true, wordy: Boolean = false): ItemData {
-        val plain = movie().copy(kind = ItemKind.Show, title = "Driftline", files = emptyList(), leafCount = count * 4)
+    private fun showOf(count: Int, posters: Boolean = false, next: Int? = null, started: Boolean = true, wordy: Boolean = false, tagline: String? = null): ItemData {
+        val plain = movie().copy(kind = ItemKind.Show, title = "Driftline", tagline = tagline, files = emptyList(), leafCount = count * 4)
         // With [wordy], a hero that asks for all its room: a summary past three lines, genres and credits.
         val show = if (!wordy) {
             plain
@@ -349,8 +349,27 @@ class TvItemPageTest {
     @Test
     fun aShowWithALongSummaryAndCreditsStillShowsItsSeasonsNames() = seasonNamesAreOnScreen(wordy = true)
 
-    private fun seasonNamesAreOnScreen(wordy: Boolean) {
-        show(showOf(3, posters = true, wordy = wordy))
+    @Test
+    fun aShowWithATaglineAndALongSummaryShowsItAboveItAndItsSeasonsNames() {
+        seasonNamesAreOnScreen(wordy = true, tagline = "Salt remembers.")
+        val tagline = compose.onNodeWithText("Salt remembers.").getBoundsInRoot()
+        val summary = compose.onNode(hasText("Three salt traders", substring = true)).getBoundsInRoot()
+        assertTrue("$tagline over $summary", tagline.bottom <= summary.top)
+    }
+
+    @Test
+    fun aTaglineOverAShortSummaryShowsAndMoreOffersBoth() {
+        show(ItemData(movie().copy(summary = "Short.", tagline = "Salt remembers.")))
+        compose.onNodeWithText("Salt remembers.").assertExists()
+        compose.onNodeWithText("Short.").assertExists()
+        press(Key.DirectionRight, 9)
+        compose.onNode(isFocused()).assert(hasContentDescription("More"))
+        press(Key.Enter)
+        compose.onNodeWithText("Full summary").assertExists()
+    }
+
+    private fun seasonNamesAreOnScreen(wordy: Boolean, tagline: String? = null) {
+        show(showOf(3, posters = true, wordy = wordy, tagline = tagline))
         // Focus is on Play, the page at rest: the posters and the two lines under them are on screen.
         val poster = compose.onNode(hasContentDescription("Season 1, 4 episodes", substring = true)).getBoundsInRoot()
         val names = poster.bottom.value + PleyTv.TilesToCaption.value + PleyTv.CaptionHeight.value

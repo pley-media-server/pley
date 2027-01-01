@@ -771,7 +771,7 @@ function ItemHero(p: {
   useEffect(() => {
     const el = summary.current;
     if (el) p.onSummaryCut(el.scrollHeight > el.clientHeight + 1);
-  }, [item.summary]);
+  }, [item.summary, item.tagline]);
   const listable = kind === "movie" || kind === "show";
   const focus = () => {
     p.onFocus();
@@ -802,8 +802,10 @@ function ItemHero(p: {
           {genres}
         </div>
       )}
+      {item.tagline && <div class="t-body one-line hero-tagline">{item.tagline}</div>}
       {item.summary && (
-        <div ref={summary} class="t-body-large lines-3 hero-summary">
+        // Two lines under a tagline, so the rows below stay where they were.
+        <div ref={summary} class={`t-body-large ${item.tagline ? "lines-2" : "lines-3"} hero-summary`}>
           {item.summary}
         </div>
       )}
@@ -1153,7 +1155,7 @@ function MorePanel(p: {
   return (
     <SidePanel onClose={p.onClose} label={t("browse.actions.more")}>
       <PanelTitle>{t("browse.actions.more")}</PanelTitle>
-      {p.summaryCut && <PanelRow label={t("browse.item.fullSummary")} icon="info" onSelect={p.onSummary} />}
+      {(p.summaryCut || item.tagline) && <PanelRow label={t("browse.item.fullSummary")} icon="info" onSelect={p.onSummary} />}
       {rateable && (
         <>
           <PanelHeading>{t("browse.item.yourRating")}</PanelHeading>
