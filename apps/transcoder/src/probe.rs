@@ -1759,17 +1759,20 @@ mod tests {
         let dir = crate::testing::tempdir();
         let words = "1\n00:00:00,500 --> 00:00:02,000\nWords\n";
         std::fs::write(dir.path().join("words.srt"), words).unwrap();
-        let hdr10 = "log-level=none:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:max-cll=1000,400:\
+        let hdr10 = "log-level=none:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:\
             master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,50)";
         let sdr = "-c:v libx264 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709";
-        let hdr = format!("-c:v libx265 -pix_fmt yuv420p10le -x265-params {hdr10}");
+        // (How bright the film gets, which one of them doesn't say, is another
+        // number than how bright its display did.)
+        let display = format!("-c:v libx265 -pix_fmt yuv420p10le -x265-params {hdr10}");
+        let hdr = format!("{display}:max-cll=900,400");
         let sound = "-c:a eac3 -ac 6 -b:a 384k -metadata:s:a language=fre -metadata:s:a title=Commentary";
         let said = "-c:s srt -metadata:s:s language=ger -disposition:s forced -metadata title=Film";
         let tags = "-map 1:a -metadata title=Song -metadata artist=Somebody -metadata track=3/12";
         for (name, how) in [
             ("sdr.mkv", format!("-map 0 -map 1 -map 2 {sdr} -c:a aac -ac 2 {said}")),
             ("hdr10.mkv", format!("-map 0 -map 1 -map 2 {hdr} {sound} {said}")),
-            ("lossless.mkv", format!("-map 0 -map 1 {hdr} -c:a flac -ac 2")),
+            ("lossless.mkv", format!("-map 0 -map 1 {display} -c:a flac -ac 2")),
             ("sdr.mp4", format!("-map 0 -map 1 {sdr} -c:a aac -ac 2 -metadata title=Film")),
             ("hdr10.mp4", format!("-map 0 -map 1 {hdr} -tag:v hvc1 {sound}")),
             ("song.flac", format!("{tags} -c:a flac")),
