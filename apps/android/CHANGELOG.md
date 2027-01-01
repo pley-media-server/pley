@@ -11,6 +11,8 @@ describes how they are made.
 ### Added
 
 - Italian (Italiano).
+- On Android TV, a movie's or show's page shows its tagline above the summary,
+  and More always offers Full summary when there is one.
 
 ## [0.1.36] - 2027-01-01
 

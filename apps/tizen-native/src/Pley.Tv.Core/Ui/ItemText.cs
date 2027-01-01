@@ -335,10 +335,11 @@ public static class ItemText
     }
 
     /// <summary>
-    /// More: the whole summary when the hero cut it (<paramref name="summaryCut"/>), Request more
-    /// seasons of a show that lacks some (<paramref name="requestMore"/>: its Discover page, Which
-    /// seasons? open), the profile's rating, then going to the show or season, and the collections
-    /// it is part of. Focus starts on the rating chosen; without a rating to choose, on the first row after it; Add to
+    /// More: the whole summary when the hero cut it (<paramref name="summaryCut"/>) or there is a
+    /// tagline, Request more seasons of a show that lacks some (<paramref name="requestMore"/>: its
+    /// Discover page, Which seasons? open), the profile's rating, then going to the show or season,
+    /// and the collections it is part of. Focus starts on the rating chosen; without a rating to
+    /// choose, on the first row after it; Add to
     /// playlist is offered here only when nothing else is.
     /// </summary>
     public static SidePanel MorePanel(ItemPage page, bool summaryCut, PageKey? requestMore = null)
@@ -350,7 +351,7 @@ public static class ItemText
             if (takesFocus && focus == null) focus = rows.Count;
             rows.Add(row);
         }
-        if (summaryCut) rows.Add(new PanelRow(PanelRowKind.FullSummary, FullSummary, Icon: "info"));
+        if (summaryCut || page.Tagline != null) rows.Add(new PanelRow(PanelRowKind.FullSummary, FullSummary, Icon: "info"));
         if (requestMore != null) rows.Add(new PanelRow(PanelRowKind.Open, RequestText.MoreSeasons, Icon: "plus", Key: requestMore));
         if (page.Rateable)
         {

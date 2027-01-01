@@ -433,6 +433,25 @@ fn what_follows_the_buttons_shows_whole_with_the_page_at_rest() {
     assert!(!app.shows("Starring"), "the cast is named twice");
 }
 
+#[test]
+fn a_tagline_shows_over_a_short_summary_and_more_offers_both() {
+    let mut app = TestApp::start();
+    let mut d = two_versions();
+    d.summary.summary = Some("Short.".into());
+    d.tagline = Some("Look twice.".into());
+    app.state.keep_item(d);
+    app.open(Route::Item { id: TWO_VERSIONS });
+    assert!(app.until(|a| a.shows("Look twice.") && a.shows("Short.")), "the page never showed its tagline");
+    let (tagline, summary) = (app.text_y("Look twice."), app.text_y("Short."));
+    assert!(tagline < summary, "the tagline at {tagline:?} isn't over the summary at {summary:?}");
+    for _ in 0..9 {
+        app.press(Key::Right);
+    }
+    assert_eq!(app.focused(), Some(app.id(&["buttons", "more"])));
+    app.press(Key::Ok);
+    assert!(app.modal() && app.shows("Full summary"), "More doesn't offer the full summary");
+}
+
 /// The poster of season `season` of the long show, and its episode `episode`'s tile.
 fn poster(app: &TestApp, season: i64) -> Id {
     app.id(&["seasons"]).with(ids::long_show_season(ids::LONG_SHOW, season) as u64)

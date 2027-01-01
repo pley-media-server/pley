@@ -193,15 +193,15 @@ def lines(text: str, size: int, width: int, most: int, bold: bool = False) -> in
     return min(len(wrap(text or "", size, width, bold)), most)
 
 
-def clamp(text: str, size: int, width: int, most: int) -> str:
+def clamp(text: str, size: int, width: int, most: int, bold: bool = False) -> str:
     """`text` cut at a word with "…" where it runs past `most` lines (Kodi's
     text boxes stop at a line without saying more was there)."""
     text = " ".join((text or "").split())
-    rows = wrap(text, size, width)
+    rows = wrap(text, size, width, bold)
     if len(rows) <= most:
         return text
     last = " ".join(rows[most - 1])
-    while last and text_width(last + "…", size) > width:
+    while last and text_width(last + "…", size, bold) > width:
         last = last.rsplit(" ", 1)[0] if " " in last else last[:-1]
     kept = [" ".join(row) for row in rows[: most - 1]] + [last]
     return " ".join(kept).rstrip(" ,.;:") + "…"
@@ -1500,24 +1500,26 @@ class Screen:
         """Any key, before the window acts on it."""
 
 
-def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, buttons_at=None) -> int:
+def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, buttons_at=None, up=0) -> int:
     """Places a hero's pieces down its column as the Android app stacks
     them (a missing one closes its gap), and returns the buttons' top.
     `ids`/`gaps`: by piece; `info`: the texts. `title_top`: the title
     starts there and grows down, under a label, rather than sitting on the
     foot of its box; `buttons_at`: the buttons stay there, the summary
-    giving up lines to leave them room."""
+    giving up lines to leave them room; `up`: how much higher it all starts,
+    as far as a TV shows for certain."""
     title = info.get("title") or ""
     count = lines(title, 60, L.TEXT_WIDTH, 2, bold=True)
     if title_top is None:
         # The title sits on the foot of its box, which ends at 248.
-        win.place(ids["title"], L.GUTTER, 248 - max(count, 1) * 82)
-        y = 248
+        height = max(count, 1) * 82
+        y = max(248 - up, L.SAFE_Y + height) if up else 248
+        win.place(ids["title"], L.GUTTER, y - height)
     else:
         win.place(ids["title"], L.GUTTER, title_top)
         y = title_top + max(count, 1) * 82
-    win.put(ids["title"], title)
-    for piece in ("context", "meta", "left", "bar", "genres", "summary", "credits"):
+    win.put(ids["title"], clamp(title, 60, L.TEXT_WIDTH, 2, bold=True))
+    for piece in ("context", "meta", "left", "bar", "genres", "tagline", "summary", "credits"):
         if piece not in ids:
             continue
         value = info.get(piece)
@@ -1534,7 +1536,7 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, b
         if piece == "summary":
             win.visible(ids[piece], shown)
             if shown:
-                most = info.get("summary_lines", 3)
+                most = 3
                 if buttons_at is not None:
                     most = max(1, min(most, (buttons_at - gaps["buttons"] - y - gaps[piece]) // 42))
                 count = lines(value, 30, L.TEXT_WIDTH, most)
@@ -1556,7 +1558,7 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, b
             continue
         win.visible(ids[piece], shown)
         if shown:
-            height = {"context": 44}.get(piece, 34)
+            height = {"context": 44, "tagline": 40}.get(piece, 34)
             y += gaps[piece]
             win.place(ids[piece], L.GUTTER, y)
             win.put(ids[piece], value)
@@ -2287,6 +2289,7 @@ class Item(Screen):
         book = kind == "audiobook"
         label, target, resumes = self.primary()
         genres = list(d.get("genres") or [])
+        tagline = (d.get("tagline") or "").strip()
         info = {
             "title": show_title or d.get("title"),
             "context": context,
@@ -2294,6 +2297,7 @@ class Item(Screen):
             "left": words.time_left(words.state(target).get("position_ms"), target.get("duration_ms")) if resumes and target else "",
             "bar": None,
             "genres": " · ".join(genres),
+            "tagline": "[I]%s[/I]" % tagline if tagline else "",
             "summary": (d.get("summary") or "").strip(),
             "credits": credits_line(d),
         }
@@ -2313,11 +2317,15 @@ class Item(Screen):
             "left": L.ITEM_LEFT,
             "bar": L.ITEM_BAR,
             "genres": L.ITEM_GENRES,
+            "tagline": L.ITEM_TAGLINE,
             "summary": L.ITEM_SUMMARY,
             "credits": L.ITEM_CREDITS,
         }
-        gaps = {"context": 16, "meta": 24, "left": 16, "bar": 12, "genres": 12, "summary": 20, "credits": 16, "buttons": 44}
-        top = hero_lines(win, ids, info, gaps)
+        gaps = {"context": 16, "meta": 24, "left": 16, "bar": 12, "genres": 12, "tagline": 20, "summary": 20, "credits": 16, "buttons": 44}
+        if tagline:
+            gaps["summary"] = 12
+        # With a tagline it all starts higher, by its line and the gap under it.
+        top = hero_lines(win, ids, info, gaps, up=52 if tagline else 0)
         win.place(L.ITEM_BUTTONS_BOX, L.GUTTER, top)
         self.first_y = top + L.BUTTON + L.BUTTON_LABEL_ROOM + 16 + L.ROW_GAP
         win.put(L.ITEM_PLAY, label)

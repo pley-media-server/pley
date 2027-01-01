@@ -505,6 +505,11 @@ pub fn season_order(seasons: &[ItemSummary]) -> Vec<&ItemSummary> {
 const CLOSER_MOST: f32 = theme::ROW_GAP;
 /// A caption of the hero (time left, genres, credits) with the gap over it (`CaptionRoom`).
 pub const CAPTION_ROOM: f32 = 25.0;
+/// The tagline's line with the gap under it, to the summary (`TaglineRoom`).
+pub const TAGLINE_ROOM: f32 = 26.0;
+/// How much higher the hero starts with a tagline, up to what a TV shows for certain: it makes up
+/// for half of the line it adds (`HeroTop` less `TaglineTop`).
+pub const TAGLINE_RISE: f32 = 40.0 - theme::SAFE_Y;
 
 /// How the hero makes room for what follows its buttons (`HeroFit`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -513,30 +518,46 @@ pub struct HeroFit {
     pub lines: u16,
     /// Whether the line of who made it and who is in it shows.
     pub credits: bool,
+    /// Whether the tagline shows.
+    pub tagline: bool,
     /// How much nearer the buttons what follows comes.
     pub closer: f32,
 }
 
-/// The fit of a summary of `wanted` lines and the credits line (with `credits`) in `room`, so that
-/// what follows the buttons shows whole above the screen's bottom edge (`fitIn`). Where they don't
-/// fit, the room under the buttons closes up first; then the summary gives up its third line; then
-/// the credits go, before its second; one line stays.
-pub fn hero_fit(room: f32, wanted: u16, credits: bool) -> HeroFit {
+/// The fit of a summary of `wanted` lines, the credits line (with `credits`) and the `tagline` in
+/// `room`, so that what follows the buttons shows whole above the screen's bottom edge (`fitIn`).
+/// Where they don't fit, the room under the buttons closes up first; then the summary gives up its
+/// third line; then the credits go, then the tagline, before its second; one line stays. The tagline
+/// outlasts the third line and the credits: More has the whole summary, and the cast has its own row.
+pub fn hero_fit(room: f32, wanted: u16, credits: bool, tagline: bool) -> HeroFit {
     let needs = |lines: u16, credits: bool| {
         theme::BODY_LARGE.line_height * f32::from(lines) + if credits { CAPTION_ROOM } else { 0.0 }
     };
     let fit = |lines: u16, credits: bool| {
         let closer = (needs(lines, credits) - room).max(0.0);
-        (closer <= CLOSER_MOST).then_some(HeroFit { lines, credits, closer })
+        (closer <= CLOSER_MOST).then_some(HeroFit { lines, credits, tagline: false, closer })
     };
     let first = |lines: u16| {
         // The credits stay while the summary has two lines with them.
         let with = (credits && (lines > 1 || wanted <= 1)).then(|| fit(lines, true)).flatten();
         with.or_else(|| if !credits || lines <= 2 { fit(lines, false) } else { None })
     };
+    if tagline {
+        let takes = TAGLINE_ROOM - TAGLINE_RISE;
+        let rest = hero_fit(room - takes, wanted, credits, false);
+        let needs = needs(rest.lines, rest.credits) + takes;
+        if needs - room <= CLOSER_MOST && rest.lines >= wanted.min(2) {
+            return HeroFit { tagline: true, ..rest };
+        }
+    }
     let least = wanted.min(1);
     // Nothing fits (a long title, a request, a time left): what follows is as near as it comes.
-    (least..=wanted).rev().find_map(first).unwrap_or(HeroFit { lines: least, credits: false, closer: CLOSER_MOST })
+    (least..=wanted).rev().find_map(first).unwrap_or(HeroFit {
+        lines: least,
+        credits: false,
+        tagline: false,
+        closer: CLOSER_MOST,
+    })
 }
 
 /// Whether a show's seasons are shown by their posters: some season has one of its own. The server
@@ -956,7 +977,7 @@ mod tests {
     }
 
     fn fit(room: f32, wanted: u16, credits: bool) -> (u16, bool, f32) {
-        let f = hero_fit(room, wanted, credits);
+        let f = hero_fit(room, wanted, credits, false);
         (f.lines, f.credits, f.closer)
     }
 
@@ -979,6 +1000,30 @@ mod tests {
         assert_eq!(fit(40.0, 3, true), (2, false, 4.0));
         assert_eq!(fit(10.0, 3, true), (1, false, 12.0));
         assert_eq!(fit(30.0, 3, false), (2, false, 14.0));
+    }
+
+    fn with_tagline(room: f32, wanted: u16, credits: bool) -> (bool, u16, bool, f32) {
+        let f = hero_fit(room, wanted, credits, true);
+        (f.tagline, f.lines, f.credits, f.closer)
+    }
+
+    #[test]
+    fn the_tagline_outlasts_the_third_line_and_the_credits_but_not_the_second_line() {
+        assert_eq!((TAGLINE_ROOM, TAGLINE_RISE), (theme::BODY.line_height + 6.0, 13.0));
+        assert_eq!(with_tagline(104.0, 3, true), (true, 3, true, 0.0));
+        assert_eq!(with_tagline(76.0, 3, true), (true, 3, true, 28.0));
+        assert_eq!(with_tagline(57.0, 3, true), (true, 2, true, 25.0));
+        assert_eq!(with_tagline(45.0, 3, true), (true, 2, false, 12.0));
+        assert_eq!(with_tagline(28.0, 3, true), (false, 2, false, 16.0));
+        assert_eq!(with_tagline(10.0, 3, true), (false, 1, false, 12.0));
+    }
+
+    #[test]
+    fn the_tagline_stays_over_a_short_summary_or_none_while_it_fits() {
+        assert_eq!(with_tagline(15.0, 1, false), (true, 1, false, 20.0));
+        assert_eq!(with_tagline(5.0, 1, false), (false, 1, false, 17.0));
+        assert_eq!(with_tagline(-3.0, 0, false), (true, 0, false, 16.0));
+        assert_eq!(with_tagline(-40.0, 0, true), (false, 0, false, 28.0));
     }
 
     #[test]

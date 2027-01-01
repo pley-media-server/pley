@@ -12,6 +12,12 @@ describes how they are made.
 
 - Pley is also in Italian, picked with the globe or under Settings →
   Profile → Language.
+- A movie's or show's page shows its tagline above the summary, and More
+  always offers Full summary when there is one.
+
+### Fixed
+
+- A long title's second line is no longer cut off on its page.
 
 ## [0.1.30] - 2027-01-01
 
