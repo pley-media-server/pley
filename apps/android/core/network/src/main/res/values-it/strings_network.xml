@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_not_allowed">Pley non può accedere alla tua rete di casa: consentilo nelle autorizzazioni dell’app</string>
+    <string name="network_unreadable_answer">impossibile leggere la risposta del server: è Pley, ed è aggiornato?</string>
+</resources>

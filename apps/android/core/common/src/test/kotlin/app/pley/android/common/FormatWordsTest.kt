@@ -42,7 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French, Spanish, German, Polish, Turkish, Japanese and Korean. */
+/** The format functions' words from the app's resources: English as FormatWords.English writes it, and French, Spanish, Italian, German, Polish, Turkish, Japanese and Korean. */
 @RunWith(RobolectricTestRunner::class)
 class FormatWordsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -54,6 +54,7 @@ class FormatWordsTest {
     private val english = wordsIn("en-US")
     private val french = wordsIn("fr")
     private val spanish = wordsIn("es")
+    private val italian = wordsIn("it")
     private val polish = wordsIn("pl")
     private val german = wordsIn("de")
     private val turkish = wordsIn("tr")
@@ -221,6 +222,33 @@ class FormatWordsTest {
         assertEquals("1,5 KB", formatBytes(1536, german))
         assertEquals("8,2 Mbit/s", formatBitrate(8_200_000, german))
         assertEquals("23,976 fps", frameRateLabel(23.976, german))
+    }
+
+    @Test
+    fun italianCountsAsSpanishDoesAndWritesADecimalComma() {
+        fun seasons(n: Int) = cardSubtitle(item(ItemKind.Show, childCount = n), italian)
+        assertEquals("1 stagione", seasons(1))
+        assertEquals("3 stagioni", seasons(3))
+        assertEquals("0 episodi", cardSubtitle(item(ItemKind.Season, leafCount = 0), italian))
+        val show = item(ItemKind.Show, childCount = 3, leafCount = 30, viewedLeafCount = 24)
+        assertEquals("Severance, 3 stagioni, 6 non visti", tileDescription(show, italian))
+
+        val now = 1_700_000_000L
+        assertEquals("1 minuto fa", formatRelative(now - 60, now, italian))
+        assertEquals("3 minuti fa", formatRelative(now - 180, now, italian))
+        assertEquals("tra 2 ore", formatRelative(now + 7_200, now, italian))
+        assertEquals("ieri", formatRelative(now - 86_400, now, italian))
+        assertEquals("1 ora e 12 minuti", spokenDuration(4_320_000, italian))
+        assertEquals("26 min rimanenti", formatTimeLeft(1_920_000, 3_480_000, italian))
+        assertEquals("S1 · E3", episodeLabel(1, 3, italian))
+        val episode = item(ItemKind.Episode, index = 5, parentIndex = 2, grandparentTitle = "Glasshouse", durationMs = 3_480_000)
+            .copy(userState = UserState(positionMs = 1_920_000))
+        assertEquals("Severance, Glasshouse, Stagione 2 Episodio 5, 26 minuti rimanenti", tileDescription(episode, italian))
+
+        assertEquals(',', italian.decimalSeparator)
+        assertEquals("1,5 KB", formatBytes(1536, italian))
+        assertEquals("8,2 Mbps", formatBitrate(8_200_000, italian))
+        assertEquals("23,976 fps", frameRateLabel(23.976, italian))
     }
 
     @Test

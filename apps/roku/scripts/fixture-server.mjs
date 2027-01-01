@@ -525,7 +525,7 @@ export function startFixture({ accessSeconds = 3600, refuse = [] } = {}) {
         return json(404, { code: "not_found", message: "Not found" });
       }
       fixture.languagesSaved.push(asked.language);
-      if (asked.language !== null && !["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"].includes(asked.language)) return json(400, { code: "bad_request", message: "no such language" });
+      if (asked.language !== null && !["en", "fr", "es", "it", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"].includes(asked.language)) return json(400, { code: "bad_request", message: "no such language" });
       fixture.language = asked.language;
       return json(200, me());
     }

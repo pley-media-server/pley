@@ -22,6 +22,12 @@
             "value" : "%@ i/s"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fps"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79,6 +85,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · incrustés dans la vidéo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · impressi nel video"
           }
         },
         "ja" : {
@@ -140,6 +152,12 @@
             "value" : "%@ : %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -199,6 +217,12 @@
             "value" : "%lld bits"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bit"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -253,6 +277,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPlay"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "AirPlay"
@@ -317,6 +347,12 @@
             "value" : "Audio"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -374,6 +410,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Débit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitrate"
           }
         },
         "ja" : {
@@ -435,6 +477,12 @@
             "value" : "Annuler"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -492,6 +540,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chapitres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capitoli"
           }
         },
         "ja" : {
@@ -553,6 +607,12 @@
             "value" : "Détails"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettagli"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -610,6 +670,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus tôt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima"
           }
         },
         "ja" : {
@@ -671,6 +737,12 @@
             "value" : "Plus tôt (%@)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima (%@)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -728,6 +800,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encodeur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codificatore"
           }
         },
         "ja" : {
@@ -789,6 +867,12 @@
             "value" : "Épisodes"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episodi"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -846,6 +930,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trouver des sous-titres…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca sottotitoli…"
           }
         },
         "ja" : {
@@ -907,6 +997,12 @@
             "value" : "Plus tard"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -964,6 +1060,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus tard (%@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo (%@)"
           }
         },
         "ja" : {
@@ -1025,6 +1127,12 @@
             "value" : "Réduite"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ridotta"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1082,6 +1190,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suivant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanti"
           }
         },
         "ja" : {
@@ -1143,6 +1257,12 @@
             "value" : "Décalage : %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfasamento: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1200,6 +1320,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Options"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opzioni"
           }
         },
         "ja" : {
@@ -1261,6 +1387,12 @@
             "value" : "Lecteur"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1318,6 +1450,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduzione"
           }
         },
         "ja" : {
@@ -1379,6 +1517,12 @@
             "value" : "Précédent"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precedente"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1436,6 +1580,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qualité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualità"
           }
         },
         "ja" : {
@@ -1497,6 +1647,12 @@
             "value" : "Réinitialiser"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1554,6 +1710,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture aléatoire"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casuale"
           }
         },
         "ja" : {
@@ -1615,6 +1777,12 @@
             "value" : "Vitesse"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velocità"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1672,6 +1840,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Démarrage…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvio…"
           }
         },
         "ja" : {
@@ -1733,6 +1907,12 @@
             "value" : "Style des sous-titres"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stile dei sottotitoli"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1790,6 +1970,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Synchronisation des sous-titres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizzazione sottotitoli"
           }
         },
         "ja" : {
@@ -1851,6 +2037,12 @@
             "value" : "Style des sous-titres"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stile dei sottotitoli"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1908,6 +2100,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Synchronisation des sous-titres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizzazione sottotitoli"
           }
         },
         "ja" : {
@@ -1969,6 +2167,12 @@
             "value" : "Sous-titres"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sottotitoli"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2026,6 +2230,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vidéo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
           }
         },
         "ja" : {
@@ -2087,6 +2297,12 @@
             "value" : "Vidéo en sortie"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video in uscita"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2144,6 +2360,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raison"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motivo"
           }
         },
         "ja" : {
@@ -2205,6 +2427,12 @@
             "value" : "entrelacé"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "interlacciato"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2262,6 +2490,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sélectionné"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "selezionato"
           }
         },
         "ja" : {

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlists_title">Playlist</string>
+    <string name="playlists_new">Nuova playlist</string>
+    <string name="playlists_failed">Impossibile caricare le tue playlist</string>
+    <string name="playlists_none_title">Ancora nessuna playlist</string>
+    <string name="playlists_none_body">Creane una qui, o usa “Aggiungi a una playlist” su un film, una serie, un album o un episodio (anche tenendo premuta una locandina).</string>
+    <string name="playlists_smart">Intelligente</string>
+
+    <string name="playlist_video">Playlist video</string>
+    <string name="playlist_music">Playlist musicale</string>
+    <string name="playlist_play">Riproduci</string>
+    <string name="playlist_shuffle">Casuale</string>
+    <string name="playlist_rename">Rinomina playlist</string>
+    <string name="playlist_delete">Elimina playlist</string>
+    <string name="playlist_failed">Impossibile caricare questa playlist</string>
+    <string name="playlist_not_found">Playlist non trovata</string>
+    <string name="playlist_not_found_body">È stata eliminata, oppure appartiene a un altro profilo.</string>
+    <string name="playlist_empty_smart">Per ora niente corrisponde al filtro di questa playlist.</string>
+    <string name="playlist_empty_video">Questa playlist è vuota. Usa “Aggiungi a una playlist” su un film, una serie o un episodio, o tieni premuta una locandina.</string>
+    <string name="playlist_empty_music">Questa playlist è vuota. Usa “Aggiungi a una playlist” su un artista o un album, o tieni premuta una copertina.</string>
+    <string name="playlist_play_entry">Riproduci %1$s</string>
+    <string name="playlist_move_up">Sposta su</string>
+    <string name="playlist_move_down">Sposta giù</string>
+    <string name="playlist_remove">Rimuovi dalla playlist</string>
+    <string name="playlist_removed">Rimosso: “%1$s”</string>
+    <string name="playlist_undo">Annulla</string>
+    <string name="playlist_deleted">Playlist eliminata</string>
+    <string name="playlist_delete_title">Eliminare la playlist?</string>
+    <string name="playlist_delete_body">La playlist “%1$s” verrà eliminata. Ciò che contiene resta nelle tue librerie.</string>
+    <string name="playlist_delete_confirm">Elimina</string>
+    <string name="playlist_rename_save">Salva</string>
+
+    <string name="playlist_form_title">Titolo</string>
+    <string name="playlist_form_for">Per</string>
+    <string name="playlist_form_video">Film e serie</string>
+    <string name="playlist_form_music">Musica</string>
+    <string name="playlist_form_create">Crea</string>
+    <string name="playlist_form_save">Salva</string>
+    <string name="playlist_smart_title">Salva questi filtri</string>
+    <string name="playlist_smart_body">%1$s. Si aggiorna da sola con la libreria.</string>
+    <string name="playlist_smart_body_plain">Si tiene aggiornata da sola con la libreria.</string>
+
+    <string name="add_to_playlist">Aggiungi a una playlist</string>
+    <string name="add_new_video">Nuova playlist video</string>
+    <string name="add_new_music">Nuova playlist musicale</string>
+    <string name="add_create">Crea</string>
+    <string name="add_none_video">Ancora nessuna playlist video: scrivi un nome qui sopra.</string>
+    <string name="add_none_music">Ancora nessuna playlist musicale: scrivi un nome qui sopra.</string>
+    <string name="add_added">Aggiunto a %1$s</string>
+    <plurals name="add_added_many">
+        <item quantity="one">%1$d elemento aggiunto a %2$s</item>
+        <item quantity="many">%1$d di elementi aggiunti a %2$s</item>
+        <item quantity="other">%1$d elementi aggiunti a %2$s</item>
+    </plurals>
+    <string name="add_nothing">Niente da aggiungere</string>
+</resources>

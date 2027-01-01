@@ -1,5 +1,5 @@
 /**
- * The languages the Samsung app is in: English, French, Spanish, German,
+ * The languages the Samsung app is in: English, French, Spanish, Italian, German,
  * Polish, Turkish, Chinese (Simplified and Traditional, as
  * {@link supportedLanguage} tells them apart), Japanese and Korean.
  *
@@ -22,7 +22,7 @@ import { createElement, Fragment, type ComponentChildren, type VNode } from "pre
 import { signal, type ReadonlySignal } from "@preact/signals";
 import { catalogs, type Catalog } from "./catalogs";
 
-export const LANGUAGES = ["en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"] as const;
+export const LANGUAGES = ["en", "fr", "es", "it", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /** The globe's mark for a language: its letters ("FR", "KO"), or for Chinese its script ("简", "繁"). */
@@ -180,9 +180,9 @@ export type PluralForm = "one" | "few" | "many" | "other";
 
 /**
  * The plural form of `n` in `language`, as CLDR has it: English, German and
- * Turkish "one" is exactly 1; French "one" is 0 to 1.99…; Spanish "one" is
- * 1. French and Spanish say "many" for a whole number of millions
- * (1 000 000, 2 000 000…).
+ * Turkish "one" is exactly 1; French "one" is 0 to 1.99…; Spanish and
+ * Italian "one" is 1. French, Spanish and Italian say "many" for a whole
+ * number of millions (1 000 000, 2 000 000…).
  * Chinese, Japanese and Korean count nothing: every number takes "other". Polish "one" is
  * exactly 1, "few" a whole number ending in 2 to 4 but not 12 to 14 (2, 24,
  * 102), "many" every other whole number (0, 5, 12, 25), and "other" one

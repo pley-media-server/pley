@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_title">Gestisci il server</string>
+    <string name="admin_me_group">Server</string>
+    <string name="admin_me_value">Librerie, account e dashboard</string>
+    <string name="admin_me_sign_in">Accedi di nuovo per gestirlo da questo telefono</string>
+    <string name="admin_section_dashboard">Dashboard</string>
+    <string name="admin_section_dashboard_value">Cosa è in riproduzione, carico del server e archiviazione</string>
+    <string name="admin_section_libraries">Librerie</string>
+    <string name="admin_section_libraries_value">Cartelle, scansioni e ordine</string>
+    <string name="admin_section_users">Utenti</string>
+    <string name="admin_section_users_value">Account, profili e cosa vedono</string>
+    <string name="admin_section_invitations">Inviti</string>
+    <string name="admin_section_invitations_value">Link per creare un account</string>
+    <string name="admin_web_only">Le impostazioni del server, la rete, il transcoder, le richieste e la TV in diretta si modificano nell’app web di Pley.</string>
+    <string name="admin_sign_in_title">Accedi di nuovo per gestire il server</string>
+    <string name="admin_sign_in_body">Questo telefono non ha ricevuto il permesso di gestire il server al momento dell’accesso. Accedi di nuovo nel browser, non con un codice, e spunta Gestisci il server.</string>
+    <string name="admin_sign_in_action">Accedi di nuovo</string>
+    <string name="admin_browser_title">Per gestire il server serve un browser</string>
+    <string name="admin_browser_body">Solo un accesso tramite un browser su questo telefono può consentirgli di gestire il server, ma qui nessun browser apre la pagina del server. Installane uno, poi torna qui per accedere di nuovo.</string>
+    <string name="admin_not_admin_title">Solo gli amministratori gestiscono il server</string>
+    <string name="admin_not_admin_body">Accedi con un account amministratore per gestirlo da questo telefono.</string>
+    <string name="admin_load_failed">Impossibile caricare questa pagina</string>
+    <string name="admin_lost_title">Non puoi più gestire questo server</string>
+    <string name="admin_lost_body">Il server non consente più a questo telefono di gestirlo: è stato revocato il ruolo di amministratore dell’account o il permesso di questo accesso, oppure è in uso un altro profilo.</string>
+    <string name="admin_lost_action">Torna a Io</string>
+    <string name="admin_loading">Caricamento…</string>
+    <string name="admin_save">Salva</string>
+    <string name="admin_cancel">Annulla</string>
+    <string name="admin_number_range">Da %1$d a %2$d</string>
+</resources>

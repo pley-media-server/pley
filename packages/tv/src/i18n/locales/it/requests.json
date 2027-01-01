@@ -1,0 +1,281 @@
+{
+  "names": {
+    "requests": "Richieste",
+    "yourRequests": "Le tue richieste"
+  },
+  "kind": {
+    "movie": "Film",
+    "show": "Serie"
+  },
+  "tmdb": {
+    "credit": "Dettagli e immagini da TMDB.",
+    "notice": "Questo prodotto usa l’API di TMDB ma non è approvato né certificato da TMDB."
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} stagione",
+    "seasons_many": "{{count, number}} di stagioni",
+    "seasons_other": "{{count, number}} stagioni",
+    "episodes_one": "{{count, number}} episodio",
+    "episodes_many": "{{count, number}} di episodi",
+    "episodes_other": "{{count, number}} episodi"
+  },
+  "quoted": "“{{text}}”",
+  "badge": {
+    "library": "In libreria",
+    "partial": "In parte",
+    "requested": "Richiesto",
+    "declined": "Rifiutato"
+  },
+  "restricted": "Oltre il limite di età di questo account",
+  "notOpen": "Le richieste non sono disponibili per questo account.",
+  "signInToDecide": "Accedi di nuovo per approvare e rifiutare qui.",
+  "declined": {
+    "plain": "Rifiutato.",
+    "because": "Rifiutato: “{{reason}}”.",
+    "askAgain": "Potrai richiederlo di nuovo {{when}}."
+  },
+  "seasons": {
+    "list_one": "Stagione {{list}}",
+    "list_many": "Stagioni {{list}}",
+    "list_other": "Stagioni {{list}}",
+    "andSpecials": "{{seasons}} e speciali",
+    "specials": "Speciali",
+    "season": "Stagione {{number}}"
+  },
+  "season": {
+    "library": "In libreria",
+    "partial": "In parte in libreria",
+    "requested": "Richiesta",
+    "declined": "Rifiutata",
+    "notAired": "Non ancora in onda",
+    "airs": "In onda: {{day}}"
+  },
+  "picker": {
+    "title": "Quali stagioni?",
+    "pickOne": "Scegli una stagione.",
+    "request_one": "Richiedi {{count}} stagione",
+    "request_many": "Richiedi {{count}} di stagioni",
+    "request_other": "Richiedi {{count}} stagioni"
+  },
+  "allowance": {
+    "canAsk": "Puoi richiedere {{list}}.",
+    "moreMovies_one": "ancora {{count, number}} film",
+    "moreMovies_many": "ancora {{count, number}} di film",
+    "moreMovies_other": "ancora {{count, number}} film",
+    "moreSeasons_one": "ancora {{count, number}} stagione",
+    "moreSeasons_many": "ancora {{count, number}} di stagioni",
+    "moreSeasons_other": "ancora {{count, number}} stagioni",
+    "moviesUsedUp": "Hai già richiesto tutti i film che puoi per ora.",
+    "moviesUsedUpUntil": "Hai già richiesto tutti i film che puoi per ora: potrai richiederne altri {{when}}.",
+    "seasonsUsedUp": "Hai già richiesto tutte le stagioni che puoi per ora.",
+    "seasonsUsedUpUntil": "Hai già richiesto tutte le stagioni che puoi per ora: potrai richiederne altre {{when}}.",
+    "allUsedUp": "Hai già richiesto tutto quello che puoi per ora.",
+    "allUsedUpUntil": "Per ora hai richiesto tutto ciò che puoi: altri film {{movies}}, altre stagioni {{seasons}}.",
+    "limits": "Limiti: {{list}} ogni 7 giorni.",
+    "movies_one": "{{count, number}} film",
+    "movies_many": "{{count, number}} di film",
+    "movies_other": "{{count, number}} film",
+    "and": "{{first}} e {{second}}"
+  },
+  "stage": {
+    "pending": "In attesa di approvazione",
+    "approved": "Approvata",
+    "declined": "Rifiutata",
+    "failed": "Impossibile inviare",
+    "notSent": "Non ancora inviata",
+    "notSentLine": "Non è stato ancora possibile inviarla al download: un amministratore la controllerà.",
+    "retry": "Nuovo tentativo {{when}}.",
+    "notOut": "Non ancora uscito",
+    "out": "Uscita: {{day}}",
+    "airs": "In onda: {{day}}",
+    "searching": "Ricerca in corso",
+    "importing": "Importazione in libreria",
+    "partial": "Pronto: {{seasons}}",
+    "partialSome": "Alcune stagioni pronte",
+    "available": "Disponibile",
+    "outOfReach": "Pronta, in una libreria che non puoi aprire: chiedi a un amministratore",
+    "gone": "Non è più in una libreria"
+  },
+  "download": {
+    "downloading": "Download in corso",
+    "queued": "In attesa di download",
+    "paused": "Download in pausa",
+    "warning": "Il download ha un problema",
+    "importing": "Importazione in libreria",
+    "progress": "Download: {{percent}}%"
+  },
+  "asked": {
+    "byYou": "Richiesto da te",
+    "byName": "Richiesto da {{name}}",
+    "bySomeone": "Richiesto da un’altra persona",
+    "youFollow": "Segui questa richiesta",
+    "following_one": "{{count}} persona la segue",
+    "following_many": "{{count}} di persone la seguono",
+    "following_other": "{{count}} persone la seguono"
+  },
+  "actions": {
+    "remove": "Rimuovi",
+    "withdraw": "Ritira",
+    "unwatch": "Non seguire più",
+    "approve": "Approva",
+    "retry": "Riprova",
+    "decline": "Rifiuta",
+    "declineReason": "Rifiuta con un motivo…",
+    "handled": "Segna come aggiunto a mano",
+    "delete": "Elimina",
+    "askAgain": "Richiedi di nuovo"
+  },
+  "confirm": {
+    "remove": "Rimuovere “{{title}}” dalle tue richieste?",
+    "withdraw": "Ritirare la tua richiesta per “{{title}}”?",
+    "delete": "Eliminare questa richiesta?",
+    "deleteBody": "Radarr e Sonarr conservano ciò che hanno."
+  },
+  "done": {
+    "removed": "“{{title}}” rimosso dalle tue richieste.",
+    "withdrew": "Richiesta per “{{title}}” ritirata.",
+    "unfollowed": "Non segui più “{{title}}”.",
+    "approved": "“{{title}}” approvato.",
+    "retrying": "Nuovo tentativo per “{{title}}”.",
+    "declined": "“{{title}}” rifiutato.",
+    "handled": "“{{title}}” segnato come aggiunto a mano.",
+    "deleted": "Richiesta per “{{title}}” eliminata."
+  },
+  "asking": {
+    "following": "Ti avviseremo quando “{{title}}” sarà pronto.",
+    "failed": "Hai richiesto “{{title}}”, ma non è stato ancora possibile inviarlo per il download.",
+    "pending": "Hai richiesto “{{title}}”: deciderà un amministratore.",
+    "approved": "“{{title}}” è approvato e in arrivo."
+  },
+  "news": {
+    "ready": "“{{title}}” è pronto da guardare.",
+    "seasonsReady_one": "{{seasons}} di “{{title}}” è pronta da guardare.",
+    "seasonsReady_many": "{{seasons}} di “{{title}}” sono pronte da guardare.",
+    "seasonsReady_other": "{{seasons}} di “{{title}}” sono pronte da guardare.",
+    "specialsReady": "Gli speciali di “{{title}}” sono pronti da guardare.",
+    "several_one": "{{count}} delle tue richieste ha novità",
+    "several_many": "{{count}} delle tue richieste hanno novità",
+    "several_other": "{{count}} delle tue richieste hanno novità"
+  },
+  "problem": {
+    "off": "Le richieste sono disattivate",
+    "offText": "Questo server non accetta richieste di film e serie.",
+    "noAccess": "Le richieste non sono aperte a questo account",
+    "noAccessText": "Un amministratore può permettergli di richiedere film e serie.",
+    "tmdbDown": "TMDB non risponde",
+    "tmdbDownText": "Riprova tra un momento.",
+    "tmdbKey": "TMDB ha rifiutato la chiave di questo server",
+    "tmdbKeyManage": "Controllala in Impostazioni → Metadati, sul web.",
+    "tmdbKeyText": "Un amministratore deve controllarla.",
+    "signIn": "Accedi di nuovo per richiedere film e serie",
+    "declined": "La richiesta è stata rifiutata.",
+    "askMore": "Potrai richiedere altro {{when}}.",
+    "atMostMovies_one": "Puoi richiedere al massimo {{count, number}} film ogni 7 giorni: scegline di meno.",
+    "atMostMovies_many": "Puoi richiedere al massimo {{count, number}} di film ogni 7 giorni: scegline di meno.",
+    "atMostMovies_other": "Puoi richiedere al massimo {{count, number}} film ogni 7 giorni: scegline di meno.",
+    "atMostSeasons_one": "Puoi richiedere al massimo {{count, number}} stagione ogni 7 giorni: scegline di meno.",
+    "atMostSeasons_many": "Puoi richiedere al massimo {{count, number}} di stagioni ogni 7 giorni: scegline di meno.",
+    "atMostSeasons_other": "Puoi richiedere al massimo {{count, number}} stagioni ogni 7 giorni: scegline di meno.",
+    "tooMany": "È più di quanto puoi richiedere in una volta: scegline di meno.",
+    "missing": "TMDB non conosce questo titolo."
+  },
+  "buttons": {
+    "signIn": "Accedi",
+    "open": "Apri",
+    "details": "Dettagli",
+    "request": "Richiedi",
+    "requested": "Richiesto",
+    "following": "Segui già",
+    "stopFollowing": "Non seguire più",
+    "tellMeToo": "Avvisa anche me",
+    "requestMoreSeasons": "Richiedi altre stagioni",
+    "overview": "Trama"
+  },
+  "askedAlready": "Qualcuno l’ha già richiesto.",
+  "signInAgain": {
+    "title": "Accedere di nuovo?",
+    "body": "Questa TV si disconnette dal server e mostra un codice per collegarla di nuovo.",
+    "bodyServer": "Questa TV si disconnette da {{server}} e mostra un codice per collegarla di nuovo."
+  },
+  "title": {
+    "notOnTmdb": "Non è su TMDB",
+    "notOnTmdbText": "TMDB non conosce questo titolo, oppure non si può mostrare qui.",
+    "loadFailed": "Impossibile caricare questo titolo",
+    "seasons": "Stagioni",
+    "cast": "Cast"
+  },
+  "discover": {
+    "lists": {
+      "trending": "Tendenze della settimana",
+      "movies": "Film popolari",
+      "shows": "Serie popolari",
+      "upcoming": "Prossimamente al cinema",
+      "anime": "Anime popolari"
+    },
+    "loadFailed": "Impossibile caricare Scopri",
+    "loading": "Caricamento di Scopri",
+    "loadingRow": "Caricamento di {{title}}",
+    "nothing": "Per ora non c’è nulla",
+    "nothingText": "Le liste di TMDB non hanno nulla che questo profilo possa richiedere. Cerca invece un titolo.",
+    "nothingInList": "La lista di TMDB non ha nulla che questo profilo possa richiedere.",
+    "nothingYet": "Ancora niente qui",
+    "nothingSoFar": "Le pagine di TMDB lette finora non hanno nulla che questo profilo possa richiedere.",
+    "couldNotLoad": "Impossibile caricare",
+    "resultsFor": "Risultati per “{{query}}”",
+    "searchFailed": "Impossibile cercare su TMDB",
+    "nothingFound": "Niente su TMDB per “{{query}}”",
+    "nothingFoundHint": "Prova con un’altra grafia o con il titolo in lingua originale.",
+    "nothingYetFor": "Ancora niente per “{{query}}”",
+    "rated": "Valutazione su TMDB: {{rating}}"
+  },
+  "page": {
+    "loadFailed": "Impossibile caricare le richieste",
+    "all": "Tutte",
+    "attention": "Da gestire",
+    "statuses": {
+      "pending": "In attesa",
+      "approved": "Approvate",
+      "available": "Disponibili",
+      "declined": "Rifiutate",
+      "failed": "Non riuscite"
+    },
+    "kinds": {
+      "all": "Film e serie",
+      "movie": "Film",
+      "show": "Serie"
+    },
+    "everyone": "Tutti",
+    "askedBy": "Richiesto da",
+    "titleFilter": "Titolo",
+    "noMatch": "Nessuna richiesta corrisponde a questi filtri.",
+    "findSomething": "Trova qualcosa da richiedere",
+    "newest": "Qui vedi le {{number}} più recenti: filtra per trovare le altre.",
+    "deletedMeanwhile": "Nel frattempo questa richiesta è stata eliminata.",
+    "new": "Nuova",
+    "empty": {
+      "attention": "Nessuna richiesta da controllare.",
+      "everyone": {
+        "pending": "Nessuna richiesta attende una decisione.",
+        "approved": "Nessuna richiesta è in arrivo.",
+        "available": "Nessuna richiesta è ancora pronta da guardare.",
+        "declined": "Nessuna richiesta è stata rifiutata.",
+        "failed": "Nessuna richiesta è fallita.",
+        "none": "Nessuno ha ancora richiesto nulla."
+      },
+      "yours": {
+        "pending": "Nessuna tua richiesta attende una decisione.",
+        "approved": "Nessuna tua richiesta è in arrivo.",
+        "available": "Nessuna tua richiesta è ancora pronta da guardare.",
+        "declined": "Nessuna tua richiesta è stata rifiutata.",
+        "failed": "Nessuna tua richiesta è fallita.",
+        "none": "Non hai ancora richiesto nulla."
+      }
+    }
+  },
+  "decline": {
+    "title": "Rifiutare “{{title}}”?",
+    "nameSees": "{{name}} vedrà che la richiesta è stata rifiutata, e il motivo se ne indichi uno.",
+    "someoneSees": "Chi ha fatto la richiesta vedrà che è stata rifiutata, e il motivo se ne indichi uno.",
+    "reason": "Motivo (facoltativo)"
+  }
+}

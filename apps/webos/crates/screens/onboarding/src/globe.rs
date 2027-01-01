@@ -6,7 +6,7 @@
 //!
 //! OK opens the languages in a side panel, as Settings shows its choices: Automatic, with what
 //! that is on this TV (its own language where Pley has it, else the server's, else English), then
-//! English, Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each
+//! English, Français, Español, Italiano, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each
 //! named in itself, the choice in force checked. A choice shows at once and is kept on the TV;
 //! Automatic forgets it.
 

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_tab_recommended">Consigliati</string>
+    <string name="library_tab_library">Libreria</string>
+    <string name="library_tab_titles">Titoli</string>
+    <string name="library_tab_collections">Collezioni</string>
+    <string name="library_search">Cerca</string>
+
+    <string name="library_sort_title">Titolo</string>
+    <string name="library_sort_year">Anno</string>
+    <string name="library_sort_added">Data di aggiunta</string>
+    <string name="library_sort_rating">Valutazione</string>
+    <string name="library_sort_user_rating">La tua valutazione</string>
+    <string name="library_sort_release">Data di uscita</string>
+    <string name="library_sort_duration">Durata</string>
+    <string name="library_sort_last_played">Ultima riproduzione</string>
+    <string name="library_sort_bitrate">Bitrate</string>
+    <string name="library_sort_by">Ordina per</string>
+    <string name="library_order">Ordine</string>
+    <string name="library_ascending">Crescente</string>
+    <string name="library_descending">Decrescente</string>
+    <string name="library_show">Mostra</string>
+    <string name="library_show_all">Tutto</string>
+    <string name="library_card_size">Dimensioni delle schede</string>
+    <string name="library_density_small">Piccolo</string>
+    <string name="library_density_medium">Medio</string>
+    <string name="library_density_large">Grande</string>
+
+    <string name="library_unwatched">Non visto</string>
+    <string name="library_watched">Visto</string>
+    <string name="library_genre">Genere</string>
+    <string name="library_all_genres">Tutti i generi</string>
+    <string name="library_year">Anno</string>
+    <string name="library_all_years">Tutti gli anni</string>
+    <string name="library_resolution">Risoluzione</string>
+    <string name="library_all_resolutions">Tutte le risoluzioni</string>
+    <string name="library_dynamic_range">Gamma dinamica</string>
+    <string name="library_all_dynamic_ranges">Tutte le gamme dinamiche</string>
+    <string name="library_clear_filters">Cancella filtri</string>
+    <string name="library_save_as">Salva come…</string>
+
+    <plurals name="library_count_movies">
+        <item quantity="one">%s film</item>
+        <item quantity="many">%s di film</item>
+        <item quantity="other">%s film</item>
+    </plurals>
+    <plurals name="library_count_shows">
+        <item quantity="one">%s serie</item>
+        <item quantity="many">%s di serie</item>
+        <item quantity="other">%s serie</item>
+    </plurals>
+    <plurals name="library_count_titles">
+        <item quantity="one">%s titolo</item>
+        <item quantity="many">%s di titoli</item>
+        <item quantity="other">%s titoli</item>
+    </plurals>
+    <plurals name="library_count_artists">
+        <item quantity="one">%s artista</item>
+        <item quantity="many">%s di artisti</item>
+        <item quantity="other">%s artisti</item>
+    </plurals>
+    <plurals name="library_count_of_movies">
+        <item quantity="one">%1$s su %2$s film</item>
+        <item quantity="many">%1$s su %2$s di film</item>
+        <item quantity="other">%1$s su %2$s film</item>
+    </plurals>
+    <plurals name="library_count_of_shows">
+        <item quantity="one">%1$s su %2$s serie</item>
+        <item quantity="many">%1$s su %2$s di serie</item>
+        <item quantity="other">%1$s su %2$s serie</item>
+    </plurals>
+    <plurals name="library_count_of_titles">
+        <item quantity="one">%1$s su %2$s titolo</item>
+        <item quantity="many">%1$s su %2$s di titoli</item>
+        <item quantity="other">%1$s su %2$s titoli</item>
+    </plurals>
+    <plurals name="library_count_of_artists">
+        <item quantity="one">%1$s su %2$s artista</item>
+        <item quantity="many">%1$s su %2$s di artisti</item>
+        <item quantity="other">%1$s su %2$s artisti</item>
+    </plurals>
+    <plurals name="library_count_collections">
+        <item quantity="one">%s collezione</item>
+        <item quantity="many">%s di collezioni</item>
+        <item quantity="other">%s collezioni</item>
+    </plurals>
+
+    <string name="library_failed">Impossibile caricare questa libreria</string>
+    <string name="library_missing_title">Questa libreria non è disponibile</string>
+    <string name="library_missing_body">Potrebbe essere stata rimossa, oppure questo profilo non può vederla.</string>
+    <string name="library_empty_title">Questa libreria è vuota</string>
+    <string name="library_empty_body">Ancora niente qui. I titoli compaiono man mano che il server li aggiunge.</string>
+    <string name="library_no_matches_title">Nessun risultato</string>
+    <string name="library_no_matches_body">Niente in questa libreria corrisponde ai filtri attuali.</string>
+    <string name="library_recommended_failed">Impossibile caricare i consigli</string>
+    <string name="library_recommended_empty_title">Ancora niente da consigliare</string>
+    <string name="library_recommended_empty_body">I consigli compaiono quando la libreria contiene qualche elemento.</string>
+    <string name="library_collections_failed">Impossibile caricare le collezioni</string>
+    <string name="library_collections_empty_title">Ancora nessuna collezione</string>
+    <string name="library_collections_empty_movies">I film della stessa collezione TMDB vengono raggruppati qui appena ce ne sono due in questa libreria.</string>
+    <string name="library_collections_empty_shows">In questa libreria non ci sono ancora collezioni.</string>
+    <string name="library_collections_category">Categoria</string>
+    <string name="library_collections_all_categories">Tutte le categorie</string>
+
+    <string name="collection_label">Collezione</string>
+    <string name="collection_smart">Intelligente</string>
+    <string name="collection_play">Riproduci</string>
+    <string name="collection_shuffle">Casuale</string>
+    <string name="collection_more">Altro</string>
+    <string name="collection_less">Meno</string>
+    <string name="collection_movies">Film</string>
+    <string name="collection_shows">Serie</string>
+    <string name="collection_empty_movies">Questa collezione è ancora vuota.</string>
+    <string name="collection_failed">Impossibile caricare questa collezione</string>
+    <string name="collection_nothing_to_play">Niente da riprodurre: questa serie non ha ancora episodi</string>
+    <string name="collections_title">Collezioni</string>
+    <plurals name="library_count_books">
+        <item quantity="one">%s libro</item>
+        <item quantity="many">%s di libri</item>
+        <item quantity="other">%s libri</item>
+    </plurals>
+    <plurals name="library_count_of_books">
+        <item quantity="one">%1$s su %2$s libro</item>
+        <item quantity="many">%1$s su %2$s di libri</item>
+        <item quantity="other">%1$s su %2$s libri</item>
+    </plurals>
+</resources>

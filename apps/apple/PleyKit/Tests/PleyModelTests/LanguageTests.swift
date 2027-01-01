@@ -44,7 +44,7 @@ struct LanguageTests {
     }
 
     @Test func theFixtureIsRead() {
-        #expect(Self.fixture.pickLanguage.count == 32 && Self.fixture.pickLanguageWithChoice.count == 18)
+        #expect(Self.fixture.pickLanguage.count == 36 && Self.fixture.pickLanguageWithChoice.count == 18)
     }
 
     @Test func tagsPleyHas() {
@@ -65,6 +65,9 @@ struct LanguageTests {
         #expect(Language.of("de") == .german)
         #expect(Language.of("de-AT") == .german)
         #expect(Language.of("de_CH") == .german)
+        #expect(Language.of("it") == .italian)
+        #expect(Language.of("it-IT") == .italian)
+        #expect(Language.of("IT_ch") == .italian)
         #expect(Language.of("tr") == .turkish)
         #expect(Language.of("tr-TR") == .turkish)
         #expect(Language.of("TR_tr") == .turkish)
@@ -74,15 +77,16 @@ struct LanguageTests {
         #expect(Language.of("ko") == .korean)
         #expect(Language.of("ko-KR") == .korean)
         #expect(Language.of("KO_kr") == .korean)
-        #expect(Language.of("it") == nil)
+        #expect(Language.of("nl") == nil)
         #expect(Language.of("") == nil)
         #expect(Language.of(nil) == nil)
-        #expect(Language.ofDevice(["it-IT", "zh-Hans-CN", "es-MX", "fr-FR"]) == .simplifiedChinese)
-        #expect(Language.ofDevice(["it-IT", "pl-PL", "fr-FR"]) == .polish)
-        #expect(Language.ofDevice(["it-IT", "de-DE", "fr-FR"]) == .german)
-        #expect(Language.ofDevice(["it-IT", "tr-TR", "fr-FR"]) == .turkish)
-        #expect(Language.ofDevice(["it-IT", "ja-JP", "fr-FR"]) == .japanese)
-        #expect(Language.ofDevice(["it-IT", "ko-KR", "fr-FR"]) == .korean)
+        #expect(Language.ofDevice(["nl-NL", "zh-Hans-CN", "es-MX", "fr-FR"]) == .simplifiedChinese)
+        #expect(Language.ofDevice(["nl-NL", "pl-PL", "fr-FR"]) == .polish)
+        #expect(Language.ofDevice(["nl-NL", "it-IT", "fr-FR"]) == .italian)
+        #expect(Language.ofDevice(["nl-NL", "de-DE", "fr-FR"]) == .german)
+        #expect(Language.ofDevice(["nl-NL", "tr-TR", "fr-FR"]) == .turkish)
+        #expect(Language.ofDevice(["nl-NL", "ja-JP", "fr-FR"]) == .japanese)
+        #expect(Language.ofDevice(["nl-NL", "ko-KR", "fr-FR"]) == .korean)
     }
 
     @Test func theChineseNamesAndMarks() {
@@ -92,19 +96,22 @@ struct LanguageTests {
         #expect(Language.traditionalChinese.short == "繁")
     }
 
-    /// German, Polish and Turkish come after Spanish and before Chinese in every list of languages,
-    /// named in themselves, and the server knows them as "de", "pl" and "tr".
-    @Test func germanPolishAndTurkishAreNamedInThemselvesAndComeBeforeChinese() {
+    /// Italian, German, Polish and Turkish come after Spanish and before Chinese in every list of languages,
+    /// named in themselves, and the server knows them as "it", "de", "pl" and "tr".
+    @Test func italianGermanPolishAndTurkishAreNamedInThemselvesAndComeBeforeChinese() {
         #expect(Language.polish.autonym == "Polski")
         #expect(Language.polish.short == "PL")
         #expect(Language.polish.serverCode == "pl")
+        #expect(Language.italian.autonym == "Italiano")
+        #expect(Language.italian.short == "IT")
+        #expect(Language.italian.serverCode == "it")
         #expect(Language.german.autonym == "Deutsch")
         #expect(Language.german.short == "DE")
         #expect(Language.german.serverCode == "de")
         #expect(Language.turkish.autonym == "Türkçe")
         #expect(Language.turkish.short == "TR")
         #expect(Language.turkish.serverCode == "tr")
-        #expect(Language.allCases == [.english, .french, .spanish, .german, .polish, .turkish, .simplifiedChinese,
+        #expect(Language.allCases == [.english, .french, .spanish, .italian, .german, .polish, .turkish, .simplifiedChinese,
                                       .traditionalChinese, .japanese, .korean])
     }
 
@@ -151,15 +158,16 @@ struct LanguageTests {
     @Test func theLocaleKeepsTheDevicesRegion() {
         #expect(Language.locale(of: .english, device: ["fr-FR", "en-GB"]).identifier == "en-GB")
         #expect(Language.locale(of: .french, device: ["fr-CA"]).identifier == "fr-CA")
-        #expect(Language.locale(of: .spanish, device: ["it-IT"]).identifier == "es")
+        #expect(Language.locale(of: .spanish, device: ["nl-NL"]).identifier == "es")
         #expect(Language.locale(of: .polish, device: ["pl-PL"]).identifier == "pl-PL")
+        #expect(Language.locale(of: .italian, device: ["it-CH"]).identifier == "it-CH")
         #expect(Language.locale(of: .german, device: ["de-AT"]).identifier == "de-AT")
         #expect(Language.locale(of: .turkish, device: ["tr-TR"]).identifier == "tr-TR")
-        #expect(Language.locale(of: .turkish, device: ["it-IT"]).identifier == "tr")
+        #expect(Language.locale(of: .turkish, device: ["nl-NL"]).identifier == "tr")
         #expect(Language.locale(of: .japanese, device: ["ja-JP"]).identifier == "ja-JP")
-        #expect(Language.locale(of: .japanese, device: ["it-IT"]).identifier == "ja")
+        #expect(Language.locale(of: .japanese, device: ["nl-NL"]).identifier == "ja")
         #expect(Language.locale(of: .korean, device: ["ko-KR"]).identifier == "ko-KR")
-        #expect(Language.locale(of: .korean, device: ["it-IT"]).identifier == "ko")
+        #expect(Language.locale(of: .korean, device: ["nl-NL"]).identifier == "ko")
         // Times follow the Time format instead (DateFormatTests).
     }
 
@@ -172,6 +180,7 @@ struct LanguageTests {
         #expect(automatic(.english) == "Automatic (Français)")
         #expect(automatic(.french) == "Automatique (Français)")
         #expect(automatic(.spanish) == "Automático (Français)")
+        #expect(automatic(.italian) == "Automatico (Français)")
         #expect(automatic(.polish) == "Automatycznie (Français)")
         #expect(automatic(.german) == "Automatisch (Français)")
         #expect(automatic(.turkish) == "Otomatik (Français)")
@@ -186,6 +195,15 @@ struct LanguageTests {
     func polishCountsTakeTheirForm(_ count: Int, _ words: String) {
         #expect(ShownLanguage.string("\(count) movies", bundle: .module, language: .polish,
                                      locale: Locale(identifier: "pl")) == words)
+    }
+
+    /// Italian counts as Spanish does: one for 1, other for every other count but an exact million;
+    /// its thousands take a dot from five digits on.
+    @Test(arguments: zip([1, 2, 0, 1000, 12345, 2_000_000],
+                         ["1 film", "2 film", "0 film", "1000 film", "12.345 film", "2.000.000 di film"]))
+    func italianCountsTakeTheirForm(_ count: Int, _ words: String) {
+        #expect(ShownLanguage.string("\(count) movies", bundle: .module, language: .italian,
+                                     locale: Locale(identifier: "it")) == words)
     }
 
     /// German counts as English does: one for 1, other for every other count, 0 among them.

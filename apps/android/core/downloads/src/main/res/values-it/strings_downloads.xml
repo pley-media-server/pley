@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_channel">Download</string>
+    <string name="downloads_channel_description">L’avanzamento dei download</string>
+
+    <string name="downloads_notification_downloading">Download di %1$s</string>
+    <string name="downloads_notification_progress">%1$s di %2$s</string>
+    <string name="downloads_notification_progress_more">%1$s di %2$s · altri %3$d</string>
+    <string name="downloads_notification_waiting">I download attendono il Wi-Fi</string>
+    <string name="downloads_notification_waiting_text">Riprenderanno con il Wi-Fi, o con i dati mobili se lo consenti in Impostazioni.</string>
+    <string name="downloads_notification_waiting_server">I download attendono il tuo server</string>
+    <string name="downloads_notification_waiting_server_text">Riprenderanno quando il server risponderà di nuovo, ad esempio quando apri l’app a casa.</string>
+    <string name="downloads_notification_starting">Preparazione dei download</string>
+    <string name="downloads_notification_converting">Preparazione di %1$s</string>
+    <string name="downloads_notification_converting_text">Il server lo sta preparando per questo telefono · %1$d%%</string>
+
+    <string name="downloads_error_missing">Il file scaricato non c’è più</string>
+    <string name="downloads_error_no_space">Spazio insufficiente su questo dispositivo</string>
+    <string name="downloads_error_no_conversions">Il server non può preparare download più piccoli: scegli Originale in Impostazioni → Download</string>
+    <string name="downloads_error_conversion">Il server non è riuscito a prepararlo per questo dispositivo</string>
+    <string name="downloads_error_conversion_said">Il server non è riuscito a prepararlo per questo dispositivo: %1$s</string>
+    <string name="downloads_error_sign_in">Accedi di nuovo al server per scaricarlo</string>
+    <string name="downloads_error_gone">Questo file non è più sul server</string>
+    <string name="downloads_error_server">Il server non è riuscito a inviare questo file (%1$d)</string>
+</resources>

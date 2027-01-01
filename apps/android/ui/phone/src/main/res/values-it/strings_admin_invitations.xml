@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Managing the server, Invitations (apps/web/src/pages/settings/InvitesSettings.tsx). -->
+    <string name="admin_invitations_description">Condividi le tue librerie con gli amici: ogni link permette di creare un proprio account.</string>
+    <string name="admin_invitations_new">Nuovo invito</string>
+    <string name="admin_invitations_empty_title">Ancora nessun invito</string>
+    <string name="admin_invitations_empty_description">Crea un link e invialo a qualcuno. Scegli tu quali librerie può vedere e un limite di età facoltativo.</string>
+    <string name="admin_invitations_copy_link">Copia link</string>
+    <string name="admin_invitations_copy_link_of">Copia il link dell’invito %1$s</string>
+    <string name="admin_invitations_copied">Copiato</string>
+    <string name="admin_invitations_status_used">Usato</string>
+    <string name="admin_invitations_status_expired">Scaduto</string>
+    <string name="admin_invitations_status_active">Attivo</string>
+    <plurals name="admin_invitations_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="many">%1$d di giorni</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <string name="admin_invitations_never">Mai</string>
+    <plurals name="admin_invitations_sign_ups_left">
+        <item quantity="one">%1$d iscrizione rimanente</item>
+        <item quantity="many">%1$d di iscrizioni rimanenti</item>
+        <item quantity="other">%1$d iscrizioni rimanenti</item>
+    </plurals>
+    <string name="admin_invitations_expires">scade %1$s</string>
+    <string name="admin_invitations_expired">scaduto %1$s</string>
+    <string name="admin_invitations_never_expires">non scade mai</string>
+    <string name="admin_invitations_created">creato %1$s</string>
+    <string name="admin_invitations_delete">Elimina l’invito %1$s</string>
+    <string name="admin_invitations_delete_title">Eliminare l’invito?</string>
+    <string name="admin_invitations_delete_message">Il link smetterà di funzionare. Gli account già creati con il link restano.</string>
+    <string name="admin_invitations_delete_action">Elimina</string>
+    <string name="admin_invitations_deleted">Invito eliminato</string>
+    <string name="admin_invitations_create_link">Crea link</string>
+    <string name="admin_invitations_intro">Chiunque abbia il link può creare il proprio account. Entra tra gli amici di questo server (non tra i membri della casa) con l’accesso che scegli qui.</string>
+    <string name="admin_invitations_expires_label">Scadenza del link</string>
+    <string name="admin_invitations_uses">Numero di iscrizioni</string>
+    <string name="admin_invitations_note">Nota</string>
+    <string name="admin_invitations_note_hint">La vedi solo tu: per esempio, a chi è destinato il link.</string>
+    <string name="admin_invitations_pick_library">Scegli almeno una libreria, o condividile tutte.</string>
+    <string name="admin_invitations_at_least_one">Il link deve consentire almeno un’iscrizione.</string>
+    <string name="admin_invitations_ready_title">Invito pronto</string>
+    <string name="admin_invitations_ready_send">Invia questo link alla persona che vuoi invitare:</string>
+    <string name="admin_invitations_ready_link">Link di invito</string>
+    <string name="admin_invitations_ready_expires">Scade %1$s.</string>
+    <string name="admin_invitations_share">Condividi</string>
+    <string name="admin_invitations_done">Fine</string>
+</resources>

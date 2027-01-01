@@ -1,0 +1,31 @@
+{
+  "actions": {
+    "back": "Indietro",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "delete": "Elimina",
+    "done": "Fine",
+    "ok": "OK",
+    "open": "Apri",
+    "play": "Riproduci",
+    "remove": "Rimuovi",
+    "resume": "Riprendi",
+    "retry": "Riprova",
+    "save": "Salva",
+    "seeAll": "Vedi tutto",
+    "showMore": "Mostra altro",
+    "tryAgain": "Riprova"
+  },
+  "states": {
+    "loading": "Caricamento",
+    "saved": "Salvato"
+  },
+  "server": {
+    "cantReach": "Impossibile raggiungere il tuo server",
+    "check": "{{reason}} Controlla che il server sia acceso e che questo dispositivo sia sulla sua rete.",
+    "nothingAnswers": "Lì non risponde nulla.",
+    "noAnswerInTime": "Nessuna risposta in tempo.",
+    "anotherDevice": "Lì risponde un altro dispositivo.",
+    "refused": "il server ha rifiutato (HTTP {{status}})"
+  }
+}

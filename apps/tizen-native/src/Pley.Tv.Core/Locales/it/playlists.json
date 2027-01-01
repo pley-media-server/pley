@@ -1,0 +1,70 @@
+{
+  "list": {
+    "title": "Playlist",
+    "new": "Nuova playlist",
+    "failed": "Impossibile caricare le tue playlist",
+    "noneTitle": "Ancora nessuna playlist",
+    "noneBody": "Creane una qui o usa “Aggiungi a una playlist” su un film, una serie, un album o un episodio (anche tenendo premuto OK su una locandina).",
+    "retry": "Riprova",
+    "smart": "Intelligente"
+  },
+  "count": {
+    "items_one": "{{count, number}} elemento",
+    "items_many": "{{count, number}} di elementi",
+    "items_other": "{{count, number}} elementi"
+  },
+  "page": {
+    "video": "Playlist video",
+    "music": "Playlist musicale",
+    "smart": "Playlist intelligente",
+    "play": "Riproduci",
+    "shuffle": "Casuale",
+    "rename": "Rinomina",
+    "delete": "Elimina",
+    "failed": "Impossibile caricare questa playlist",
+    "notFound": "Playlist non trovata",
+    "notFoundBody": "È stata eliminata, oppure appartiene a un altro profilo.",
+    "back": "Indietro",
+    "emptySmart": "Per ora niente corrisponde al filtro di questa playlist.",
+    "emptyVideo": "Questa playlist è vuota. Usa “Aggiungi a una playlist” su un film, una serie o un episodio, o tieni premuto OK su una locandina.",
+    "emptyMusic": "Questa playlist è vuota. Usa “Aggiungi a una playlist” su un artista o un album, o tieni premuto OK su una copertina.",
+    "more": "Altro",
+    "playFromHere": "Riproduci da qui",
+    "goTo": "Vai a {{title}}",
+    "move": "Sposta",
+    "remove": "Rimuovi dalla playlist",
+    "moving": "Su e giù per spostarlo, OK per lasciarlo qui, Indietro per rimetterlo a posto",
+    "removed": "Rimosso: “{{title}}”",
+    "deleteTitle": "Eliminare la playlist?",
+    "deleteBody": "La playlist “{{title}}” verrà eliminata. Ciò che contiene resta nelle tue librerie.",
+    "cancel": "Annulla",
+    "renameTitle": "Rinomina playlist",
+    "save": "Salva"
+  },
+  "form": {
+    "title": "Titolo",
+    "for": "Per",
+    "video": "Film e serie",
+    "music": "Musica",
+    "create": "Crea",
+    "hint": "Seleziona il titolo e premi OK per scriverlo.",
+    "newBody": "Dalle un nome, poi riempila con “Aggiungi a una playlist” da qualsiasi titolo.",
+    "smartTitle": "Salva questi filtri",
+    "smartBody": "Si tiene aggiornata da sola con la libreria.",
+    "smartBodyFilters": "{{filters}}. Si aggiorna da sola con la libreria."
+  },
+  "add": {
+    "title": "Aggiungi a una playlist",
+    "newVideo": "Nuova playlist video",
+    "newMusic": "Nuova playlist musicale",
+    "create": "Crea",
+    "yours": "Le tue playlist",
+    "noneVideo": "Ancora nessuna playlist video: scrivi un nome qui sopra.",
+    "noneMusic": "Ancora nessuna playlist musicale: scrivi un nome qui sopra.",
+    "nothing": "Niente da aggiungere",
+    "addedTo": "Aggiunto a {{playlist}}",
+    "addedItems_one": "{{count}} elemento aggiunto a {{playlist}}",
+    "addedItems_many": "{{count}} di elementi aggiunti a {{playlist}}",
+    "addedItems_other": "{{count}} elementi aggiunti a {{playlist}}"
+  }
+}

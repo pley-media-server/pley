@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Pley is also in Italian, picked with the globe or under Settings →
+  Profile → Language.
+
 ## [0.1.30] - 2027-01-01
 
 ### Changed

@@ -43,7 +43,7 @@
 - [Downloads](docs/guide/watch/downloads.md) for when you're away
 - Profiles with PINs, [age limits](docs/guide/server/age-limits.md) and two-step
   sign-in
-- Nine themes and ten languages
+- Nine themes and eleven languages
 - [Requests](docs/guide/watch/requests.md) sent to Radarr and Sonarr
 - [Import from Plex](docs/guide/moving-from-plex.md): libraries, users and watch
   history

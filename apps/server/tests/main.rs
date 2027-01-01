@@ -61,6 +61,7 @@ mod plex_paging;
 mod plex_queues;
 mod plexmatch;
 mod providers;
+mod refusals;
 mod remote_control;
 mod requests;
 mod scan_changes;

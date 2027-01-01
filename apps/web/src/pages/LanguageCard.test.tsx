@@ -57,6 +57,28 @@ describe("LanguageCard", () => {
     expect(await screen.findByText("Language")).toBeInTheDocument();
   });
 
+  it("lists Italian by its own name after Spanish, and shows Pley in it", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({
+      "GET /api/server": () => server,
+      "PATCH /api/me": (req) => ({ ...testUser, ...(req.body as Partial<User>) }),
+    });
+    const { client } = renderWithProviders(
+      <>
+        <LanguageSync />
+        <LanguageCard />
+      </>,
+    );
+    client.setQueryData(["me"], testUser);
+
+    const names = screen.getAllByRole("option").map((option) => option.textContent);
+    expect(names.indexOf("Italiano")).toBe(names.indexOf("Español") + 1);
+    await user.selectOptions(screen.getByLabelText("Language"), "Italiano");
+    await waitFor(() => expect(requests.at(-1)?.body).toEqual({ language: "it" }));
+    expect(await screen.findByText("Lingua")).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("it");
+  });
+
   it("lists Turkish by its own name, and shows Pley in it", async () => {
     const user = userEvent.setup();
     const requests = mockApi({
@@ -124,7 +146,7 @@ describe("LanguageCard", () => {
   });
 
   it("keeps the language of the last visit until the server has answered, where the browser's isn't Pley's", async () => {
-    browserIn("it-IT");
+    browserIn("nl-NL");
     await setLanguage("fr");
     let answer: (status: ServerStatus) => void = () => {};
     mockApi({ "GET /api/server": () => new Promise<ServerStatus>((resolve) => (answer = resolve)) });
@@ -137,7 +159,7 @@ describe("LanguageCard", () => {
   });
 
   it("names the server language as Automatic where the browser's isn't Pley's", async () => {
-    browserIn("it-IT");
+    browserIn("nl-NL");
     mockApi({ "GET /api/server": () => ({ ...server, language: "es" }) });
     renderWithProviders(<LanguageCard />);
     expect(await screen.findByRole("option", { name: "Automatic (Español)" })).toBeInTheDocument();

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_home_resume">Riprendi</string>
+    <string name="tv_home_play">Riproduci</string>
+    <string name="tv_home_from_start">Dall’inizio</string>
+    <string name="tv_home_info">Info</string>
+    <string name="tv_home_turns">Titolo %1$d di %2$d</string>
+    <string name="tv_home_mark_watched">Segna come visto</string>
+    <string name="tv_home_mark_unwatched">Segna come non visto</string>
+    <string name="tv_home_see_all">Vedi tutto</string>
+    <string name="tv_home_rating">Valutazione: %1$s</string>
+
+    <string name="tv_home_no_libraries">Ancora nessuna libreria</string>
+    <string name="tv_home_no_libraries_body">Chiedi al proprietario del server di aggiungere una libreria.</string>
+    <string name="tv_home_empty">Ancora niente qui</string>
+    <string name="tv_home_empty_body">Le tue librerie sono vuote. Aggiungi contenuti alle loro cartelle e avvia una scansione.</string>
+    <string name="tv_home_scanning">Scansione delle tue librerie…</string>
+    <string name="tv_home_scanning_body">I nuovi elementi compariranno qui appena verranno trovati.</string>
+    <string name="tv_home_failed">Impossibile caricare la tua Home</string>
+    <string name="tv_home_retry">Riprova</string>
+    <string name="tv_home_nothing_to_play">Niente da riprodurre</string>
+    <string name="tv_home_loading">Caricamento della tua Home</string>
+
+    <string name="tv_libraries_title">Librerie</string>
+    <string name="tv_libraries_failed">Impossibile caricare le tue librerie</string>
+    <string name="tv_libraries_scanning">Scansione in corso…</string>
+    <string name="tv_libraries_sort">Ordina librerie</string>
+    <string name="tv_libraries_sort_done">Fine</string>
+    <string name="tv_libraries_server_order">Usa l’ordine del server</string>
+    <string name="tv_libraries_open">Apri</string>
+    <string name="tv_libraries_move">Sposta</string>
+    <string name="tv_libraries_sorting">Seleziona una libreria per spostarla. Il tuo ordine vale su tutti i tuoi dispositivi.</string>
+    <string name="tv_libraries_sort_needs_newer_server">Per ordinare le librerie serve una versione più recente di Pley sul server.</string>
+    <string name="tv_libraries_moving">Frecce per spostarla, OK per lasciarla qui, Indietro per rimetterla a posto</string>
+</resources>

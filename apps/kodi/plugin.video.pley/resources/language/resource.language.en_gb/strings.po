@@ -2552,6 +2552,11 @@ msgid "Deutsch"
 msgstr ""
 
 #. Named in itself, the same in every language
+msgctxt "#30941"
+msgid "Italiano"
+msgstr ""
+
+#. Named in itself, the same in every language
 msgctxt "#30668"
 msgid "Türkçe"
 msgstr ""

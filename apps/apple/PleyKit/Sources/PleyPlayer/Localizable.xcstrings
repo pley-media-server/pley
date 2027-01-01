@@ -22,6 +22,12 @@
             "value" : "%@ n’a pas démarré"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non si è avviato"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79,6 +85,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ est indisponible"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non trasmette"
           }
         },
         "ja" : {
@@ -140,6 +152,12 @@
             "value" : "%@ · Audio transcodé"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Audio transcodificato"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -197,6 +215,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Mbit/s %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mbps %@"
           }
         },
         "ja" : {
@@ -258,6 +282,12 @@
             "value" : "%1$lld sur %2$lld"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld di %2$lld"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -315,6 +345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous pouvez rejoindre une chaîne déjà regardée, ou réessayer quand l’une d’elles est arrêtée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi unirti a un canale che qualcuno sta già guardando, oppure riprovare quando se ne interrompe uno."
           }
         },
         "ja" : {
@@ -376,6 +412,12 @@
             "value" : "Toutes les connexions sont utilisées"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutte le connessioni sono in uso"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -433,6 +475,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatica"
           }
         },
         "ja" : {
@@ -494,6 +542,12 @@
             "value" : "Automatique · %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatica · %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -551,6 +605,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fond"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfondo"
           }
         },
         "ja" : {
@@ -612,6 +672,12 @@
             "value" : "Incrustés dans la vidéo"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impressi nel video"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -669,6 +735,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de joindre le serveur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere il server."
           }
         },
         "ja" : {
@@ -730,6 +802,12 @@
             "value" : "Impossible de joindre votre serveur"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere il tuo server"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -787,6 +865,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chapitre %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capitolo %lld"
           }
         },
         "ja" : {
@@ -848,6 +932,12 @@
             "value" : "Lecture directe"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduzione diretta"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -905,6 +995,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flux direct"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flusso diretto"
           }
         },
         "ja" : {
@@ -966,6 +1062,12 @@
             "value" : "Téléchargé"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scaricato"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1023,6 +1125,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "S’adapte aux conditions"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si adatta alle condizioni"
           }
         },
         "ja" : {
@@ -1084,6 +1192,12 @@
             "value" : "É%lld"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E%lld"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1141,6 +1255,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Épisodes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episodi"
           }
         },
         "ja" : {
@@ -1202,6 +1322,12 @@
             "value" : "Police"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carattere"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1259,6 +1385,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La TV en direct n’est pas ouverte à ce profil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La TV in diretta non è accessibile a questo profilo"
           }
         },
         "ja" : {
@@ -1320,6 +1452,12 @@
             "value" : "La TV en direct a été arrêtée par l’administrateur du serveur."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’amministratore del server ha interrotto la TV in diretta."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1377,6 +1515,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La TV en direct a été arrêtée depuis un autre appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La TV in diretta è stata interrotta da un altro dispositivo."
           }
         },
         "ja" : {
@@ -1438,6 +1582,12 @@
             "value" : "Réduite pour cet appareil"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ridotta per questo dispositivo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1495,6 +1645,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réduite pour votre connexion"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ridotta per la tua connessione"
           }
         },
         "ja" : {
@@ -1556,6 +1712,12 @@
             "value" : "Il n’y a rien à suivre"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente a seguire"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1613,6 +1775,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Actuellement %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adesso %@"
           }
         },
         "ja" : {
@@ -1674,6 +1842,12 @@
             "value" : "Original"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Originale"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1731,6 +1905,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire le suivant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci successivo"
           }
         },
         "ja" : {
@@ -1792,6 +1972,12 @@
             "value" : "Lire le suivant (%lld)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci successivo (%lld)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1849,6 +2035,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La lecture s’est arrêtée et n’a pas pu reprendre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La riproduzione si è interrotta e non è stato possibile riavviarla."
           }
         },
         "ja" : {
@@ -1910,6 +2102,12 @@
             "value" : "La lecture a été arrêtée par l’administrateur du serveur."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La riproduzione è stata interrotta dall’amministratore del server."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1967,6 +2165,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La lecture a été arrêtée par l’administrateur du serveur. %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La riproduzione è stata interrotta dall’amministratore del server. %@"
           }
         },
         "ja" : {
@@ -2028,6 +2232,12 @@
             "value" : "La lecture a été arrêtée par l’administrateur du serveur : %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La riproduzione è stata interrotta dall’amministratore del server: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2085,6 +2295,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur a arrêté la lecture."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server ha interrotto la riproduzione."
           }
         },
         "ja" : {
@@ -2146,6 +2362,12 @@
             "value" : "La lecture a été arrêtée depuis un autre appareil"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La riproduzione è stata interrotta da un altro dispositivo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2203,6 +2425,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Position"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posizione"
           }
         },
         "ja" : {
@@ -2264,6 +2492,12 @@
             "value" : "Qualité réduite à %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualità ridotta a %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2321,6 +2555,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "File d’attente"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coda"
           }
         },
         "ja" : {
@@ -2382,6 +2622,12 @@
             "value" : "Reconnexion…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riconnessione…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2441,6 +2687,12 @@
             "value" : "Enregistrement"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In registrazione"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2495,6 +2747,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "S%lld"
@@ -2559,6 +2817,12 @@
             "value" : "S%lld É%lld"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld E%lld"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2616,6 +2880,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La lecture aléatoire est désactivée. Les épisodes seront lus dans l’ordre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La riproduzione casuale è disattivata. Gli episodi verranno riprodotti in ordine."
           }
         },
         "ja" : {
@@ -2677,6 +2947,12 @@
             "value" : "La lecture aléatoire est activée. Les épisodes seront lus dans le désordre."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La riproduzione casuale è attivata. Gli episodi verranno riprodotti in ordine casuale."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2734,6 +3010,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reconnectez-vous pour lire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi di nuovo per riprodurre."
           }
         },
         "ja" : {
@@ -2795,6 +3077,12 @@
             "value" : "Taille"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensioni"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2852,6 +3140,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passer le générique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salta titoli di coda"
           }
         },
         "ja" : {
@@ -2913,6 +3207,12 @@
             "value" : "Passer l’intro"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salta intro"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2970,6 +3270,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sous-titres ajoutés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sottotitoli aggiunti"
           }
         },
         "ja" : {
@@ -3031,6 +3337,12 @@
             "value" : "L’original n’était pas fluide sur cet appareil."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’originale non era fluido su questo dispositivo."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3088,6 +3400,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le lecteur s’est arrêté de façon inattendue."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il player si è interrotto in modo imprevisto."
           }
         },
         "ja" : {
@@ -3149,6 +3467,12 @@
             "value" : "Le serveur ne parvient pas à convertir cette vidéo assez vite ; une qualité inférieure serait fluide."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server non riesce a convertire questo video abbastanza in fretta; con una qualità inferiore sarebbe fluido."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3206,6 +3530,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de joindre le serveur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere il server."
           }
         },
         "ja" : {
@@ -3267,6 +3597,12 @@
             "value" : "Impossible de charger les sous-titres."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare i sottotitoli."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3324,6 +3660,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La vidéo s’arrête chaque fois au même endroit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il video si interrompe ogni volta nello stesso punto."
           }
         },
         "ja" : {
@@ -3385,6 +3727,12 @@
             "value" : "Cette chaîne n’existe plus"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo canale non c’è più"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3442,6 +3790,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cet appareil n’a pas pu lire le fichier original."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo dispositivo non è riuscito a riprodurre il file originale."
           }
         },
         "ja" : {
@@ -3503,6 +3857,12 @@
             "value" : "C’est le premier épisode"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo è il primo episodio"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3560,6 +3920,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "C’est le premier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo è il primo"
           }
         },
         "ja" : {
@@ -3621,6 +3987,12 @@
             "value" : "C’est le dernier épisode"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo è l’ultimo episodio"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3678,6 +4050,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cet élément n’a aucun fichier à lire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo elemento non ha file da riprodurre."
           }
         },
         "ja" : {
@@ -3739,6 +4117,12 @@
             "value" : "Cette série n’a pas d’autre épisode à mélanger."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa serie non ha altri episodi da riprodurre in ordine casuale."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3796,6 +4180,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de lire ce titre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile riprodurre questo brano."
           }
         },
         "ja" : {
@@ -3857,6 +4247,12 @@
             "value" : "Cette vidéo ne peut pas être lue sur cet appareil."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile riprodurre questo video su questo dispositivo."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3914,6 +4310,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transcodage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcodifica"
           }
         },
         "ja" : {
@@ -3975,6 +4377,12 @@
             "value" : "À suivre"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A seguire"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4032,6 +4440,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À suivre · %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A seguire · %@"
           }
         },
         "ja" : {
@@ -4093,6 +4507,12 @@
             "value" : "Visionnage arrêté"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visione interrotta"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4152,6 +4572,12 @@
             "value" : "Le visionnage a été arrêté."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La visione è stata interrotta."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4209,6 +4635,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "une erreur s’est produite"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "qualcosa è andato storto"
           }
         },
         "ja" : {
@@ -4276,6 +4708,12 @@
             "value" : "Désactivés"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivati"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4333,6 +4771,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur a répondu avec le code %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il server ha risposto con il codice %@"
           }
         },
         "ja" : {
