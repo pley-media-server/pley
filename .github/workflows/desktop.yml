@@ -40,6 +40,10 @@ on:
         description: The version released (its manifests')
         type: string
         default: ""
+      tag:
+        description: The release's tag, which its files' addresses have
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -131,6 +135,11 @@ jobs:
         os: [windows-latest, macos-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    env:
+      # Where an AppImage looks for a newer one. The address never changes:
+      # release.yml puts the newest .zsync there. It isn't in the "Latest"
+      # release, which often has no desktop app.
+      APPIMAGE_UPDATES: zsync|${{ github.server_url }}/${{ github.repository }}/releases/download/desktop-latest/pley-desktop-linux-x86_64.AppImage.zsync
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -143,9 +152,13 @@ jobs:
           toolchain: stable
       - name: Linux libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev zsync
       - run: bun install --frozen-lockfile
+      # Tauri passes these on to the AppImage's tools, which write them in it.
       - run: bun run --cwd apps/desktop build
+        env:
+          LDAI_UPDATE_INFORMATION: ${{ env.APPIMAGE_UPDATES }}
+          LINUXDEPLOY_OUTPUT_VERSION: ${{ inputs.version }}
       # Named as the server's are: pley-desktop-<version>-<os>-<arch>, with
       # the installer's own ending (Tauri's names differ by format).
       - name: Collect the installers
@@ -166,6 +179,22 @@ jobs:
           done < <(find apps/desktop/src-tauri/target/release/bundle -maxdepth 2 -type f \
             \( -name '*.msi' -o -name '*-setup.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \))
           ls -l dist
+      # The .zsync has the AppImage's address and the checksums of its parts,
+      # so an update downloads only the parts that changed.
+      - name: AppImage updates
+        if: runner.os == 'Linux'
+        env:
+          RELEASE: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ inputs.tag }}
+        run: |
+          cd dist
+          file=$(ls ./*.AppImage)
+          chmod +x "$file"
+          written=$("$file" --appimage-updateinformation)
+          if [ "$written" != "$APPIMAGE_UPDATES" ]; then
+            echo "::error::The AppImage looks for updates at '$written', not '$APPIMAGE_UPDATES'"
+            exit 1
+          fi
+          zsyncmake -u "$RELEASE/${file#./}" -o "$file.zsync" "$file"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-desktop-${{ runner.os }}

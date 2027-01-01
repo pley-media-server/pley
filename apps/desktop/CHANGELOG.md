@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- AppImage managers, such as AppManager and AppImageUpdate, can find new
+  versions of the AppImage and update it, downloading only what changed.
+
 ## [0.1.19] - 2026-12-29
 
 ### Added
