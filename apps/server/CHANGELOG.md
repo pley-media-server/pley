@@ -34,6 +34,7 @@ describes how they are made.
   videos copied from a Mac.
 - An incomplete entry at TMDB no longer costs a search its other results, or a
   movie or show its details.
+- Album and audiobook covers found online no longer go missing at random.
 
 ## [0.2.2] - 2027-01-01
 
