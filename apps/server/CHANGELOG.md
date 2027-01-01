@@ -30,6 +30,8 @@ describes how they are made.
   Pley's with a token that may see everyone's activity.
 - Skipping or resuming far into some MP4 movies no longer stops playback on
   iPhone, iPad, Mac and Apple TV, and in some Jellyfin apps.
+- Subtitles, NFO files and pictures with accents in their names are found beside
+  videos copied from a Mac.
 
 ## [0.2.2] - 2027-01-01
 
