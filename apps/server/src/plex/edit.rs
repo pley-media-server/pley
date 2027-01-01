@@ -81,7 +81,7 @@ const FIELDS: &[(&str, &str)] = &[
 
 /// Pictures that are locked or unlocked, never given a value this way
 /// (they are uploaded): Plex's name and pley's field.
-const PICTURES: &[(&str, &str)] = &[("thumb", "poster"), ("art", "backdrop")];
+const PICTURES: &[(&str, &str)] = &[("thumb", "poster"), ("art", "backdrop"), ("clearLogo", "logo")];
 
 /// Tags one request may add or remove, of each kind.
 const MAX_TAGS: usize = 1000;

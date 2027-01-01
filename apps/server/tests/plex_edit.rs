@@ -253,17 +253,22 @@ async fn what_pley_doesnt_keep_is_refused_whole() {
     assert_eq!(details(&w, w.alien).await.get("userRating"), None);
     assert_eq!(put(&w, &alien, "userRating.value=12").await, StatusCode::BAD_REQUEST);
 
-    // Locks: the genres as they are, the poster given back to the agent.
+    // Locks: the genres as they are, the poster and the title logo given
+    // back to the agent.
     assert_eq!(put(&w, &alien, "genre.locked=1").await, StatusCode::OK);
     assert_eq!(w.app.get(&pley(w.alien), &w.admin).await.body["locked_fields"], json!(["genres"]));
     let mut png = Vec::new();
     image::RgbImage::from_pixel(40, 60, image::Rgb([200, 30, 30]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
-    let uploaded = w.app.plex_upload(Method::POST, &format!("{alien}/posters"), &w.admin, png).await;
-    assert_eq!(uploaded.status, StatusCode::OK);
-    assert_eq!(put(&w, &alien, "thumb.locked=0").await, StatusCode::OK);
-    assert_eq!(w.app.get(&pley(w.alien), &w.admin).await.body["locked_fields"], json!(["genres"]));
+    for (list, name, field) in [("posters", "thumb", "poster"), ("clearLogos", "clearLogo", "logo")] {
+        let uploaded = w.app.plex_upload(Method::POST, &format!("{alien}/{list}"), &w.admin, png.clone()).await;
+        assert_eq!(uploaded.status, StatusCode::OK, "{list}");
+        let locked = || async { w.app.get(&pley(w.alien), &w.admin).await.body["locked_fields"].clone() };
+        assert_eq!(locked().await, json!(["genres", field]));
+        assert_eq!(put(&w, &alien, &format!("{name}.locked=0")).await, StatusCode::OK, "{name}");
+        assert_eq!(locked().await, json!(["genres"]));
+    }
 
     // Collections keep their title, sort title, summary and labels alone.
     let query = format!("type=1&id={}&collection[0].tag.tag=Two%20Films", w.alien);

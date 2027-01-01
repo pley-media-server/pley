@@ -421,9 +421,9 @@ does:
   `collection`: the item joins or leaves the collection of that name in its
   library, which is made when missing. Details list it as `Collection`.
 - `userRating.value` (0-10; empty clears it) is the token's account's own
-  rating, as `/:/rate` sets it. `thumb.locked` and `art.locked` keep the
-  poster and background (`1`) or give them back to the metadata agent
-  (`0`), and `genre.locked=1` keeps the genres as they are.
+  rating, as `/:/rate` sets it. `thumb.locked`, `art.locked` and
+  `clearLogo.locked` keep the poster, background and title logo (`1`) or
+  give them back to the metadata agent (`0`), and `genre.locked=1` keeps the genres as they are.
 - `editionTitle.value`, of movies only, names the cut the movie's
   `editionTitle` shows: its first version's edition, on every version of
   that edition, as the web app's Editions… sets it
