@@ -33,6 +33,7 @@ const FILES = [
   "sessions.yaml",
   "live.yaml",
   "system.yaml",
+  "webhooks.yaml",
   "import.yaml",
 ];
 const ROUTES = "apps/server/src/api/mod.rs";

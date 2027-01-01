@@ -283,6 +283,12 @@ const shots = [
     await p.fill("Root folder", "/media/movies");
     await p.blur();
   }, cut: part("card:Radarr", { room: 12 }) },
+  { name: "webhook", on: "integrations/webhooks", open: "/settings/webhooks", size: TALL, async steps(p) {
+    await p.click("Discord");
+    await p.fill("Address", "https://discord.com/api/webhooks/1234567890/made-up");
+    await p.fill("Name", "Movie night");
+    await p.blur();
+  }, cut: part(DIALOG, { room: 12 }) },
   { name: "consent", on: "develop/api", open: "/oauth/authorize?client_id=https%3A%2F%2Fapps.example.com%2Fshelf%2Fclient.json", size: TALL, before: "document.hasFocus=()=>true", answers: SHELF, steps: (p) => p.blur(), cut: part(CARD) },
 
   // ---------------- The website's

@@ -60,7 +60,8 @@ and at the bottom of **Settings → Troubleshooting**.
 | `pley.toml` | The [configuration file](configuration.md), if there is one | No |
 
 Without `secret.key`, everyone has to sign in to the apps again, people with two-step
-sign-in need a recovery code, and AirPlay devices have to be paired again.
+sign-in need a recovery code, AirPlay devices have to be paired again, and each
+webhook needs its address and headers again.
 
 ## Free some space
 

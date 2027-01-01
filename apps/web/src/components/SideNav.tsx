@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router";
 import { Menu } from "@/components/Menu";
+import { Badge } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
-type Item = { to: string; label: string; icon: LucideIcon };
+/** A section; `badge` beside its name says it is in beta. */
+type Item = { to: string; label: string; icon: LucideIcon; badge?: string };
 
 /**
  * A page's sections (Settings, Account): down its left side, the one shown
@@ -40,6 +42,7 @@ export function SideNav({ label, items }: { label: string; items: readonly Item[
                 <Icon className="size-[18px]" />
               </span>
               <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-fg">{current.label}</span>
+              {current.badge ? <Badge tone="info">{current.badge}</Badge> : null}
               <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform duration-200", open && "rotate-180")} />
             </button>
           )}
@@ -72,6 +75,7 @@ export function SideNav({ label, items }: { label: string; items: readonly Item[
                     <ItemIcon className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {item.badge ? <Badge tone="info">{item.badge}</Badge> : null}
                   {here ? <Check className="size-4 shrink-0 text-accent" strokeWidth={2.5} /> : null}
                 </button>
               );
@@ -80,7 +84,7 @@ export function SideNav({ label, items }: { label: string; items: readonly Item[
         </Menu>
       </div>
       <nav className="hidden gap-1 md:flex md:w-52 md:shrink-0 md:flex-col" aria-label={label}>
-        {items.map(({ to, label: name, icon: ItemIcon }) => (
+        {items.map(({ to, label: name, icon: ItemIcon, badge }) => (
           <NavLink
             key={to}
             to={to}
@@ -95,6 +99,7 @@ export function SideNav({ label, items }: { label: string; items: readonly Item[
               <>
                 <ItemIcon className={cn("size-4 shrink-0", isActive ? "text-accent" : "text-subtle")} />
                 {name}
+                {badge ? <Badge tone="info">{badge}</Badge> : null}
               </>
             )}
           </NavLink>

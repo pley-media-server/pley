@@ -88,6 +88,7 @@ pub mod two_step;
 pub mod util;
 pub mod versions;
 pub mod web;
+pub mod webhooks;
 pub mod webvtt;
 
 use std::net::SocketAddr;

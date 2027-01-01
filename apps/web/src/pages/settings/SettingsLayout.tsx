@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
-import { Cpu, Inbox, LayoutDashboard, LibraryBig, MailPlus, Network, Server, Stethoscope, Tags, Tv2, Users } from "lucide-react";
+import { Cpu, Inbox, LayoutDashboard, LibraryBig, MailPlus, Network, Server, Stethoscope, Tags, Tv2, Users, Webhook } from "lucide-react";
 import { RequireAdmin } from "@/auth";
 import { SectionedPage } from "@/components/SideNav";
 import { PageSpinner } from "@/components/ui";
@@ -19,6 +19,7 @@ const NAV = [
   { to: "/settings/metadata", label: "metadata", icon: Tags },
   { to: "/settings/transcoder", label: "transcoder", icon: Cpu },
   { to: "/settings/network", label: "network", icon: Network },
+  { to: "/settings/webhooks", label: "webhooks", icon: Webhook },
   { to: "/settings/troubleshooting", label: "troubleshooting", icon: Stethoscope },
 ] as const;
 
@@ -27,7 +28,15 @@ export function SettingsLayout() {
   useDocumentTitle(t("layout.title"));
   return (
     <RequireAdmin>
-      <SectionedPage title={t("layout.title")} items={NAV.map(({ to, label, icon }) => ({ to, label: t(`layout.nav.${label}`), icon }))}>
+      <SectionedPage
+        title={t("layout.title")}
+        items={NAV.map(({ to, label, icon }) => ({
+          to,
+          label: t(`layout.nav.${label}`),
+          icon,
+          badge: label === "webhooks" ? t("webhooks.beta") : undefined,
+        }))}
+      >
         <Suspense fallback={<PageSpinner />}>
           <Outlet />
         </Suspense>

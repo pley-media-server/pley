@@ -112,7 +112,8 @@ curl "http://192.168.1.10:7539/UserViews" \
 - Sign-in through plex.tv or Quick Connect.
 - Finding the server on the network. Ask for its address.
 - Remote control of another player.
-- Webhooks. Follow the notifications, or ask for the sessions every few seconds.
+- Webhooks. Use [Pley's own](../integrations/webhooks.md), follow the notifications,
+  or ask for the sessions every few seconds.
 
 The Plex-compatible API also has no photos, theme music or collection modes. The
 Jellyfin-compatible API has no SyncPlay, lyrics, instant mixes, shared playlists,

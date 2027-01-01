@@ -18,6 +18,9 @@ describes how they are made.
   and tools see and set them too.
 - Movies and shows made in the languages you choose keep their titles and
   summaries in them (Settings → Metadata → Keep original language).
+- Webhooks tell Discord, Slack, Telegram, ntfy, Gotify, Home Assistant or your
+  own service when something plays, titles are added and requests are made or
+  ready (Settings → Webhooks, in beta).
 
 ### Changed
 

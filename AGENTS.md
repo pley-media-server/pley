@@ -20,6 +20,7 @@ Read the doc for the part you touch; they say how things work and why.
 | Themes, colors, the look of every app | [docs/THEMES.md](docs/THEMES.md) |
 | Data folder, caches, backups | [docs/STORAGE.md](docs/STORAGE.md) |
 | Plex- and Jellyfin-compatible APIs, tokens for other apps | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) |
+| Webhooks | [docs/WEBHOOKS.md](docs/WEBHOOKS.md) |
 | Android, Kodi, Roku, Samsung, LG and Xbox apps | [docs/ANDROID.md](docs/ANDROID.md), [docs/KODI.md](docs/KODI.md), [docs/ROKU.md](docs/ROKU.md), [docs/TV_PLATFORMS.md](docs/TV_PLATFORMS.md) (Samsung), [docs/LG.md](docs/LG.md), [docs/XBOX.md](docs/XBOX.md) |
 | Apple apps (iPhone, iPad, Mac, Apple TV) | [docs/APPLE.md](docs/APPLE.md) |
 | Docker, Unraid, Windows, services | [deploy/README.md](deploy/README.md) |

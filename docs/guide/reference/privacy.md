@@ -30,6 +30,7 @@ You can change the source of TV shows, but not turn it off.
 | **OpenSubtitles**: subtitles | A fingerprint of the file, the title or its ids, the languages, and your account if you enter one | **Settings → Metadata → OpenSubtitles API key** |
 | **TheIntroDB**: times of intros and credits | The show's ids, the episode's numbers and the file's length | **Settings → Metadata → Use TheIntroDB** |
 | **Radarr** and **Sonarr**: requests | The requests you approve | **Settings → Requests** |
+| **Webhooks** you add, to Discord or another service | What you choose: who plays what and on which device, titles added, requests and who made them | **Settings → Webhooks** |
 | **Your Live TV provider**, its guide, and the websites they name for pictures | Your account there, and which channels are watched | **Settings → Live TV** |
 | **SiliconDust**: the guide of an HDHomeRun, unless you add another | A key that the tuner gives | **Settings → Live TV** |
 | **Addresses in `.strm` files** | A request for the video. With **Preload media info from .strm files** on, also one after a scan | **Settings → Server → .strm files** |

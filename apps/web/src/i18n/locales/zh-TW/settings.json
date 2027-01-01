@@ -12,6 +12,7 @@
       "metadata": "中介資料",
       "transcoder": "轉碼器",
       "network": "網路",
+      "webhooks": "Webhook",
       "troubleshooting": "疑難排解"
     }
   },
@@ -1295,5 +1296,229 @@
     "paired": "配對於 {{date}}",
     "forget": "忘記 {{device}}",
     "forgotten": "已忘記 {{device}}"
+  },
+  "webhooks": {
+    "title": "Webhook",
+    "beta": "測試版",
+    "description": "有內容播放、新增或被請求時，通知其他服務。",
+    "add": "新增 Webhook",
+    "couldntLoad": "無法載入 Webhook",
+    "unavailable": "Webhook 需要伺服器的 secret.key，但伺服器無法使用它。原因請見伺服器記錄檔。",
+    "atMost": "一台伺服器最多可有 {{max}} 個 Webhook。",
+    "empty": {
+      "title": "還沒有 Webhook",
+      "description": "選擇一個服務開始。"
+    },
+    "formats": {
+      "discord": {
+        "name": "Discord",
+        "hint": "在頻道中發訊息"
+      },
+      "slack": {
+        "name": "Slack 或 Mattermost",
+        "hint": "在頻道中發訊息"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "hint": "來自你的機器人的訊息"
+      },
+      "ntfy": {
+        "name": "ntfy",
+        "hint": "推播通知"
+      },
+      "gotify": {
+        "name": "Gotify",
+        "hint": "推播通知"
+      },
+      "homeassistant": {
+        "name": "Home Assistant",
+        "hint": "啟動自動化"
+      },
+      "pley": {
+        "name": "自訂",
+        "hint": "用於 n8n、Node-RED 或指令碼的簽章 JSON"
+      }
+    },
+    "addressHelp": {
+      "discord": "頻道設定 → 整合 → Webhook → 新 Webhook → 複製 Webhook 網址。",
+      "slack": "Slack：你的應用程式 → Incoming Webhooks → Add New Webhook to Workspace。Mattermost：整合 → 傳入 Webhook。",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>。token 由 @BotFather 提供。",
+      "ntfy": "你的主題位址，例如 https://ntfy.sh/<topic>。如果主題受保護，請在下方新增 Authorization 標頭。",
+      "gotify": "你的伺服器的 /message 位址，加上一個應用程式的權杖：https://gotify.example.com/message?token=<token>。",
+      "homeassistant": "為自動化新增 Webhook 觸發條件。它的位址是 http://<home assistant>:8123/api/webhook/<webhook id>。",
+      "pley": "JSON 的傳送位址。"
+    },
+    "groups": {
+      "playback": "播放",
+      "library": "媒體櫃",
+      "requests": "請求"
+    },
+    "events": {
+      "playback": {
+        "started": {
+          "label": "開始播放",
+          "short": "開始"
+        },
+        "paused": {
+          "label": "暫停播放",
+          "short": "暫停"
+        },
+        "resumed": {
+          "label": "繼續播放",
+          "short": "繼續"
+        },
+        "stopped": {
+          "label": "停止播放",
+          "short": "停止"
+        },
+        "watched": {
+          "label": "一部作品已看完",
+          "short": "已看完"
+        }
+      },
+      "library": {
+        "added": {
+          "label": "新增了作品",
+          "short": "新作品"
+        }
+      },
+      "request": {
+        "created": {
+          "label": "有人請求作品",
+          "short": "已請求"
+        },
+        "approved": {
+          "label": "請求獲得核准",
+          "short": "已核准"
+        },
+        "declined": {
+          "label": "請求遭到拒絕",
+          "short": "已拒絕"
+        },
+        "available": {
+          "label": "請求的內容可以觀看了",
+          "short": "可觀看"
+        },
+        "failed": {
+          "label": "請求無法傳送到 Radarr 或 Sonarr",
+          "short": "請求失敗"
+        }
+      },
+      "webhook": {
+        "test": {
+          "label": "測試",
+          "short": "測試"
+        }
+      }
+    },
+    "form": {
+      "newTitle": "新增 Webhook",
+      "editTitle": "編輯 Webhook",
+      "createdTitle": "{{name}} 已就緒",
+      "newSecretTitle": "{{name}} 有了新的簽章密鑰",
+      "sendTo": "服務",
+      "address": "位址",
+      "addressUnreadable": "無法讀取已儲存的位址和標頭。請重新輸入。",
+      "needAddress": "請輸入位址。",
+      "plainHttp": "http 未加密。網際網路上的位址請使用 https://。",
+      "name": "名稱",
+      "needName": "請輸入名稱。",
+      "events": "事件",
+      "noEvents": "請至少選擇一個事件。",
+      "limits": "依媒體櫃或使用者篩選",
+      "libraries": "媒體櫃",
+      "allLibraries": "所有媒體櫃",
+      "librariesHint": "直播電視和請求一律會傳送。",
+      "people": "使用者",
+      "everyone": "所有使用者",
+      "peopleHint": "傳送誰的播放和請求。",
+      "pickOne": "請至少選擇一個媒體櫃和一個使用者。",
+      "headers": "標頭",
+      "headersHint": "用於需要在標頭中提供密鑰的服務。儲存的值不會再顯示。",
+      "addHeader": "新增標頭",
+      "preview": "預覽",
+      "previewEvent": "預覽的事件",
+      "previewHint": "標題和名稱皆為虛構。",
+      "headerName": "標頭名稱",
+      "headerValue": "值",
+      "headerSaved": "已儲存的值",
+      "removeHeader": "移除 {{name}}",
+      "needHeaderName": "請為每個標頭輸入名稱。",
+      "needValue": "請為每個標頭輸入值。",
+      "retypeHeaders": "請為新位址重新輸入標頭的值。",
+      "secret": "簽章密鑰",
+      "secretHint": "你的服務可用它確認傳遞來自 Pley。",
+      "previousUntil": "舊密鑰將在{{when}}失效。",
+      "newSecret": "新密鑰",
+      "rotateTitle": "產生新的簽章密鑰？",
+      "rotateMessage": "目前的密鑰還能使用 24 小時，方便你更換。",
+      "test": "傳送測試",
+      "testUnsigned": "Webhook 儲存之前，測試不會簽章。",
+      "save": "儲存",
+      "create": "新增 Webhook",
+      "saved": "Webhook 已儲存",
+      "created": "已新增 {{name}}"
+    },
+    "secretShown": {
+      "title": "複製簽章密鑰",
+      "text": "它不會再次顯示。你的服務用它驗證每次傳遞的 webhook-signature 標頭：",
+      "notCopied": "無法複製：請選取密鑰後自行複製。"
+    },
+    "result": {
+      "delivered": "已送達",
+      "failed": "未送達",
+      "ms": "{{ms}} 毫秒"
+    },
+    "failure": {
+      "unreachable": "無法連線：{{why}}",
+      "timeout": "10 秒內沒有回應",
+      "forbidden": "Pley 不會向此位址傳送 Webhook",
+      "refused": "HTTP {{status}}",
+      "refusedSaid": "HTTP {{status}}：{{message}}",
+      "redirected": "HTTP {{status}}：該位址會重新導向。請使用它指向的位址。",
+      "sealed": "無法讀取它的位址。請重新輸入",
+      "expired": "已過時，未傳送",
+      "dropped": "已捨棄：等待的傳遞過多",
+      "disabled": "未傳送：Webhook 已關閉",
+      "changed": "未傳送：Webhook 已不再接收它"
+    },
+    "list": {
+      "off": "已關閉",
+      "delivered": "{{when}}已送達",
+      "nothingYet": "尚未傳送任何內容",
+      "failedInARow_other": "連續 {{count}} 次失敗",
+      "waiting_other": "{{count}} 個等待傳送",
+      "unreadable": "無法讀取它的位址。請編輯 Webhook 並重新輸入。",
+      "more": "+{{count}}",
+      "librariesGone_other": "{{count}} 個已刪除的媒體櫃",
+      "usersGone_other": "{{count}} 個已刪除的使用者",
+      "turnOn": "開啟 {{name}}",
+      "turnOff": "關閉 {{name}}",
+      "test": "向 {{name}} 傳送測試",
+      "deliveries": "{{name}} 的傳遞記錄",
+      "deliveriesTip": "傳遞記錄",
+      "edit": "編輯 {{name}}",
+      "remove": "移除 {{name}}",
+      "removeTitle": "移除 {{name}}？",
+      "removeMessage": "它將不再收到事件，傳遞記錄也會被刪除。",
+      "removed": "已移除 {{name}}"
+    },
+    "log": {
+      "title": "傳遞記錄 · {{name}}",
+      "subtitle": "最近傳送到 {{origin}} 的 50 筆，最新的在前。",
+      "couldntLoad": "無法載入傳遞記錄",
+      "empty": "尚未傳送任何內容",
+      "emptyHint": "傳送一次測試就能在這裡看到。",
+      "delivered": "已送達",
+      "failed": "失敗",
+      "pending": "等待中",
+      "test": "測試",
+      "attempts_other": "嘗試 {{count}} 次",
+      "nextTry": "下次嘗試：{{when}}",
+      "sendAgain": "重新傳送",
+      "sentAgain": "已加入重新傳送佇列",
+      "show": "查看傳送內容",
+      "hide": "隱藏傳送內容"
+    }
   }
 }
