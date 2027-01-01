@@ -13,6 +13,7 @@ enum class Language(val code: String, @StringRes val autonym: Int, val short: St
     English("en", R.string.language_en, "EN"),
     French("fr", R.string.language_fr, "FR"),
     Spanish("es", R.string.language_es, "ES"),
+    Italian("it", R.string.language_it, "IT"),
     German("de", R.string.language_de, "DE"),
     Polish("pl", R.string.language_pl, "PL"),
     Turkish("tr", R.string.language_tr, "TR"),

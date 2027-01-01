@@ -1,0 +1,195 @@
+{
+  "controls": {
+    "video": "Video",
+    "chapters": "Capitoli",
+    "speed": "Velocità",
+    "speedAt": "Velocità {{speed}}",
+    "previous": "Precedente",
+    "pause": "Pausa",
+    "next": "Avanti",
+    "subtitles": "Sottotitoli",
+    "audio": "Audio",
+    "quality": "Qualità",
+    "info": "Info",
+    "seekValue": "{{time}} di {{duration}}",
+    "intro": "Intro",
+    "credits": "Titoli di coda"
+  },
+  "skip": {
+    "intro": "Salta intro",
+    "credits": "Salta titoli di coda"
+  },
+  "toasts": {
+    "subtitlesOff": "Sottotitoli disattivati",
+    "subtitles": "Sottotitoli: {{track}}",
+    "audio": "Audio: {{track}}",
+    "playing": "In riproduzione",
+    "paused": "In pausa",
+    "jumpedTo": "Posizione: {{time}}",
+    "quality": "Qualità: {{quality}}",
+    "playOriginalInQuality": "{{note}} “Riproduci originale” è in Qualità.",
+    "chooseInQuality": "{{note}} Scegline una in Qualità.",
+    "subtitlesAdded": "Sottotitoli aggiunti: {{track}}",
+    "subtitlesNotLoaded": "Impossibile caricare questi sottotitoli.",
+    "qualityLowered": "Qualità ridotta a {{quality}}",
+    "lastEpisode": "Questo è l’ultimo episodio",
+    "lastInQueue": "Questo è l’ultimo della coda"
+  },
+  "upNext": {
+    "title": "A seguire",
+    "episode": "A seguire · {{episode}}",
+    "playNow": "Guarda ora",
+    "playNowIn": "Guarda ora ({{seconds}})",
+    "nextIn": "Successivo tra {{seconds}}"
+  },
+  "speed": {
+    "normal": "Normale"
+  },
+  "quality": {
+    "original": "Originale",
+    "automatic": "Automatica",
+    "automaticAt": "Automatica · {{quality}}",
+    "automaticHint": "Si adatta alle condizioni",
+    "now": "Adesso {{quality}}",
+    "nowBecause": "Ora {{quality}} · {{why}}",
+    "playOriginal": "Riproduci originale",
+    "tryOriginal": "Riprova l’originale",
+    "lowered": {
+      "network": "Ridotta per la tua connessione",
+      "device": "Ridotta per questo dispositivo"
+    }
+  },
+  "subtitles": {
+    "off": "Disattivati",
+    "added": "Aggiunti",
+    "find": "Trova sottotitoli…",
+    "searchNotSetUp": "La ricerca dei sottotitoli non è configurata",
+    "sync": "Sincronizzazione",
+    "syncAt": "Sincronizzazione {{offset}}",
+    "okResets": "OK per ripristinare"
+  },
+  "find": {
+    "title": "Trova sottotitoli",
+    "language": "Lingua dei sottotitoli",
+    "languageRow": "Lingua",
+    "searching": "Ricerca in corso…",
+    "searchFailed": "Impossibile cercare sottotitoli. {{error}}",
+    "noResults": "Nessun sottotitolo trovato per questo video ({{language}}).",
+    "notSetUp": "La ricerca dei sottotitoli non è configurata su questo server.",
+    "notSetUpAdmin": "La ricerca dei sottotitoli non è configurata su questo server. Configurala in Pley sul web: Impostazioni → Metadati → Sottotitoli.",
+    "needsUpdate": "Questo server non può cercare sottotitoli: va aggiornato.",
+    "addFailed": "Impossibile aggiungere questi sottotitoli. {{error}}",
+    "adding": "Aggiunta in corso…",
+    "madeForFile": "Creati per questo file",
+    "sdh": "SDH",
+    "forced": "Forzati",
+    "downloads_one": "{{count, number}} download",
+    "downloads_many": "{{count, number}} di download",
+    "downloads_other": "{{count, number}} download"
+  },
+  "chapters": {
+    "numbered": "Capitolo {{number}}",
+    "numberedTitle": "Capitolo {{number}} · {{title}}"
+  },
+  "errors": {
+    "cantPlay": "Impossibile riprodurre questo elemento",
+    "stopped": "Riproduzione interrotta",
+    "reconnecting": "Riconnessione…",
+    "reachHint": "Controlla che il server sia acceso e che questo dispositivo sia nella sua rete.",
+    "noFile": "Questo elemento non ha file da riprodurre.",
+    "slowServer": "Il server non riesce a stare al passo con questo video. Prova una qualità più bassa.",
+    "serverTooOld": "Questo server è troppo vecchio per riprodurre su questa TV: aggiornalo.",
+    "unplayable": "Impossibile riprodurre questo video su questo dispositivo.",
+    "sameSpot": "Questo video non funziona su questo dispositivo: si ferma ogni volta nello stesso punto.",
+    "endsEarly": "Questo video finisce prima del punto da cui doveva partire.",
+    "stalled": "La riproduzione si è fermata e non è riuscita a ripartire.",
+    "playerGaveUp": "Il player della TV si è arreso.",
+    "playerGaveUpWith": "Il player della TV si è arreso ({{detail}}).",
+    "originalFailed": "Questo dispositivo non è riuscito a riprodurre il file originale.",
+    "originalAudioFailed": "Questo dispositivo non è riuscito a riprodurre l’audio originale.",
+    "originalNotSmooth": "L’originale non era fluido su questo dispositivo.",
+    "stoppedByAdmin": "La riproduzione è stata interrotta dall’amministratore del server.",
+    "stoppedElsewhere": "La riproduzione è stata interrotta da un altro dispositivo.",
+    "sessionStopped": "La riproduzione è stata interrotta dall’amministratore del server"
+  },
+  "details": {
+    "method": {
+      "direct": "Riproduzione diretta",
+      "remux": "Flusso diretto",
+      "transcode": "Transcodifica"
+    },
+    "audioTranscoding": "Transcodifica audio",
+    "pipeline": {
+      "hybrid": "GPU e CPU",
+      "copy": "copia"
+    },
+    "toneMapped": "SDR (tone mapping con {{method}})",
+    "video": "Video",
+    "audio": "Audio",
+    "bitrate": "Bitrate",
+    "encoder": "Codificatore",
+    "shownAs": "Mostrato in",
+    "subtitles": "Sottotitoli",
+    "burnedIn": "Impressi",
+    "speed": "Velocità",
+    "realTime": "{{speed}}× tempo reale",
+    "realTimeReady": "{{speed}}× tempo reale · {{seconds}} s pronti"
+  },
+  "info": {
+    "title": "Info sulla riproduzione",
+    "asking": "Richiesta al server…",
+    "playback": "Riproduzione",
+    "howItPlays": "Come viene riprodotto",
+    "why": "Motivo",
+    "quality": "Qualità",
+    "video": "Video",
+    "audio": "Audio",
+    "subtitles": "Sottotitoli",
+    "track": "Traccia",
+    "off": "Disattivati",
+    "format": "Formato",
+    "formatPicture": "{{codec}}, immagine",
+    "formatText": "{{codec}}, testo",
+    "language": "Lingua",
+    "shown": "Mostrati",
+    "burnedIn": "Impressi dal server",
+    "drawnHere": "Disegnati da questa TV",
+    "thisTv": "Questa TV",
+    "player": "Player",
+    "videoElement": "Video HTML5",
+    "decoded": "Decodificato",
+    "decoder": "Decoder video",
+    "hardware": "{{decoder}} (hardware)",
+    "software": "{{decoder}} (software)",
+    "output": "Uscita",
+    "currentBitrate": "Bitrate attuale",
+    "droppedFrames": "Fotogrammi persi",
+    "dropped": "Persi",
+    "framesOf": "{{dropped}} di {{frames}}",
+    "bufferedAhead": "Nel buffer",
+    "buffer": "Buffer",
+    "secondsAhead": "{{seconds}} s di anticipo",
+    "stalls": "Interruzioni",
+    "firstFrame": "Primo fotogramma"
+  },
+  "subtitleStyle": {
+    "fonts": {
+      "default": "Predefinito",
+      "serif": "Serif",
+      "mono": "Monospazio",
+      "casual": "Informale"
+    },
+    "positions": {
+      "bottom": "In basso",
+      "raised": "Un po’ più in alto",
+      "higher": "Più in alto",
+      "highest": "Ancora più in alto"
+    }
+  },
+  "cast": {
+    "playingFrom": "In riproduzione da {{device}}",
+    "playingFromAnother": "In riproduzione da un altro dispositivo",
+    "nothingToPlay": "Niente da riprodurre",
+    "switchFailed": "Impossibile passare al profilo del telecomando"
+  }
+}

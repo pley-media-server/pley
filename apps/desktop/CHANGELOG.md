@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Italian, for the server picker, downloads and notifications.
+
 ## [0.1.19] - 2026-12-29
 
 ### Added

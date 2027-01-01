@@ -928,11 +928,11 @@ internal data class PlaylistSaid(val name: String, val withoutParticle: String? 
 
 /**
  * The name in a request that says it is a playlist, as people put it in
- * English, French, Spanish, German, Polish, Turkish, Japanese and Korean
- * ("my Night Drive playlist", "la playlist Night Drive", "mi lista Night
+ * English, French, Spanish, Italian, German, Polish, Turkish, Japanese and
+ * Korean ("my Night Drive playlist", "la playlist Night Drive", "mi lista Night
  * Drive", "moją playlistę Night Drive", "meine Playlist Night Drive",
- * "Night Drive adlı çalma listemi", "Night Driveのプレイリスト", "내 Night
- * Drive 재생목록"); `null` when [said] doesn't.
+ * "la mia playlist Night Drive", "Night Drive adlı çalma listemi",
+ * "Night Driveのプレイリスト", "내 Night Drive 재생목록"); `null` when [said] doesn't.
  */
 internal fun playlistNamed(said: String): PlaylistSaid? {
     val words = said.trim()
@@ -977,7 +977,7 @@ private const val PLAYLIST_WORDS =
         "oynatma listesini|oynatma listesi|oynatma listemi|oynatma listem|playlistimi|playlistim|" +
         "playlistę|playlista|playlisty|listesini|listesi|listemi|listem|lista|listę|listy|" +
         "플레이리스트를|플레이리스트|재생 목록을|재생 목록|재생목록을|재생목록"
-private const val BEFORE_IT = "my|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej|meine|meiner|die|benim|나의|내"
+private const val BEFORE_IT = "my|la mia|le mie|ma|mon|mes|mi|mis|la|le|el|the|moją|moja|mojej|swoją|swojej|meine|meiner|die|benim|나의|내"
 private val PLAYLIST_SAID = Regex(
     "^(?:(?:$BEFORE_IT) )?(?:(?:$PLAYLIST_WORDS) (.+)|(.+?)(라는)? (?:(?:adlı|isimli) )?(?:$PLAYLIST_WORDS))$",
     setOf(RegexOption.IGNORE_CASE),

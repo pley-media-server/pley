@@ -1,0 +1,203 @@
+{
+  "controls": {
+    "chapters": "Capitoli",
+    "speed": "Velocità",
+    "previous": "Precedente",
+    "play": "Riproduci",
+    "pause": "Pausa",
+    "next": "Avanti",
+    "subtitles": "Sottotitoli",
+    "audio": "Audio",
+    "quality": "Qualità",
+    "info": "Info",
+    "intro": "Intro",
+    "credits": "Titoli di coda"
+  },
+  "skip": {
+    "intro": "Salta intro",
+    "credits": "Salta titoli di coda"
+  },
+  "seek": {
+    "ahead": "+{{seconds}} s",
+    "back": "−{{seconds}} s"
+  },
+  "toasts": {
+    "subtitlesOff": "Sottotitoli disattivati",
+    "subtitles": "Sottotitoli: {{track}}",
+    "audio": "Audio: {{track}}",
+    "quality": "Qualità: {{quality}}",
+    "playing": "In riproduzione",
+    "paused": "In pausa",
+    "jumpedTo": "Posizione: {{time}}",
+    "playOriginalInQuality": "{{note}} Per tornare all’originale, apri Qualità.",
+    "chooseInQuality": "{{note}} Scegline una in Qualità.",
+    "subtitlesAdded": "Sottotitoli aggiunti: {{track}}",
+    "subtitlesNotLoaded": "Impossibile caricare questi sottotitoli.",
+    "qualityLowered": "Qualità ridotta a {{quality}}",
+    "lastEpisode": "Questo è l’ultimo episodio",
+    "lastInQueue": "Questo è l’ultimo della coda"
+  },
+  "upNext": {
+    "title": "A seguire",
+    "episode": "A seguire · {{episode}}",
+    "playNow": "Guarda ora",
+    "playNowIn": "Guarda ora ({{seconds}})",
+    "cancel": "Annulla",
+    "nextIn": "Successivo tra {{seconds}}"
+  },
+  "speed": {
+    "normal": "Normale",
+    "notOffered": "Questo audio si riproduce solo a velocità normale."
+  },
+  "quality": {
+    "original": "Originale",
+    "automatic": "Automatica",
+    "preset": "{{mbps}} Mbps {{lines}}",
+    "hints": {
+      "original": "Qualità massima. Può interrompersi per caricare se la connessione è lenta.",
+      "automatic": "Si adatta alle condizioni."
+    },
+    "automaticHint": "Si adatta alle condizioni",
+    "automaticAt": "Automatica · {{quality}}",
+    "now": "Adesso {{quality}}",
+    "nowBecause": "Ora {{quality}} · {{why}}",
+    "playOriginal": "Riproduci l’originale",
+    "tryOriginal": "Riprova l’originale",
+    "lowered": {
+      "network": "Ridotta per la tua connessione",
+      "device": "Ridotta per questo dispositivo"
+    }
+  },
+  "subtitles": {
+    "off": "Disattivati",
+    "added": "Aggiunti",
+    "burnedIn": "Impressi",
+    "find": "Trova sottotitoli…",
+    "size": "Dimensioni dei sottotitoli",
+    "background": "Sfondo dei sottotitoli",
+    "font": "Carattere dei sottotitoli",
+    "position": "Posizione dei sottotitoli",
+    "sync": "Sincronizzazione",
+    "syncHint": "OK per ripristinare"
+  },
+  "audio": {
+    "delay": "Ritardo audio"
+  },
+  "find": {
+    "searching": "Ricerca in corso…",
+    "adding": "Aggiunta in corso…",
+    "nothing": "Nessun sottotitolo trovato per questo file",
+    "madeForFile": "Creati per questo file",
+    "sdh": "SDH",
+    "forced": "Forzati",
+    "downloads_one": "{{count, number}} download",
+    "downloads_many": "{{count, number}} di download",
+    "downloads_other": "{{count, number}} download",
+    "notSetUp": "La ricerca di sottotitoli non è configurata su questo server",
+    "needsUpdate": "Questo server non può cercare sottotitoli: potrebbe servire un aggiornamento",
+    "failed": "Impossibile trovare sottotitoli: {{reason}}",
+    "addFailed": "Impossibile aggiungere questi sottotitoli. {{problem}}"
+  },
+  "chapters": {
+    "word": "Capitolo",
+    "numbered": "Capitolo {{number}}",
+    "named": "Capitolo {{number}} · {{name}}"
+  },
+  "errors": {
+    "cantPlay": "Impossibile riprodurre questo elemento",
+    "stopped": "Riproduzione interrotta",
+    "tryAgain": "Riprova",
+    "back": "Indietro",
+    "reconnecting": "Riconnessione…",
+    "offline": "Impossibile raggiungere il tuo server",
+    "reachHint": "Controlla che il server sia acceso e che questo dispositivo sia nella sua rete.",
+    "noFile": "Questo elemento non ha file da riprodurre.",
+    "slowServer": "Il server non riesce a stare al passo con questo video. Prova una qualità inferiore.",
+    "serverTooOld": "Questo server è troppo vecchio per riprodurre su questa TV: aggiornalo.",
+    "driveUnreadable": "Impossibile leggere questo video. L’unità potrebbe essere stata scollegata.",
+    "driveStuck": "Questa TV non riproduce questo file: l’immagine non è mai partita. Senza un server che lo converta, prova un’altra copia.",
+    "driveCantConvert": "Questa TV non può riprodurre questo file così com’è, e un file su un’unità USB non ha un server che lo converta",
+    "noDrive": "Impossibile riprodurre questo video: la sua unità USB è stata scollegata.",
+    "noServer": "Impossibile riprodurre questo elemento: nessun server scelto.",
+    "unplayable": "Impossibile riprodurre questo video su questo dispositivo.",
+    "sameSpot": "Questo video non funziona su questo dispositivo: si ferma ogni volta nello stesso punto.",
+    "endsEarly": "Questo video finisce prima del punto da cui doveva partire.",
+    "stalled": "La riproduzione si è fermata e non è riuscita a ripartire.",
+    "playerGaveUp": "Il player della TV si è arreso.",
+    "playerGaveUpWith": "Il player della TV si è arreso ({{detail}}).",
+    "originalFailed": "Questo dispositivo non è riuscito a riprodurre il file originale.",
+    "originalAudioFailed": "Questo dispositivo non è riuscito a riprodurre l’audio originale.",
+    "originalNotSmooth": "L’originale non era fluido su questo dispositivo.",
+    "stoppedByAdmin": "La riproduzione è stata interrotta dall’amministratore del server.",
+    "stoppedElsewhere": "La riproduzione è stata interrotta da un altro dispositivo."
+  },
+  "method": {
+    "direct": "Riproduzione diretta",
+    "remux": "Flusso diretto",
+    "transcode": "Transcodifica",
+    "remuxAudio": "Flusso diretto · Transcodifica audio"
+  },
+  "details": {
+    "title": "Dettagli di riproduzione",
+    "asking": "Richiesta al server…",
+    "video": "Video",
+    "audio": "Audio",
+    "bitrate": "Bitrate",
+    "encoder": "Codificatore",
+    "shownAs": "Mostrato in",
+    "subtitles": "Sottotitoli",
+    "speed": "Velocità",
+    "toneMapped": "SDR (tone mapping con {{method}})",
+    "realTime": "{{speed}}× tempo reale",
+    "realTimeReady": "{{speed}}× tempo reale · {{seconds}} s pronti",
+    "channels": "{{n}} canali",
+    "pipeline": {
+      "hybrid": "GPU e CPU",
+      "copy": "copia"
+    }
+  },
+  "info": {
+    "howItPlays": "Come viene riprodotto",
+    "playback": "Riproduzione",
+    "why": "Motivo",
+    "quality": "Qualità",
+    "network": "Velocità di rete della TV",
+    "track": "Traccia",
+    "off": "Disattivati",
+    "shown": "Visualizzazione",
+    "burnedIn": "Impressi dal server",
+    "drawnHere": "Mostrati da questa TV",
+    "thisTv": "Questa TV",
+    "player": "Player",
+    "decoded": "Decodificato",
+    "fps": "{{fps}} fps",
+    "currentBitrate": "Bitrate attuale",
+    "droppedFrames": "Fotogrammi persi",
+    "framesOf": "{{dropped}} di {{frames}}",
+    "bufferedAhead": "Precaricato",
+    "seconds": "{{seconds}} s",
+    "stalls": "Interruzioni",
+    "firstFrame": "Primo fotogramma",
+    "milliseconds": "{{ms}} ms",
+    "dropped": "Persi",
+    "buffer": "Buffer",
+    "secondsAhead": "{{seconds}} s di anticipo",
+    "display": "Schermo",
+    "displayMode": "{{width}}×{{height}} a {{hz}} Hz",
+    "displaySwitched": "Adattato al video",
+    "displayKept": "Invariato",
+    "hdrOutput": "Uscita HDR",
+    "hdrOn": "Attivata ({{range}})",
+    "hdrSdr": "Disattivata, il video è SDR",
+    "hdrUnsupported": "Disattivata, {{range}} mostrato in SDR",
+    "audioOutput": "Uscita audio",
+    "passedThrough": "Inviato senza decodifica come {{codec}}",
+    "decodedHere": "Decodificato da questa TV"
+  },
+  "music": {
+    "offline": "Impossibile raggiungere il server.",
+    "signedOut": "La sessione è terminata: accedi di nuovo.",
+    "stopped": "Il server ha interrotto la riproduzione.",
+    "unplayable": "Impossibile riprodurre questo brano."
+  }
+}

@@ -1,0 +1,435 @@
+{
+  "actions": {
+    "add": "Aggiungi",
+    "apply": "Applica",
+    "back": "Indietro",
+    "cancel": "Annulla",
+    "clear": "Cancella",
+    "close": "Chiudi",
+    "confirm": "Conferma",
+    "continue": "Continua",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "create": "Crea",
+    "delete": "Elimina",
+    "done": "Fine",
+    "download": "Scarica",
+    "edit": "Modifica",
+    "more": "Altro",
+    "next": "Avanti",
+    "no": "No",
+    "ok": "OK",
+    "play": "Riproduci",
+    "previous": "Precedente",
+    "refresh": "Aggiorna",
+    "remove": "Rimuovi",
+    "rename": "Rinomina",
+    "reset": "Ripristina",
+    "resume": "Riprendi",
+    "retry": "Riprova",
+    "save": "Salva",
+    "saving": "Salvataggio…",
+    "search": "Cerca",
+    "showLess": "Mostra meno",
+    "showMore": "Mostra altro",
+    "signOut": "Esci",
+    "tryAgain": "Riprova",
+    "upload": "Carica",
+    "yes": "Sì"
+  },
+  "states": {
+    "loading": "Caricamento…",
+    "saved": "Salvato",
+    "none": "Nessuno",
+    "on": "Attivato",
+    "unknown": "Sconosciuto",
+    "somethingWentWrong": "Qualcosa è andato storto"
+  },
+  "language": {
+    "label": "Lingua",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "it": "Italiano",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
+    },
+    "accountHint": "La lingua di Pley per te, su tutti i dispositivi da cui accedi. Automatico segue la lingua di ogni dispositivo.",
+    "serverHint": "La lingua dei testi del server stesso e dei dispositivi la cui lingua non è ancora disponibile in Pley. Ognuno può scegliere la propria nella sua pagina Account.",
+    "automatic": "Automatico ({{language}})",
+    "serverLabel": "La lingua di Pley",
+    "choose": "Scegli una lingua",
+    "dateFormat": "Formato data",
+    "timeFormat": "Formato ora",
+    "formatAutomatic": "Automatico ({{example}})",
+    "hours24": "24 ore ({{example}})",
+    "hours12": "12 ore ({{example}})",
+    "formatsHint": "Formato di data e ora per questo dispositivo.",
+    "serverFormatsHint": "Imposta il formato di data e ora predefinito per i dispositivi. Si può cambiare su ogni dispositivo.",
+    "formatEachDevice": "Automatico (quello di ogni dispositivo)"
+  },
+  "format": {
+    "never": "mai",
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
+    "hoursMinutes": "{{hours}} h {{minutes}} min",
+    "daysHours": "{{days}} g {{hours}} h",
+    "left": "{{time}} rimanenti",
+    "timeLeft": {
+      "underAMinute": "manca meno di un minuto",
+      "minutes_one": "circa {{count, number}} minuto rimanente",
+      "minutes_many": "circa {{count, number}} di minuti rimanenti",
+      "minutes_other": "circa {{count, number}} minuti rimanenti",
+      "hours_one": "circa {{count, number}} ora rimanente",
+      "hours_many": "circa {{count, number}} di ore rimanenti",
+      "hours_other": "circa {{count, number}} ore rimanenti"
+    },
+    "bitrateUnknown": "Bitrate sconosciuto",
+    "specials": "Speciali",
+    "season": "Stagione",
+    "seasonNumber": "Stagione {{number}}",
+    "episodeShort": "S{{season}} · E{{episode}}",
+    "seasonShort": "S{{season}}",
+    "episodeOnly": "E{{episode}}",
+    "anyHdr": "Qualsiasi HDR",
+    "bytes": {
+      "B": "B",
+      "KB": "KB",
+      "MB": "MB",
+      "GB": "GB",
+      "TB": "TB"
+    },
+    "mbps": "{{n}} Mbps",
+    "kbps": "{{n}} kbps",
+    "seasons_one": "{{count, number}} stagione",
+    "seasons_many": "{{count, number}} di stagioni",
+    "seasons_other": "{{count, number}} stagioni",
+    "episodes_one": "{{count, number}} episodio",
+    "episodes_many": "{{count, number}} di episodi",
+    "episodes_other": "{{count, number}} episodi",
+    "albums_one": "{{count, number}} album",
+    "albums_many": "{{count, number}} di album",
+    "albums_other": "{{count, number}} album",
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "channels": "{{n}} canali",
+    "forced": "Forzati",
+    "external": "Esterni",
+    "bitDepth": "{{n}} bit",
+    "automatic": "Automatica",
+    "automaticLanguage": "Automatica ({{language}})",
+    "transcode": {
+      "videoTranscode": "Transcodifica video",
+      "video": "Video",
+      "copy": "{{stream}} (copia)",
+      "decode": "decodifica {{decoder}}",
+      "size": "dimensioni {{n}} su {{total}}",
+      "burnIn": "sottotitoli impressi"
+    },
+    "dateTime": "{{date}}, {{time}}"
+  },
+  "languages": {
+    "und": "Lingua sconosciuta",
+    "mul": "Più lingue",
+    "zxx": "Nessun contenuto linguistico",
+    "qaa": "Versione originale",
+    "cmn": "Mandarino"
+  },
+  "access": {
+    "noLimit": "Nessun limite",
+    "ageSystem": "Età",
+    "age": "{{age}} anni",
+    "upTo": "Fino a {{rating}}",
+    "upToAge": "Fino a {{age}} anni",
+    "upToByBirthday": "Fino a {{rating}} ({{age}} anni, in base al compleanno)",
+    "upToAgeByBirthday": "Fino a {{age}} anni (in base al compleanno)",
+    "ratingFor": {
+      "film": "{{rating}} (film)",
+      "tv": "{{rating}} (TV)"
+    },
+    "allLibraries": "Tutte le librerie",
+    "noLibraries": "Nessuna libreria",
+    "libraries_one": "{{count, number}} libreria",
+    "libraries_many": "{{count, number}} di librerie",
+    "libraries_other": "{{count, number}} librerie"
+  },
+  "passwords": {
+    "tooShort": "Usa almeno {{min}} caratteri per la password.",
+    "sameAsUsername": "La password non può essere il nome utente."
+  },
+  "twoStep": {
+    "codesFor": "Codici di recupero di Pley per {{username}}",
+    "codesForOn": "Codici di recupero di Pley per {{username}} su {{server}}",
+    "codesHint": "Ogni codice vale per un solo accesso, al posto di un codice della tua app di autenticazione."
+  },
+  "play": {
+    "nothing": "Niente da riprodurre",
+    "nothingYet": "Ancora niente da riprodurre",
+    "albumEmpty": "Questo album non ha brani",
+    "artistEmpty": "Nessun brano trovato per questo artista",
+    "bookEmpty": "Questo audiolibro non ha parti"
+  },
+  "remote": {
+    "unknownDevice": "Dispositivo sconosciuto",
+    "thisDevice": "Questo dispositivo",
+    "notPlaying": "{{device}} non sta più riproducendo nulla",
+    "cantDoThat": "{{device}} non può farlo",
+    "notOn": "{{device}} non è più in linea",
+    "cantPlay": "{{device}} non può riprodurlo",
+    "tooMany": "Troppe richieste insieme: riprova tra un momento",
+    "castUnreachable": "{{device}} non riesce a raggiungere questo server",
+    "castFailed": "{{device}} non l’ha riprodotto",
+    "connectionsFull": "{{device}} non può riprodurre il canale: tutte le connessioni della TV in diretta sono in uso",
+    "pairingFailed": "Abbinamento con {{device}} non riuscito",
+    "pairFirst": "{{device}} richiede prima l’abbinamento: in Riproduci su… sceglilo di nuovo",
+    "wrongDevicePin": "Non è il codice mostrato da {{device}}",
+    "pairingWait": "{{device}} non accetta ancora altri tentativi: aspetta un momento"
+  },
+  "errors": {
+    "unreachable": "Impossibile raggiungere il server",
+    "notAnswering": "il server non risponde in questo momento",
+    "failed": "il server non è riuscito a rispondere (errore {{status}})"
+  },
+  "apps": {
+    "scopes": {
+      "library": "Librerie",
+      "play": "Riproduzione",
+      "playlists": "Playlist",
+      "profiles": "Profili",
+      "requests": "Richiedere film e serie",
+      "approvals": "Approvare le richieste",
+      "activity": "Cosa è in riproduzione",
+      "server": "Gestire il server"
+    }
+  },
+  "tokens": {
+    "play": {
+      "label": "Guarda",
+      "hint": "Sfogliare e riprodurre."
+    },
+    "activity": {
+      "label": "Vedere l’attività di tutti",
+      "hint": "Per strumenti come Tautulli. Vedono ogni account e profilo, con nome e immagine, e cosa guarda ciascuno."
+    },
+    "manage": {
+      "label": "Gestire le librerie",
+      "hint": "Per strumenti come Kometa."
+    },
+    "onlyFrom": "solo da: {{places}}",
+    "homeNetwork": "rete domestica"
+  },
+  "smartFilter": {
+    "sort": {
+      "titleSort": {
+        "asc": "Per titolo",
+        "desc": "Per titolo, dalla Z alla A"
+      },
+      "year": {
+        "asc": "Prima i più vecchi",
+        "desc": "Prima i più recenti"
+      },
+      "originallyAvailableAt": {
+        "asc": "Prima le uscite meno recenti",
+        "desc": "Prima le uscite più recenti"
+      },
+      "addedAt": {
+        "asc": "Prima le aggiunte meno recenti",
+        "desc": "Prima le aggiunte più recenti"
+      },
+      "rating": {
+        "asc": "Prima le valutazioni più basse",
+        "desc": "Prima le valutazioni più alte"
+      },
+      "userRating": {
+        "asc": "Prima le tue valutazioni più basse",
+        "desc": "Prima le tue valutazioni più alte"
+      },
+      "lastViewedAt": {
+        "asc": "Prima le riproduzioni meno recenti",
+        "desc": "Prima le riproduzioni più recenti"
+      },
+      "duration": {
+        "asc": "Prima i più brevi",
+        "desc": "Prima i più lunghi"
+      },
+      "viewCount": {
+        "asc": "Prima i meno riprodotti",
+        "desc": "Prima i più riprodotti"
+      }
+    },
+    "sortedBy": "Ordinato per {{name}}",
+    "genre": "Genere: {{value}}",
+    "label": "Etichetta: {{value}}",
+    "studio": "Studio: {{value}}",
+    "rated": "Classificazione: {{value}}",
+    "watched": "Visto",
+    "unwatched": "Non visto",
+    "inProgress": "In corso",
+    "notInProgress": "Non in corso",
+    "year": "Anno: {{value}}",
+    "after": "Dopo: {{value}}",
+    "before": "Prima di: {{value}}",
+    "decade": "Anni {{value}}",
+    "resolution": "Risoluzione: {{value}}",
+    "dynamicRange": "Gamma dinamica: {{value}}",
+    "limit": "Al massimo {{value}}"
+  },
+  "requests": {
+    "movie": "Film",
+    "show": "Serie",
+    "quoted": "“{{title}}”",
+    "seasonList_one": "Stagione {{list}}",
+    "seasonList_many": "Stagioni {{list}}",
+    "seasonList_other": "Stagioni {{list}}",
+    "andSpecials": "{{seasons}} e speciali",
+    "soon": "presto",
+    "inMinutes": "tra {{n}} min",
+    "inHours_one": "tra {{count, number}} ora",
+    "inHours_many": "tra {{count, number}} di ore",
+    "inHours_other": "tra {{count, number}} ore",
+    "inDays_one": "tra {{count, number}} giorno",
+    "inDays_many": "tra {{count, number}} di giorni",
+    "inDays_other": "tra {{count, number}} giorni",
+    "todayAt": "oggi alle {{time}}",
+    "tomorrowAt": "domani alle {{time}}",
+    "badge": {
+      "library": "In libreria",
+      "partial": "In parte in libreria",
+      "requested": "Richiesto",
+      "declined": "Rifiutato"
+    },
+    "canAsk": "Puoi richiedere {{list}}.",
+    "moreMovies_one": "ancora {{count, number}} film",
+    "moreMovies_many": "ancora {{count, number}} di film",
+    "moreMovies_other": "ancora {{count, number}} film",
+    "moreSeasons_one": "ancora {{count, number}} stagione",
+    "moreSeasons_many": "ancora {{count, number}} di stagioni",
+    "moreSeasons_other": "ancora {{count, number}} stagioni",
+    "moviesUsedUp": "Hai già richiesto tutti i film che puoi per ora.",
+    "moviesUsedUpUntil": "Hai già richiesto tutti i film che puoi per ora: potrai richiederne altri {{when}}.",
+    "seasonsUsedUp": "Hai già richiesto tutte le stagioni che puoi per ora.",
+    "seasonsUsedUpUntil": "Hai già richiesto tutte le stagioni che puoi per ora: potrai richiederne altre {{when}}.",
+    "allUsedUp": "Hai già richiesto tutto quello che puoi per ora.",
+    "allUsedUpUntil": "Hai già richiesto tutto quello che puoi per ora: {{when}}.",
+    "moreMoviesWhen": "altri film {{when}}",
+    "moreSeasonsWhen": "altre stagioni {{when}}",
+    "limits": "Limiti: {{list}} ogni 7 giorni.",
+    "movies_one": "{{count, number}} film",
+    "movies_many": "{{count, number}} di film",
+    "movies_other": "{{count, number}} film",
+    "seasons_one": "{{count, number}} stagione",
+    "seasons_many": "{{count, number}} di stagioni",
+    "seasons_other": "{{count, number}} stagioni",
+    "requestSeasons_one": "Richiedi {{count, number}} stagione",
+    "requestSeasons_many": "Richiedi {{count, number}} di stagioni",
+    "requestSeasons_other": "Richiedi {{count, number}} stagioni",
+    "season": {
+      "declined": "Rifiutata",
+      "library": "In libreria",
+      "partial": "In parte in libreria",
+      "requested": "Richiesta",
+      "notAired": "Non ancora in onda"
+    },
+    "airs": "In onda: {{day}}",
+    "out": "Uscita: {{day}}",
+    "notOut": "Non ancora uscito",
+    "declined": "Rifiutato.",
+    "declinedBecause": "Rifiutato: {{reason}}.",
+    "askAgain": "Potrai richiederlo di nuovo {{when}}.",
+    "restricted": "Supera il limite di età di questo account.",
+    "download": {
+      "downloading": "Download in corso",
+      "queued": "In attesa di download",
+      "paused": "Download in pausa",
+      "warning": "Il download ha un problema",
+      "importing": "Importazione in libreria",
+      "progress": "Download: {{percent}}%"
+    },
+    "stage": {
+      "pending": "In attesa di approvazione",
+      "approved": "Approvata",
+      "searching": "Ricerca in corso",
+      "importing": "Importazione in libreria",
+      "partial": "Disponibile: {{seasons}}",
+      "partialNoSeasons": "Disponibile in parte",
+      "available": "Disponibile",
+      "gone": "Non è più in una libreria",
+      "declined": "Rifiutata",
+      "failed": "Impossibile inviare",
+      "notSent": "Non ancora inviata",
+      "notSentLine": "Non è stato ancora possibile inviarla al download: un amministratore la controllerà.",
+      "retry": "Nuovo tentativo {{when}}."
+    },
+    "asked": {
+      "following": "Ti avviseremo quando {{title}} sarà disponibile.",
+      "pending": "Hai richiesto {{title}}: deciderà un amministratore.",
+      "failed": "Hai richiesto {{title}}, ma non è stato ancora possibile inviarlo al download.",
+      "approved": "{{title}}: richiesta approvata, in arrivo."
+    },
+    "action": {
+      "withdraw": "Ritira",
+      "unwatch": "Non seguire più",
+      "approve": "Approva",
+      "decline": "Rifiuta",
+      "handled": "Segna come aggiunto a mano",
+      "askAgain": "Richiedi di nuovo"
+    },
+    "question": {
+      "remove": "Rimuovere {{title}} dalle tue richieste?",
+      "withdraw": "Ritirare la tua richiesta di {{title}}?",
+      "delete": "Eliminare questa richiesta?"
+    },
+    "ready": "{{title}} è disponibile.",
+    "seasonsReady_one": "{{seasons}} di {{title}} è disponibile.",
+    "seasonsReady_many": "{{seasons}} di {{title}} sono disponibili.",
+    "seasonsReady_other": "{{seasons}} di {{title}} sono disponibili.",
+    "specialsReady": "Gli speciali di {{title}} sono disponibili.",
+    "approved": "Richiesta di {{title}} approvata.",
+    "declinedNews": "Richiesta di {{title}} rifiutata.",
+    "declinedNewsBecause": "Richiesta di {{title}} rifiutata: {{reason}}.",
+    "created": "{{name}} ha richiesto {{title}}.",
+    "createdSeasons": "{{name}} ha richiesto {{title}} ({{seasons}}).",
+    "notSentTo": "Impossibile inviare {{title}} a {{service}}.",
+    "notSentToBecause": "Impossibile inviare {{title}} a {{service}}: {{reason}}",
+    "news_one": "{{count}} delle tue richieste ha novità",
+    "news_many": "{{count}} delle tue richieste hanno novità",
+    "news_other": "{{count}} delle tue richieste hanno novità",
+    "problem": {
+      "off": "Le richieste sono disattivate",
+      "offText": "Questo server non accetta richieste di film e serie.",
+      "tmdbKey": "TMDB ha rifiutato la chiave di questo server",
+      "tmdbKeyManage": "Controllala in Impostazioni → Metadati.",
+      "tmdbKeyText": "Un amministratore deve controllarla.",
+      "tmdbDown": "TMDB non risponde",
+      "tmdbDownText": "Riprova tra un momento.",
+      "noAccess": "Le richieste non sono aperte a questo account",
+      "noAccessText": "Un amministratore può permettergli di richiedere film e serie.",
+      "signIn": "Accedi di nuovo per richiedere film e serie",
+      "declined": "La richiesta è stata rifiutata.",
+      "askMore": "Potrai richiedere altro {{when}}.",
+      "atMostMovies_one": "Puoi richiedere al massimo {{count, number}} film ogni 7 giorni: scegline di meno.",
+      "atMostMovies_many": "Puoi richiedere al massimo {{count, number}} di film ogni 7 giorni: scegline di meno.",
+      "atMostMovies_other": "Puoi richiedere al massimo {{count, number}} film ogni 7 giorni: scegline di meno.",
+      "atMostSeasons_one": "Puoi richiedere al massimo {{count, number}} stagione ogni 7 giorni: scegline di meno.",
+      "atMostSeasons_many": "Puoi richiedere al massimo {{count, number}} di stagioni ogni 7 giorni: scegline di meno.",
+      "atMostSeasons_other": "Puoi richiedere al massimo {{count, number}} stagioni ogni 7 giorni: scegline di meno.",
+      "overLimit": "Supera il limite consentito: scegline di meno.",
+      "removeWhen": "Potrai rimuoverla {{when}}.",
+      "tryAgainWhen": "Potrai riprovare {{when}}."
+    }
+  },
+  "importTitle": {
+    "running": "{{percent}} · Importazione da Plex",
+    "done": "Importazione da Plex completata",
+    "failed": "Importazione da Plex non riuscita",
+    "cancelled": "Importazione da Plex annullata",
+    "interrupted": "Importazione da Plex interrotta"
+  }
+}

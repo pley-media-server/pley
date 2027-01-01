@@ -16,7 +16,7 @@ public static class Languages
     public const string English = "en";
 
     /// <summary>The codes Pley is in, English first: the fallback. The two Chinese ones are separate languages; Japanese comes after them.</summary>
-    public static readonly IReadOnlyList<string> All = new[] { "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko" };
+    public static readonly IReadOnlyList<string> All = new[] { "en", "fr", "es", "it", "de", "pl", "tr", "zh-CN", "zh-TW", "ja", "ko" };
 
     /// <summary>The language Pley has for a tag ("fr-CA", "fr_FR" → "fr", "tr_TR.UTF-8" → "tr", "ja_JP" → "ja", "zh-Hant" → "zh-TW"); null for one it hasn't, or none.</summary>
     public static string? Supported(string? tag)
@@ -47,6 +47,7 @@ public static class Languages
     {
         "fr" => "Français",
         "es" => "Español",
+        "it" => "Italiano",
         "de" => "Deutsch",
         "pl" => "Polski",
         "tr" => "Türkçe",

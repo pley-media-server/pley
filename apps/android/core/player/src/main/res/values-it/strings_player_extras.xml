@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_stopped_by_admin">La riproduzione è stata interrotta dall’amministratore del server.</string>
+    <string name="session_stopped_elsewhere">La riproduzione è stata interrotta da un altro dispositivo.</string>
+    <string name="live_stopped_by_admin">L’amministratore del server ha interrotto la TV in diretta.</string>
+    <string name="live_stopped_elsewhere">La TV in diretta è stata interrotta da un altro dispositivo.</string>
+    <string name="live_server_answered">Il server ha risposto con il codice %1$d.</string>
+    <string name="live_why_interlaced">Il video interlacciato viene reso progressivo.</string>
+    <string name="live_why_video">Questo dispositivo non riproduce il video %1$s.</string>
+    <string name="live_why_audio">Questo dispositivo non riproduce l’audio %1$s.</string>
+    <string name="live_details_interlaced">interlacciato</string>
+
+    <string name="cast_playing_from">In riproduzione da %1$s</string>
+    <string name="cast_playing_from_another">In riproduzione da un altro dispositivo</string>
+
+    <string name="cast_switch_failed">Impossibile passare al profilo del telecomando</string>
+    <string name="session_remote_paused">In pausa</string>
+    <string name="session_remote_playing">In riproduzione</string>
+    <string name="session_remote_skipped_forward">+%1$d s</string>
+    <string name="session_remote_skipped_back">−%1$d s</string>
+    <string name="session_remote_jumped">Posizione: %1$s</string>
+    <string name="session_remote_audio">Audio: %1$s</string>
+    <string name="session_remote_subtitles">Sottotitoli: %1$s</string>
+    <string name="session_remote_subtitles_off">Sottotitoli disattivati</string>
+    <string name="session_remote_quality">Qualità: %1$s</string>
+</resources>

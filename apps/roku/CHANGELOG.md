@@ -8,6 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The app is in Italian too, in your profile's language or the one picked
+  with the globe, with dates, numbers and counts written the Italian way.
+
 ## [0.1.28] - 2027-01-01
 
 ### Changed

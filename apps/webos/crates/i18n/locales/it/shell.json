@@ -1,0 +1,59 @@
+{
+  "rail": {
+    "search": "Cerca",
+    "home": "Home",
+    "discover": "Scopri",
+    "liveTv": "TV in diretta",
+    "libraries": "Librerie",
+    "playlists": "Playlist",
+    "collections": "Collezioni",
+    "nowPlaying": "In riproduzione",
+    "storage": "Unità USB",
+    "settings": "Impostazioni",
+    "profiles": "Profili",
+    "switchProfile": "Cambia profilo"
+  },
+  "exit": {
+    "title": "Uscire da Pley?",
+    "exit": "Esci"
+  },
+  "offline": "Pley è offline",
+  "cast": {
+    "playingFrom": "In riproduzione da {{device}}",
+    "playingFromAnother": "In riproduzione da un altro dispositivo",
+    "nothingToPlay": "Niente da riprodurre",
+    "switchFailed": "Impossibile passare al profilo del telecomando"
+  },
+  "placeholder": {
+    "notBuilt": "Questa pagina non è ancora pronta.",
+    "goBack": "Indietro"
+  },
+  "errors": {
+    "noServer": "nessun server in uso"
+  },
+  "pages": {
+    "pin": "Inserisci il PIN",
+    "library": "Libreria {{id}}",
+    "collection": "Collezione {{id}}",
+    "mergedCollection": "Collezioni {{ids}}",
+    "playlist": "Playlist {{id}}",
+    "addToPlaylist": "Aggiungi “{{title}}” a una playlist",
+    "newPlaylist": "Nuova playlist",
+    "item": "Elemento {{id}}",
+    "itemActions": "Azioni dell’elemento {{id}}",
+    "person": "Persona {{id}}",
+    "artist": "Artista {{id}}",
+    "album": "Album {{id}}",
+    "book": "Audiolibro {{id}}",
+    "discoverList": "Scopri: {{list}}",
+    "discoverSearch": "Su TMDB: {{query}}",
+    "title": "{{kind}} {{id}} su TMDB",
+    "requests": "Richieste",
+    "channel": "Canale {{id}}",
+    "player": "Riproduzione dell’elemento {{id}}",
+    "settingsSection": "Impostazioni: {{section}}",
+    "history": "Cronologia di riproduzione",
+    "diagnostics": "Diagnostica",
+    "licences": "Licenze open source"
+  }
+}

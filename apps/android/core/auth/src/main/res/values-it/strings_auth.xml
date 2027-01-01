@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_not_an_address">non è un indirizzo di server</string>
+    <string name="auth_unencrypted">l’indirizzo di questo server non è sulla tua rete e la connessione non è crittografata: aprilo dal suo indirizzo https per accedere</string>
+    <string name="auth_too_old">questo server è troppo vecchio per questa app</string>
+    <string name="auth_redirected">questo server risponde a un altro indirizzo: aprilo con quello</string>
+    <string name="auth_other_issuer">questo server si presenta come %1$s: aprilo con quell’indirizzo o controlla che il proxy davanti al server trasmetta Host</string>
+    <string name="auth_other_endpoint">questo server manda le app a un altro indirizzo per accedere: Pley non lo fa</string>
+    <string name="auth_not_your_server">a quell’indirizzo risponde un altro dispositivo</string>
+    <string name="auth_no_browser">su questo dispositivo non c’è un browser con cui accedere</string>
+
+    <string name="auth_unreadable">impossibile leggere la risposta del server: riprova</string>
+    <string name="auth_server_failed">il server non è riuscito a rispondere (HTTP %1$d)</string>
+    <string name="auth_refused">il server ha rifiutato: riprova</string>
+    <string name="auth_refused_said">il server ha rifiutato: %1$s</string>
+    <string name="auth_refused_code">il server ha rifiutato (%1$s)</string>
+    <string name="auth_refused_status">il server ha rifiutato (HTTP %1$d)</string>
+
+    <string name="auth_other_server">la risposta è arrivata da un server diverso da quello a cui hai effettuato l’accesso: riprova</string>
+    <string name="auth_denied">non hai autorizzato l’app</string>
+    <string name="auth_no_code">il server non ha inviato alcun codice: riprova</string>
+    <string name="auth_too_long">l’accesso ha richiesto troppo tempo: riprova</string>
+    <string name="auth_not_finished">non è stato possibile completare l’accesso: riprova</string>
+
+    <string name="auth_no_codes">questo server non consente ancora di accedere con un codice: aggiornalo, o accedi con una password</string>
+    <string name="auth_code_used">questo codice non funziona più: richiedine uno nuovo</string>
+
+    <string name="auth_cant_switch">questo accesso non permette di cambiare profilo: accedi di nuovo per consentirlo</string>
+    <string name="auth_profile_locked">questo profilo non si può usare dall’app</string>
+    <string name="auth_wrong_pin">PIN errato</string>
+    <string name="auth_throttled">troppi PIN errati: riprova tra qualche minuto</string>
+    <string name="auth_pin_locked">il PIN di questo profilo è bloccato dopo troppi tentativi errati. Chi usa il profilo o un amministratore può reimpostarlo</string>
+    <string name="auth_needs_password">questo profilo richiede la sua password: accedi di nuovo per usarlo</string>
+    <string name="auth_not_allowed">non puoi passare a questo profilo</string>
+
+    <string name="auth_signed_out">la tua sessione è terminata: accedi di nuovo</string>
+    <string name="auth_unreadable_here">questo dispositivo non riesce più a leggere il suo accesso: accedi di nuovo</string>
+    <string name="auth_not_kept">non è stato possibile conservare l’accesso su questo dispositivo: accedi di nuovo</string>
+    <string name="auth_wider_scope">il server ha concesso più di quanto chiede questa app: disconnessione effettuata</string>
+</resources>

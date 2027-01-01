@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_quality_original">Originale</string>
+    <string name="session_quality_automatic">Automatica</string>
+    <string name="session_quality_automatic_playing">Automatica · %1$s</string>
+    <string name="session_quality_automatic_hint">Si adatta alle condizioni</string>
+    <string name="session_quality_automatic_now">Adesso %1$s</string>
+    <string name="session_quality_lowered_notice">Qualità ridotta a %1$s</string>
+    <string name="session_quality_lowered_network">Ridotta per la tua connessione</string>
+    <string name="session_quality_lowered_device">Ridotta per questo dispositivo</string>
+
+    <string name="session_skip_intro">Salta intro</string>
+    <string name="session_skip_credits">Salta titoli di coda</string>
+
+    <string name="session_up_next">A seguire</string>
+    <string name="session_up_next_episode">A seguire · %1$s</string>
+    <string name="session_last_episode">Questo è l’ultimo episodio</string>
+    <string name="session_last_in_queue">Questo è l’ultimo della coda</string>
+
+    <string name="session_subtitles_off">Disattivati</string>
+    <string name="session_subtitles_failed">Impossibile caricare questi sottotitoli.</string>
+
+    <string name="session_method_direct">Riproduzione diretta</string>
+    <string name="session_method_downloaded">Scaricato</string>
+    <string name="session_error_download_needs_server">Questo download non può essere riprodotto offline su questo dispositivo. Connettiti al tuo server per riprodurlo.</string>
+    <string name="session_drive_unplayable">Questa TV non può riprodurre il file così com’è, e per un file su un’unità USB non c’è un server che lo converta.</string>
+    <string name="session_drive_stuck">Questa TV non riproduce questo file: l’immagine non è mai partita. Senza un server che lo converta, prova un’altra copia.</string>
+    <string name="session_drive_unreadable">Impossibile leggere questo video. L’unità potrebbe essere stata scollegata.</string>
+    <string name="session_drive_speed_undecodable">Non con questo file: il suo audio va al ricevitore così com’è e qui nulla lo decodifica</string>
+    <string name="session_method_remux">Flusso diretto</string>
+    <string name="session_method_transcode">Transcodifica</string>
+    <string name="session_method_remux_audio">Flusso diretto · Transcodifica audio</string>
+    <string name="session_fallback_unplayable">Questo dispositivo non è riuscito a riprodurre il file originale.</string>
+    <string name="session_fallback_audio_unplayable">Questo dispositivo non è riuscito a riprodurre l’audio originale.</string>
+    <string name="session_fallback_not_smooth">L’originale non era fluido su questo dispositivo.</string>
+    <string name="session_fallback_not_seekable">Nel file originale non si può andare avanti o indietro.</string>
+    <string name="session_not_seekable">In questo file non si può andare avanti o indietro</string>
+    <string name="session_slow_server">Il server non riesce a stare al passo con questo video. Prova una qualità più bassa.</string>
+
+    <string name="session_row_video">Video</string>
+    <string name="session_row_audio">Audio</string>
+    <string name="session_row_bitrate">Bitrate</string>
+    <string name="session_row_encoder">Codificatore</string>
+    <string name="session_row_hdr">Mostrato in</string>
+    <string name="session_row_subtitles">Sottotitoli</string>
+    <string name="session_row_speed">Velocità</string>
+    <string name="session_tone_mapped">SDR (tone mapping con %1$s)</string>
+    <string name="session_burned_in">Impressi</string>
+    <string name="session_speed">%1$s× tempo reale</string>
+    <string name="session_speed_ready">%1$s× tempo reale · %2$d s pronti</string>
+    <string name="session_pipeline_hybrid">GPU e CPU</string>
+    <string name="session_pipeline_copy">copia</string>
+
+    <string name="session_engine_video">Video: %1$s %2$d×%3$d</string>
+    <string name="session_engine_video_rate">Video: %1$s %2$d×%3$d %4$s fps</string>
+    <string name="session_engine_video_decoder">Decoder video: %1$s</string>
+    <string name="session_engine_audio">Audio: %1$s %2$d ch</string>
+    <string name="session_engine_audio_decoder">Decoder audio: %1$s</string>
+    <string name="session_engine_dropped">Fotogrammi persi: %1$d su %2$d</string>
+
+    <string name="session_speed_undecodable">Non con questo download: il suo audio va al ricevitore così com’è e qui nulla lo decodifica</string>
+    <string name="session_speed_unconverted">Non adesso: il suo audio va al ricevitore così com’è, qui nulla lo decodifica e il server non è riuscito a convertirlo</string>
+
+    <string name="session_search_not_set_up">La ricerca di sottotitoli non è configurata su questo server</string>
+    <string name="session_search_unsupported">Questo server non può cercare sottotitoli: potrebbe servire un aggiornamento</string>
+    <string name="session_search_nothing">Nessun sottotitolo trovato per questo file</string>
+    <string name="session_search_failed">Impossibile trovare sottotitoli: %1$s</string>
+    <string name="session_search_exact">Creati per questo file</string>
+    <plurals name="session_search_downloads">
+        <item quantity="one">%1$,d download</item>
+        <item quantity="many">%1$,d di download</item>
+        <item quantity="other">%1$,d download</item>
+    </plurals>
+    <string name="session_search_added">Sottotitoli aggiunti</string>
+
+    <string name="session_error_unplayable">Impossibile riprodurre questo video su questo dispositivo.</string>
+    <string name="session_error_stuck">Questo video non funziona su questo dispositivo: si ferma ogni volta nello stesso punto.</string>
+    <string name="session_error_short">Questo video finisce prima del punto da cui doveva partire.</string>
+    <string name="session_error_stopped">La riproduzione si è fermata e non è riuscita a ripartire.</string>
+    <string name="session_error_network">Controlla che il server sia acceso e che questo dispositivo sia nella sua rete.</string>
+    <string name="session_error_unreachable">%1$s Controlla che il server sia acceso e che questo dispositivo sia sulla sua rete.</string>
+    <string name="session_error_engine">Riproduzione non riuscita (%1$s).</string>
+    <string name="session_error_no_file">Questo elemento non ha file da riprodurre.</string>
+    <string name="session_sign_in_to_play">Accedi per riprodurre</string>
+</resources>

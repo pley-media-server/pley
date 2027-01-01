@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Italian (Italiano), for your account or on this TV.
+
 ## [0.2.1] - 2027-01-01
 
 ### Changed

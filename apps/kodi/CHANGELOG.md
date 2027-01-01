@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Italian, with dates, numbers and counts written the Italian way.
+
 ## [0.1.25] - 2027-01-01
 
 ### Fixed

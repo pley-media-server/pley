@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="remote_starting_on">Avvio su %1$s…</string>
+    <string name="remote_playing_on">In riproduzione su %1$s</string>
+    <string name="remote_title">I tuoi dispositivi</string>
+    <string name="remote_unknown_device">Dispositivo sconosciuto</string>
+    <string name="remote_live_tv">TV in diretta</string>
+
+    <string name="remote_ready">Pronto per la riproduzione</string>
+    <string name="remote_open_device">Mostra i suoi controlli</string>
+    <string name="remote_back_to_devices">Torna ai tuoi dispositivi</string>
+
+    <string name="remote_play">Riproduci su %1$s</string>
+    <string name="remote_pause">Metti in pausa su %1$s</string>
+    <string name="remote_previous">Precedente su %1$s</string>
+    <string name="remote_next">Successivo su %1$s</string>
+    <string name="remote_channel">Canale</string>
+    <string name="remote_previous_channel">Canale precedente su %1$s</string>
+    <string name="remote_next_channel">Canale successivo su %1$s</string>
+    <string name="remote_back">Indietro di 30 secondi su %1$s</string>
+    <string name="remote_forward">Avanti di 30 secondi su %1$s</string>
+    <string name="remote_seek">Posizione di riproduzione su %1$s</string>
+    <string name="remote_progress">Avanzamento su %1$s</string>
+    <string name="remote_stop">Interrompi</string>
+    <string name="remote_stop_on">Interrompi su %1$s</string>
+    <string name="remote_stop_confirm">Interrompere la riproduzione su %1$s?</string>
+    <string name="remote_position">%1$s di %2$s</string>
+    <string name="remote_skip_intro">Salta intro</string>
+    <string name="remote_skip_credits">Salta titoli di coda</string>
+    <string name="remote_skip_intro_on">Salta intro su %1$s</string>
+    <string name="remote_skip_credits_on">Salta titoli di coda su %1$s</string>
+
+    <string name="remote_audio">Audio</string>
+    <string name="remote_subtitles">Sottotitoli</string>
+    <string name="remote_quality">Qualità</string>
+    <string name="remote_subtitles_off">Disattivati</string>
+    <string name="remote_audio_on">Audio su %1$s</string>
+    <string name="remote_subtitles_on">Sottotitoli su %1$s</string>
+    <string name="remote_quality_on">Qualità su %1$s</string>
+    <string name="remote_volume_on">Volume su %1$s</string>
+
+    <string name="remote_live_next">A seguire: %1$s</string>
+
+    <string name="remote_no_answer">%1$s non ha risposto.</string>
+    <string name="remote_gone">%1$s non sta più riproducendo nulla.</string>
+    <string name="remote_cant">%1$s non può farlo.</string>
+    <string name="remote_too_many">Troppe richieste insieme: riprova tra un momento.</string>
+
+    <string name="play_on">Riproduci su…</string>
+    <string name="play_on_live">Guarda su…</string>
+    <string name="play_on_shuffle">Casuale su…</string>
+    <string name="play_on_shuffle_switch">Casuale</string>
+    <string name="play_on_gone">%1$s non è più online.</string>
+    <string name="play_on_cant">%1$s non può riprodurlo.</string>
+    <string name="remote_paused_on">In pausa su %1$s</string>
+    <plurals name="remote_button_playing">
+        <item quantity="one">Telecomando, %1$d dispositivo in riproduzione</item>
+        <item quantity="many">Telecomando, %1$d di dispositivi in riproduzione</item>
+        <item quantity="other">Telecomando, %1$d dispositivi in riproduzione</item>
+    </plurals>
+    <plurals name="remote_button_ready">
+        <item quantity="one">Telecomando, %1$d dispositivo pronto per la riproduzione</item>
+        <item quantity="many">Telecomando, %1$d di dispositivi pronti a riprodurre</item>
+        <item quantity="other">Telecomando, %1$d dispositivi pronti per la riproduzione</item>
+    </plurals>
+    <string name="remote_on_profile">Nel profilo di %1$s</string>
+    <string name="play_on_pin_title">Inserisci il tuo PIN</string>
+    <string name="play_on_pin_body">%1$s passa dal profilo di %2$s al tuo.</string>
+    <string name="play_on_back">Torna ai dispositivi</string>
+    <string name="play_on_wrong_pin">PIN errato. Riprova.</string>
+    <string name="play_on_pin_locked">Il tuo PIN è bloccato dopo troppi tentativi errati. Puoi reimpostarlo tu o un amministratore.</string>
+
+    <string name="remote_google_cast">Google Cast</string>
+    <string name="remote_airplay">AirPlay</string>
+    <string name="play_on_unreachable">%1$s non riesce a raggiungere questo server.</string>
+    <string name="play_on_failed">%1$s non l’ha riprodotto.</string>
+    <string name="play_on_connections_full">%1$s non può riprodurre il canale: tutte le connessioni della TV in diretta sono in uso.</string>
+    <string name="play_on_pair_title">Abbina %1$s</string>
+    <string name="play_on_code_title">Inserisci il codice mostrato su %1$s</string>
+    <string name="play_on_code_body">Poi chiunque in casa potrà usarlo per la riproduzione.</string>
+    <string name="play_on_show_code_again">Non vedi il codice? Mostralo di nuovo</string>
+    <string name="play_on_wrong_code">Non è il codice mostrato su %1$s.</string>
+    <string name="play_on_pairing_wait">%1$s non accetta ancora un altro tentativo: aspetta un momento.</string>
+    <string name="play_on_pairing_failed">Associazione di %1$s non riuscita.</string>
+    <string name="play_on_pair_first">Prima serve l’associazione di %1$s: fai di nuovo la scelta in Riproduci su…</string>
+</resources>

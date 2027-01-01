@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_profile">%1$s: apri la pagina Io</string>
+    <string name="home_no_libraries">Ancora nessuna libreria</string>
+    <string name="home_no_libraries_body">Chiedi al proprietario del server di aggiungere una libreria.</string>
+    <string name="home_empty">Ancora niente qui</string>
+    <string name="home_empty_body">Le tue librerie sono vuote. Aggiungi contenuti alle loro cartelle e avvia una scansione.</string>
+    <string name="home_scanning">Scansione delle tue librerie…</string>
+    <string name="home_scanning_body">I nuovi elementi compariranno qui appena verranno trovati.</string>
+    <string name="home_failed">Impossibile caricare la tua Home</string>
+    <string name="home_nothing_to_play">Niente da riprodurre</string>
+    <string name="home_loading">Caricamento della tua Home</string>
+
+    <string name="home_libraries_title">Librerie</string>
+    <string name="home_libraries_failed">Impossibile caricare le tue librerie</string>
+    <string name="home_libraries_scanning">Scansione in corso</string>
+    <string name="home_libraries_loading">Caricamento delle tue librerie</string>
+    <string name="home_libraries_sort">Ordina librerie</string>
+    <string name="home_libraries_sort_done">Fine</string>
+    <string name="home_libraries_sort_hint">Trascina una libreria dalla maniglia per spostarla. Il tuo ordine vale su tutti i tuoi dispositivi.</string>
+    <string name="home_libraries_server_order">Usa l’ordine del server</string>
+    <string name="home_libraries_move_up">Sposta su</string>
+    <string name="home_libraries_move_down">Sposta giù</string>
+    <string name="home_libraries_sort_needs_newer_server">Per ordinare le librerie serve una versione più recente di Pley sul server.</string>
+    <!-- Home's banner: its name for screen readers, the button to the title's page, and each title's dash. -->
+    <string name="home_banner_label">In evidenza</string>
+    <string name="home_banner_more_info">Altre info</string>
+    <string name="home_banner_show">Mostra %1$s</string>
+</resources>

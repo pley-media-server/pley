@@ -13,6 +13,9 @@ describes how they are made.
 
 - The log says when a Plex or Jellyfin tool is refused: what it asked for, its
   address and its token's name.
+- Italian (`it`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language.
 
 ### Fixed
 

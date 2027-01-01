@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requests_discover">Scopri</string>
+    <string name="requests_yours">Le tue richieste</string>
+    <string name="requests_manage">Richieste</string>
+    <string name="requests_attention">Da gestire</string>
+    <string name="requests_discover_hint">Trova film e serie da richiedere</string>
+    <string name="requests_manage_hint">Approva, rifiuta e segui ciò che è stato richiesto</string>
+    <plurals name="requests_count_manage">
+        <item quantity="one">%1$d richiesta ti attende</item>
+        <item quantity="many">%1$d di richieste ti attendono</item>
+        <item quantity="other">%1$d richieste ti attendono</item>
+    </plurals>
+    <plurals name="requests_count_failed">
+        <item quantity="one">%1$d non inviata</item>
+        <item quantity="many">%1$d non inviate</item>
+        <item quantity="other">%1$d non inviate</item>
+    </plurals>
+    <string name="requests_count_and">%1$s, %2$s</string>
+
+    <string name="requests_row_trending">Tendenze della settimana</string>
+    <string name="requests_row_movies">Film popolari</string>
+    <string name="requests_row_shows">Serie popolari</string>
+    <string name="requests_row_upcoming">Prossimamente al cinema</string>
+    <string name="requests_row_anime">Anime popolari</string>
+    <string name="requests_search_none">Nulla su TMDB corrisponde a “%1$s”</string>
+    <string name="requests_search_none_body">Prova a scriverlo in un altro modo, o con il titolo nella lingua originale.</string>
+    <string name="requests_kind_movie">Film</string>
+    <string name="requests_kind_show">Serie</string>
+
+    <string name="requests_badge_library">In libreria</string>
+    <string name="requests_badge_partial">In parte</string>
+    <string name="requests_badge_requested">Richiesto</string>
+    <string name="requests_badge_declined">Rifiutato</string>
+
+    <string name="requests_open">Apri</string>
+    <string name="requests_request">Richiedi</string>
+    <string name="requests_requested">Richiesto</string>
+    <string name="requests_following">Segui già</string>
+    <string name="requests_stop_following">Non seguire più</string>
+    <string name="requests_tell_me_too">Avvisa anche me</string>
+    <string name="requests_asked_already">Qualcuno l’ha già richiesto.</string>
+    <string name="requests_more_seasons">Richiedi altre stagioni</string>
+    <string name="requests_declined_reason">Rifiutato: “%1$s”. Potrai richiederlo di nuovo %2$s.</string>
+    <string name="requests_declined_plain">Rifiutato. Potrai richiederlo di nuovo %1$s.</string>
+    <string name="requests_declined_reason_only">Rifiutato: “%1$s”.</string>
+    <string name="requests_declined_only">Rifiutato.</string>
+    <string name="requests_ready_elsewhere">Pronto, in una libreria che non puoi aprire: chiedi a un amministratore</string>
+    <string name="requests_watch">Guarda</string>
+    <string name="requests_details">Dettagli</string>
+
+    <string name="requests_stage_pending">In attesa di approvazione</string>
+    <string name="requests_stage_approved">Approvata</string>
+    <string name="requests_stage_out">Uscita: %1$s</string>
+    <string name="requests_stage_airs">In onda: %1$s</string>
+    <string name="requests_stage_not_out">Non ancora uscito</string>
+    <string name="requests_stage_searching">Ricerca in corso</string>
+    <string name="requests_stage_downloading">Download: %1$d%%</string>
+    <string name="requests_stage_eta">%1$s · %2$s</string>
+    <string name="requests_stage_importing">Importazione in libreria</string>
+    <string name="requests_stage_partial">Disponibile: %1$s</string>
+    <string name="requests_stage_available">Disponibile</string>
+    <string name="requests_stage_gone">Non è più in una libreria</string>
+    <string name="requests_stage_declined">Rifiutata</string>
+    <string name="requests_stage_failed">Impossibile inviare: %1$s</string>
+    <string name="requests_stage_failed_plain">Impossibile inviare</string>
+    <string name="requests_stage_not_sent">Non ancora inviata</string>
+    <string name="requests_not_sent_body">Non è stato ancora possibile inviarla al download: un amministratore la controllerà.</string>
+    <string name="requests_trying_again">Nuovo tentativo %1$s.</string>
+    <string name="requests_download_queued">In attesa di download</string>
+    <string name="requests_download_paused">Download in pausa</string>
+    <string name="requests_download_warning">Il download ha un problema</string>
+    <string name="requests_by_someone">Richiesto da un’altra persona</string>
+    <string name="requests_by_when">%1$s · %2$s</string>
+    <string name="requests_stage_unknown">Richiesta</string>
+
+    <string name="requests_today_at">oggi, %1$s</string>
+    <string name="requests_tomorrow_at">domani, %1$s</string>
+    <string name="requests_tomorrow">domani</string>
+    <string name="requests_soon">tra poco</string>
+    <plurals name="requests_in_minutes">
+        <item quantity="one">tra %1$d min</item>
+        <item quantity="many">tra %1$d min</item>
+        <item quantity="other">tra %1$d min</item>
+    </plurals>
+    <plurals name="requests_in_hours">
+        <item quantity="one">tra %1$d ora</item>
+        <item quantity="many">tra %1$d di ore</item>
+        <item quantity="other">tra %1$d ore</item>
+    </plurals>
+    <plurals name="requests_in_days">
+        <item quantity="one">tra %1$d giorno</item>
+        <item quantity="many">tra %1$d di giorni</item>
+        <item quantity="other">tra %1$d giorni</item>
+    </plurals>
+
+    <plurals name="requests_more_movies">
+        <item quantity="one">ancora %1$d film</item>
+        <item quantity="many">ancora %1$d di film</item>
+        <item quantity="other">ancora %1$d film</item>
+    </plurals>
+    <plurals name="requests_more_seasons_count">
+        <item quantity="one">ancora %1$d stagione</item>
+        <item quantity="many">ancora %1$d di stagioni</item>
+        <item quantity="other">ancora %1$d stagioni</item>
+    </plurals>
+    <plurals name="requests_movies">
+        <item quantity="one">%1$d film</item>
+        <item quantity="many">%1$d di film</item>
+        <item quantity="other">%1$d film</item>
+    </plurals>
+    <plurals name="requests_seasons">
+        <item quantity="one">%1$d stagione</item>
+        <item quantity="many">%1$d di stagioni</item>
+        <item quantity="other">%1$d stagioni</item>
+    </plurals>
+    <string name="requests_allowance_both">Puoi richiedere %1$s e %2$s.</string>
+    <string name="requests_allowance_one">Puoi richiedere %1$s.</string>
+    <string name="requests_limits_both">Limiti: %1$s e %2$s ogni 7 giorni.</string>
+    <string name="requests_limits_one">Limite: %1$s ogni 7 giorni.</string>
+    <string name="requests_all_movies">Hai già richiesto tutti i film che puoi per ora: potrai richiederne altri %1$s.</string>
+    <string name="requests_all_seasons">Hai già richiesto tutte le stagioni che puoi per ora: potrai richiederne altre %1$s.</string>
+    <string name="requests_all_both">Per ora hai richiesto tutto ciò che puoi: altri film %1$s, altre stagioni %2$s.</string>
+    <string name="requests_all_for_now">Hai già richiesto tutto quello che puoi per ora.</string>
+
+    <string name="requests_asked_pending">Hai richiesto “%1$s”: deciderà un amministratore.</string>
+    <string name="requests_asked_approved">“%1$s” è approvato e in arrivo.</string>
+    <string name="requests_asked_failed">Hai richiesto “%1$s”, ma non è stato ancora possibile inviarlo per il download.</string>
+    <string name="requests_asked_following">Ti avviseremo quando “%1$s” sarà pronto.</string>
+    <string name="requests_picker_title">Quali stagioni?</string>
+    <plurals name="requests_picker_request">
+        <item quantity="one">Richiedi %1$d stagione</item>
+        <item quantity="many">Richiedi %1$d di stagioni</item>
+        <item quantity="other">Richiedi %1$d stagioni</item>
+    </plurals>
+    <string name="requests_picker_none">Scegli una stagione.</string>
+    <string name="requests_season_library">In libreria</string>
+    <string name="requests_season_requested">Richiesta</string>
+    <string name="requests_season_declined">Rifiutata</string>
+    <string name="requests_season_partial">%1$d di %2$d episodi in libreria</string>
+    <string name="requests_season_unaired">Non ancora in onda</string>
+    <string name="requests_season_airs">In onda: %1$s</string>
+    <plurals name="requests_season_episodes">
+        <item quantity="one">%1$d episodio</item>
+        <item quantity="many">%1$d di episodi</item>
+        <item quantity="other">%1$d episodi</item>
+    </plurals>
+    <string name="requests_ask_again_at">Potrai richiederlo di nuovo %1$s</string>
+    <string name="requests_ask_more_at">Potrai richiedere altro %1$s</string>
+    <string name="requests_at_most_seasons">Puoi richiedere al massimo %1$s ogni 7 giorni: scegline meno.</string>
+    <string name="requests_at_most_movies">Puoi richiedere al massimo %1$s ogni 7 giorni.</string>
+
+    <string name="requests_withdraw">Ritira</string>
+    <string name="requests_withdraw_confirm">Ritirare la tua richiesta per “%1$s”?</string>
+    <string name="requests_remove">Rimuovi</string>
+    <string name="requests_remove_confirm">Rimuovere “%1$s” dalle tue richieste?</string>
+    <string name="requests_approve">Approva</string>
+    <string name="requests_approve_with">Approva…</string>
+    <string name="requests_try_again">Riprova</string>
+    <string name="requests_decline">Rifiuta</string>
+    <string name="requests_decline_with_reason">Rifiuta con un motivo…</string>
+    <string name="requests_handled">Segna come aggiunto a mano</string>
+    <string name="requests_delete">Elimina</string>
+    <string name="requests_delete_confirm">Eliminare questa richiesta? Radarr e Sonarr conservano ciò che hanno.</string>
+    <string name="requests_ask_again">Richiedi di nuovo</string>
+    <string name="requests_cancel">Annulla</string>
+
+    <string name="requests_approve_title">Approva “%1$s”</string>
+    <string name="requests_approve_profile">Profilo di qualità</string>
+    <string name="requests_approve_folder">Cartella</string>
+    <string name="requests_approve_seasons">Stagioni</string>
+    <string name="requests_approve_settings">Approva con le scelte delle impostazioni</string>
+    <string name="requests_approve_default">Come nelle impostazioni</string>
+    <string name="requests_folder_free">%1$s liberi</string>
+    <string name="requests_decline_title">Rifiutare “%1$s”?</string>
+    <string name="requests_decline_reason">Motivo (facoltativo)</string>
+    <string name="requests_decline_reason_hint">Lo vedrà chi ha fatto la richiesta.</string>
+
+    <string name="requests_filter_all">Tutte</string>
+    <string name="requests_filter_pending">In attesa</string>
+    <string name="requests_filter_approved">Approvate</string>
+    <string name="requests_filter_available">Disponibili</string>
+    <string name="requests_filter_declined">Rifiutate</string>
+    <string name="requests_filter_failed">Non riuscite</string>
+    <string name="requests_filter_movies">Film</string>
+    <string name="requests_filter_shows">Serie</string>
+    <string name="requests_filter_everyone">Tutti</string>
+    <string name="requests_filter_mine">Le tue</string>
+    <string name="requests_filter_title">Cerca richieste</string>
+    <string name="requests_filter_count">%1$s · %2$d</string>
+    <string name="requests_none_title">Ancora nessuna richiesta</string>
+    <string name="requests_none_body">Trova film e serie in Scopri e richiedi ciò che manca nelle librerie.</string>
+    <string name="requests_none_body_off">Qui compaiono le richieste che hai fatto o che segui.</string>
+    <string name="requests_attention_none">Nulla richiede la tua attenzione</string>
+    <string name="requests_attention_none_body">Qui compaiono le richieste in attesa di una decisione e quelle che non è stato possibile inviare.</string>
+    <string name="requests_filtered_none">Nessuna richiesta corrisponde</string>
+    <string name="requests_filtered_none_body">Prova altri filtri.</string>
+    <string name="requests_reason_quoted">“%1$s”</string>
+    <plurals name="requests_watchers">
+        <item quantity="one">%1$d persona la segue</item>
+        <item quantity="many">%1$d di persone la seguono</item>
+        <item quantity="other">%1$d persone la seguono</item>
+    </plurals>
+
+    <string name="requests_notice_ready">“%1$s” è pronto da guardare.</string>
+    <string name="requests_notice_season_ready">%1$s di “%2$s” è pronta da guardare.</string>
+    <string name="requests_notice_seasons_ready">%1$s di “%2$s” sono pronte da guardare.</string>
+    <string name="requests_notice_specials_ready">Gli speciali di “%1$s” sono pronti da guardare.</string>
+    <string name="requests_notice_approved">La richiesta di “%1$s” è stata approvata.</string>
+    <string name="requests_notice_declined_reason">La richiesta di “%1$s” è stata rifiutata: “%2$s”.</string>
+    <string name="requests_notice_declined">La richiesta di “%1$s” è stata rifiutata.</string>
+    <string name="requests_notice_asked_seasons">%1$s ha richiesto “%2$s” (%3$s).</string>
+    <string name="requests_notice_asked">%1$s ha richiesto “%2$s”.</string>
+    <string name="requests_notice_someone">Qualcuno</string>
+    <string name="requests_notice_failed_radarr">Impossibile inviare “%1$s” a Radarr: %2$s</string>
+    <string name="requests_notice_failed_sonarr">Impossibile inviare “%1$s” a Sonarr: %2$s</string>
+    <string name="requests_notice_failed_radarr_plain">Impossibile inviare “%1$s” a Radarr.</string>
+    <string name="requests_notice_failed_sonarr_plain">Impossibile inviare “%1$s” a Sonarr.</string>
+    <plurals name="requests_notice_news">
+        <item quantity="one">%1$d delle tue richieste ha novità</item>
+        <item quantity="many">%1$d delle tue richieste hanno novità</item>
+        <item quantity="other">%1$d delle tue richieste hanno novità</item>
+    </plurals>
+
+    <string name="requests_season">Stagione %1$s</string>
+    <string name="requests_seasons">Stagioni %1$s</string>
+    <string name="requests_season_and_specials">Stagione %1$s e speciali</string>
+    <string name="requests_seasons_and_specials">Stagioni %1$s e speciali</string>
+    <string name="requests_specials">Speciali</string>
+
+    <string name="requests_off_title">Le richieste sono disattivate</string>
+    <string name="requests_off_body">Questo server non accetta richieste di film e serie.</string>
+    <string name="requests_no_access_title">Le richieste non sono aperte a questo account</string>
+    <string name="requests_no_access_body">Un amministratore può permettergli di richiedere film e serie.</string>
+    <string name="requests_tmdb_down">TMDB non risponde</string>
+    <string name="requests_tmdb_down_body">I dettagli e le immagini torneranno quando risponderà di nuovo.</string>
+    <string name="requests_tmdb_key">TMDB ha rifiutato la chiave di questo server</string>
+    <string name="requests_tmdb_key_manage">Correggila nelle impostazioni del server: Impostazioni → Metadati, sul web.</string>
+    <string name="requests_tmdb_key_others">Un amministratore deve controllarla.</string>
+    <string name="requests_sign_in_title">Accedi di nuovo per richiedere film e serie</string>
+    <string name="requests_sign_in_approvals">Accedi di nuovo per approvare e rifiutare qui.</string>
+    <string name="requests_sign_in">Accedi</string>
+    <string name="requests_not_found">Questo titolo non è su TMDB</string>
+    <string name="requests_not_found_body">Potrebbe essere stato tolto nel frattempo.</string>
+    <string name="requests_retry">Riprova</string>
+    <string name="requests_no_access_line">Le richieste non sono disponibili per questo account.</string>
+    <string name="requests_discover_failed">Impossibile caricare Scopri</string>
+    <string name="requests_search_failed">Impossibile cercare su TMDB</string>
+    <string name="requests_title_failed">Impossibile caricare questo titolo</string>
+    <string name="requests_list_failed">Impossibile caricare le richieste</string>
+
+    <string name="requests_seasons_heading">Stagioni</string>
+    <string name="requests_cast">Cast</string>
+    <string name="requests_more_actions">Altre azioni</string>
+
+    <string name="requests_search_row">Scopri</string>
+    <string name="requests_see_all">Vedi tutto</string>
+    <string name="requests_nothing_in_libraries">Nessuna corrispondenza nelle tue librerie</string>
+
+    <string name="requests_credit">Dettagli e immagini da TMDB.</string>
+    <string name="requests_credit_about">Questo prodotto usa l’API di TMDB ma non è approvato né certificato da TMDB.</string>
+</resources>

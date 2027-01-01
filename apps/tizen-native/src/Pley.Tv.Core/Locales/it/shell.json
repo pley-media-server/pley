@@ -1,0 +1,20 @@
+{
+  "rail": {
+    "search": "Cerca",
+    "home": "Home",
+    "liveTv": "TV in diretta",
+    "libraries": "Librerie",
+    "playlists": "Playlist",
+    "collections": "Collezioni",
+    "nowPlaying": "In riproduzione",
+    "storage": "Unità USB",
+    "settings": "Impostazioni",
+    "switchProfile": "Cambia profilo"
+  },
+  "exit": {
+    "title": "Uscire da Pley?",
+    "exit": "Esci"
+  },
+  "comesNext": "{{page}} arriverà presto nell’app nativa.",
+  "pageComesNext": "Questa pagina arriverà presto nell’app nativa."
+}

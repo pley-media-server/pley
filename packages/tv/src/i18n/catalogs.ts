@@ -5,7 +5,7 @@
  * here and as a file in every language's folder; the test
  * (test/i18n.test.ts) fails on one left out.
  *
- * All ten languages are in the app's script, a TV app's files being on
+ * All eleven languages are in the app's script, a TV app's files being on
  * the TV; the build writes them as strings for JSON.parse
  * (build/build-app.mjs), which the TVs' engines read faster than code.
  */
@@ -45,6 +45,15 @@ import frPlayer from "./locales/fr/player.json";
 import frRequests from "./locales/fr/requests.json";
 import frSettings from "./locales/fr/settings.json";
 import frShell from "./locales/fr/shell.json";
+import itBrowse from "./locales/it/browse.json";
+import itCommon from "./locales/it/common.json";
+import itFormat from "./locales/it/format.json";
+import itLivetv from "./locales/it/livetv.json";
+import itOnboarding from "./locales/it/onboarding.json";
+import itPlayer from "./locales/it/player.json";
+import itRequests from "./locales/it/requests.json";
+import itSettings from "./locales/it/settings.json";
+import itShell from "./locales/it/shell.json";
 import jaBrowse from "./locales/ja/browse.json";
 import jaCommon from "./locales/ja/common.json";
 import jaFormat from "./locales/ja/format.json";
@@ -141,6 +150,18 @@ const es: Words = {
   shell: esShell,
 };
 
+const it: Words = {
+  browse: itBrowse,
+  common: itCommon,
+  format: itFormat,
+  livetv: itLivetv,
+  onboarding: itOnboarding,
+  player: itPlayer,
+  requests: itRequests,
+  settings: itSettings,
+  shell: itShell,
+};
+
 const zhCN: Words = {
   browse: zhCNBrowse,
   common: zhCNCommon,
@@ -225,10 +246,11 @@ const ko: Words = {
   shell: koShell,
 };
 
-export const catalogs: { en: Catalog; fr: Words; es: Words; de: Words; pl: Words; tr: Words; "zh-CN": Words; "zh-TW": Words; ja: Words; ko: Words } = {
+export const catalogs: { en: Catalog; fr: Words; es: Words; it: Words; de: Words; pl: Words; tr: Words; "zh-CN": Words; "zh-TW": Words; ja: Words; ko: Words } = {
   en,
   fr,
   es,
+  it,
   de,
   pl,
   tr,

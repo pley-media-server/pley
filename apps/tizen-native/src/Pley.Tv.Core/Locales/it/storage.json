@@ -1,0 +1,21 @@
+{
+  "noDrive": {
+    "title": "Nessuna unità USB",
+    "body": "Collega un’unità USB alla TV per riprodurre qui i suoi video."
+  },
+  "unreadable": {
+    "title": "Impossibile leggere questa cartella",
+    "body": "L’unità potrebbe essere stata scollegata."
+  },
+  "empty": {
+    "title": "Niente da riprodurre qui",
+    "body": "Questa cartella non contiene video né cartelle."
+  },
+  "space": "{{free}} liberi su {{total}}",
+  "up": "Cartella superiore",
+  "resumesAt": "{{kind}} · Riprende da {{time}}",
+  "playback": {
+    "stuck": "Questa TV non riproduce questo file: l’immagine non è mai partita. Senza un server che lo converta, prova un’altra copia.",
+    "cantConvert": "Questa TV non può riprodurre questo file così com’è, e un file su un’unità USB non ha un server che lo converta"
+  }
+}

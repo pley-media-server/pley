@@ -342,6 +342,7 @@
 				Base,
 				fr,
 				es,
+				it,
 				de,
 				pl,
 				tr,

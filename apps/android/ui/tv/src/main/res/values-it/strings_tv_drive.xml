@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_drive_title">Unità USB</string>
+    <string name="tv_drive_space">%1$s liberi su %2$s</string>
+    <string name="tv_drive_up">Cartella superiore</string>
+    <string name="tv_drive_resumes">%1$s · Riprende da %2$s</string>
+    <string name="tv_drive_none_title">Nessuna unità USB</string>
+    <string name="tv_drive_none_body">Collega un’unità USB alla TV per riprodurre qui i suoi video.</string>
+    <string name="tv_drive_unreadable_title">Impossibile leggere questa cartella</string>
+    <string name="tv_drive_unreadable_body">L’unità potrebbe essere stata scollegata.</string>
+    <string name="tv_drive_empty_title">Niente da riprodurre qui</string>
+    <string name="tv_drive_empty_body">Questa cartella non contiene video né cartelle.</string>
+    <string name="tv_drive_refused_title">Consenti a Pley di leggere l’unità</string>
+    <string name="tv_drive_refused_body">Pley ha bisogno dell’accesso ai tuoi video per elencare e riprodurre ciò che si trova su un’unità USB.</string>
+    <string name="tv_drive_open_settings">Apri impostazioni</string>
+</resources>

@@ -1,0 +1,12 @@
+{
+  "title": "Cronologia di riproduzione",
+  "emptyTitle": "Ancora nessuna cronologia",
+  "empty": "I film, gli episodi e i brani che finisci compaiono qui.",
+  "failed": "Impossibile caricare la cronologia di visione",
+  "more": "Mostra altro",
+  "loading": "Caricamento…",
+  "plays_one": "{{count}} riproduzione",
+  "plays_many": "{{count}} di riproduzioni",
+  "plays_other": "{{count}} riproduzioni",
+  "remove": "Rimuovi {{title}} dalla cronologia"
+}

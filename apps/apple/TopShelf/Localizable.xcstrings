@@ -22,6 +22,12 @@
             "value" : "Reprendre la lecture"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua a guardare"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",

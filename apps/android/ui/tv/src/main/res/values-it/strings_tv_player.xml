@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_player_play">Riproduci</string>
+    <string name="tv_player_pause">Pausa</string>
+    <string name="tv_player_previous">Precedente</string>
+    <string name="tv_player_next">Avanti</string>
+    <string name="tv_player_subtitles">Sottotitoli</string>
+    <string name="tv_player_audio">Audio</string>
+    <string name="tv_player_quality">Qualità</string>
+    <string name="tv_player_chapters">Capitoli</string>
+    <string name="tv_player_info">Info</string>
+
+    <string name="tv_player_intro">Intro</string>
+    <string name="tv_player_credits">Titoli di coda</string>
+    <string name="tv_player_seek_back">−%1$d s</string>
+    <string name="tv_player_seek_forward">+%1$d s</string>
+    <string name="tv_player_position">%1$s di %2$s</string>
+    <string name="tv_player_chapter">Capitolo %1$d</string>
+    <string name="tv_player_chapter_named">Capitolo %1$d · %2$s</string>
+    <string name="tv_player_chapter_word">Capitolo</string>
+    <string name="tv_player_chapter_card">%1$s, da %2$s</string>
+    <plurals name="tv_player_spoken_hours">
+        <item quantity="one">%1$d ora</item>
+        <item quantity="many">%1$d di ore</item>
+        <item quantity="other">%1$d ore</item>
+    </plurals>
+    <plurals name="tv_player_spoken_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="many">%1$d di minuti</item>
+        <item quantity="other">%1$d minuti</item>
+    </plurals>
+    <plurals name="tv_player_spoken_seconds">
+        <item quantity="one">%1$d secondo</item>
+        <item quantity="many">%1$d di secondi</item>
+        <item quantity="other">%1$d secondi</item>
+    </plurals>
+
+    <string name="tv_player_play_now">Riproduci adesso</string>
+    <string name="tv_player_play_now_in">Riproduci adesso (%1$d)</string>
+    <string name="tv_player_cancel">Annulla</string>
+    <string name="tv_player_next_in">Successivo tra %1$d</string>
+
+    <string name="tv_player_subtitles_off_toast">Sottotitoli disattivati</string>
+    <string name="tv_player_subtitles_toast">Sottotitoli: %1$s</string>
+    <string name="tv_player_play_original">Riproduci l’originale</string>
+    <string name="tv_player_play_original_hint">Riprova l’originale</string>
+    <string name="tv_player_info_title">Dettagli di riproduzione</string>
+    <string name="tv_player_info_how">Modalità di riproduzione</string>
+    <string name="tv_player_info_device">Questa TV</string>
+    <string name="tv_player_info_video_decoder">Decoder video</string>
+    <string name="tv_player_info_audio_decoder">Decoder audio</string>
+    <string name="tv_player_info_picture">Immagine</string>
+    <string name="tv_player_info_bit_depth">%1$d bit</string>
+    <string name="tv_player_info_display">Schermo</string>
+    <string name="tv_player_info_display_switched">Adattato al video</string>
+    <string name="tv_player_info_display_kept">Invariato</string>
+    <string name="tv_player_info_dropped">Fotogrammi persi</string>
+    <string name="tv_player_info_dropped_value">%1$d di %2$d</string>
+    <string name="tv_player_info_buffer">Nel buffer</string>
+    <string name="tv_player_info_buffer_value">%1$d s</string>
+    <string name="tv_player_info_rebuffers">Interruzioni</string>
+    <string name="tv_player_info_first_frame">Primo fotogramma</string>
+    <string name="tv_player_info_first_frame_value">%1$d ms</string>
+    <string name="tv_player_info_hardware">hardware</string>
+    <string name="tv_player_info_software">software</string>
+    <string name="tv_player_info_waiting">Richiesta al server…</string>
+
+    <string name="tv_player_transcode_toast">%1$s Per riprodurre l’originale, apri Qualità.</string>
+    <string name="tv_player_slow_server_toast">%1$s Scegline una in Qualità.</string>
+    <string name="tv_player_buffering">Caricamento</string>
+    <string name="tv_player_reconnecting">Riconnessione…</string>
+    <string name="tv_player_error_title">Impossibile riprodurre questo elemento</string>
+    <string name="tv_player_offline_title">Impossibile raggiungere il tuo server</string>
+    <string name="tv_player_try_again">Riprova</string>
+    <string name="tv_player_back">Indietro</string>
+</resources>

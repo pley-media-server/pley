@@ -22,6 +22,12 @@
             "value" : "%@ étoiles"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ stelle"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79,6 +85,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code PIN de %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN di %@"
           }
         },
         "ja" : {
@@ -206,6 +218,30 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld di canali"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld canale"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld canali"
+                }
+              }
+            }
+          }
+        },
         "ja" : {
           "variations" : {
             "plural" : {
@@ -325,6 +361,12 @@
             "value" : "%@, chargement"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, caricamento"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -382,6 +424,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, en pause"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, in pausa"
           }
         },
         "ja" : {
@@ -443,6 +491,12 @@
             "value" : "%@, en lecture"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, in riproduzione"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -500,6 +554,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, regarder"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, guarda"
           }
         },
         "ja" : {
@@ -561,6 +621,12 @@
             "value" : "%@. Ajoutez une bibliothèque sur le serveur, ou demandez-en une à son propriétaire."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Aggiungi una libreria sul server, o chiedine una a chi lo gestisce."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -620,6 +686,12 @@
             "value" : "%@. Les titres s’affichent ici dès que vos bibliothèques en ont."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. I titoli appaiono qui quando le tue librerie ne contengono."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -677,6 +749,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld sur %2$lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld di %2$lld"
           }
         },
         "ja" : {
@@ -799,6 +877,30 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld pour cent"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld per cento"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld per cento"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld per cento"
                 }
               }
             }
@@ -989,6 +1091,30 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld di stelle"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stella"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stelle"
+                }
+              }
+            }
+          }
+        },
         "ja" : {
           "variations" : {
             "plural" : {
@@ -1108,6 +1234,12 @@
             "value" : "À propos de Pley"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informazioni su Pley"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1165,6 +1297,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accento"
           }
         },
         "ja" : {
@@ -1226,6 +1364,12 @@
             "value" : "Ajouter un serveur"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi un server"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1283,6 +1427,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter à Ma liste"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi a La mia lista"
           }
         },
         "ja" : {
@@ -1344,6 +1494,12 @@
             "value" : "Ajouter à une playlist"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi a una playlist"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1401,6 +1557,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter aux favoris"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi ai preferiti"
           }
         },
         "ja" : {
@@ -1462,6 +1624,12 @@
             "value" : "Adresse, par exemple 192.168.1.20"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo, ad esempio 192.168.1.20"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1519,6 +1687,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Albums"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album"
           }
         },
         "ja" : {
@@ -1580,6 +1754,12 @@
             "value" : "Tous"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1637,6 +1817,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toutes les chaînes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti i canali"
           }
         },
         "ja" : {
@@ -1698,6 +1884,12 @@
             "value" : "Toujours démarrer en tant que"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvia sempre come"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1755,6 +1947,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indifférent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualsiasi"
           }
         },
         "ja" : {
@@ -1816,6 +2014,12 @@
             "value" : "Apparence"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspetto"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1873,6 +2077,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Artistes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artisti"
           }
         },
         "ja" : {
@@ -1934,6 +2144,12 @@
             "value" : "Croissant"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crescente"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1993,6 +2209,12 @@
             "value" : "Demandé par : %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiesto da: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2047,6 +2269,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio"
@@ -2111,6 +2339,12 @@
             "value" : "Audio et sous-titres"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio e sottotitoli"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2168,6 +2402,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langue audio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lingua dell’audio"
           }
         },
         "ja" : {
@@ -2229,6 +2469,12 @@
             "value" : "Retour au guide"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna alla guida"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2286,6 +2532,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fond"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfondo"
           }
         },
         "ja" : {
@@ -2347,6 +2599,12 @@
             "value" : "Parcourir par genre"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfoglia per genere"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2404,6 +2662,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Navigation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigazione"
           }
         },
         "ja" : {
@@ -2465,6 +2729,12 @@
             "value" : "Annuler"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2522,6 +2792,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Catégorie"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categoria"
           }
         },
         "ja" : {
@@ -2583,6 +2859,12 @@
             "value" : "Catégorie : %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categoria: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2640,6 +2922,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Numéro de chaîne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero del canale"
           }
         },
         "ja" : {
@@ -2701,6 +2989,12 @@
             "value" : "Chaînes"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canali"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2758,6 +3052,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisir une langue"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una lingua"
           }
         },
         "ja" : {
@@ -2819,6 +3119,12 @@
             "value" : "Effacer"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2876,6 +3182,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacer les filtres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella filtri"
           }
         },
         "ja" : {
@@ -2937,6 +3249,12 @@
             "value" : "Effacer les recherches récentes"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella le ricerche recenti"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2994,6 +3312,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi"
           }
         },
         "ja" : {
@@ -3055,6 +3379,12 @@
             "value" : "Collection"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collezione"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3112,6 +3442,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se connecter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connetti"
           }
         },
         "ja" : {
@@ -3173,6 +3509,12 @@
             "value" : "Continuer"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3230,6 +3572,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger cet album"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare questo album"
           }
         },
         "ja" : {
@@ -3291,6 +3639,12 @@
             "value" : "Impossible de charger cet artiste"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare questo artista"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3348,6 +3702,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger cette personne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare questa persona"
           }
         },
         "ja" : {
@@ -3409,6 +3769,12 @@
             "value" : "Impossible de charger ce titre"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare questo titolo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3466,6 +3832,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger votre historique. %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare la cronologia. %@"
           }
         },
         "ja" : {
@@ -3527,6 +3899,12 @@
             "value" : "Créer"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3584,6 +3962,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Créer la playlist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea playlist"
           }
         },
         "ja" : {
@@ -3645,6 +4029,12 @@
             "value" : "Format de date"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato data"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3702,6 +4092,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella"
           }
         },
         "ja" : {
@@ -3763,6 +4159,12 @@
             "value" : "Supprimer %@ ?"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminare %@?"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3820,6 +4222,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer la playlist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina playlist"
           }
         },
         "ja" : {
@@ -3881,6 +4289,12 @@
             "value" : "Décroissant"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decrescente"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3938,6 +4352,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Détails"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettagli"
           }
         },
         "ja" : {
@@ -3999,6 +4419,12 @@
             "value" : "Classe d’appareil : %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classe del dispositivo: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4056,6 +4482,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diagnostic"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostica"
           }
         },
         "ja" : {
@@ -4117,6 +4549,12 @@
             "value" : "Disque %lld"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disco %lld"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4174,6 +4612,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Téléchargement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download"
           }
         },
         "ja" : {
@@ -4235,6 +4679,12 @@
             "value" : "Plage dynamique"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gamma dinamica"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4292,6 +4742,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier l’ordre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica ordine"
           }
         },
         "ja" : {
@@ -4353,6 +4809,12 @@
             "value" : "Huit"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otto"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4410,6 +4872,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Épisodes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episodi"
           }
         },
         "ja" : {
@@ -4471,6 +4939,12 @@
             "value" : "Bonus"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4528,6 +5002,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favoris"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferiti"
           }
         },
         "ja" : {
@@ -4589,6 +5069,12 @@
             "value" : "Filtrer"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtra"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4646,6 +5132,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filtre : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtro: %@"
           }
         },
         "ja" : {
@@ -4707,6 +5199,12 @@
             "value" : "Filtres"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtri"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4764,6 +5262,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trouver des sous-titres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca sottotitoli"
           }
         },
         "ja" : {
@@ -4825,6 +5329,12 @@
             "value" : "Cinq"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinque"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4882,6 +5392,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Police"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carattere"
           }
         },
         "ja" : {
@@ -4943,6 +5459,12 @@
             "value" : "Oublier"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimentica"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5000,6 +5522,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quatre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quattro"
           }
         },
         "ja" : {
@@ -5061,6 +5589,12 @@
             "value" : "Genre"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genere"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5118,6 +5652,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obtenir un nouveau code"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni un nuovo codice"
           }
         },
         "ja" : {
@@ -5179,6 +5719,12 @@
             "value" : "Allez sur %@ sur votre téléphone ou votre ordinateur et saisissez ce code, ou scannez le code QR."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai su %@ dal telefono o dal computer e inserisci questo codice, o scansiona il codice QR."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5236,6 +5782,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aller à l’album"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai all’album"
           }
         },
         "ja" : {
@@ -5297,6 +5849,12 @@
             "value" : "Aller à la page"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai alla pagina"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5354,6 +5912,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Taille de la grille"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensioni della griglia"
           }
         },
         "ja" : {
@@ -5415,6 +5979,12 @@
             "value" : "Groupes"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppi"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5472,6 +6042,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Porte le nom d’un de vos serveurs, à une autre adresse : ne l’ouvrez que s’il est à vous."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha il nome di uno dei tuoi server a un altro indirizzo: aprilo solo se è tuo."
           }
         },
         "ja" : {
@@ -5533,6 +6109,12 @@
             "value" : "Masquées"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascoste"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5590,6 +6172,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Historique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cronologia"
           }
         },
         "ja" : {
@@ -5651,6 +6239,12 @@
             "value" : "Accueil"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5708,6 +6302,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'apparence de Pley pour vous sur cet appareil. Chaque profil garde la sienne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’aspetto di Pley per te su questo dispositivo. Ogni profilo ha il suo."
           }
         },
         "ja" : {
@@ -5769,6 +6369,12 @@
             "value" : "En cours"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In uso"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5828,6 +6434,12 @@
             "value" : "Ce programme est terminé."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È terminato."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5885,6 +6497,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elle lit ce que ces filtres trouvent, au fil des changements de la bibliothèque."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduce ciò che trovano questi filtri, man mano che la libreria cambia."
           }
         },
         "ja" : {
@@ -6012,6 +6630,30 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Le sue %lld di connessioni sono in uso:"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La sua unica connessione è in uso:"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Le sue %lld connessioni sono in uso:"
+                }
+              }
+            }
+          }
+        },
         "ja" : {
           "variations" : {
             "plural" : {
@@ -6131,6 +6773,12 @@
             "value" : "Aller à %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai a %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6188,6 +6836,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langue"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lingua"
           }
         },
         "ja" : {
@@ -6249,6 +6903,12 @@
             "value" : "Bibliothèques"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Librerie"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6306,6 +6966,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bibliothèque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libreria"
           }
         },
         "ja" : {
@@ -6367,6 +7033,12 @@
             "value" : "Écouter"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascolta"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6424,6 +7096,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Direct"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diretta"
           }
         },
         "ja" : {
@@ -6485,6 +7163,12 @@
             "value" : "TV en direct"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV in diretta"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6542,6 +7226,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger la TV en direct"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare la TV in diretta"
           }
         },
         "ja" : {
@@ -6603,6 +7293,12 @@
             "value" : "La TV en direct n’est pas ouverte à ce profil. Un administrateur peut l’ouvrir dans l’application web de Pley, sous Paramètres → TV en direct."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La TV in diretta non è disponibile per questo profilo. Un amministratore può attivarla nell’app web di Pley, in Impostazioni → TV in diretta."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6660,6 +7356,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento"
           }
         },
         "ja" : {
@@ -6721,6 +7423,12 @@
             "value" : "Chargement…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6778,6 +7486,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verrouillé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloccato"
           }
         },
         "ja" : {
@@ -6839,6 +7553,12 @@
             "value" : "Moi"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Io"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6896,6 +7616,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Informations sur le média"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Info multimediali"
           }
         },
         "ja" : {
@@ -6957,6 +7683,12 @@
             "value" : "Plus"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altro"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7014,6 +7746,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titres similaires"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titoli simili"
           }
         },
         "ja" : {
@@ -7075,6 +7813,12 @@
             "value" : "Autres groupes"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altri gruppi"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7132,6 +7876,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déplacer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta"
           }
         },
         "ja" : {
@@ -7193,6 +7943,12 @@
             "value" : "Descendre"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta giù"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7250,6 +8006,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Monter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta su"
           }
         },
         "ja" : {
@@ -7311,6 +8073,12 @@
             "value" : "Montez ou descendez, puis appuyez sur Sélectionner"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai su o giù, poi premi Seleziona"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7368,6 +8136,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Films et séries"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film e serie"
           }
         },
         "ja" : {
@@ -7429,6 +8203,12 @@
             "value" : "Films, séries, personnes et musique"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film, serie, persone e musica"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7486,6 +8266,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Musique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musica"
           }
         },
         "ja" : {
@@ -7547,6 +8333,12 @@
             "value" : "Bibliothèques de musique"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Librerie musicali"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7604,6 +8396,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mot de passe requis"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiede la password"
           }
         },
         "ja" : {
@@ -7665,6 +8463,12 @@
             "value" : "Inédit"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima TV"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7722,6 +8526,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouvelle playlist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova playlist"
           }
         },
         "ja" : {
@@ -7783,6 +8593,12 @@
             "value" : "Titre de la nouvelle playlist"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titolo della nuova playlist"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7840,6 +8656,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suivant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanti"
           }
         },
         "ja" : {
@@ -7901,6 +8723,12 @@
             "value" : "À suivre %@ · %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A seguire %@ · %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7958,6 +8786,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neuf"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nove"
           }
         },
         "ja" : {
@@ -8019,6 +8853,12 @@
             "value" : "Aucun album pour l’instant."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora nessun album."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8076,6 +8916,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune chaîne pour l’instant. Les chaînes apparaissent ici dès qu’un administrateur ajoute un fournisseur IPTV dans l’application web de Pley."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora nessun canale. I canali appaiono qui quando un amministratore aggiunge un provider IPTV nell’app web di Pley."
           }
         },
         "ja" : {
@@ -8137,6 +8983,12 @@
             "value" : "Aucun épisode pour l’instant."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora nessun episodio."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8194,6 +9046,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas de guide pour cette chaîne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna guida per questo canale"
           }
         },
         "ja" : {
@@ -8255,6 +9113,12 @@
             "value" : "Aucune information pour ce créneau"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna informazione per quest’ora"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8312,6 +9176,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun serveur trouvé sur ce réseau. Activez Bonjour dans Paramètres → Réseau du serveur, ou ajoutez-le par son adresse."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun server trovato su questa rete. Attiva Bonjour in Impostazioni → Rete del server, o aggiungilo tramite il suo indirizzo."
           }
         },
         "ja" : {
@@ -8373,6 +9243,12 @@
             "value" : "Aucun titre pour l’instant."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora nessun brano."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8430,6 +9306,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non noté"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senza valutazione"
           }
         },
         "ja" : {
@@ -8491,6 +9373,12 @@
             "value" : "Non vu"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non visto"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8548,6 +9436,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun programme en ce moment"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente in guida adesso"
           }
         },
         "ja" : {
@@ -8609,6 +9503,12 @@
             "value" : "Aucune lecture en cours"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente in riproduzione"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8666,6 +9566,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun de ses titres n’est dans vos bibliothèques."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuno dei suoi titoli è nelle tue librerie."
           }
         },
         "ja" : {
@@ -8727,6 +9633,12 @@
             "value" : "Rien à lire ici pour l’instant."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora niente da riprodurre qui."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8786,6 +9698,12 @@
             "value" : "En cours de lecture"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In riproduzione"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8840,6 +9758,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
@@ -8904,6 +9828,12 @@
             "value" : "Désactivé"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivato"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8961,6 +9891,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivato"
           }
         },
         "ja" : {
@@ -9022,6 +9958,12 @@
             "value" : "En cours"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In onda ora"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9079,6 +10021,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sur ce réseau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su questa rete"
           }
         },
         "ja" : {
@@ -9140,6 +10088,12 @@
             "value" : "Un"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uno"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9197,6 +10151,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri"
           }
         },
         "ja" : {
@@ -9258,6 +10218,12 @@
             "value" : "Ouvrir %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9315,6 +10281,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre sa page"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre la sua pagina"
           }
         },
         "ja" : {
@@ -9376,6 +10348,12 @@
             "value" : "Ouvre sa page. Maintenez pour le retirer."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre la sua pagina. Tieni premuto per rimuoverlo."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9433,6 +10411,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre l’artiste"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre l’artista"
           }
         },
         "ja" : {
@@ -9494,6 +10478,12 @@
             "value" : "Ouvre la collection"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre la collezione"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9551,6 +10541,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre sa page"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre la sua pagina"
           }
         },
         "ja" : {
@@ -9612,6 +10608,12 @@
             "value" : "Ouvre la collection de cette bibliothèque"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre la collezione di questa libreria"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9669,6 +10671,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autres chaînes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altri canali"
           }
         },
         "ja" : {
@@ -9730,6 +10738,12 @@
             "value" : "Code PIN"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9787,6 +10801,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fait partie de"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fa parte di"
           }
         },
         "ja" : {
@@ -9848,6 +10868,12 @@
             "value" : "Fait partie de %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fa parte di %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9905,6 +10931,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa"
           }
         },
         "ja" : {
@@ -9966,6 +10998,12 @@
             "value" : "Met en pause"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mette in pausa"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10023,6 +11061,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci"
           }
         },
         "ja" : {
@@ -10084,6 +11128,12 @@
             "value" : "Lire à partir d’ici"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci da qui"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10141,6 +11191,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire depuis le début"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci dall’inizio"
           }
         },
         "ja" : {
@@ -10202,6 +11258,12 @@
             "value" : "Lire l’épisode suivant automatiquement"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci automaticamente l’episodio successivo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10259,6 +11321,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduzione"
           }
         },
         "ja" : {
@@ -10320,6 +11388,12 @@
             "value" : "Lecture"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduzione"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10377,6 +11451,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Playlists"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist"
           }
         },
         "ja" : {
@@ -10438,6 +11518,12 @@
             "value" : "Contenu"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenuto"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10495,6 +11581,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le lit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo riproduce"
           }
         },
         "ja" : {
@@ -10556,6 +11648,12 @@
             "value" : "Reprend la lecture"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprende la riproduzione"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10613,6 +11711,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lit l’album à partir de ce titre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduce l’album da questo brano"
           }
         },
         "ja" : {
@@ -10674,6 +11778,12 @@
             "value" : "Pour : Films et séries"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per: Film e serie"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10731,6 +11841,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour : Musique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per: Musica"
           }
         },
         "ja" : {
@@ -10792,6 +11908,12 @@
             "value" : "Pley ne voit pas votre réseau local"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley non vede la tua rete locale"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10849,6 +11971,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Position"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posizione"
           }
         },
         "ja" : {
@@ -10910,6 +12038,12 @@
             "value" : "Précédent"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precedente"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10967,6 +12101,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code QR pour autoriser Pley"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice QR per autorizzare Pley"
           }
         },
         "ja" : {
@@ -11028,6 +12168,12 @@
             "value" : "Qualité"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualità"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11085,6 +12231,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valuta"
           }
         },
         "ja" : {
@@ -11146,6 +12298,12 @@
             "value" : "Recherches récentes"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerche recenti"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11203,6 +12361,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouté récemment"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascoltati di recente"
           }
         },
         "ja" : {
@@ -11264,6 +12428,12 @@
             "value" : "Regardées récemment"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visti di recente"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11321,6 +12491,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recharger"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricarica"
           }
         },
         "ja" : {
@@ -11382,6 +12558,12 @@
             "value" : "Retirer"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11439,6 +12621,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer de l’historique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi dalla cronologia"
           }
         },
         "ja" : {
@@ -11500,6 +12688,12 @@
             "value" : "Retirer de Ma liste"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi da La mia lista"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11557,6 +12751,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer des favoris"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi dai preferiti"
           }
         },
         "ja" : {
@@ -11618,6 +12818,12 @@
             "value" : "Renommer"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rinomina"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11675,6 +12881,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renommer la playlist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rinomina playlist"
           }
         },
         "ja" : {
@@ -11736,6 +12948,12 @@
             "value" : "Demandes"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richieste"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11793,6 +13011,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Résolution"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risoluzione"
           }
         },
         "ja" : {
@@ -11854,6 +13078,12 @@
             "value" : "Identique à la langue audio"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La stessa dell’audio"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11911,6 +13141,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva"
           }
         },
         "ja" : {
@@ -11972,6 +13208,12 @@
             "value" : "Enregistrer comme playlist intelligente"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva come playlist intelligente"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12029,6 +13271,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechercher"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca"
           }
         },
         "ja" : {
@@ -12090,6 +13338,12 @@
             "value" : "La recherche a échoué. %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca non riuscita. %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12147,6 +13401,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherchez des films, des séries, des personnes et de la musique."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca film, serie, persone e musica."
           }
         },
         "ja" : {
@@ -12208,6 +13468,12 @@
             "value" : "Relance la recherche"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripete la ricerca"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12265,6 +13531,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherche en cours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca in corso"
           }
         },
         "ja" : {
@@ -12326,6 +13598,12 @@
             "value" : "Recherche…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca in corso…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12383,6 +13661,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout voir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi tutto"
           }
         },
         "ja" : {
@@ -12444,6 +13728,12 @@
             "value" : "Tout voir, %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi tutto, %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12501,6 +13791,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveurs"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
           }
         },
         "ja" : {
@@ -12562,6 +13858,12 @@
             "value" : "Paramètres"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12619,6 +13921,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sept"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sette"
           }
         },
         "ja" : {
@@ -12680,6 +13988,12 @@
             "value" : "Afficher"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12737,6 +14051,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir plus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra altro"
           }
         },
         "ja" : {
@@ -12798,6 +14118,12 @@
             "value" : "Affichées"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibili"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12855,6 +14181,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affiche ce qu’on peut en faire"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra cosa puoi farci"
           }
         },
         "ja" : {
@@ -12916,6 +14248,12 @@
             "value" : "Aléatoire"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casuale"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12973,6 +14311,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se connecter à %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi a %@"
           }
         },
         "ja" : {
@@ -13034,6 +14378,12 @@
             "value" : "Se déconnecter"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esci"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13091,6 +14441,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se déconnecter de %@ ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uscire da %@?"
           }
         },
         "ja" : {
@@ -13152,6 +14508,12 @@
             "value" : "Six"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sei"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13211,6 +14573,12 @@
             "value" : "Taille"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensioni"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13265,6 +14633,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intelligente"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intelligente"
@@ -13329,6 +14703,12 @@
             "value" : "Trier"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordina"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13386,6 +14766,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trier par"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordina per"
           }
         },
         "ja" : {
@@ -13447,6 +14833,12 @@
             "value" : "Tri : %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordine: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13504,6 +14896,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son uniquement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo audio"
           }
         },
         "ja" : {
@@ -13565,6 +14963,12 @@
             "value" : "Langue des sous-titres"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lingua dei sottotitoli"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13622,6 +15026,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sous-titres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sottotitoli"
           }
         },
         "ja" : {
@@ -13683,6 +15093,12 @@
             "value" : "Changer de profil"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia profilo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13740,6 +15156,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passe à une autre bibliothèque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passa a un’altra libreria"
           }
         },
         "ja" : {
@@ -13801,6 +15223,12 @@
             "value" : "Système reprend votre style de sous-titres défini dans Réglages de l’Apple TV → Accessibilité → Sous-titres et sous-titrage codé. Position ne déplace que les sous-titres texte."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistema usa il tuo stile dei sottotitoli da Impostazioni di Apple TV → Accessibilità → Sottotitoli e CC. Posizione sposta solo i sottotitoli testuali."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13858,6 +15286,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La chaîne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il canale"
           }
         },
         "ja" : {
@@ -13919,6 +15353,12 @@
             "value" : "Le code expire dans %@."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il codice scade tra %@."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13976,6 +15416,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Celle du fichier par défaut"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quella predefinita del file"
           }
         },
         "ja" : {
@@ -14037,6 +15483,12 @@
             "value" : "Le guide n’en dit pas plus."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La guida non dice altro."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14094,6 +15546,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ses titres restent dans vos bibliothèques."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I suoi titoli restano nelle tue librerie."
           }
         },
         "ja" : {
@@ -14155,6 +15613,12 @@
             "value" : "Thème"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14212,6 +15676,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trois"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tre"
           }
         },
         "ja" : {
@@ -14273,6 +15743,12 @@
             "value" : "Format de l’heure"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato ora"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14330,6 +15806,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titolo"
           }
         },
         "ja" : {
@@ -14391,6 +15873,12 @@
             "value" : "Pour trouver les serveurs chez vous, autorisez Pley dans Réglages → Confidentialité → Réseau local. Vous pouvez toujours ajouter un serveur par son adresse."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per trovare i server di casa, consenti Pley in Impostazioni → Privacy → Rete locale. Puoi comunque aggiungere server tramite il loro indirizzo."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14448,6 +15936,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bande-annonce"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trailer"
           }
         },
         "ja" : {
@@ -14509,6 +16003,12 @@
             "value" : "Réessayer"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14566,6 +16066,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réessayer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova"
           }
         },
         "ja" : {
@@ -14627,6 +16133,12 @@
             "value" : "Aller à la chaîne"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sintonizza"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14684,6 +16196,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement de la chaîne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sintonizzazione"
           }
         },
         "ja" : {
@@ -14745,6 +16263,12 @@
             "value" : "Chargement de la chaîne…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sintonizzazione…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14802,6 +16326,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deux"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due"
           }
         },
         "ja" : {
@@ -14863,6 +16393,12 @@
             "value" : "Annuler"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14920,6 +16456,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler le retrait"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla rimozione"
           }
         },
         "ja" : {
@@ -14981,6 +16523,12 @@
             "value" : "Non vu"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non visto"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15038,6 +16586,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Haut et bas changent de chaîne. Sélectionner affiche plus d’options."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su e giù cambiano canale. Seleziona mostra altre opzioni."
           }
         },
         "ja" : {
@@ -15099,6 +16653,12 @@
             "value" : "À suivre"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A seguire"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15156,6 +16716,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser l’ordre du serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa l’ordine del server"
           }
         },
         "ja" : {
@@ -15217,6 +16783,12 @@
             "value" : "Utiliser l’ordre des bibliothèques du serveur"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa l’ordine delle librerie del server"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15274,6 +16846,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versione"
           }
         },
         "ja" : {
@@ -15335,6 +16913,12 @@
             "value" : "Vidéo"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15392,6 +16976,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affichage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista"
           }
         },
         "ja" : {
@@ -15453,6 +17043,12 @@
             "value" : "En attente de votre autorisation…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa della tua autorizzazione…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15510,6 +17106,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regarder ici à la place"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda qui invece"
           }
         },
         "ja" : {
@@ -15571,6 +17173,12 @@
             "value" : "Regarder maintenant"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda adesso"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15628,6 +17236,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visto"
           }
         },
         "ja" : {
@@ -15689,6 +17303,12 @@
             "value" : "La langue de Pley pour vous, sur tous les appareils où vous vous connectez. Automatique suit la langue de chaque appareil."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lingua di Pley per te, su tutti i dispositivi da cui accedi. Automatico segue la lingua di ogni dispositivo."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15746,6 +17366,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La langue de Pley sur cet appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lingua di Pley su questo dispositivo."
           }
         },
         "ja" : {
@@ -15807,6 +17433,12 @@
             "value" : "Ce que Pley envoie avec chaque demande de lecture"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa invia Pley con ogni richiesta di riproduzione"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15864,6 +17496,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qui regarde ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chi sta guardando?"
           }
         },
         "ja" : {
@@ -15925,6 +17563,12 @@
             "value" : "Année"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anno"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15982,6 +17626,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Votre note"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua valutazione"
           }
         },
         "ja" : {
@@ -16043,6 +17693,12 @@
             "value" : "Vos serveurs"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi server"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16102,6 +17758,12 @@
             "value" : "Zéro"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zero"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16159,6 +17821,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dans le rôle de %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nel ruolo di %@"
           }
         },
         "ja" : {
@@ -16226,6 +17894,12 @@
             "value" : "Enregistrer comme…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva playlist intelligente"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16289,6 +17963,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina"
           }
         },
         "ja" : {
@@ -16356,6 +18036,12 @@
             "value" : "Désactivés"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivati"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16415,6 +18101,12 @@
             "value" : "le serveur"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il server"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16472,6 +18164,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo server"
           }
         },
         "ja" : {
