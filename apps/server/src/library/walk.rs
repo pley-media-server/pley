@@ -19,6 +19,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::DirEntry;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
 
 use parking_lot::{Condvar, Mutex};
 use same_file::Handle;
@@ -63,6 +64,14 @@ const SAMPLE_DIRS: &[&str] = &["sample", "samples"];
 /// folders took 14 to 20 s to walk one folder at a time and 2 to 3 s sixteen
 /// at a time; a local disk was 2 to 5 times faster too.
 const WALK_THREADS: usize = 16;
+/// Of those, the threads that list folders from the start; each listing that
+/// takes longer than [`SLOW_LISTING`] has another join them. macOS has the
+/// threads on a disk of its own wait for one another: 8,000 folders took
+/// 0.5 s and 5 s of processor time sixteen at a time, and 0.14 s and 0.3 s
+/// two at a time.
+const WALK_THREADS_FIRST: usize = if cfg!(target_os = "macos") { 2 } else { WALK_THREADS };
+/// Longer than a folder takes to list but on a share, or a slow disk.
+const SLOW_LISTING: Duration = Duration::from_millis(1);
 
 /// Kinds of bonus material (Plex's extra types).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -595,14 +604,14 @@ pub fn walk_part(roots: &[PathBuf], kind: LibraryKind, parts: &[Part]) -> Walked
 /// [`walk`] with `threads` threads listing folders, the calling one
 /// included, of the `parts` of the library folders when given.
 fn walk_with(roots: &[PathBuf], kind: LibraryKind, parts: Option<&[Part]>, threads: usize) -> Walked {
-    let walker = Walker::new(roots, kind, parts);
+    let walker = &Walker::new(roots, kind, parts);
     let found = std::thread::scope(|scope| {
         let helpers: Vec<_> = (1..threads)
-            .map_while(|_| {
-                std::thread::Builder::new().name("pley-walk".into()).spawn_scoped(scope, || walker.work()).ok()
+            .map_while(|n| {
+                std::thread::Builder::new().name("pley-walk".into()).spawn_scoped(scope, move || walker.work(n)).ok()
             })
             .collect();
-        let mut found = vec![walker.work()];
+        let mut found = vec![walker.work(0)];
         for helper in helpers {
             // A panic fails the scan, as it did with one thread.
             found.push(helper.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)));
@@ -625,6 +634,9 @@ struct Queue {
     folders: Vec<Folder>,
     /// Folders being listed, which may add more.
     listing: usize,
+    /// How many of the threads, the first ones, list folders now
+    /// ([`WALK_THREADS_FIRST`]). The others wait.
+    listers: usize,
 }
 
 /// A folder to list.
@@ -736,13 +748,17 @@ impl Found {
 struct Listing<'w, 'a> {
     walker: &'w Walker<'a>,
     subfolders: Vec<Folder>,
+    since: Instant,
 }
 
 impl Drop for Listing<'_, '_> {
     fn drop(&mut self) {
         let mut queue = self.walker.queue.lock();
         queue.listing -= 1;
-        let wake = !self.subfolders.is_empty() || queue.listing == 0;
+        // A thread that panics is gone: another takes its place.
+        let more = self.since.elapsed() > SLOW_LISTING || std::thread::panicking();
+        queue.listers += usize::from(more);
+        let wake = more || !self.subfolders.is_empty() || queue.listing == 0;
         queue.folders.append(&mut self.subfolders);
         drop(queue);
         if wake {
@@ -761,28 +777,32 @@ impl<'a> Walker<'a> {
             };
             Some(Folder { trail: Trail::new(path.clone(), None), root, part })
         });
-        Self { roots, kind, queue: Mutex::new(Queue { folders: folders.collect(), listing: 0 }), ready: Condvar::new() }
+        let queue = Queue { folders: folders.collect(), listing: 0, listers: WALK_THREADS_FIRST };
+        Self { roots, kind, queue: Mutex::new(queue), ready: Condvar::new() }
     }
 
-    /// Lists folders until there are none left.
-    fn work(&self) -> Found {
+    /// Lists folders until there are none left, as the thread numbered `n`.
+    fn work(&self, n: usize) -> Found {
         let mut found = Found::default();
-        while let Some(folder) = self.next() {
-            let mut listing = Listing { walker: self, subfolders: Vec::new() };
+        while let Some(folder) = self.next(n) {
+            let mut listing = Listing { walker: self, subfolders: Vec::new(), since: Instant::now() };
             self.list(&folder, &mut found, &mut listing.subfolders);
         }
         found
     }
 
-    /// The next folder to list, once there is one; `None` when all are listed.
-    fn next(&self) -> Option<Folder> {
+    /// The next folder for thread `n` to list, once there is one; `None` when
+    /// all are listed.
+    fn next(&self, n: usize) -> Option<Folder> {
         let mut queue = self.queue.lock();
         loop {
-            if let Some(folder) = queue.folders.pop() {
+            if n < queue.listers
+                && let Some(folder) = queue.folders.pop()
+            {
                 queue.listing += 1;
                 return Some(folder);
             }
-            if queue.listing == 0 {
+            if queue.listing == 0 && queue.folders.is_empty() {
                 return None;
             }
             self.ready.wait(&mut queue);
@@ -1004,7 +1024,6 @@ impl<'a> Walker<'a> {
 mod tests {
     use std::collections::BTreeMap;
     use std::ffi::OsString;
-    use std::time::Instant;
 
     use walkdir::WalkDir;
 
