@@ -149,10 +149,10 @@ private fun LazyListScope.tracks(page: ItemPage, actions: TvPageActions, first: 
 }
 
 /**
- * More: the whole summary when the hero cut it, Request more seasons of a
- * show that lacks some (its Discover page, the season picker open), the
- * profile's rating, then going to the show or season, and the collections
- * it is part of.
+ * More: the tagline and whole summary when there is a tagline or the hero
+ * cut the summary, Request more seasons of a show that lacks some (its
+ * Discover page, the season picker open), the profile's rating, then going
+ * to the show or season, and the collections it is part of.
  */
 private fun LazyListScope.more(
     page: ItemPage,
@@ -164,7 +164,7 @@ private fun LazyListScope.more(
     close: () -> Unit,
 ) {
     item(key = "title", contentType = PANEL_TITLE) { PanelTitle(stringResource(R.string.tv_item_more)) }
-    if (summaryCut) {
+    if (summaryCut || page.tagline != null) {
         item(key = "summary", contentType = PANEL_ROW) { PanelRow(stringResource(R.string.tv_item_full_summary), icon = PleyIcons.Info, onClick = onSummary) }
     }
     if (request != null && request.more) {

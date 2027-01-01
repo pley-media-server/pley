@@ -122,6 +122,7 @@ jobs:
     with:
       release: true
       version: ${{ fromJSON(needs.prepare.outputs.versions || '{}').desktop }}
+      tag: ${{ needs.prepare.outputs.tag }}
 
   android:
     name: Android
@@ -317,3 +318,31 @@ jobs:
             gh release create "$TAG" "${files[@]}" "${args[@]}"
           fi
           echo "$TITLE: $(gh release view "$TAG" --json url --jq .url)" >> "$GITHUB_STEP_SUMMARY"
+      # Installed AppImages look for a newer one in this release, whose tag
+      # stays the same (desktop.yml). Its .zsync names the AppImage in the
+      # release above, which nobody can download while it is a draft.
+      - name: AppImage updates
+        if: contains(fromJSON(needs.prepare.outputs.units), 'desktop')
+        env:
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          if ! gh release view desktop-appimage-updates > /dev/null 2>&1; then
+            gh release create desktop-appimage-updates --target "$GITHUB_SHA" --prerelease --title "Pley Desktop: AppImage updates" \
+              --notes "The Linux AppImage looks here for its newest version. To install Pley, use the [download page](https://pley.media/download)."
+          fi
+          if [ "$DRAFT" = true ]; then
+            echo "::warning::AppImages won't find this version until its .zsync is in the desktop-appimage-updates release (docs/RELEASING.md)"
+            exit 0
+          fi
+          mkdir updates
+          for file in dist/pley-desktop-*.AppImage.zsync; do
+            name=${file##*/}
+            cp "$file" "updates/pley-desktop-${name#pley-desktop-*-}"
+          done
+          # An older release run again leaves a newer one's .zsync in place.
+          named=$(gh release download desktop-appimage-updates --pattern '*.zsync' --output - 2> /dev/null | sed -n 's|^URL: .*/download/\([^/]*\)/.*|\1|p' || true)
+          if [ "$(printf '%s\n' "$named" "$TAG" | sort -V | tail -n 1)" != "$TAG" ]; then
+            echo "::notice::AppImages are on $named already, which is newer"
+            exit 0
+          fi
+          gh release upload desktop-appimage-updates updates/* --clobber

@@ -35,6 +35,8 @@ over the old one. If you remove the old one, you have to sign in again.
 - **Android phone or tablet**: open the new file on the device.
 - **Samsung TV**: install the new file
   [the same way, from the same computer](../apps/samsung.md#update-pley).
+- **Linux, with the AppImage**: replace the file, or let
+  [an AppImage manager](../apps/desktop.md#update-pley) do it.
 - **Any other app**: install the new file [the way you did the first one](../apps.md).
 
 ## Go back to an older version

@@ -890,6 +890,7 @@ def item() -> ET.Element:
                 midtexture=tex("round4.png", colordiffuse=L.ACCENT, border=4),
             ),
             label(L.GUTTER, 420, L.TEXT_WIDTH, 34, L.FONT_CAPTION, L.MUTED, id_=L.ITEM_GENRES),
+            label(L.GUTTER, 470, L.TEXT_WIDTH, 40, L.FONT_BODY, L.FG_75, id_=L.ITEM_TAGLINE),
             textbox(L.GUTTER, 470, L.TEXT_WIDTH, 126, L.FONT_BODY_LARGE, L.FG_85, id_=L.ITEM_SUMMARY),
             label(L.GUTTER, 560, L.TEXT_WIDTH, 34, L.FONT_CAPTION, L.FG, id_=L.ITEM_CREDITS),
             group(L.ITEM_BUTTONS_BOX, L.GUTTER, 600, 1600, L.BUTTON + L.BUTTON_LABEL_ROOM, [buttons]),

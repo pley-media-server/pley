@@ -479,9 +479,9 @@ async fn tv_app_cors(request: axum::extract::Request, next: axum::middleware::Ne
 /// pley or `blob:`, and no other site may frame them.
 const CONTENT_SECURITY_POLICY: &str = "default-src 'self'; script-src 'self'; style-src 'self'; \
     img-src 'self' data: blob: https://image.tmdb.org https://covers.openlibrary.org https://archive.org \
-    https://*.us.archive.org https://m.media-amazon.com; media-src 'self' blob:; worker-src 'self' blob:; \
-    connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; \
-    frame-ancestors 'none'";
+    https://*.us.archive.org https://*.ca.archive.org https://m.media-amazon.com; media-src 'self' blob:; \
+    worker-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; \
+    form-action 'self'; frame-ancestors 'none'";
 
 /// `Some(None)` for an explicit `null`, `None` when the field is absent.
 pub(crate) fn nullable<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<'de>>(
