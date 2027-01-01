@@ -31,7 +31,6 @@ use tokio::sync::Semaphore;
 
 use crate::dovi::{NAL_DV_RPU, NAL_PREFIX_SEI, SEI_T35, SeiMessage, nal_type, sei_messages};
 use crate::probe::PROBE_WAIT;
-use crate::readable::bounded;
 use crate::sets::{Sets, data_of};
 
 /// How many of the video's first packets a probe has decoded.
@@ -138,11 +137,19 @@ pub struct Said {
 impl Opening {
     /// Looks at the file at `path` with one of `permits`; an address is only
     /// told apart, each look at one being a request. Where that takes too
-    /// long, as on a share that doesn't answer, nothing is known.
+    /// long, as on a share that doesn't answer, nothing is known, and as
+    /// little where others that do have all the permits: what they wait for
+    /// holds up no file elsewhere.
     pub async fn of(path: &Path, permits: Arc<Semaphore>) -> anyhow::Result<Self> {
+        let Ok(permit) = permits.try_acquire_owned() else { return Self::told_apart(path).await };
         let file = path.to_owned();
-        match bounded(permits, LONGEST_LOOK, move || Some(look(&file))).await {
-            Ok(Some(opening)) => Ok(opening),
+        // (Held by the look, which goes on when nobody waits for it.)
+        let look = tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            look(&file)
+        });
+        match tokio::time::timeout(LONGEST_LOOK, look).await {
+            Ok(Ok(opening)) => Ok(opening),
             _ => Self::told_apart(path).await,
         }
     }
@@ -1053,7 +1060,9 @@ pub(crate) mod tests {
         // Others that hang hold every permit.
         let _hung = permits.clone().acquire_owned().await.unwrap();
         tokio::time::pause();
+        let started = tokio::time::Instant::now();
         let opening = Opening::of(&film, permits).await.unwrap();
+        assert!(started.elapsed() < Duration::from_secs(1), "it waited for them: {:?}", started.elapsed());
         assert!(opening.mp4 && opening.tail.is_none() && opening.first.is_none());
     }
 

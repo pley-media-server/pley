@@ -102,8 +102,9 @@ fn decoded_as(video: &MediaStream) -> DecodedAs {
 /// Probes a playback waits for, read at the same time beside the others.
 const URGENT_PROBES: usize = 2;
 
-/// Files read here at once: one on a share that stopped answering holds its
-/// thread until the share does, and the threads are also others'.
+/// Files read here at once, whole or their start: one on a share that stopped
+/// answering holds its thread until the share does, and the threads are also
+/// others'.
 const READS_AT_ONCE: usize = 64;
 /// How long a file's first probe may take.
 pub(crate) const PROBE_WAIT: Duration = Duration::from_secs(120);
@@ -125,7 +126,7 @@ impl Prober {
             urgent: Semaphore::new(URGENT_PROBES),
             looks: Arc::new(Semaphore::new(LOOKS_AT_ONCE)),
             reads: Arc::new(Semaphore::new(READS_AT_ONCE)),
-            openings: Arc::new(Semaphore::new(concurrency.max(1))),
+            openings: Arc::new(Semaphore::new(READS_AT_ONCE)),
             cache: Mutex::default(),
             decoded: Mutex::default(),
         }
