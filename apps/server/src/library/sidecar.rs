@@ -127,15 +127,13 @@ impl Sidecars {
                 .map(|(owner, stem)| (owner.to_path_buf(), composed(&stem.to_string_lossy()).to_lowercase()));
             let mut subtitles = Vec::new();
             for name in names {
-                let written = composed(&name);
-                let lower = written.to_ascii_lowercase();
+                let lower = composed(&name).to_lowercase();
                 if let Some((stem, ext)) = lower.rsplit_once('.')
                     && IMAGE_EXTENSIONS.contains(&ext)
                 {
                     let images = index.images.entry(dir.clone()).or_default();
                     images.entry(stem.to_owned()).or_insert_with(|| name.clone());
                 }
-                let lower = written.to_lowercase();
                 let Some((base, ext)) = lower.rsplit_once('.') else { continue };
                 if NFO_EXTENSIONS.contains(&ext) {
                     let nfos = index.nfos.entry(dir.clone()).or_default();
@@ -172,7 +170,7 @@ impl Sidecars {
     /// (`poster` finds `Poster.JPG`).
     pub fn image(&self, dir: &Path, bases: &[String]) -> Option<PathBuf> {
         let images = self.images.get(dir)?;
-        bases.iter().find_map(|base| images.get(&composed(base).to_ascii_lowercase())).map(|name| dir.join(name))
+        bases.iter().find_map(|base| images.get(&composed(base).to_lowercase())).map(|name| dir.join(name))
     }
 
     /// The NFO file named after `video`, next to it (`Movie (2020).mkv` finds
@@ -455,6 +453,12 @@ mod tests {
             let languages: Vec<_> = subs.iter().map(|s| s.language.as_deref()).collect();
             assert_eq!(languages, [Some("eng"), Some("fre")], "{subs:?}");
             assert!(subs[0].path.ends_with(&names[1]), "{subs:?}");
+        }
+        // Nor does a capital matter, with its accent apart or not.
+        for (video, picture) in [("e\u{301}toile", "E\u{301}toile"), ("\u{e9}toile", "\u{c9}toile")] {
+            let (dir, picture) = (Path::new("/m"), format!("{picture}-poster.jpg"));
+            let index = sidecars(&[(dir, &[&picture])]);
+            assert_eq!(index.image(dir, &[format!("{video}-poster")]), Some(dir.join(&picture)));
         }
         // Another letter is another name.
         let index = sidecars(&[(Path::new("/m"), &["Amelie.nfo"])]);
