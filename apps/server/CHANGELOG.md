@@ -31,6 +31,11 @@ describes how they are made.
 - On the web and on a Chromecast or an AirPlay device, a shorter version of a
   movie or an episode left late in a longer one starts over instead of ending
   at once.
+- An episode whose file has a short name, such as `show.102.mkv`, takes its
+  season and number from its own folder, such as `Show.S01E02.720p-GROUP`. The
+  next scan corrects those already in the library.
+- An episode's title keeps the number it starts with, as in `S01E02 - 31st
+  Street`, when it comes from the file's name.
 
 ## [0.2.1] - 2026-12-30
 

@@ -38,6 +38,8 @@ tv/
 - Number episodes in the order they aired. DVD order gives them the wrong details.
 - `1x02` works too, and so does `02 - The Ferry.mkv` in a season's folder.
 - A file with two episodes, like `S01E03-E04`, is listed as the first one.
+- A file with a short name takes the number of its own folder, like
+  `Paper.Lanterns.S01E02.720p-GROUP/pl102.mkv`.
 - A show can be on several drives. Give its folder the same name on each.
 - Two shows with the same name need the year in the folder's name, or [an
   id](#add-an-id-to-get-the-right-match).
