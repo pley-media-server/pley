@@ -318,7 +318,13 @@ describe("WebhooksSettings", () => {
   });
 
   it("previews what is sent about the events chosen", async () => {
-    const requests = serve([], { "GET /api/webhooks/example": () => ({ body: '{"content":"Ana asked for The Quiet Harbor"}' }) });
+    let next = Promise.resolve();
+    const requests = serve([], {
+      "GET /api/webhooks/example": async () => {
+        await next;
+        return { body: '{"content":"Ana asked for The Quiet Harbor"}' };
+      },
+    });
     const user = userEvent.setup();
     renderWithProviders(<WebhooksSettings />);
     await user.click(await screen.findByRole("button", { name: /Discord/ }));
@@ -327,7 +333,12 @@ describe("WebhooksSettings", () => {
     expect(await within(dialog).findByText(/Ana asked for The Quiet Harbor/)).toBeInTheDocument();
     const event = within(dialog).getByRole("combobox", { name: "Event to preview" });
     expect(within(event).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual(["library.added", "request.created", "request.available"]);
+    // The one shown stays until the next is here.
+    let arrive = () => {};
+    next = new Promise((resolve) => (arrive = resolve));
     await user.selectOptions(event, "request.created");
+    expect(within(dialog).getByText(/Ana asked for The Quiet Harbor/)).toBeInTheDocument();
+    arrive();
     await waitFor(() => expect(requests.filter((r) => r.path.startsWith("/api/webhooks/example"))).toHaveLength(2));
     // An event no longer chosen gives its place to the first that is.
     await user.click(within(dialog).getByRole("checkbox", { name: "Someone asks for a title" }));

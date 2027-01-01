@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { Id, Timestamp } from "./types";
 
@@ -206,6 +206,8 @@ export function useWebhookExample(format: WebhookFormat, event: WebhookEvent) {
   return useQuery({
     queryKey: webhookKeys.example(format, event),
     queryFn: () => api.get<{ body: string }>(`/api/webhooks/example?format=${format}&event=${event}`),
+    // The one before stays until the next is here, or the form would jump.
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -92,7 +92,7 @@ export function TipIcon({ label, className, children }: { label: string; classNa
 }
 
 /** What a webhook sends, laid out to read, with a button that copies it. */
-export function JsonBody({ body }: { body: string }) {
+export function JsonBody({ body, className }: { body: string; className?: string }) {
   const { t } = useTranslation("common");
   const [copied, setCopied] = useState(false);
   const pretty = (() => {
@@ -118,7 +118,7 @@ export function JsonBody({ body }: { body: string }) {
       >
         {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}
       </TipButton>
-      <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all pr-10 font-mono text-xs leading-relaxed text-fg/90">{pretty}</pre>
+      <pre className={cn("max-h-80 overflow-auto whitespace-pre-wrap break-all pr-10 font-mono text-xs leading-relaxed text-fg/90", className)}>{pretty}</pre>
     </div>
   );
 }

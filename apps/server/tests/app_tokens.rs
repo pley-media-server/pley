@@ -154,6 +154,7 @@ pub(crate) const ADMIN: &[(&str, &str)] = &[
     ("DELETE", "/api/live/tuners/{channel}"),
     ("GET", "/api/webhooks"),
     ("POST", "/api/webhooks"),
+    ("GET", "/api/webhooks/example"),
     ("POST", "/api/webhooks/test"),
     ("PATCH", "/api/webhooks/{id}"),
     ("DELETE", "/api/webhooks/{id}"),

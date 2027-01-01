@@ -142,8 +142,9 @@ function Preview({ format, events }: { format: WebhookFormat; events: WebhookEve
         </Select>
         <p className="text-xs text-subtle">{t("webhooks.form.previewHint")}</p>
       </div>
-      <div className="min-h-24 rounded-md bg-surface-2/60 p-3">
-        {example.data ? <JsonBody body={example.data.body} /> : example.isError ? <p className="text-xs text-danger">{errorMessage(example.error)}</p> : null}
+      {/* As high for every event, so that the form doesn't move as another is chosen. */}
+      <div className="h-80 rounded-md bg-surface-2/60 p-3">
+        {example.data ? <JsonBody body={example.data.body} className="h-74" /> : example.isError ? <p className="text-xs text-danger">{errorMessage(example.error)}</p> : null}
       </div>
     </>
   );
