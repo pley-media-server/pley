@@ -12,19 +12,25 @@
 //! has the titles that no longer do rescanned meanwhile
 //! ([`Changes::take_settled`]), which adds and updates titles and takes
 //! none away.
+//!
+//! What scans leave out (hidden and system folders, samples) isn't watched
+//! where folders are watched one by one, and changes there count nowhere
+//! ([`super::watches`]).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use notify::{RecommendedWatcher, RecursiveMode, Watcher};
+use notify::event::{CreateKind, ModifyKind, RenameMode};
+use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use parking_lot::Mutex;
 use tokio::sync::mpsc;
 
 use super::scanner::Scanner;
 use super::scope::MOST_PATHS;
-use super::walk::is_subtitle_folder;
+use super::walk::{change_counts, is_subtitle_folder};
+use super::watches::{self, Root, Watched, holders, outermost, watch_folders};
 use super::{LibraryRow, get_library, list_libraries};
 use crate::db::Db;
 use crate::settings::SettingsStore;
@@ -33,6 +39,8 @@ const QUIET_PERIOD: Duration = Duration::from_secs(10);
 /// How long changes wait for the whole library to go quiet before the
 /// titles that are quiet are rescanned without the others.
 const LONGEST_WAIT: Duration = Duration::from_secs(5 * 60);
+/// How long a watcher let go of has to give its watches back.
+const LET_GO_WAIT: Duration = Duration::from_secs(5);
 
 /// What the file system says.
 #[derive(Debug)]
@@ -115,93 +123,235 @@ impl Changes {
     }
 }
 
+/// The system's notifications, for as long as it is kept.
+struct Armed {
+    watcher: RecommendedWatcher,
+    /// Disconnected once the watcher has ended, its watches given back.
+    ended: std::sync::mpsc::Receiver<()>,
+}
+
+impl Armed {
+    /// Notifications sent to `tx`; folders that may be new, and need a watch
+    /// of their own, to `new_folders`.
+    fn new(
+        roots: &[Root],
+        tx: mpsc::UnboundedSender<Notice>,
+        new_folders: mpsc::UnboundedSender<PathBuf>,
+    ) -> notify::Result<Self> {
+        let (ends, ended) = std::sync::mpsc::channel::<()>();
+        let roots: BTreeSet<PathBuf> = roots.iter().map(|root| root.path.clone()).collect();
+        // It runs on notify's own thread, which adds the watches: asking for
+        // one here would wait for itself.
+        let watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+            let _ends = &ends;
+            let Ok(event) = res else { return };
+            if event.need_rescan() {
+                let _ = tx.send(Notice::Missed(event.paths));
+                // Folders made may be among what was lost.
+                if watches::ONE_BY_ONE {
+                    for root in &roots {
+                        let _ = new_folders.send(root.clone());
+                    }
+                }
+                return;
+            }
+            let new = watches::ONE_BY_ONE && may_add_folder(event.kind);
+            if matches!(event.kind, EventKind::Access(_)) {
+                return;
+            }
+            for path in event.paths {
+                if new {
+                    let _ = new_folders.send(path.clone());
+                }
+                let _ = tx.send(Notice::Changed(path));
+            }
+        })?;
+        Ok(Self { watcher, ended })
+    }
+
+    /// Watches the library folders `roots`, and says why one isn't, and
+    /// whether the system watches no more folders.
+    fn watch(&mut self, roots: &[Root]) -> (BTreeMap<PathBuf, String>, bool) {
+        let (mut problems, mut ran_out) = (BTreeMap::new(), false);
+        // A folder several libraries have is watched once.
+        for root in roots.iter().map(|root| &root.path).collect::<BTreeSet<_>>() {
+            let watched = if watches::ONE_BY_ONE {
+                self.watch_below(roots, root)
+            } else {
+                Watched { folders: 1, problem: self.watcher.watch(root, RecursiveMode::Recursive).err() }
+            };
+            ran_out |= watched.ran_out();
+            if let Some(err) = watched.problem {
+                problems.insert(root.clone(), problem(root, &err));
+            }
+        }
+        (problems, ran_out)
+    }
+
+    /// Watches `folder`, and the folders in it, one by one.
+    fn watch_below(&mut self, roots: &[Root], folder: &Path) -> Watched {
+        watch_folders(roots, folder, |folder| self.watcher.watch(folder, RecursiveMode::NonRecursive))
+    }
+
+    /// Lets go of the watches, and waits until they are given back.
+    fn end(self) {
+        drop(self.watcher);
+        let _ = self.ended.recv_timeout(LET_GO_WAIT);
+    }
+}
+
+/// Whether what an event of this kind names may be a folder that wasn't
+/// there before. That a folder was moved in isn't told from a file.
+fn may_add_folder(kind: EventKind) -> bool {
+    matches!(kind, EventKind::Create(CreateKind::Folder) | EventKind::Modify(ModifyKind::Name(RenameMode::To)))
+}
+
+/// Why the library folder `root` isn't watched, or not all of it.
+fn problem(root: &Path, err: &notify::Error) -> String {
+    format!("{}: {err}", root.display())
+}
+
 pub struct LibraryWatcher {
     db: Db,
     scanner: Arc<Scanner>,
     settings: Arc<SettingsStore>,
-    watcher: Mutex<Option<RecommendedWatcher>>,
-    roots: Arc<Mutex<Vec<(PathBuf, i64)>>>,
-    /// Why folders aren't watched, though they should be.
-    problems: Mutex<Vec<String>>,
+    armed: Mutex<Option<Armed>>,
+    roots: Mutex<Arc<[Root]>>,
+    /// Why folders aren't watched, though they should be, by library folder
+    /// (by no path: all of them). Written with `armed` held.
+    problems: Mutex<BTreeMap<PathBuf, String>>,
+    /// One [`Self::reload`] at a time: the last one has the libraries as
+    /// they are.
+    reloading: tokio::sync::Mutex<()>,
     tx: mpsc::UnboundedSender<Notice>,
+    new_folders: mpsc::UnboundedSender<PathBuf>,
 }
 
 impl LibraryWatcher {
     pub fn new(db: Db, scanner: Arc<Scanner>, settings: Arc<SettingsStore>) -> Arc<Self> {
         let (tx, rx) = mpsc::unbounded_channel();
+        let (new_folders, added) = mpsc::unbounded_channel();
         let watcher = Arc::new(Self {
             db,
             scanner,
             settings,
-            watcher: Mutex::new(None),
-            roots: Arc::default(),
+            armed: Mutex::new(None),
+            roots: Mutex::new(Arc::new([])),
             problems: Mutex::default(),
+            reloading: tokio::sync::Mutex::default(),
             tx,
+            new_folders,
         });
         tokio::spawn(watcher.clone().debounce(rx));
         tokio::spawn(watcher.clone().periodic());
+        if watches::ONE_BY_ONE {
+            tokio::spawn(watcher.clone().follow(added));
+        }
         watcher
     }
 
     /// Why library folders aren't watched, though they should be: one for
     /// each folder, or one for them all.
     pub fn problems(&self) -> Vec<String> {
-        self.problems.lock().clone()
+        self.problems.lock().values().cloned().collect()
     }
 
     /// Re-read the library list and (re)arm filesystem watches.
-    pub async fn reload(&self) {
-        let libraries = match list_libraries(&self.db).await {
-            Ok(libs) => libs,
-            Err(err) => {
-                tracing::warn!("cannot load libraries for watching: {err}");
-                return;
+    pub async fn reload(self: &Arc<Self>) {
+        // A task of its own, which goes on when the request that asked for
+        // it is dropped.
+        let watcher = self.clone();
+        let reload = tokio::spawn(async move {
+            let _turn = watcher.reloading.lock().await;
+            let libraries = match list_libraries(&watcher.db).await {
+                Ok(libs) => libs,
+                Err(err) => {
+                    tracing::warn!("cannot load libraries for watching: {err}");
+                    return;
+                }
+            };
+            let roots = libraries.iter().flat_map(|library| {
+                let (id, kind) = (library.id, library.kind());
+                library.paths().into_iter().map(move |path| Root { path, library: id, kind })
+            });
+            *watcher.roots.lock() = roots.collect();
+            let arming = watcher.clone();
+            if let Err(err) = tokio::task::spawn_blocking(move || arming.arm()).await {
+                tracing::warn!("watching library folders failed: {err}");
             }
-        };
-        let roots: Vec<(PathBuf, i64)> =
-            libraries.iter().flat_map(|l| l.paths().into_iter().map(move |p| (p, l.id))).collect();
-        *self.roots.lock() = roots.clone();
+        });
+        let _ = reload.await;
+    }
 
+    /// Watches the library folders as they now are, in place of those watched
+    /// before. Folders made meanwhile wait for it ([`Self::follow`]).
+    fn arm(&self) {
+        let roots = self.roots.lock().clone();
+        let mut armed = self.armed.lock();
         // notify's watcher on Windows wakes ten times a second for as long
         // as it lives: none without folders to watch.
         if !self.settings.get().watch_libraries || roots.is_empty() {
-            *self.watcher.lock() = None;
+            *armed = None;
             self.problems.lock().clear();
             return;
         }
-        let tx = self.tx.clone();
-        let created = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
-            if let Ok(event) = res {
-                if event.need_rescan() {
-                    let _ = tx.send(Notice::Missed(event.paths));
-                    return;
-                }
-                if matches!(event.kind, notify::EventKind::Access(_)) {
-                    return;
-                }
-                for path in event.paths {
-                    let _ = tx.send(Notice::Changed(path));
-                }
-            }
-        });
-        let mut watcher = match created {
-            Ok(w) => w,
+        let mut new = match Armed::new(&roots, self.tx.clone(), self.new_folders.clone()) {
+            Ok(new) => new,
             Err(err) => {
                 tracing::warn!("file watching unavailable: {err}");
-                *self.problems.lock() = vec![err.to_string()];
+                *self.problems.lock() = BTreeMap::from([(PathBuf::new(), err.to_string())]);
                 return;
             }
         };
-        let mut problems = Vec::new();
-        // A folder several libraries have is watched once.
-        for root in roots.iter().map(|(root, _)| root).collect::<BTreeSet<_>>() {
-            if let Err(err) = watcher.watch(root, RecursiveMode::Recursive) {
-                tracing::warn!("cannot watch {}: {err}", root.display());
-                problems.push(format!("{}: {err}", root.display()));
-            }
+        let (mut problems, ran_out) = new.watch(&roots);
+        // The watches before these count too for as long as they are held,
+        // which is until now so that no change goes unnoticed: without them
+        // there may be enough.
+        if ran_out && let Some(old) = armed.take() {
+            old.end();
+            (problems, _) = new.watch(&roots);
+            let _ = self.tx.send(Notice::Missed(roots.iter().map(|root| root.path.clone()).collect()));
+        }
+        for problem in problems.values() {
+            tracing::warn!("cannot watch {problem}");
         }
         *self.problems.lock() = problems;
-        *self.watcher.lock() = Some(watcher);
+        *armed = Some(new);
+    }
+
+    /// Watches the folders made in, or moved into, those watched one by one.
+    async fn follow(self: Arc<Self>, mut added: mpsc::UnboundedReceiver<PathBuf>) {
+        let mut paths = Vec::new();
+        while added.recv_many(&mut paths, 4096).await > 0 {
+            let (watcher, paths) = (self.clone(), std::mem::take(&mut paths));
+            if let Err(err) = tokio::task::spawn_blocking(move || watcher.watch_added(paths)).await {
+                tracing::warn!("watching new folders failed: {err}");
+            }
+        }
+    }
+
+    fn watch_added(&self, paths: Vec<PathBuf>) {
+        let mut armed = self.armed.lock();
+        let Some(armed) = armed.as_mut() else { return };
+        let roots = self.roots.lock().clone();
+        for folder in outermost(&roots, paths) {
+            let watched = armed.watch_below(&roots, &folder);
+            if let Some(err) = watched.problem {
+                let mut problems = self.problems.lock();
+                for root in holders(&roots, &folder).into_values() {
+                    problems.entry(root.path.clone()).or_insert_with(|| {
+                        let problem = problem(&root.path, &err);
+                        tracing::warn!("cannot watch {problem}");
+                        problem
+                    });
+                }
+            }
+            // What was put in it before it was watched went unnoticed.
+            if watched.folders > 0 {
+                let is_root = roots.iter().any(|root| root.path == folder);
+                let _ = self.tx.send(if is_root { Notice::Missed(vec![folder]) } else { Notice::Changed(folder) });
+            }
+        }
     }
 
     async fn debounce(self: Arc<Self>, mut rx: mpsc::UnboundedReceiver<Notice>) {
@@ -299,24 +449,25 @@ impl LibraryWatcher {
 
 /// Notes `notice`, come `at`, in the changes `pending` for the libraries of
 /// `roots`: a change waits for its library to go quiet again.
-fn note(pending: &mut HashMap<i64, Changes>, roots: &[(PathBuf, i64)], notice: Notice, at: Instant) {
+fn note(pending: &mut HashMap<i64, Changes>, roots: &[Root], notice: Notice, at: Instant) {
     fn changes(pending: &mut HashMap<i64, Changes>, id: i64, at: Instant) -> &mut Changes {
         let changes = pending.entry(id).or_insert_with(|| Changes::new(at));
         changes.last = at;
         changes
     }
     match notice {
-        // A recording being written (`.pley-recordings`) changes every
-        // moment for hours: its library would never go quiet. It is scanned
-        // when it is moved into the library.
-        Notice::Changed(path) if path.components().any(|c| c.as_os_str() == crate::livetv::paths::TEMP_DIR) => {}
+        // What scans leave out doesn't count: a recording being written
+        // (`.pley-recordings`) or a NAS making thumbnails (`@eaDir`) changes
+        // every moment for hours, and its library would never go quiet.
         Notice::Changed(path) => {
             for (id, root) in holders(roots, &path) {
-                changes(pending, id, at).add(root, path.clone());
+                if path.strip_prefix(&root.path).is_ok_and(|rel| change_counts(rel, root.kind)) {
+                    changes(pending, id, at).add(&root.path, path.clone());
+                }
             }
         }
         Notice::Missed(paths) if paths.is_empty() => {
-            let mut ids: Vec<i64> = roots.iter().map(|(_, id)| *id).collect();
+            let mut ids: Vec<i64> = roots.iter().map(|root| root.library).collect();
             ids.sort_unstable();
             ids.dedup();
             for id in ids {
@@ -333,53 +484,18 @@ fn note(pending: &mut HashMap<i64, Changes>, roots: &[(PathBuf, i64)], notice: N
     }
 }
 
-/// The libraries a changed path is in, each with its folder that holds the
-/// path: the deepest, as a library's folders can be nested. Libraries can
-/// share a folder, or have one inside another's.
-fn holders<'a>(roots: &'a [(PathBuf, i64)], path: &Path) -> BTreeMap<i64, &'a Path> {
-    let mut holders: BTreeMap<i64, &Path> = BTreeMap::new();
-    for (root, id) in roots.iter().filter(|(root, _)| path.starts_with(root)) {
-        let deepest = holders.entry(*id).or_insert(root);
-        // Both hold the path: one is inside the other.
-        if root.starts_with(&deepest) {
-            *deepest = root;
-        }
-    }
-    holders
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::library::LibraryKind;
 
-    #[test]
-    fn changes_go_to_every_library_that_holds_them_whatever_the_order() {
-        let movies = (PathBuf::from("/media/movies"), 1);
-        let kids = (PathBuf::from("/media/movies/kids"), 2);
-        let also_kids = (PathBuf::from("/media/movies/kids"), 3);
-        // The third has the folder around it too: the deepest is the one.
-        let all = (PathBuf::from("/media/movies"), 3);
-        let mut roots = [movies, kids, also_kids, all];
-        for _ in 0..2 {
-            let held = |path: &str| {
-                let held = holders(&roots, Path::new(path)).into_iter();
-                held.map(|(id, root)| (id, root.to_str().unwrap().to_owned())).collect::<Vec<_>>()
-            };
-            let own = |id: i64, root: &str| (id, root.to_owned());
-            assert_eq!(
-                held("/media/movies/kids/Up (2009)/Up.mkv"),
-                [own(1, "/media/movies"), own(2, "/media/movies/kids"), own(3, "/media/movies/kids")]
-            );
-            assert_eq!(held("/media/movies/Heat (1995).mkv"), [own(1, "/media/movies"), own(3, "/media/movies")]);
-            assert_eq!(held("/media/movies-4k/Heat (1995).mkv"), []);
-            assert_eq!(held("/media/music/Song.mp3"), []);
-            roots.reverse();
-        }
+    fn root(path: &str, library: i64, kind: LibraryKind) -> Root {
+        Root { path: PathBuf::from(path), library, kind }
     }
 
     #[test]
     fn a_change_waits_in_each_library_that_shares_the_folder() {
-        let roots = [(PathBuf::from("/media/movies"), 1), (PathBuf::from("/media/movies/kids"), 2)];
+        let roots = [root("/media/movies", 1, LibraryKind::Movies), root("/media/movies/kids", 2, LibraryKind::Movies)];
         let at = Instant::now();
         let mut pending = HashMap::new();
         let film = PathBuf::from("/media/movies/kids/Up (2009)/Up.mkv");
@@ -418,8 +534,97 @@ mod tests {
     }
 
     #[test]
+    fn what_scans_leave_out_is_no_change() {
+        let roots = [
+            root("/media/shared", 1, LibraryKind::Movies),
+            root("/media/shared", 2, LibraryKind::Music),
+            root("/media/shared/.own", 3, LibraryKind::Movies),
+        ];
+        let changed = |rel: &str| {
+            let mut pending = HashMap::new();
+            let path = Path::new("/media/shared").join(rel);
+            note(&mut pending, &roots, Notice::Changed(path), Instant::now());
+            let mut libraries: Vec<i64> = pending.into_keys().collect();
+            libraries.sort_unstable();
+            libraries
+        };
+        for left_out in
+            ["@eaDir/a.jpg", "A/@eaDir/a.flac/SYNOINDEX", "#recycle/Old.mkv", "A/.b.mkv.part", ".c", ".plexmatch"]
+        {
+            assert!(changed(left_out).is_empty(), "{left_out}");
+        }
+        assert_eq!(changed("A/a.flac"), [1, 2]);
+        assert_eq!(changed(""), [1, 2], "the library folder itself");
+        assert_eq!(changed("A/Sample/a.flac"), [2], "music has no samples");
+        assert_eq!(changed("A/.plexmatch"), [1], "a hint for the movies and shows of a folder");
+        assert_eq!(changed(".own/A/a.mkv"), [3]);
+    }
+
+    /// What the system watches, by the inode of each folder, as it says
+    /// itself. Other tests' watches are among them.
+    #[cfg(target_os = "linux")]
+    fn watched_inodes() -> std::collections::HashSet<u64> {
+        let fds = std::fs::read_dir("/proc/self/fdinfo").unwrap().flatten();
+        let infos = fds.filter_map(|fd| std::fs::read_to_string(fd.path()).ok()).collect::<String>();
+        let watches = infos.lines().filter(|line| line.starts_with("inotify "));
+        let inodes = watches.filter_map(|line| line.split(' ').find_map(|field| field.strip_prefix("ino:")));
+        inodes.map(|inode| u64::from_str_radix(inode, 16).unwrap()).collect()
+    }
+
+    /// Folders are watched as they come, whichever way, and those that
+    /// scans leave out never are.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn folders_are_watched_as_they_come_and_what_scans_leave_out_never_is() {
+        use std::os::unix::fs::MetadataExt;
+
+        let dir = crate::testing::tempdir();
+        let media = dir.path().join("media");
+        let folder = |rel: &str| std::fs::create_dir_all(media.join(rel)).unwrap();
+        folder("Band/Album/@eaDir/01 - Song.flac");
+        let mut config = crate::config::Config::for_data_dir(&dir.path().join("data"));
+        config.transcoder_path = Some(dir.path().join("no-transcoder-in-tests"));
+        let state = crate::state::AppState::init(config).await.unwrap();
+        sqlx::query("INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Music', 'music', ?, 0)")
+            .bind(serde_json::json!([media]).to_string())
+            .execute(&state.db.write)
+            .await
+            .unwrap();
+        let settings = serde_json::from_value(serde_json::json!({ "watch_libraries": true })).unwrap();
+        state.settings.update(&state.db, settings).await.unwrap();
+        state.watcher.reload().await;
+        assert_eq!(state.watcher.problems(), [""; 0]);
+
+        let is_watched = |rel: &str| watched_inodes().contains(&std::fs::metadata(media.join(rel)).unwrap().ino());
+        for rel in ["", "Band", "Band/Album"] {
+            assert!(is_watched(rel), "{rel}");
+        }
+        // Made one in the other, moved in whole, renamed, made again, and
+        // renamed from what scans leave out.
+        folder("New/Deep/Deeper/Deepest/@eaDir");
+        std::fs::create_dir_all(dir.path().join("outside/CD 1/@eaDir")).unwrap();
+        std::fs::rename(dir.path().join("outside"), media.join("Moved in")).unwrap();
+        std::fs::rename(media.join("Band"), media.join("Renamed")).unwrap();
+        folder("Again/One");
+        std::fs::remove_dir_all(media.join("Again")).unwrap();
+        folder("Again/Two");
+        folder(".unpacking/CD 1");
+        std::fs::rename(media.join(".unpacking"), media.join("Unpacked")).unwrap();
+        for rel in ["New/Deep/Deeper/Deepest", "Moved in/CD 1", "Renamed/Album", "Again/Two", "Unpacked/CD 1"] {
+            let deadline = Instant::now() + Duration::from_secs(20);
+            while !is_watched(rel) {
+                assert!(Instant::now() < deadline, "{rel} isn't watched");
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        }
+        for rel in ["Renamed/Album/@eaDir", "New/Deep/Deeper/Deepest/@eaDir", "Moved in/CD 1/@eaDir"] {
+            assert!(!is_watched(rel), "{rel} is watched");
+        }
+    }
+
+    #[test]
     fn changes_are_kept_by_library_until_there_are_too_many_to_trust() {
-        let roots = [(PathBuf::from("/media/movies"), 1), (PathBuf::from("/media/tv"), 2)];
+        let roots = [root("/media/movies", 1, LibraryKind::Movies), root("/media/tv", 2, LibraryKind::Shows)];
         let start = Instant::now();
         let mut pending = HashMap::new();
         let changed = |path: &str| Notice::Changed(PathBuf::from(path));
@@ -463,13 +668,12 @@ mod tests {
 
     #[test]
     fn what_is_quiet_is_rescanned_without_a_long_copy_beside_it() {
-        let root = PathBuf::from("/media/movies");
-        let roots = [(root.clone(), 1)];
+        let roots = [root("/media/movies", 1, LibraryKind::Movies)];
         let start = Instant::now();
         let at = |secs: u64| start + Duration::from_secs(secs);
         let mut pending = HashMap::new();
         let change = |pending: &mut HashMap<i64, Changes>, path: &str, secs| {
-            note(pending, &roots, Notice::Changed(root.join(path)), at(secs))
+            note(pending, &roots, Notice::Changed(roots[0].path.join(path)), at(secs))
         };
         let settled = |pending: &mut HashMap<i64, Changes>, secs| {
             let mut settled = pending.get_mut(&1).unwrap().take_settled(at(secs));

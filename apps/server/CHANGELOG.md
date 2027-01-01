@@ -9,6 +9,16 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Linux and NAS systems, Pley no longer watches folders that scans skip, such
+  as Synology's `@eaDir` and recycle bins, so large libraries are less likely to
+  reach the system's limit on watched folders.
+- Changes in those folders, such as a NAS making thumbnails, no longer delay
+  finding new files.
+- Editing a library no longer warns that the limit on watched folders is reached
+  when it isn't.
+
 ## [0.2.2] - 2027-01-01
 
 ### Added

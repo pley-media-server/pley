@@ -17,7 +17,7 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::DirEntry;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -239,6 +239,26 @@ pub fn left_out_folder(name: &str, kind: LibraryKind) -> bool {
     lower.starts_with('.')
         || SKIP_DIRS.contains(&lower.as_str())
         || (!kind.is_audio() && SAMPLE_DIRS.contains(&lower.as_str()))
+}
+
+/// Whether a walk of a library of `kind` goes into the folder at `rel` in
+/// one of its folders: nothing on the way there is left out, be it by its
+/// name ([`left_out_folder`]) or because that isn't UTF-8.
+pub fn goes_into(rel: &Path, kind: LibraryKind) -> bool {
+    rel.components().all(|component| match component {
+        Component::Normal(name) => name.to_str().is_some_and(|name| !left_out_folder(name, kind)),
+        // `..`: out of the library folder.
+        _ => false,
+    })
+}
+
+/// Whether a change at `rel`, a file or a folder in a folder of a library of
+/// `kind`, can change what a walk finds: hidden files and folders, system
+/// folders and samples don't, whatever the depth. A `.plexmatch` file is
+/// read in the folders of a library's folder.
+pub fn change_counts(rel: &Path, kind: LibraryKind) -> bool {
+    let hints = !kind.is_audio() && rel.components().nth(1).is_some() && is_plexmatch(rel);
+    goes_into(if hints { rel.parent().unwrap_or(rel) } else { rel }, kind)
 }
 
 #[derive(Debug, Default)]
@@ -651,8 +671,8 @@ struct Folder {
 /// A folder and the folders it is in, up to its library folder. A link to a
 /// folder is followed only if it doesn't lead back to one of them: the walk
 /// would go round in circles.
-struct Trail {
-    path: PathBuf,
+pub(super) struct Trail {
+    pub(super) path: PathBuf,
     /// Which folder it is on disk, looked up when a link first needs it (the
     /// handle stays open: that is what keeps the answer right).
     id: OnceLock<Option<Handle>>,
@@ -663,7 +683,7 @@ struct Trail {
 }
 
 impl Trail {
-    fn new(path: PathBuf, up: Option<Arc<Trail>>) -> Arc<Self> {
+    pub(super) fn new(path: PathBuf, up: Option<Arc<Trail>>) -> Arc<Self> {
         Arc::new(Self { path, id: OnceLock::new(), folder: OnceLock::new(), up })
     }
 
@@ -680,7 +700,7 @@ impl Trail {
 
     /// The folder on this trail that the link `link` (to a folder) leads
     /// back to, if any.
-    fn leads_back(&self, link: &Path) -> std::io::Result<Option<&Path>> {
+    pub(super) fn leads_back(&self, link: &Path) -> std::io::Result<Option<&Path>> {
         let target = Handle::from_path(link)?;
         let mut folder = Some(self);
         while let Some(trail) = folder {
