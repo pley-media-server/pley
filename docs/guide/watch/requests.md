@@ -21,7 +21,9 @@ If someone already asked for it, choose **Tell me too** to hear when it's ready.
 
 **Your requests**, beside **Discover**, shows how each one is going. Pley tells
 you in the app when it's approved, declined or ready. TVs only tell you when it's
-ready. There are no emails, and no notifications while Pley is closed.
+ready. There are no emails, and no notifications while Pley is closed. An
+administrator can have requests announced elsewhere, like in Discord, with a
+[webhook](../integrations/webhooks.md).
 
 **Withdraw** takes back a request that's still waiting. If one was declined, you
 can ask again after 30 days.

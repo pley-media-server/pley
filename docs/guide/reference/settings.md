@@ -229,6 +229,19 @@ In Docker, the container sets **Listen on** and **Port**.
 | **AirPlay devices** | The ones paired with the server. **Forget** removes one | None |
 | **Reached through a reverse proxy** | Addresses with a port, for [a proxy that leaves the port out](../server/reverse-proxy.md#when-your-address-has-a-port). Up to 16 | None |
 
+## Webhooks
+
+Each webhook has these. [Webhooks](../integrations/webhooks.md) has the steps.
+
+| Setting | What it does | Default |
+|---|---|---|
+| **Send to** | The service, which decides what a message looks like | Discord |
+| **Address** | Where messages go. Only its server is shown once saved | None |
+| **Name** | What the list and test messages call it | The service's |
+| **Events** | What it hears about | By service |
+| **Only some libraries or people** | Leaves out the others | All |
+| **Headers** | Sent with each message. A saved value is never shown again | None |
+
 ## Troubleshooting
 
 | Setting | What it does | Default |

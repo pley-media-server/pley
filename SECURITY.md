@@ -793,8 +793,9 @@ titles added, requests and who made them.
   a copy of the database or its backups doesn't hand them out: the
   whole address, as some services put their key in the host name. The
   settings show an address's scheme, host and port alone (most put their
-  key in the rest), a signing secret once, and a header's value never. A saved header's value goes only to the address it was saved
-  with: a new address takes it again.
+  key in the rest), a signing secret once, and a header's value never. A
+  saved header's value goes only to the address it was saved with: a new
+  address takes it again.
 - Webhooks go to `http` and `https` addresses, this computer's and the
   home network's included (Home Assistant, a script), as Radarr and Sonarr
   do. Never to a link-local address, where clouds answer for the machine

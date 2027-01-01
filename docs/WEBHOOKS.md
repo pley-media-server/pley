@@ -1,65 +1,39 @@
 # Webhooks
 
-Pley can tell other services what happens on it: a message in Discord when
-a film is added, the lights dimmed in Home Assistant when one starts, a
-notification on a phone when someone asks for a show, a script run when a
-request can't be sent. Administrators set webhooks up in the web app (and
-the desktop app), in **Settings → Webhooks**. This page is for them, and for
-anyone writing a service that takes Pley's webhooks.
+Pley tells other services what happens on it: playback, titles added and
+requests. Administrators set webhooks up in **Settings → Webhooks**
+([step by step](guide/integrations/webhooks.md)). This page is the reference:
+what is sent, when and in which form. [SECURITY.md](../SECURITY.md#webhooks)
+says how addresses and secrets are kept and where webhooks may go.
 
 ## Contents
 
-- [Adding a webhook](#adding-a-webhook)
 - [Services](#services)
 - [Events](#events)
 - [Deliveries](#deliveries)
 - [Pley's own format](#pleys-own-format)
   - [Checking the signature](#checking-the-signature)
-  - [Home Assistant](#home-assistant)
-- [Security](#security)
-
-## Adding a webhook
-
-**Settings → Webhooks → Add webhook** asks for:
-
-- **Send to**: the service, which decides what each delivery looks like
-  ([Services](#services)).
-- **Address**: the service's webhook address. The service's own steps
-  show under the field.
-- **Name**: how the list names it, and test messages too.
-- **Events**: what it's sent ([Events](#events)).
-- **Only some libraries or people** (optional): titles of these libraries
-  only, and these accounts' playback and requests only. Live TV and
-  requests aren't in a library, and are sent whichever libraries are
-  chosen; titles added aren't anyone's, and are sent whoever is chosen.
-- **Headers** (optional): headers sent with each delivery, for a service
-  that wants a key in one (an `Authorization` header for a protected ntfy
-  topic). Pley sets `Content-Type`, `Host` and the `webhook-` headers
-  itself.
-
-**Send test** sends a test to the address in the form before it is saved,
-and says how it went: delivered, or what the service answered. A test of
-an address not saved yet is unsigned: the secret is made as the webhook is
-added. Each webhook in the list has its own test button, an on/off switch,
-and its deliveries.
-
-A server keeps 50 webhooks at most.
 
 ## Services
 
-| Service | Address | What it gets |
-|---|---|---|
-| Discord | The channel's **Integrations → Webhooks → New Webhook → Copy Webhook URL** | An embed: what happened, the details, links to TMDB and IMDb, a request's poster. Nobody is mentioned |
-| Slack | An app's **Incoming Webhooks → Add New Webhook to Workspace** | A message. Mattermost's and Rocket.Chat's incoming webhooks take the same |
-| Telegram | `https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>`, with the token [@BotFather](https://t.me/BotFather) gave the bot | A plain-text message, without link previews |
-| ntfy | The topic's address, `https://ntfy.sh/<topic>` or on your own server | A notification with a title, a tag, and a link to the title on TMDB. A protected topic takes an `Authorization` header |
-| Gotify | `https://<server>/message?token=<application token>` | A notification with a title and a message |
-| Your own | Any address: Home Assistant's, n8n's, Node-RED's, a script's | [Pley's own format](#pleys-own-format): JSON, signed |
+| Service | What it gets |
+|---|---|
+| Discord | An embed: what happened, the details, links to TMDB and IMDb, a request's poster. Nobody is mentioned |
+| Slack | A message, which Mattermost's and Rocket.Chat's incoming webhooks take too |
+| Telegram | A plain-text message, without link previews |
+| ntfy | A notification with a title, a tag, and a link to the title on TMDB |
+| Gotify | A notification with a title and a message |
+| Home Assistant, your own | [Pley's own format](#pleys-own-format): JSON |
 
 The messages are in the server's language (**Settings → Server**). What
 titles and names say is escaped for each service, so a title can't
 mention `@everyone` on Discord, `<!channel>` on Slack or `@channel` on
 Mattermost, nor hide a link.
+
+A webhook can be limited to some libraries, which leaves Live TV and requests
+as they are, and to some accounts, which leaves titles added as they are. It
+can send up to 8 headers of its own, but not `Content-Type`, `Host` or the
+`webhook-` headers, which Pley sets. A server keeps 50 webhooks at most.
 
 ## Events
 
@@ -69,8 +43,8 @@ Mattermost, nor hide a link.
 | `playback.paused` | They pause it |
 | `playback.resumed` | They play it again after a pause |
 | `playback.stopped` | They stop it, or their player goes away: told 5 seconds after |
-| `playback.watched` | A title is played to its end: a play counted in its viewer's history (an audiobook in parts, once every part is) |
-| `library.added` | A scan added titles to a library: movies, episodes, albums and audiobooks, one event for the scan |
+| `playback.watched` | Pley counts a title as watched: a movie or an episode just before its credits, an audiobook in parts once every part is. Marking a title watched by hand isn't told, unless it was left near its end |
+| `library.added` | A scan added titles to a library: movies, episodes, albums and audiobooks, one event for the scan. A file renamed or moved isn't one added |
 | `request.created` | Someone asks for a movie or a show. An account whose requests are approved as it asks makes them approved already (`status` is `approved`), and no `request.approved` follows |
 | `request.approved` | A request is approved: one waiting for a decision, one declined, or one that couldn't be sent, approved again |
 | `request.declined` | A request is declined |
@@ -108,7 +82,7 @@ so a restart loses nothing, and sent from there:
 - A service's error that another attempt won't change (most `4xx`, a
   redirect) isn't tried again.
 - Playback events (`started`, `paused`, `resumed`, `stopped`) not sent
-  within 5 minutes of happening are given up: lights dimmed for a film
+  within 5 minutes of happening are given up: lights dimmed for a movie
   long over would be wrong. Others are given up after a day.
 - At most 500 deliveries wait for one webhook; past that, playback events
   are dropped first, then the oldest.
@@ -234,71 +208,5 @@ def verify(secret: str, headers: dict, body: bytes) -> bool:
     )
 ```
 
-### Home Assistant
-
-Choose **Home Assistant** under **Add webhook**: it is Pley's own format,
-with playback events chosen. In Home Assistant, make an automation with a
-**Webhook** trigger; its address is
-`http://<home assistant>:8123/api/webhook/<webhook id>`. The delivery's
-JSON is `trigger.json`:
-
-```yaml
-triggers:
-  - trigger: webhook
-    webhook_id: pley-living-room
-    allowed_methods: [POST]
-    local_only: true
-conditions:
-  - condition: template
-    value_template: "{{ trigger.json.data.device.name == 'Living room TV' }}"
-actions:
-  - choose:
-      - conditions: "{{ trigger.json.type in ['playback.started', 'playback.resumed'] }}"
-        sequence:
-          - action: light.turn_on
-            target: { entity_id: light.living_room }
-            data: { brightness_pct: 10 }
-      - conditions: "{{ trigger.json.type in ['playback.paused', 'playback.stopped'] }}"
-        sequence:
-          - action: light.turn_on
-            target: { entity_id: light.living_room }
-            data: { brightness_pct: 80 }
-```
-
 Home Assistant checks no signature: its webhook id is the key, so Pley
-shows no secret for it, and the address is best kept to yourself.
-
-## Security
-
-- Only administrators see and change webhooks, in the web app and the
-  desktop app. No app's token reaches them, `server` included.
-- A webhook's address, signing secrets and headers' values are sealed in
-  the database (ChaCha20-Poly1305) with a key derived from the data
-  folder's `secret.key`, so a copy of the database or its backups doesn't
-  hand them out: the whole address is sealed, as some services put their
-  key in the host name. The list shows an address's scheme, host and port
-  alone, since most put it in the rest; a header's value is never shown
-  again. A database brought over without its `secret.key` keeps its
-  webhooks, whose addresses are typed again; for Pley's own format, that
-  makes a new signing secret, shown once.
-- Saved header values go to the saved address only: a new address takes
-  them again.
-- Webhooks go to `http` and `https` addresses, the home network's and this
-  computer's included, never to a link-local address (where clouds answer
-  for the machine itself, 169.254.169.254), a cloud's other metadata
-  addresses, or an address that isn't a host's. An address typed as a
-  number is checked as it is saved and before each delivery; a name, on
-  each address it resolves to, as it is connected to. Redirects aren't
-  followed.
-- Of what a service answers, only an error's is read, 64 KiB at most, and
-  quoted only when it is the service's own message (a JSON `message`, a
-  short word): never a page. What it quotes of the address or the headers
-  is taken out (parts shorter than 4 characters, and the path's shorter
-  than 8 but ntfy's topic, aside), then cut to 300 characters, on one line.
-- A playback is named by a hash of its session's id, never the id, which
-  on the compatibility APIs stands for the token that started it.
-- The form warns before a plain `http` address beyond the home network:
-  what a delivery says, who plays what, can be read on the way.
-- Adding, changing, removing a webhook and a new secret are in the log,
-  with the administrator's name and the address's host without its first
-  part where it has three or more (`….m.pipedream.net`).
+shows no secret for it.

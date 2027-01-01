@@ -1346,7 +1346,7 @@
   },
   "webhooks": {
     "title": "Webhooks",
-    "description": "Tell other services what happens on Pley: a message in Discord when a film is added, the lights dimmed when one starts, a notification on your phone when someone asks for a show.",
+    "description": "Tell other services what happens on Pley: a message in Discord when a movie is added, the lights dimmed when one starts, a notification on your phone when someone asks for a show.",
     "add": "Add webhook",
     "couldntLoad": "Couldn't load the webhooks",
     "unavailable": "Webhooks need the server's secret.key, which it can't use now: its log says why.",
