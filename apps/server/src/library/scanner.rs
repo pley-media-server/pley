@@ -1598,7 +1598,7 @@ impl Scanner {
                 }
                 (None, None) => None,
             };
-            let written = writer.write(&mut tx, &file, outcome).await;
+            let written = writer.write(&mut tx, &file, outcome, is_new).await;
             if written.is_ok() && (file.hinted.is_some() || !is_new) {
                 sqlx::query(
                     "UPDATE media_files SET hinted = ?1 WHERE library_id = ?2 AND path = ?3 AND hinted IS NOT ?1",
@@ -1785,13 +1785,15 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// Writes `file` and the item it is in, whose id it gives (none for
-    /// bonus material whose movie or show isn't in the library yet).
+    /// Writes `file`, new to the library or not, and the item it is in, whose
+    /// id it gives (none for bonus material whose movie or show isn't in the
+    /// library yet).
     async fn write(
         &mut self,
         conn: &mut SqliteConnection,
         file: &FoundFile,
         outcome: ProbeOutcome,
+        is_new: bool,
     ) -> anyhow::Result<Option<i64>> {
         let (info, probed, link, as_it_is) = match outcome {
             ProbeOutcome::Ok(info) => (Some(*info), true, None, None),
@@ -1834,7 +1836,13 @@ impl<'a> Writer<'a> {
                 Some(key) => {
                     upsert_link(conn, self.library_id, item_id, file, key.as_deref(), &subs, self.force).await?
                 }
-                None => upsert_file(conn, self.library_id, item_id, file, info.as_ref(), &subs, probed).await?,
+                None => {
+                    // Only a file there before has markers, of a cut it may no longer be.
+                    if !is_new {
+                        forget_other_cut(conn, self.library_id, file, info.as_ref()).await?;
+                    }
+                    upsert_file(conn, self.library_id, item_id, file, info.as_ref(), &subs, probed).await?
+                }
             }
             return Ok(Some(item_id));
         };
@@ -1849,7 +1857,10 @@ impl<'a> Writer<'a> {
             Some(key) => {
                 upsert_link(&mut both, self.library_id, item_id, file, key.as_deref(), &subs, self.force).await?
             }
-            None => upsert_file(&mut both, self.library_id, item_id, file, info.as_ref(), &subs, probed).await?,
+            None => {
+                forget_other_cut(&mut both, self.library_id, file, info.as_ref()).await?;
+                upsert_file(&mut both, self.library_id, item_id, file, info.as_ref(), &subs, probed).await?
+            }
         }
         both.commit().await?;
         self.relinked.insert(id);
@@ -2361,6 +2372,18 @@ async fn upsert_item(conn: &mut SqliteConnection, library_id: i64, item: &NewIte
     .await
 }
 
+/// See [`crate::markers::forget_other_cut`].
+async fn forget_other_cut(
+    conn: &mut SqliteConnection,
+    library_id: i64,
+    file: &FoundFile,
+    info: Option<&MediaInfo>,
+) -> sqlx::Result<()> {
+    let duration_ms = info.and_then(|i| i.duration_ms);
+    crate::markers::forget_other_cut(conn, library_id, &path_str(&file.path), (file.size, file.mtime), duration_ms)
+        .await
+}
+
 async fn upsert_file(
     conn: &mut SqliteConnection,
     library_id: i64,
@@ -2375,8 +2398,6 @@ async fn upsert_file(
     let container = info
         .and_then(|i| i.container.clone())
         .or_else(|| file.path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()));
-    let (path, duration_ms) = (path_str(&file.path), info.and_then(|i| i.duration_ms));
-    crate::markers::forget_other_cut(conn, library_id, &path, (file.size, file.mtime), duration_ms).await?;
     let now = now();
     sqlx::query(
         "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, container, duration_ms, bitrate, width,
@@ -2396,11 +2417,11 @@ async fn upsert_file(
     )
     .bind(item_id)
     .bind(library_id)
-    .bind(path)
+    .bind(path_str(&file.path))
     .bind(file.size)
     .bind(file.mtime)
     .bind(container)
-    .bind(duration_ms)
+    .bind(info.and_then(|i| i.duration_ms))
     .bind(info.and_then(|i| i.bitrate))
     .bind(video.and_then(|v| v.width))
     .bind(video.and_then(|v| v.height))
