@@ -334,7 +334,10 @@ impl Transcoder {
     pub async fn probe(&self, path: &str) -> TranscoderResult<MediaInfo> {
         of_its_kind(path).await?;
         let req = ProbeRequest { path: path.to_owned(), urgent: false };
-        self.post_json("/v1/probe", &req, Duration::from_secs(150)).await
+        // ffprobe's 120 s and its looks at the frames and the tracks' ends,
+        // and the 70 s that reading the file without it, and a run that is
+        // given up on, may take first.
+        self.post_json("/v1/probe", &req, Duration::from_secs(220)).await
     }
 
     /// [`Transcoder::probe`] for someone waiting to play what is probed: it
