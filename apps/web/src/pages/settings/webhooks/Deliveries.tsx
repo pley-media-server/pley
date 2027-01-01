@@ -20,7 +20,7 @@ export function DeliveriesModal({ webhook, onClose }: { webhook: Webhook; onClos
       <p className="mb-4 text-sm text-muted">{t("webhooks.log.subtitle", { origin: webhook.origin ?? webhook.name })}</p>
       {deliveries.isPending ? (
         <PageSpinner />
-      ) : deliveries.isError ? (
+      ) : deliveries.isLoadingError ? (
         <EmptyState
           title={t("webhooks.log.couldntLoad")}
           description={errorMessage(deliveries.error)}

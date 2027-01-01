@@ -201,7 +201,7 @@ export function WebhookFormModal({
   const [secret, setSecret] = useState<string | null>(null);
   // A secret made as the webhook was saved, shown this once, with what to call it.
   const [shown, setShown] = useState<{ title: string; secret: string } | null>(null);
-  // The last test went to an address not saved yet: unsigned.
+  // The last test was of something not saved yet: unsigned.
   const [testedDraft, setTestedDraft] = useState(false);
 
   const address = url.trim();
@@ -212,13 +212,21 @@ export function WebhookFormModal({
   const libraryList = libraries.data ?? [];
   const people = users.data ?? [];
   const busy = create.isPending || update.isPending;
+  /** What was tested isn't what the form holds any more. */
+  const untest = () => {
+    test.reset();
+    setTestError(null);
+  };
+  const changeHeaders = (next: (now: HeaderRow[]) => HeaderRow[]) => {
+    setHeaders(next);
+    untest();
+  };
 
   const choose = (next: Preset) => {
     setChoice(next);
     if (!named) setName(t(`webhooks.formats.${next}.name`));
     if (!picked) setEventList(LOOKS[next].events);
-    test.reset();
-    setTestError(null);
+    untest();
   };
 
   const headerInputs = (): WebhookHeaderInput[] =>
@@ -230,6 +238,7 @@ export function WebhookFormModal({
   const problem = (): string | null => {
     if (!address) return t("webhooks.form.needAddress");
     if (retype) return t("webhooks.form.retypeHeaders");
+    if (headers.some((h) => !h.name.trim() && h.value.trim())) return t("webhooks.form.needHeaderName");
     if (headers.some((h) => h.name.trim() && !h.saved && !h.value.trim())) return t("webhooks.form.needValue");
     return null;
   };
@@ -239,7 +248,7 @@ export function WebhookFormModal({
     const wrong = problem();
     if (wrong) return setTestError(wrong);
     const asSaved = editing && !moved;
-    setTestedDraft(!asSaved);
+    setTestedDraft(!asSaved || webhook.format !== format);
     test.mutate(
       asSaved
         ? { id: webhook.id, name: name.trim() || webhook.name, format, headers: headerInputs() }
@@ -250,6 +259,8 @@ export function WebhookFormModal({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    // Enter pressed again while it saves would add it twice.
+    if (busy) return;
     setError(null);
     if (!name.trim()) return setError(t("webhooks.form.needName"));
     if (events.length === 0) return setError(t("webhooks.form.noEvents"));
@@ -259,15 +270,18 @@ export function WebhookFormModal({
     if ((libraryChoice && libraryChoice.length === 0) || (userChoice && userChoice.length === 0)) return setError(t("webhooks.form.pickOne"));
     const wrong = problem();
     if (wrong) return setError(wrong);
-    const fields = { name: name.trim(), format, events, library_ids: libraryChoice, user_ids: userChoice, headers: headerInputs() };
+    // The address too, though it is the saved one: another administrator may have changed it since, and
+    // the headers typed here are for this one.
+    const fields = { name: name.trim(), format, url: address, events, library_ids: libraryChoice, user_ids: userChoice, headers: headerInputs() };
     if (editing) {
       update.mutate(
-        { id: webhook.id, patch: { ...fields, ...(moved ? { url: address } : {}) } },
+        { id: webhook.id, patch: fields },
         {
           onSuccess: (saved) => {
             toast.success(t("webhooks.form.saved"));
-            // The address typed again made a new secret, the saved one being unreadable.
-            if (saved.secret) setShown({ title: t("webhooks.form.newSecretTitle", { name: saved.name }), secret: saved.secret });
+            // A new secret, for Pley's own format chosen now, or an unreadable one's address typed again.
+            // Home Assistant's webhook trigger checks no signature.
+            if (saved.secret && choice !== "homeassistant") setShown({ title: t("webhooks.form.newSecretTitle", { name: saved.name }), secret: saved.secret });
             else onClose();
           },
           onError: (err) => setError(errorMessage(err)),
@@ -275,12 +289,11 @@ export function WebhookFormModal({
       );
     } else {
       create.mutate(
-        { ...fields, url: address, enabled: true },
+        { ...fields, enabled: true },
         {
           onSuccess: (made) => {
             toast.success(t("webhooks.form.created", { name: made.name }));
             // Only Pley's own format is signed: its secret is shown this once.
-            // Home Assistant's webhook trigger checks no signature.
             if (made.format === "pley" && choice !== "homeassistant") {
               setShown({ title: t("webhooks.form.createdTitle", { name: made.name }), secret: made.secret });
             } else onClose();
@@ -424,8 +437,7 @@ export function WebhookFormModal({
               placeholder={LOOKS[choice].placeholder}
               onChange={(e) => {
                 setUrl(e.target.value);
-                test.reset();
-                setTestError(null);
+                untest();
               }}
               className="font-mono text-xs"
             />
@@ -545,7 +557,7 @@ export function WebhookFormModal({
                     maxLength={64}
                     autoComplete="off"
                     spellCheck={false}
-                    onChange={(e) => setHeaders((all) => all.map((x, j) => (j === i ? { ...x, name: e.target.value, saved: false } : x)))}
+                    onChange={(e) => changeHeaders((all) => all.map((x, j) => (j === i ? { ...x, name: e.target.value, saved: false } : x)))}
                     className="w-2/5 font-mono text-xs"
                   />
                   <TextInput
@@ -557,14 +569,14 @@ export function WebhookFormModal({
                     // Not a password of the user's: the browser mustn't offer or save one.
                     autoComplete="new-password"
                     spellCheck={false}
-                    onChange={(e) => setHeaders((all) => all.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))}
+                    onChange={(e) => changeHeaders((all) => all.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))}
                     className="min-w-0 flex-1 font-mono text-xs"
                   />
                   <TipButton
                     label={t("webhooks.form.removeHeader", { name: h.name || t("webhooks.form.headerName") })}
                     tip={t("common:actions.remove")}
                     size="sm"
-                    onClick={() => setHeaders((all) => all.filter((_, j) => j !== i))}
+                    onClick={() => changeHeaders((all) => all.filter((_, j) => j !== i))}
                     className="hover:text-danger"
                   >
                     <Trash2 className="size-4" />
@@ -576,7 +588,7 @@ export function WebhookFormModal({
                   size="sm"
                   variant="ghost"
                   icon={<Plus className="size-4" />}
-                  onClick={() => setHeaders((all) => [...all, { key: nextRow++, name: format === "ntfy" ? "Authorization" : "", value: "", saved: false }])}
+                  onClick={() => changeHeaders((all) => [...all, { key: nextRow++, name: format === "ntfy" ? "Authorization" : "", value: "", saved: false }])}
                 >
                   {t("webhooks.form.addHeader")}
                 </Button>
@@ -587,7 +599,8 @@ export function WebhookFormModal({
             </Disclosure>
           </div>
 
-          {editing && format === "pley" ? (
+          {/* One of another format has no secret yet: saving it as this one makes it. */}
+          {editing && format === "pley" && webhook.format === "pley" ? (
             <section className="space-y-2 rounded-lg border border-border p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">

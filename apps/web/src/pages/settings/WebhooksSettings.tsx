@@ -33,7 +33,8 @@ export function WebhooksSettings() {
   const [removing, setRemoving] = useState<Webhook | null>(null);
 
   if (webhooks.isPending) return <PageSpinner />;
-  if (webhooks.isError) {
+  // Only while there is nothing to show: a poll that fails mustn't close the form, or a secret shown once.
+  if (webhooks.isLoadingError) {
     return (
       <EmptyState
         title={t("webhooks.couldntLoad")}
@@ -118,7 +119,7 @@ export function WebhooksSettings() {
       {full ? <p className="text-xs text-subtle">{t("webhooks.atMost", { max })}</p> : null}
 
       {form ? (
-        <WebhookFormModal key={form.webhook?.id ?? form.preset} webhook={form.webhook} preset={form.preset} onClose={() => setForm(null)} />
+        <WebhookFormModal key={form.webhook?.id ?? form.preset} webhook={list.find((w) => w.id === form.webhook?.id) ?? form.webhook} preset={form.preset} onClose={() => setForm(null)} />
       ) : null}
       {log ? <DeliveriesModal webhook={list.find((w) => w.id === log.id) ?? log} onClose={() => setLog(null)} /> : null}
       <ConfirmModal
@@ -153,6 +154,8 @@ function WebhookCard({ webhook: w, onEdit, onLog, onRemove }: { webhook: Webhook
   const users = useUsers();
   const update = useUpdateWebhook();
   const test = useTestWebhook();
+  // How a test went is said until the webhook changes: it was of the webhook as it was.
+  const [testedAt, setTestedAt] = useState(w.updated_at);
   const toast = useToast();
 
   // A whole group by its name, else its events one by one.
@@ -228,7 +231,7 @@ function WebhookCard({ webhook: w, onEdit, onLog, onRemove }: { webhook: Webhook
             />
             <span className="min-w-0 break-words">{health.text}</span>
           </p>
-          {test.data || test.isError ? (
+          {testedAt === w.updated_at && (test.data || test.isError) ? (
             <div role="status" className="mt-2 text-xs">
               <TestResultLine result={test.data} error={test.isError ? errorMessage(test.error) : null} />
             </div>
@@ -247,7 +250,10 @@ function WebhookCard({ webhook: w, onEdit, onLog, onRemove }: { webhook: Webhook
               tip={t("webhooks.form.test")}
               size="sm"
               disabled={!w.readable || test.isPending}
-              onClick={() => test.mutate({ id: w.id })}
+              onClick={() => {
+                setTestedAt(w.updated_at);
+                test.mutate({ id: w.id });
+              }}
             >
               <Send className={cn("size-4", test.isPending && "animate-pulse")} />
             </TipButton>
