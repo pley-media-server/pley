@@ -83,7 +83,7 @@ pub struct Prober {
     looks: Arc<Semaphore>,
     /// Files that are read here ([`Self::blocking`]).
     reads: Arc<Semaphore>,
-    /// Looks at files before ffprobe does, as many as are probed at once.
+    /// Looks at files before ffprobe does ([`Opening::of`]).
     openings: Arc<Semaphore>,
     cache: Mutex<ProbeCache>,
     /// The kinds of video ([`decoded_as`]) this ffprobe has shown frames of:
