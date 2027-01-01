@@ -605,6 +605,13 @@ other apps (`pley_ct_…`), never with a session's
 - The log names accounts, titles, files and addresses. It leaves out what
   opens something: tokens, keys, invitation codes, and the ids of streams
   and playback sessions in the addresses asked for.
+- A request that a compatibility API answers with `401` or `403` is logged
+  with its token's name, never the token or the query it may be in. What the
+  client chose (the path, the name) is cut short and loses its control
+  characters, and any part of a path as long as Pley's tokens is left out.
+  Each refusal is logged once an hour, with a limit on all of them, so nobody
+  can fill the log
+  ([docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#refused-requests-in-the-log)).
 - The report is made to be shared, and only from what is meant for it: the
   versions, chosen settings and checks, without the names of libraries,
   folders, titles, devices and accounts. In the log lines an administrator

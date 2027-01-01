@@ -38,7 +38,7 @@ use axum::response::{IntoResponse, Response};
 use tower::ServiceExt;
 use tower::util::MapRequest;
 
-use crate::auth::{AuthUser, UsedFrom, compatibility};
+use crate::auth::{AuthUser, UsedFrom, compatibility, refusals};
 use crate::error::AppError;
 use crate::state::AppState;
 
@@ -56,6 +56,8 @@ pub const PRODUCT: &str = "Jellyfin Server";
 pub enum JfError {
     Unauthorized,
     Forbidden,
+    /// A change only a token that may manage libraries makes (`403`).
+    NeedsManage,
     /// A `userId` that is another account's (`403`).
     NotTheCaller,
     NotFound,
@@ -110,9 +112,14 @@ impl From<anyhow::Error> for JfError {
 
 impl IntoResponse for JfError {
     fn into_response(self) -> Response {
+        let why = match self {
+            JfError::NeedsManage => Some(refusals::NEEDS_MANAGE),
+            JfError::NotTheCaller => Some(refusals::Why("the userId it names is another account's")),
+            _ => None,
+        };
         let (status, detail) = match self {
             JfError::Unauthorized => (StatusCode::UNAUTHORIZED, String::new()),
-            JfError::Forbidden => (StatusCode::FORBIDDEN, String::new()),
+            JfError::Forbidden | JfError::NeedsManage => (StatusCode::FORBIDDEN, String::new()),
             JfError::NotTheCaller => {
                 (StatusCode::FORBIDDEN, "userId is not this token's account; use a token made on that account".into())
             }
@@ -124,7 +131,8 @@ impl IntoResponse for JfError {
                 (StatusCode::INTERNAL_SERVER_ERROR, String::new())
             }
         };
-        (status, [(header::CONTENT_TYPE, "text/plain; charset=utf-8")], detail).into_response()
+        (status, why.map(axum::Extension), [(header::CONTENT_TYPE, "text/plain; charset=utf-8")], detail)
+            .into_response()
     }
 }
 
@@ -238,6 +246,25 @@ fn request_token(parts: &Parts, client: &Client) -> Option<String> {
     client.token.clone().or_else(|| query_value(parts.uri.query(), &["api_key", "apikey"]))
 }
 
+/// Notes the token a request came with for the log, should it be refused:
+/// also one that is only where the Plex-compatible API and Pley's own look
+/// for it.
+fn note_token(extensions: &axum::http::Extensions, headers: &HeaderMap, query: Option<&str>, token: Option<&str>) {
+    let bearer = || {
+        let value = headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok());
+        value.and_then(|v| v.split_once(' ')).is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("bearer"))
+    };
+    if token.is_none()
+        && (bearer()
+            || headers.contains_key("x-pley-token")
+            || headers.contains_key("x-plex-token")
+            || query_value(query, &["token", "x-plex-token"]).is_some())
+    {
+        return refusals::sent_elsewhere(extensions);
+    }
+    refusals::sent(extensions, token);
+}
+
 /// The user of a request from `from` that may come without a token (a
 /// stream, a picture): `None` without one, an error for one that doesn't
 /// work.
@@ -246,8 +273,10 @@ async fn token_user(
     headers: &HeaderMap,
     query: Option<&str>,
     from: Option<std::net::IpAddr>,
+    extensions: &axum::http::Extensions,
 ) -> JfResult<Option<AuthUser>> {
     let token = Client::of(headers).token.or_else(|| query_value(query, &["api_key", "apikey"]));
+    note_token(extensions, headers, query, token.as_deref());
     match token {
         None => Ok(None),
         Some(token) if token.starts_with(compatibility::PREFIX) => {
@@ -295,7 +324,9 @@ impl FromRequestParts<AppState> for JfUser {
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
         let client = Client::of(&parts.headers);
-        let token = request_token(parts, &client).ok_or(JfError::Unauthorized)?;
+        let token = request_token(parts, &client);
+        note_token(&parts.extensions, &parts.headers, parts.uri.query(), token.as_deref());
+        let token = token.ok_or(JfError::Unauthorized)?;
         if !token.starts_with(compatibility::PREFIX) {
             return Err(JfError::Unauthorized);
         }
@@ -332,7 +363,7 @@ impl FromRequestParts<AppState> for JfManager {
 /// The caller as [`JfManager`] takes it: `403` without `manage`.
 pub(crate) fn manager(user: AuthUser) -> JfResult<AuthUser> {
     if !user.compatibility_allows(compatibility::Scope::Manage) {
-        return Err(JfError::Forbidden);
+        return Err(JfError::NeedsManage);
     }
     Ok(AuthUser { is_admin: true, ..user })
 }
@@ -513,6 +544,7 @@ fn router(state: AppState, jellyfin: Arc<Jellyfin>) -> Router {
         .merge(socket::routes())
         .fallback(|| async { JfError::NotFound })
         .layer(axum::middleware::from_fn(headers))
+        .layer(axum::middleware::from_fn_with_state((state.clone(), "Jellyfin"), refusals::log))
         // Requests' JSON bodies are small: sign-ins, reports, device profiles.
         .layer(axum::extract::DefaultBodyLimit::max(256 * 1024))
         .layer(axum::Extension(jellyfin))
@@ -540,7 +572,8 @@ fn normalize(mut req: Request) -> Request {
         let mut parts = req.uri().clone().into_parts();
         parts.path_and_query = Some(pq);
         if let Ok(uri) = Uri::from_parts(parts) {
-            *req.uri_mut() = uri;
+            let sent = std::mem::replace(req.uri_mut(), uri);
+            req.extensions_mut().insert(refusals::AsSent(sent));
         }
     }
     req

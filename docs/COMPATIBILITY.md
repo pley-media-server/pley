@@ -178,6 +178,36 @@ Refused (`401`):
 A token for other apps opens nothing of Pley's own API (`/api/…`): `401`
 wherever it is sent there.
 
+### Refused requests in the log
+
+When either API answers `401` or `403`, the server's log says so:
+
+```text
+INFO Jellyfin-compatible API refused POST /Library/Refresh from 192.168.1.20 (403): token "Reviewarr", which allows play; this needs manage
+INFO Plex-compatible API refused GET /library/sections from 192.168.1.20 (401): its token is unknown, or was revoked
+```
+
+A line has the method, the path without its query, the address origins go
+by, the status, and the token's name when it is one of this server's. The
+client isn't told why a token doesn't work, but the log is: it has ended, its
+account is disabled or lacks the two-step sign-in the server requires, or it
+may not be used from there. The token itself is never in it
+([SECURITY.md](../SECURITY.md#the-log-and-reports)).
+
+The lines are `info`, not warnings: anyone can send a bad token, and some apps
+ask at every start for what no token may have. They are limited as well. The
+same refusal (all of the line but the path, which counts by its route: the
+same thing asked of another title is the same) is logged once an hour, and in
+an hour there are at most:
+
+- 10 lines for one token, or for one address without a known token;
+- 60 for this server's tokens together;
+- 30 for requests without a known token from the home network, and 30 for
+  those from the internet, so that strangers don't keep one's own tools out
+  of the log.
+
+A line says when one of the last three limits is reached.
+
 ### When they end
 
 A token ends when:

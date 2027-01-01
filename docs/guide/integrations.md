@@ -98,6 +98,10 @@ can't stop a stream or show where someone watches from.
 
 ## If it doesn't work
 
+Pley's log says which requests it refused and why. Open **Settings →
+Troubleshooting → Log** and search for `refused`. The same one is logged once an
+hour, so look further back too.
+
 - **The token is refused.** It ended, or the tool runs at an address that **Only
   from** leaves out. Try a token with **Only from** empty.
 - **The tool connects but can't change or scan anything.** Its token lacks a

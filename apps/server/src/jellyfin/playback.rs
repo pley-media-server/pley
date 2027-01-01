@@ -306,13 +306,14 @@ async fn media_caller(
     path_id: &str,
     source: Option<&str>,
 ) -> JfResult<(AuthUser, FileRow)> {
-    let mut user = super::token_user(state, headers, query, from).await?;
+    let mut user = super::token_user(state, headers, query, from, extensions).await?;
     // A source's id, as a query parameter or as the path's id (players that
     // take the source's id for the item's).
     let sourced = source.and_then(|s| jellyfin.ids.read_source(s)).or_else(|| jellyfin.ids.read_source(path_id));
     if user.is_none()
         && let Some((_, token_id)) = sourced
     {
+        crate::auth::refusals::sent_token(extensions, token_id);
         user = state.auth.compatibility_user(token_id, from).await.map(super::this_apis);
     }
     let user = user.ok_or(JfError::Unauthorized)?;

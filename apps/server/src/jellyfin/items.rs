@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, Uri};
+use axum::http::{Extensions, HeaderMap, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
@@ -1628,9 +1628,9 @@ async fn viewer(
     id: &str,
     headers: &HeaderMap,
     uri: &Uri,
-    from: Option<std::net::IpAddr>,
+    (from, extensions): (Option<std::net::IpAddr>, &Extensions),
 ) -> JfResult<Option<AuthUser>> {
-    if let Some(user) = super::token_user(state, headers, uri.query(), from).await? {
+    if let Some(user) = super::token_user(state, headers, uri.query(), from, extensions).await? {
         return Ok(Some(user));
     }
     Ok(match jellyfin.ids.read_source(id) {
@@ -1646,9 +1646,9 @@ async fn image(
     SourceIp(from): SourceIp,
     q: Q,
     headers: HeaderMap,
-    uri: Uri,
+    (uri, extensions): (Uri, Extensions),
 ) -> JfResult<Response> {
-    let viewer = viewer(&state, &jellyfin, &id, &headers, &uri, from).await?;
+    let viewer = viewer(&state, &jellyfin, &id, &headers, &uri, (from, &extensions)).await?;
     picture(&state, &jellyfin, &id, &kind, &q, &headers, viewer).await
 }
 
@@ -1659,13 +1659,13 @@ async fn image_at(
     SourceIp(from): SourceIp,
     q: Q,
     headers: HeaderMap,
-    uri: Uri,
+    (uri, extensions): (Uri, Extensions),
 ) -> JfResult<Response> {
     // Pley keeps one backdrop and one picture of each kind.
     if index != "0" {
         return Err(JfError::NotFound);
     }
-    let viewer = viewer(&state, &jellyfin, &id, &headers, &uri, from).await?;
+    let viewer = viewer(&state, &jellyfin, &id, &headers, &uri, (from, &extensions)).await?;
     picture(&state, &jellyfin, &id, &kind, &q, &headers, viewer).await
 }
 

@@ -501,13 +501,8 @@ pub(crate) fn wants_summaries(query: &HashMap<String, String>) -> bool {
     query.get("summaries").is_some_and(|v| truthy(v))
 }
 
-/// The request URI for logs, with credentials in the query left out:
-/// `token`, `X-Plex-Token` and `api_key`, and what apps and TVs send while
-/// signing in (`code`, `state`, `code_verifier`, `access_token`,
-/// `refresh_token`, `device_code`, `user_code`), a stream's session, and
-/// what people search for. Bodies and the Authorization header are never
-/// logged.
-pub(crate) fn loggable_uri(uri: &axum::http::Uri) -> String {
+/// A path for logs, without the keys some have in them.
+pub(crate) fn loggable_path(path: &str) -> String {
     // A keyed media address carries its session's key in the path, and a
     // remote's command its session's id, which on the compatibility APIs
     // opens the stream. An invitation's code makes an account.
@@ -523,15 +518,15 @@ pub(crate) fn loggable_uri(uri: &axum::http::Uri) -> String {
         "/api/oauth/requests/",
     ]
     .into_iter()
-    .find_map(|prefix| uri.path().strip_prefix(prefix).map(|rest| (prefix, rest)))
+    .find_map(|prefix| path.strip_prefix(prefix).map(|rest| (prefix, rest)))
     .filter(|keyed| !matches!(keyed, ("/api/playback/", "network" | "speedtest")));
-    let path = match keyed {
+    match keyed {
         Some((prefix, rest)) => format!("{prefix}…{}", rest.find('/').map_or("", |at| &rest[at..])),
         // A Jellyfin media source's id stands for its token, and on the
         // compatibility APIs a stream's session id opens it
         // (`/videos/{id}/hls1/{session}/…`, `/transcode/universal/session/{session}/…`).
         None => {
-            let segments: Vec<&str> = uri.path().split('/').collect();
+            let segments: Vec<&str> = path.split('/').collect();
             segments
                 .iter()
                 .enumerate()
@@ -544,7 +539,17 @@ pub(crate) fn loggable_uri(uri: &axum::http::Uri) -> String {
                 .collect::<Vec<_>>()
                 .join("/")
         }
-    };
+    }
+}
+
+/// The request URI for logs, with credentials in the query left out:
+/// `token`, `X-Plex-Token` and `api_key`, and what apps and TVs send while
+/// signing in (`code`, `state`, `code_verifier`, `access_token`,
+/// `refresh_token`, `device_code`, `user_code`), a stream's session, and
+/// what people search for. Bodies and the Authorization header are never
+/// logged.
+pub(crate) fn loggable_uri(uri: &axum::http::Uri) -> String {
+    let path = loggable_path(uri.path());
     let Some(query) = uri.query() else { return path };
     let query: Vec<String> = query
         .split('&')

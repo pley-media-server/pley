@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- The log says when a Plex or Jellyfin tool is refused: what it asked for, its
+  address and its token's name.
+
 ## [0.2.2] - 2027-01-01
 
 ### Added
