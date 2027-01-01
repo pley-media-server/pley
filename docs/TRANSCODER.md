@@ -271,7 +271,9 @@ certain to be ffprobe's, to the last digit: the container and the codecs
 are ones it reads, written in the ways it knows, and the ffprobe found is a
 version the reader was compared with (`KNOWN_VERSIONS`). ffprobe answers for
 every other file, and for the part of a probe the reader isn't sure of;
-with `PLEY_LOG=debug` the log says which files those are, and why.
+with `PLEY_LOG=debug` the log says which files those are, and why. Whether
+a sound that says it is HE-AAC is, only a decoder can tell: ffprobe is given its
+first frame alone, which takes no more of the file.
 
 A scan then asks ffprobe for the streams and the last packets in one run,
 and leaves the frames out, where the file's own start (`opening.rs`) makes

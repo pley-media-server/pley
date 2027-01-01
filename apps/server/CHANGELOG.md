@@ -9,6 +9,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- First scans of more MP4 films, and of MKV films with HE-AAC sound, are faster.
+
 ## [0.2.2] - 2027-01-01
 
 ### Added

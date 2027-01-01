@@ -14,7 +14,7 @@ use pley_transcoder_api::{
     Chapter, DolbyVisionLayer, DynamicRange, MediaInfo, MediaStream, StreamKind, is_text_subtitle_codec,
 };
 use serde::Deserialize;
-use tokio::io::AsyncReadExt;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::Semaphore;
 
 use crate::error::ApiError;
@@ -326,12 +326,39 @@ impl Prober {
         }
         let file = path.to_owned();
         match self.blocking(move || crate::reader::read(&file)).await? {
-            Ok(read) => Some(read),
+            Ok(mut read) => {
+                for frame in read.0.unheard() {
+                    if !self.is_he_aac(&frame).await {
+                        tracing::debug!("{}: left to ffprobe: HE-AAC that it may not call that", path.display());
+                        return None;
+                    }
+                }
+                Some(read)
+            }
             Err(Unsure(why)) => {
                 tracing::debug!("{}: left to ffprobe: {why}", path.display());
                 None
             }
         }
+    }
+
+    /// Whether ffprobe calls `frame`, a file of one frame of AAC, HE-AAC. Not
+    /// of one that it decodes with errors: it then says less of the sound's
+    /// length as well.
+    async fn is_he_aac(&self, frame: &[u8]) -> bool {
+        let mut cmd = self.ff.probe_command();
+        cmd.args(["-v", "error", "-f", "aac", "-show_entries", "stream=profile", "-of", "csv=p=0", "pipe:0"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let said = async {
+            let mut child = cmd.spawn().ok()?;
+            child.stdin.take()?.write_all(frame).await.ok()?;
+            child.wait_with_output().await.ok()
+        };
+        said.await.is_some_and(|output| {
+            output.status.success() && output.stderr.is_empty() && output.stdout.trim_ascii() == b"HE-AAC"
+        })
     }
 
     /// What `read`, which waits for a disk, gives. `None` where it failed, or
@@ -1790,6 +1817,64 @@ mod tests {
             let read = crate::reader::read(&file).map(|(_, info, frames)| frames || info.video().is_none());
             assert_eq!(read.map_err(|Unsure(why)| why), Ok(true), "{name} is left to ffprobe");
             assert_eq!(says(&here, &file, name).await, says(&ffprobes, &file, name).await, "{name}");
+        }
+    }
+
+    /// A sound that says it is HE-AAC is only read here where ffprobe hears so
+    /// in its first frame: it names one without SBR, or with damage before it,
+    /// LC.
+    #[tokio::test]
+    async fn he_aac_is_what_ffprobe_hears() {
+        let (here, ffprobes) = (prober_here(true), prober_here(false));
+        if !crate::testing::has_encoder("libx264") || !follows(&here.ff.caps) {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        let film = dir.path().join("film.mkv");
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=128x72:r=24:d=4"])
+            .args(["-f", "lavfi", "-i", "anoisesrc=r=24000:d=4:a=0.1", "-c:v", "libx264", "-pix_fmt", "yuv420p"])
+            .args(["-c:a", "aac", "-ac", "2", "-b:a", "64k"])
+            .arg(&film)
+            .status();
+        assert!(made.unwrap().success());
+        let first = std::process::Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-i"])
+            .arg(&film)
+            .args(["-map", "0:a", "-c", "copy", "-frames:a", "1", "-f", "data", "-"])
+            .output();
+        let first = first.unwrap().stdout;
+        let mut file = std::fs::read(&film).unwrap();
+        let place = |file: &[u8], of: &[u8]| file.windows(of.len()).position(|bytes| bytes == of).unwrap();
+        // The encoder says that there is no SBR: here, that there is.
+        let word = place(&file, b"\x13\x10\x56\xE5\x00") + 4;
+        file[word] = 0x98;
+        // (Its delay is in the other rate: nothing is there instead.)
+        let delay = place(&file, b"\x56\xAA");
+        let size = file[delay + 2];
+        file[delay..delay + 2].copy_from_slice(&[0xEC, size + 1]);
+        // Two silent channels with so many bands, and SBR up to the frame's end.
+        let silence = |bands: u64| {
+            let channel = format!("10000000 0 00 0 {bands:06b} 0 0 0 0");
+            let count = first.len() - 9;
+            assert!((15..=269).contains(&count), "{count}");
+            let sbr = format!("110 1111 {:08b} 1101 {}", count - 14, "0".repeat(count * 8 - 4));
+            let bits = format!("001 0000 0 {channel} {channel} {sbr} 111").replace(' ', "");
+            let byte = |bits: &[u8]| (0..8).fold(0, |byte, n| byte << 1 | u8::from(bits.get(n) == Some(&b'1')));
+            bits.as_bytes().chunks(8).map(byte).collect::<Vec<u8>>()
+        };
+        let at = place(&file, &first);
+        for (frame, name, left) in
+            [(first.clone(), "LC", true), (silence(0), "HE-AAC", false), (silence(63), "LC", true)]
+        {
+            assert_eq!(frame.len(), first.len());
+            file[at..at + frame.len()].copy_from_slice(&frame);
+            let film = dir.path().join(format!("{name}-{left}.mkv"));
+            std::fs::write(&film, &file).unwrap();
+            assert_eq!(here.read_here(&film).await.is_none(), left, "{film:?}");
+            let said = says(&here, &film, name).await;
+            assert_eq!(said, says(&ffprobes, &film, name).await, "{film:?}");
+            assert_eq!(said["info"]["streams"][1]["profile"], name, "{film:?}");
         }
     }
 

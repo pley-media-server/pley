@@ -97,6 +97,8 @@ struct Track {
     stripped: Vec<u8>,
     video: Option<Video>,
     audio: Option<Audio>,
+    /// The first frame of HE-AAC ([`super::Reader::unheard`]).
+    unheard: Option<Vec<u8>>,
     /// How long a packet lasts where the file doesn't say, once known.
     unsaid: u64,
     tags: Tags,
@@ -572,6 +574,11 @@ impl Mkv {
             }
         }
         Ok(())
+    }
+
+    /// The first frame of each HE-AAC sound: [`super::Reader::unheard`].
+    pub fn unheard(&mut self) -> Vec<Vec<u8>> {
+        self.tracks.iter_mut().filter_map(|track| track.unheard.take()).collect()
     }
 
     /// What its first video frames carry, as ffprobe shows it.
@@ -1093,6 +1100,7 @@ impl Track {
             stripped,
             video,
             audio: None,
+            unheard: None,
             unsaid: 0,
             tags,
             entry,
@@ -1138,6 +1146,11 @@ impl Track {
             let audio = Audio::read(self.codec, self.entry.private.as_deref().unwrap_or_default(), &packet, size)?;
             if matches!(self.codec, "flac" | "opus") && sound.rate != audio.rate() as f64 {
                 return Err(Unsure("a sound at another rate than the container's"));
+            }
+            if let Audio::Aac(config) = &audio
+                && config.doubled
+            {
+                self.unheard = Some(config.alone(&packet).ok_or(Unsure("a long frame of HE-AAC"))?);
             }
             self.audio = Some(audio);
         } else if self.audio.as_ref().is_some_and(Audio::says_in_packets) {
