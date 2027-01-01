@@ -59,6 +59,23 @@ public sealed class PlayerWordsTests : IDisposable
     }
 
     [Fact]
+    public void The_player_reads_in_Italian_its_decimals_with_a_comma()
+    {
+        Strings.Use("it");
+        Assert.Equal("Sottotitoli", PlayerText.Subtitles);
+        Assert.Equal("Sottotitoli: Inglese (SRT)", PlayerText.SubtitlesToast("Inglese (SRT)"));
+        Assert.Equal("A seguire · S1 · E2", SessionText.UpNext("S1 · E2"));
+        Assert.Equal("In riproduzione da un altro dispositivo", Casts.Banner(" "));
+        Assert.Equal("1 ora 2 minuti di 0 secondi", PlayerText.Position(3_720_000, 0));
+        Assert.Equal("2 ore 1 secondo", PlayerText.Spoken(7_201_000));
+        Assert.Equal("+0,5 s", SubtitleSync.Label(500));
+        Assert.Equal("1,25×", PlaybackSpeeds.Label(1.25));
+        Assert.Equal("Riproduci adesso (7)", PlayerText.PlayNowIn(7));
+        Assert.Equal("Capitolo 3 · La rapina", PlayerText.ChapterLine(new ChapterMark("La rapina", 0, 1, null), 2));
+        Assert.Equal("CAPITOLO 3", PlayerText.ChapterLine(new ChapterMark("CAPITOLO 3", 0, 1, null), 2));
+    }
+
+    [Fact]
     public void The_player_reads_in_Turkish_its_counts_in_two_forms_and_its_decimals_with_a_comma()
     {
         Strings.Use("tr");

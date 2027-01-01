@@ -3,12 +3,13 @@ import os
 
 /// The languages Pley is in (docs/API.md, "Language"), English first, the
 /// fallback. The raw value is the tag the app asks for: the two-letter code
-/// for English, French, Spanish, German, Polish, Turkish, Japanese and Korean, the script
+/// for English, French, Spanish, Italian, German, Polish, Turkish, Japanese and Korean, the script
 /// code for Chinese, which the server answers as `zh-CN` and `zh-TW`.
 public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identifiable {
     case english = "en"
     case french = "fr"
     case spanish = "es"
+    case italian = "it"
     case german = "de"
     case polish = "pl"
     case turkish = "tr"
@@ -19,10 +20,10 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
 
     public var id: String { rawValue }
 
-    /// "en", "fr", "es", "de", "pl", "tr", "zh-Hans", "zh-Hant", "ja", "ko".
+    /// "en", "fr", "es", "it", "de", "pl", "tr", "zh-Hans", "zh-Hant", "ja", "ko".
     public var code: String { rawValue }
 
-    /// The code the server takes and answers: "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja",
+    /// The code the server takes and answers: "en", "fr", "es", "it", "de", "pl", "tr", "zh-CN", "zh-TW", "ja",
     /// "ko".
     public var serverCode: String {
         switch self {
@@ -38,6 +39,7 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
         case .english: "English"
         case .french: "Français"
         case .spanish: "Español"
+        case .italian: "Italiano"
         case .german: "Deutsch"
         case .polish: "Polski"
         case .turkish: "Türkçe"
@@ -48,12 +50,13 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
         }
     }
 
-    /// The short mark the globe shows: "EN", "FR", "ES", "DE", "PL", "TR", "简", "繁", "JA", "KO".
+    /// The short mark the globe shows: "EN", "FR", "ES", "IT", "DE", "PL", "TR", "简", "繁", "JA", "KO".
     public var short: String {
         switch self {
         case .english: "EN"
         case .french: "FR"
         case .spanish: "ES"
+        case .italian: "IT"
         case .german: "DE"
         case .polish: "PL"
         case .turkish: "TR"
@@ -72,7 +75,7 @@ public enum Language: String, CaseIterable, Codable, Hashable, Sendable, Identif
     }
 
     /// The language Pley has for `tag` ("fr", "fr-CA", "es_ES", " FR_ca",
-    /// "pl-PL", "de_AT", "tr-TR", "zh-Hans", "zh-CN", "zh-Hant", "zh-TW", "zh-HK", "ja-JP", "ko-KR"), `nil` for
+    /// "pl-PL", "it-IT", "de_AT", "tr-TR", "zh-Hans", "zh-CN", "zh-Hant", "zh-TW", "zh-HK", "ja-JP", "ko-KR"), `nil` for
     /// any other. The script or a region that writes traditional characters
     /// tells the two Chineses apart (docs/API.md, "Language").
     public static func of(_ tag: String?) -> Language? {

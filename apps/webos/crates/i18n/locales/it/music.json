@@ -1,0 +1,54 @@
+{
+  "actions": {
+    "play": "Riproduci",
+    "pause": "Pausa",
+    "shuffle": "Casuale",
+    "shuffleOff": "Disattiva casuale",
+    "nowPlaying": "In riproduzione",
+    "next": "Avanti",
+    "previous": "Precedente",
+    "repeat": "Ripeti",
+    "repeatOne": "Ripeti questo brano",
+    "repeatOff": "Non ripetere più",
+    "retry": "Riprova",
+    "back": "Indietro"
+  },
+  "pages": {
+    "artist": "Artista",
+    "albums": "Album",
+    "loading": "Caricamento…",
+    "noAlbums": "Nessun album trovato.",
+    "noTracks": "Nessun brano trovato",
+    "nothingToPlay": "Niente da riprodurre: non ha brani.",
+    "artistNotFound": "Artista non trovato",
+    "albumNotFound": "Album non trovato",
+    "notFoundBody": "Potrebbe essere stato rimosso, oppure questo profilo non può vederlo.",
+    "offline": "Impossibile raggiungere il tuo server",
+    "artistFailed": "Impossibile caricare questo artista",
+    "albumFailed": "Impossibile caricare questo album",
+    "disc": "Disco {{number}}"
+  },
+  "count": {
+    "albums_one": "{{count, number}} album",
+    "albums_many": "{{count, number}} di album",
+    "albums_other": "{{count, number}} album",
+    "tracks_one": "{{count, number}} brano",
+    "tracks_many": "{{count, number}} di brani",
+    "tracks_other": "{{count, number}} brani"
+  },
+  "nowPlaying": {
+    "upNext": "A seguire",
+    "loading": "Caricamento…",
+    "nothingTitle": "Niente in riproduzione",
+    "nothingBody": "Riproduci un album o un artista e lo vedrai qui."
+  },
+  "errors": {
+    "offline": "Impossibile raggiungere il server.",
+    "signedOut": "Accedi di nuovo per riprodurre.",
+    "stopped": "Il server ha interrotto la riproduzione.",
+    "unplayable": "Impossibile riprodurre questo brano.",
+    "unplayableNext_one": "Impossibile riprodurre questo brano. Il prossimo parte tra {{count}} secondo.",
+    "unplayableNext_many": "Impossibile riprodurre questo brano. Il prossimo parte tra {{count}} di secondi.",
+    "unplayableNext_other": "Impossibile riprodurre questo brano. Il prossimo parte tra {{count}} secondi."
+  }
+}

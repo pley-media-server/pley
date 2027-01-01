@@ -283,6 +283,37 @@ sub test_format_in_german()
     i18nUse("en")
 end sub
 
+' Italian: a decimal comma, groups from five digits, 24 hours, the day
+' before its month.
+sub test_format_in_italian()
+    now = 1793534400
+    i18nUse("it")
+    tkFalse(fmtTwelveHour(), "Italian writes 24 hours")
+    tkEqual(fmtTimeOfDay(now + 9 * 3600 + 300, 0), "21:05")
+    tkEqual(fmtDay(now + 3 * 86400, now, 0), "4 nov")
+    tkEqual(fmtDay(now + 65 * 86400, now, 0), "5 gen 2027")
+    tkEqual(fmtDateText("2026-05-13", now, 0), "13 mag")
+    tkEqual(fmtAgo(now - 30, now, 0), "adesso")
+    tkEqual(fmtAgo(now - 12 * 60, now, 0), "12 min fa")
+    tkEqual(fmtAgo(now - 3 * 3600, now, 0), "3 ore fa")
+    tkEqual(fmtAgo(now - 86400, now, 0), "ieri")
+    tkEqual(fmtAgo(now - 3 * 86400, now, 0), "3 giorni fa")
+    tkEqual(fmtUntil(now + 3 * 3600, now), "tra 3 ore")
+    tkEqual(fmtUntil(now + 23 * 3600 + 2400, now), "domani")
+    tkEqual(fmtDuration(6120000), "1 h 42 min")
+    tkEqual(fmtLeft(600000, 3000000), "40 min rimanenti")
+    tkEqual(fmtEpisode(1, 2), "S1 E2")
+    tkEqual(fmtCountOf(3, 175, "movies"), "3 su 175 film")
+    tkEqual(fmtCount(1, "movies"), "1 film")
+    tkEqual(fmtCount(12345, "mixed"), "12.345 titoli")
+    tkEqual(fmtOneDecimal(7.4), "7,4")
+    tkEqual(fmtThreeDecimals(23.976), "23,976")
+    tkEqual(fmtBytes(1536), "1,5 KB")
+    tkEqual(fmtBitrate(8200000), "8,2 Mbps")
+    tkEqual(fmtMeta({ year: 2016, duration_ms: 6960000, content_rating: "PG-13", rating: 7.9 }), "2016 · 1 h 56 min · PG-13 · ★ 7,9")
+    i18nUse("en")
+end sub
+
 ' Turkish: a decimal comma, groups from four digits, 24 hours, the day
 ' before its month, a noun after a number as it is.
 sub test_format_in_turkish()

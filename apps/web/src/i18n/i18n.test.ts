@@ -99,6 +99,18 @@ describe("the languages' words", () => {
     }
   });
 
+  it("Italian elides nothing before a value, and quotes with “…”", () => {
+    // l’, dell’ and un’ follow the next word's first letter, which a value's
+    // isn't known: the sentence says it another way.
+    for (const namespace of namespaces) {
+      for (const [key, text] of Object.entries(catalog("it", namespace) ?? {})) {
+        expect(text, `it:${namespace}:${key}: nothing elided before {{value}}`).not.toMatch(/\p{L}’“?\{\{/u);
+        expect(text, `it:${namespace}:${key}: ’, not '`).not.toMatch(/\p{L}'/u);
+        expect(text, `it:${namespace}:${key}: “…”, not «…»`).not.toMatch(/[«»„]/);
+      }
+    }
+  });
+
   it("every language has the same namespaces", () => {
     const namespaces = (language: string) =>
       Object.keys(files)
@@ -162,7 +174,7 @@ describe("writtenInCjk", () => {
 describe("pickLanguage", () => {
   it("takes the account's, then this device's, then the server language, then English", () => {
     const languages = Object.getOwnPropertyDescriptor(Navigator.prototype, "languages");
-    Object.defineProperty(navigator, "languages", { value: ["it-IT", "es-MX"], configurable: true });
+    Object.defineProperty(navigator, "languages", { value: ["nl-NL", "es-MX"], configurable: true });
     try {
       expect(pickLanguage("fr", "es")).toBe("fr");
       // The browser's first language Pley has, before the server language.
@@ -172,7 +184,7 @@ describe("pickLanguage", () => {
       expect(pickLanguage(null, "en")).toBe("fr");
       expect(pickLanguage("en", "es")).toBe("en");
       setDeviceLanguage(null);
-      Object.defineProperty(navigator, "languages", { value: ["it-IT"], configurable: true });
+      Object.defineProperty(navigator, "languages", { value: ["nl-NL"], configurable: true });
       expect(pickLanguage(undefined, "fr")).toBe("fr");
       expect(pickLanguage(undefined, "")).toBe("en");
     } finally {
@@ -235,6 +247,27 @@ describe("pickLanguage", () => {
       // A decimal comma, and thousands grouped by a dot from four digits.
       expect(formatBytes(1.5 * 1024 * 1024)).toBe("1,5 MB");
       expect((1234).toLocaleString(currentLocale())).toBe("1.234");
+    } finally {
+      await setLanguage("en");
+      delete (navigator as { languages?: unknown }).languages;
+    }
+  });
+
+  it("writes dates and numbers the Italian way in Italian", async () => {
+    Object.defineProperty(navigator, "languages", { value: ["it-IT", "en-US"], configurable: true });
+    try {
+      await setLanguage("it");
+      expect(currentLocale()).toBe("it-IT");
+      expect(document.documentElement.lang).toBe("it");
+      expect(formatDate("2023-04-01")).toBe("1 apr 2023");
+      // A decimal comma, and thousands grouped by a dot from five digits only.
+      expect(formatBytes(1.5 * 1024 * 1024)).toBe("1,5 MB");
+      expect((12345).toLocaleString(currentLocale())).toBe("12.345");
+      expect((1234).toLocaleString(currentLocale())).toBe("1234");
+      expect(i18n.t("requests.download.progress", { percent: 50 })).toBe("Download: 50%");
+      expect(i18n.t("format.episodes", { count: 1 })).toBe("1 episodio");
+      expect(i18n.t("format.episodes", { count: 5 })).toBe("5 episodi");
+      expect(i18n.t("format.episodes", { count: 2_000_000 })).toBe("2.000.000 di episodi");
     } finally {
       await setLanguage("en");
       delete (navigator as { languages?: unknown }).languages;
@@ -321,6 +354,9 @@ describe("pickLanguage", () => {
     expect(supportedLanguage("de-AT")).toBe("de");
     expect(supportedLanguage("de_CH")).toBe("de");
     expect(languageMark("de")).toBe("DE");
+    expect(supportedLanguage("it-IT")).toBe("it");
+    expect(supportedLanguage("IT_ch")).toBe("it");
+    expect(languageMark("it")).toBe("IT");
     expect(supportedLanguage("tr-TR")).toBe("tr");
     expect(supportedLanguage("TR_cy")).toBe("tr");
     expect(languageMark("tr")).toBe("TR");
@@ -332,7 +368,7 @@ describe("pickLanguage", () => {
     expect(supportedLanguage("ko-KR")).toBe("ko");
     expect(supportedLanguage("KO_kr")).toBe("ko");
     expect(languageMark("ko")).toBe("KO");
-    expect(supportedLanguage("it")).toBeUndefined();
+    expect(supportedLanguage("nl")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });
 });

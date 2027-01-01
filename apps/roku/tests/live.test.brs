@@ -431,7 +431,7 @@ sub test_live_busy_with_recordings()
 end sub
 
 sub test_live_recording_word_in_each_language()
-    words = { "en": "Recording", "fr": "Enregistrement", "es": "Grabando", "de": "Aufnahme", "pl": "Nagrywanie", "tr": "Kaydediliyor", "zh-CN": "录制中", "zh-TW": "錄影中", "ja": "録画中", "ko": "녹화 중" }
+    words = { "en": "Recording", "fr": "Enregistrement", "es": "Grabando", "it": "In registrazione", "de": "Aufnahme", "pl": "Nagrywanie", "tr": "Kaydediliyor", "zh-CN": "录制中", "zh-TW": "錄影中", "ja": "録画中", "ko": "녹화 중" }
     for each language in words
         i18nUse(language)
         tkEqual(liveHolders({ people: 0, watchers: [], recording: true }), words[language], language)

@@ -1,0 +1,241 @@
+{
+  "language": {
+    "label": "Lingua",
+    "names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "pl": "Polski",
+      "it": "Italiano",
+      "de": "Deutsch",
+      "tr": "Türkçe",
+      "ja": "日本語",
+      "ko": "한국어"
+    },
+    "automatic": "Automatico ({{language}})"
+  },
+  "dateFormat": {
+    "label": "Formato data",
+    "automatic": "Automatico ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Formato ora",
+    "automatic": "Automatico ({{example}})",
+    "hours24": "24 ore ({{example}})",
+    "hours12": "12 ore ({{example}})"
+  },
+  "title": "Impostazioni",
+  "categories": {
+    "profile": "Profilo",
+    "playback": "Riproduzione",
+    "audio": "Audio",
+    "display": "Sottotitoli e schermo",
+    "appearance": "Aspetto",
+    "server": "Server",
+    "diagnostics": "Diagnostica",
+    "about": "Informazioni",
+    "signout": "Esci"
+  },
+  "profile": {
+    "managed": "Profilo gestito",
+    "switch": "Cambia profilo",
+    "audioLanguage": "Lingua dell’audio",
+    "fileDefault": "Quella predefinita del file",
+    "subtitles": "Sottotitoli",
+    "subtitleLanguage": "Lingua dei sottotitoli",
+    "sameAsAudio": "La stessa dell’audio",
+    "changeOnWeb": "modifica sul web",
+    "readOnly": "Questo server non consente all’app di modificarli: modificali sul web",
+    "history": "Cronologia di riproduzione",
+    "sortLibraries": "Ordina librerie",
+    "sortNeedsNewer": "Richiede un Pley più recente sul server",
+    "yourOrder": "Il tuo ordine, su tutti i tuoi dispositivi",
+    "alwaysStartAs": "Inizia sempre con",
+    "usedLast": "Ultimo profilo usato",
+    "web": "Gestisci il tuo account sul web",
+    "webHint": "Nome, foto, password, PIN, accesso in due passaggi, dispositivi e app"
+  },
+  "modes": {
+    "off": {
+      "label": "Disattivati",
+      "hint": "I sottotitoli restano disattivati finché non li attivi."
+    },
+    "forced": {
+      "label": "Solo per i dialoghi in un’altra lingua",
+      "hint": "Solo sottotitoli forzati, per cartelli e dialoghi in altre lingue."
+    },
+    "foreign": {
+      "label": "Quando l’audio è in un’altra lingua",
+      "hint": "I sottotitoli completi compaiono quando l’audio non è nella lingua dei tuoi sottotitoli."
+    },
+    "always": {
+      "label": "Sempre",
+      "hint": "I sottotitoli nella tua lingua compaiono ogni volta che ci sono."
+    }
+  },
+  "playback": {
+    "quality": "Qualità",
+    "automatic": "Automatica",
+    "original": "Originale",
+    "automaticHint": "Si adatta alle condizioni",
+    "originalHint": "Qualità massima. Con una connessione lenta può fermarsi a caricare",
+    "autoplay": "Riproduci automaticamente l’episodio successivo",
+    "autoplayHint": "Dopo un conto alla rovescia di 10 secondi",
+    "details": "Dettagli di riproduzione",
+    "detailsHint": "Mostra sopra il video come viene riprodotto (diretto, remux o transcodifica)",
+    "player": "Player",
+    "playerAuto": "Automatico",
+    "playerAutoHint": "AVPlay, o il player web della TV quando AVPlay non può spostarsi all’interno di un file",
+    "playerAvplay": "Solo AVPlay",
+    "playerAvplayHint": "AVPlay di Samsung per tutti i video, come prima",
+    "automaticBuffer": "Buffer automatico",
+    "automaticBufferHint": "Parte e salta più in fretta. Carica di più dove i video si bloccano"
+  },
+  "audio": {
+    "intro": "Dolby Digital, Dolby Digital Plus e Atmos vengono sempre inviati inalterati. Attiva TrueHD e DTS se il tuo ricevitore li accetta; altrimenti Pley li converte.",
+    "truehd": "Invia Dolby TrueHD inalterato",
+    "truehdHint": "Solo con un ricevitore che accetta TrueHD dalla TV",
+    "dts": "Invia DTS inalterato",
+    "dtsHint": "Solo con un ricevitore che accetta DTS dalla TV",
+    "streamSurround": "Audio surround nei video convertiti",
+    "streamSurroundHint": "Disattivalo se un video viene riprodotto senza audio"
+  },
+  "display": {
+    "size": "Dimensioni dei sottotitoli",
+    "sizes": {
+      "small": "Piccolo",
+      "normal": "Medio",
+      "large": "Grande",
+      "largest": "Molto grande"
+    },
+    "background": "Sfondo dei sottotitoli",
+    "box": "Riquadro scuro",
+    "outline": "Nessuno, con contorno",
+    "font": "Carattere dei sottotitoli",
+    "fonts": {
+      "default": "Predefinito",
+      "serif": "Serif",
+      "mono": "Monospazio",
+      "casual": "Informale"
+    },
+    "position": "Posizione dei sottotitoli",
+    "positions": {
+      "bottom": "In basso",
+      "raised": "Un po’ più in alto",
+      "higher": "Più in alto",
+      "highest": "Ancora più in alto"
+    },
+    "motion": "Riduci il movimento",
+    "motionHint": "Niente zoom, scorrimenti o dissolvenze: tutto cambia sul posto"
+  },
+  "server": {
+    "none": "Nessun server",
+    "thisTv": "Il server usato da questa TV",
+    "switch": "Cambia server"
+  },
+  "diagnostics": {
+    "title": "Diagnostica",
+    "open": "Apri la diagnostica",
+    "openHint": "Che cosa decodifica e mostra questa TV, e perché",
+    "app": "App",
+    "model": "Modello",
+    "system": "Sistema",
+    "firmware": "Firmware",
+    "engine": "Motore web",
+    "tier": "Livello",
+    "tiers": {
+      "low": "basso",
+      "mid": "medio",
+      "high": "alto"
+    },
+    "line": "{{label}}: {{value}}",
+    "thisTv": "Questa TV",
+    "plays": "Che cosa riproduce",
+    "checking": "Controllo di ciò che riproduce questa TV…",
+    "failed": "Il controllo di questa TV non è riuscito.",
+    "again": "Controlla di nuovo",
+    "caps": {
+      "tv": "TV: {{model}}",
+      "tvFirmware": "TV: {{model}} (firmware {{firmware}})",
+      "tizen": "Tizen {{version}} (modelli {{year}})",
+      "panel": "Pannello: {{panel}}",
+      "hdr": "HDR: {{list}} · nessuna TV Samsung mostra Dolby Vision",
+      "none": "nessuno",
+      "video": "Video: {{list}}",
+      "audio": "Audio decodificato: {{list}}",
+      "receiver": "Inviato al ricevitore: {{list}}",
+      "receiverOutput": "Inviato al ricevitore: {{list}} (uscita audio {{output}})",
+      "nothing": "niente",
+      "streams": "Flussi: HLS {{list}}"
+    }
+  },
+  "about": {
+    "appName": "Pley per TV Samsung",
+    "version": "Versione",
+    "licences": "Licenze open source",
+    "credits": "Titoli di coda"
+  },
+  "signOut": {
+    "intro": "Disconnetti questa TV dal server. Per accedere di nuovo ti servirà un nuovo codice di collegamento.",
+    "introServer": "Disconnetti questa TV da {{server}}. Per accedere di nuovo ti servirà un nuovo codice di collegamento.",
+    "button": "Esci",
+    "title": "Uscire?",
+    "body": "Questa TV esce da {{server}}."
+  },
+  "web": {
+    "title": "Gestisci il tuo account sul web",
+    "body": "Scansiona il codice con il telefono o vai a questo indirizzo su un telefono o computer della stessa rete:"
+  },
+  "history": {
+    "title": "Cronologia di riproduzione",
+    "loadFailed": "Impossibile caricare la cronologia di visione",
+    "empty": "Ancora nessuna cronologia",
+    "emptyText": "I film, gli episodi e i brani che finisci compaiono qui.",
+    "plays_one": "{{count}} riproduzione",
+    "plays_many": "{{count}} di riproduzioni",
+    "plays_other": "{{count}} riproduzioni",
+    "loadingMore": "Caricamento…",
+    "remove": "Rimuovi {{title}} dalla cronologia"
+  },
+  "theme": {
+    "title": "Tema",
+    "hint": "L’aspetto di Pley per te su questa TV. Ogni profilo ha il suo.",
+    "names": {
+      "midnight": "Mezzanotte",
+      "midday": "Mezzogiorno",
+      "starlight": "Chiaro di stelle",
+      "twilight": "Crepuscolo",
+      "moonlight": "Chiaro di luna",
+      "nightshade": "Belladonna",
+      "greenlight": "Luce verde",
+      "sunshine": "Sole",
+      "blacklight": "Luce nera"
+    },
+    "about": {
+      "midnight": "Luci spente, popcorn pronti",
+      "midday": "Mezzanotte, versione brunch",
+      "starlight": "Champagne senza sbornia",
+      "twilight": "Tramonto senza scottature",
+      "moonlight": "Modalità smoking",
+      "nightshade": "In agguato tra le felci",
+      "greenlight": "Toccare l’erba, ma in casa",
+      "sunshine": "Approvato a merenda",
+      "blacklight": "Zero colori, zero drammi"
+    },
+    "accent": {
+      "title": "Accento",
+      "hint": "Si applica a pulsanti, link e altri elementi in evidenza.",
+      "own": "Predefinito",
+      "names": {
+        "sky": "Cielo",
+        "violet": "Viola",
+        "miami": "Miami",
+        "gold": "Oro",
+        "mint": "Menta",
+        "amber": "Ambra"
+      }
+    }
+  }
+}

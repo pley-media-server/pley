@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_back">Indietro</string>
+    <string name="player_pip">Picture in picture</string>
+    <string name="player_settings">Impostazioni di riproduzione</string>
+
+    <string name="player_play">Riproduci</string>
+    <string name="player_pause">Pausa</string>
+    <string name="player_skip_back">Indietro di %1$d secondi</string>
+    <string name="player_skip_forward">Avanti di %1$d secondi</string>
+    <string name="player_loading">Caricamento</string>
+    <string name="player_reconnecting">Riconnessione…</string>
+    <string name="player_seek_forward">+%1$d s</string>
+    <string name="player_seek_back">−%1$d s</string>
+
+    <string name="player_seek_bar">Posizione</string>
+    <string name="player_position_of">%1$s di %2$s</string>
+    <string name="player_show_total">Mostra la durata</string>
+    <string name="player_show_remaining">Mostra il tempo rimanente</string>
+    <string name="player_chapter_at">%1$s · %2$s</string>
+    <string name="player_chapter_number">Capitolo %1$d</string>
+
+    <string name="player_subtitles">Sottotitoli</string>
+    <string name="player_audio">Audio</string>
+    <string name="player_quality">Qualità</string>
+    <string name="player_chapters">Capitoli</string>
+    <string name="player_lock">Blocca</string>
+    <string name="player_unlock">Sblocca</string>
+    <string name="player_next_episode">Episodio successivo</string>
+    <string name="player_fit">Adatta</string>
+    <string name="player_fill">Riempi</string>
+    <string name="player_zoom">Zoom</string>
+    <string name="player_fit_hint">Mostra l’immagine intera</string>
+    <string name="player_fill_hint">Riempi lo schermo</string>
+    <string name="player_zoom_hint">Ingrandisci fino a nascondere le bande nere</string>
+    <string name="player_free">Zoom personalizzato</string>
+    <string name="player_method_hint">Modalità di riproduzione: %1$s</string>
+
+    <string name="player_volume">Volume</string>
+    <string name="player_brightness">Luminosità</string>
+
+    <string name="player_play_now">Riproduci adesso</string>
+    <string name="player_play_now_in">Riproduci adesso (%1$d)</string>
+    <string name="player_next_in">Successivo tra %1$d</string>
+    <string name="player_cancel">Annulla</string>
+
+    <string name="player_error_title">Impossibile riprodurre questo elemento</string>
+    <string name="player_offline_title">Impossibile raggiungere il tuo server</string>
+    <string name="player_try_again">Riprova</string>
+    <string name="player_play_original">Riproduci l’originale</string>
+    <string name="player_lower_quality">Riduci la qualità</string>
+
+    <string name="player_close">Chiudi</string>
+    <string name="player_sheet_back">Torna alle impostazioni</string>
+    <string name="player_subtitle_style">Stile dei sottotitoli</string>
+    <string name="player_details">Dettagli di riproduzione</string>
+    <string name="player_size">Dimensioni</string>
+    <string name="player_background">Sfondo</string>
+    <string name="player_size_small">Piccolo</string>
+    <string name="player_size_normal">Normale</string>
+    <string name="player_size_large">Grande</string>
+    <string name="player_size_huge">Molto grande</string>
+    <string name="player_background_none">Nessuno</string>
+    <string name="player_background_box">Riquadro scuro</string>
+    <string name="player_none">Nessuno</string>
+    <string name="player_default">Predefinito</string>
+    <string name="player_details_device">Questo dispositivo</string>
+    <string name="player_details_decoder">Decoder</string>
+    <string name="player_details_hardware">%1$s (hardware)</string>
+    <string name="player_details_software">%1$s (software)</string>
+    <string name="player_details_picture">Immagine</string>
+    <string name="player_details_frame_rate">%1$s fps</string>
+    <string name="player_details_display">Schermo</string>
+    <string name="player_details_dropped">Fotogrammi persi</string>
+    <string name="player_details_dropped_of">%1$d di %2$d</string>
+    <string name="player_details_audio_out">Uscita audio</string>
+    <plurals name="player_details_channels">
+        <item quantity="one">%1$d canale</item>
+        <item quantity="many">%1$d di canali</item>
+        <item quantity="other">%1$d canali</item>
+    </plurals>
+    <string name="player_details_passthrough">%1$s, inviato al ricevitore così com’è</string>
+    <string name="player_details_decoded">%1$s, decodificato qui</string>
+    <string name="player_details_first_frame">Primo fotogramma</string>
+    <string name="player_details_ms">%1$d ms</string>
+</resources>

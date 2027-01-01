@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="admin_folders_title">Scegli una cartella</string>
+    <string name="admin_folders_select">Seleziona questa cartella</string>
+    <string name="admin_folders_up">Sali di un livello</string>
+    <string name="admin_folders_placeholder">Inserisci un percorso, ad es. D:\\Media\\Film o /mnt/media</string>
+    <string name="admin_folders_path_label">Percorso della cartella</string>
+    <string name="admin_folders_go">Vai</string>
+    <string name="admin_folders_back_to_top">Torna alla radice</string>
+    <string name="admin_folders_empty">Nessuna sottocartella qui.</string>
+</resources>

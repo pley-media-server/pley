@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Italian (Italiano).
+
 ## [0.1.36] - 2027-01-01
 
 ### Changed

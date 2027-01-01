@@ -1213,7 +1213,7 @@ mod tests {
         let client = reqwest::Client::new();
         let mut told = Told::default();
         assert_eq!(listen(&client, &server, &window, "Den", &mut told).await, Ended::Dropped);
-        window.languages = vec!["it-IT".to_owned()];
+        window.languages = vec!["nl-NL".to_owned()];
         assert_eq!(listen(&client, &server, &window, "Den", &mut told).await, Ended::Dropped);
         let shown: Vec<String> = window.shown.lock().unwrap().iter().map(|(_, body)| body.clone()).collect();
         assert_eq!(shown, ["«\u{a0}Heat\u{a0}» a été approuvé.", "«Heat» se aprobó."]);

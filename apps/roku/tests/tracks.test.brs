@@ -125,6 +125,10 @@ sub test_tracks_languages_sort_in_the_language_shown()
         "Danés", "Eslovaco", "Español", "Finés", "Francés", "Griego", "Hebreo", "Hindi", "Húngaro", "Indonesio", "Inglés",
         "Italiano", "Japonés", "Neerlandés", "Noruego", "Persa", "Polaco", "Portugués", "Rumano", "Ruso", "Serbio", "Sueco",
         "Tailandés", "Turco", "Ucraniano", "Vietnamita"])
+    i18nUse("it")
+    tkEqual(tracksTestNames(fmtLanguages()), ["Arabo", "Bulgaro", "Catalano", "Ceco", "Cinese", "Coreano", "Croato", "Danese", "Ebraico", "Finlandese", "Francese", "Giapponese",
+        "Greco", "Hindi", "Indonesiano", "Inglese", "Italiano", "Norvegese", "Olandese", "Persiano", "Polacco", "Portoghese", "Rumeno", "Russo",
+        "Serbo", "Slovacco", "Spagnolo", "Svedese", "Tedesco", "Thailandese", "Turco", "Ucraino", "Ungherese", "Vietnamita"])
     ' Polish letters sort with the letter they are made from: "Słowacki"
     ' before "Szwedzki", "Węgierski" before "Wietnamski".
     i18nUse("pl")

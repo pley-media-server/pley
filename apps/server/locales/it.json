@@ -1,0 +1,111 @@
+{
+  "hubs": {
+    "continueWatching": "Continua a guardare",
+    "continueListening": "Continua ad ascoltare",
+    "myList": "La mia lista",
+    "recentlyAddedIn": "Aggiunti di recente: {{library}}",
+    "recentlyAdded": "Aggiunti di recente",
+    "recentlyAddedShows": "Serie aggiunte di recente",
+    "recentlyAddedAlbums": "Album aggiunti di recente",
+    "recentlyAddedBooks": "Libri aggiunti di recente",
+    "recentlyReleased": "Usciti di recente",
+    "topRated": "Più votati",
+    "topUnwatched": "Più votati non visti"
+  },
+  "collections": {
+    "highlights": "In evidenza",
+    "box_sets": "Saghe",
+    "other": "Altre"
+  },
+  "tray": {
+    "open": "&Apri Pley",
+    "scan": "&Scansiona tutte le librerie",
+    "logs": "Mostra i &log",
+    "autostart": "A&vvia Pley all’accesso",
+    "quit": "&Esci da Pley",
+    "mac": {
+      "scan": "Scansiona tutte le librerie",
+      "logs": "Mostra i log",
+      "autostart": "Avvia Pley all’accesso"
+    },
+    "status": {
+      "idle": "inattivo",
+      "stopping": "arresto in corso",
+      "streams_one": "{{count}} riproduzione",
+      "streams_other": "{{count}} riproduzioni",
+      "transcoding": "{{streams}} ({{count}} in transcodifica)",
+      "scanning": "scansione di {{library}}",
+      "scanningLibraries": "scansione delle librerie"
+    }
+  },
+  "requests": {
+    "addedByHand": "Aggiunto a mano",
+    "notAnswering": "{{service}} non risponde",
+    "unsaved": "Pley non è riuscito a salvare l’esito dell’invio: {{why}}",
+    "arr": {
+      "unauthorized": "{{service}} ha rifiutato la chiave API",
+      "unreachable": "Impossibile raggiungere {{service}}: {{why}}",
+      "refused": "{{service}} ha rifiutato: {{why}}",
+      "unexpected": "{{service}} ha risposto in modo imprevisto: {{why}}",
+      "redirected": "ha risposto con un reindirizzamento: indica il suo indirizzo con l’URL di base, come appare nelle sue impostazioni",
+      "tooLarge": "la sua risposta supera i {{size}} MB",
+      "noMovie": "la sua ricerca non ha trovato alcun film",
+      "noId": "nessun id nella sua risposta",
+      "noShow": "non ha trovato alcuna serie con l’id TheTVDB {{tvdb}}",
+      "noTvdbId": "TMDB non conosce alcun id TheTVDB per questa serie, e a Sonarr serve: aggiungila a Sonarr a mano",
+      "qualityProfile": "scegli il profilo di qualità di {{service}} in Impostazioni → Richieste",
+      "rootFolder": "scegli la cartella radice di {{service}} in Impostazioni → Richieste"
+    },
+    "told": {
+      "refused": "{{service}} ha rifiutato la richiesta",
+      "unexpected": "{{service}} ha risposto in modo imprevisto",
+      "unsaved": "Pley non è riuscito a salvare l’esito dell’invio"
+    }
+  },
+  "webhooks": {
+    "playback": {
+      "started": "{{user}} ha iniziato a riprodurre {{title}}",
+      "paused": "{{user}} ha messo in pausa {{title}}",
+      "resumed": "{{user}} ha ripreso {{title}}",
+      "stopped": "{{user}} ha interrotto {{title}}",
+      "watched": "{{user}} ha finito {{title}}",
+      "on": "Su {{device}}",
+      "at": "Avanzamento: {{percent}}%"
+    },
+    "episode": "S{{season}} · E{{episode}}",
+    "episodeOnly": "E{{episode}}",
+    "added": {
+      "one": "Novità in {{library}}: {{title}}",
+      "many_one": "{{count}} nuovo titolo in {{library}}",
+      "many_other": "{{count}} nuovi titoli in {{library}}",
+      "episodes_one": "{{show}}: {{count}} nuovo episodio",
+      "episodes_other": "{{show}}: {{count}} nuovi episodi",
+      "more_one": "e {{count}} in più",
+      "more_other": "e {{count}} in più"
+    },
+    "request": {
+      "created": "{{user}} ha richiesto {{title}}",
+      "approvedAsAsked": "Approvata subito",
+      "approved": "{{title}} è stato approvato",
+      "declined": "{{title}} è stato rifiutato",
+      "available": "{{title}} è pronto da guardare",
+      "availableMore": "C’è altro di {{title}} da guardare",
+      "failed": "Impossibile inviare {{title}} al download",
+      "askedBy": "Richiesto da {{user}}",
+      "reason": "Motivo: {{reason}}",
+      "seasons_one": "Stagione {{seasons}}",
+      "seasons_other": "Stagioni {{seasons}}",
+      "allSeasons": "Tutte le stagioni"
+    },
+    "test": {
+      "title": "Prova da Pley",
+      "text": "Se riesci a leggere questo messaggio, {{name}} funziona."
+    }
+  },
+  "live": {
+    "takenForRecording": "Una registrazione aveva bisogno della connessione di questo canale.",
+    "movedToDevice": "La visione è passata a {{channel}} su un altro dispositivo.",
+    "takenInHome": "{{name}} sta guardando {{channel}} adesso, sulla connessione che usava questo canale.",
+    "takenOver": "Qualcun altro aveva bisogno della connessione di questo canale per guardarne un altro."
+  }
+}

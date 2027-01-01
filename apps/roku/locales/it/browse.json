@@ -1,0 +1,230 @@
+{
+  "menu": {
+    "search": "Cerca",
+    "home": "Home",
+    "discover": "Scopri",
+    "liveTv": "TV in diretta",
+    "playlists": "Playlist",
+    "collections": "Collezioni",
+    "nowPlaying": "In riproduzione",
+    "settings": "Impostazioni"
+  },
+  "home": {
+    "fromStart": "Dall’inizio",
+    "info": "Info",
+    "noLibraries": "Ancora nessuna libreria",
+    "noLibrariesHint": "Chiedi al proprietario del server di aggiungere una libreria.",
+    "scanning": "Scansione delle tue librerie…",
+    "scanningHint": "I nuovi titoli compaiono qui appena vengono trovati.",
+    "empty": "Ancora niente qui",
+    "emptyHint": "Le tue librerie sono vuote. Aggiungi contenuti alle loro cartelle e avvia una scansione."
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} stagione",
+    "seasons_many": "{{count, number}} di stagioni",
+    "seasons_other": "{{count, number}} stagioni",
+    "episodes_one": "{{count, number}} episodio",
+    "episodes_many": "{{count, number}} di episodi",
+    "episodes_other": "{{count, number}} episodi",
+    "albums_one": "{{count, number}} album",
+    "albums_many": "{{count, number}} di album",
+    "albums_other": "{{count, number}} album",
+    "collections_one": "{{count, number}} collezione",
+    "collections_many": "{{count, number}} di collezioni",
+    "collections_other": "{{count, number}} collezioni",
+    "plays_one": "{{count, number}} riproduzione",
+    "plays_many": "{{count, number}} di riproduzioni",
+    "plays_other": "{{count, number}} riproduzioni"
+  },
+  "title": {
+    "watched": "Visto",
+    "bitrateUnknown": "Bitrate sconosciuto",
+    "specials": "Speciali",
+    "season": "Stagione {{number}}",
+    "playEpisode": "Riproduci {{episode}}",
+    "resumeEpisode": "Riprendi {{episode}}",
+    "playFromStart": "Riproduci dall’inizio",
+    "episodes": "Episodi",
+    "cantPlayKind": "Pley per Roku non riproduce ancora questo tipo di titolo.",
+    "noFile": "Questo elemento non ha file da riprodurre.",
+    "markWatched": "Segna come visto",
+    "markUnwatched": "Segna come non visto",
+    "tracks": "Audio e sottotitoli",
+    "addToMyList": "Aggiungi a La mia lista",
+    "removeFromMyList": "Rimuovi da La mia lista",
+    "trailer": "Trailer",
+    "more": "Altro…",
+    "rate": "Valuta",
+    "yourRating": "La tua valutazione: {{stars}}",
+    "noRating": "Nessuna valutazione",
+    "stars_one": "{{count}} stella",
+    "stars_many": "{{count}} di stelle",
+    "stars_other": "{{count}} stelle",
+    "goToShow": "Vai alla serie",
+    "goToSeason": "Vai alla stagione",
+    "mediaInfo": "Info multimediali",
+    "details": "Dettagli",
+    "addToPlaylist": "Aggiungi a una playlist",
+    "directedBy": "Regia: {{names}}",
+    "createdBy": "Creazione: {{names}}",
+    "starring": "Con {{names}}"
+  },
+  "about": {
+    "createdBy": "Creazione: {{names}}",
+    "directors_one": "Regia: {{names}}",
+    "directors_many": "Regia: {{names}}",
+    "directors_other": "Regia: {{names}}",
+    "writers_one": "Sceneggiatura: {{names}}",
+    "writers_many": "Sceneggiatura: {{names}}",
+    "writers_other": "Sceneggiatura: {{names}}",
+    "andMore_one": "{{names}} e {{count}} altro",
+    "andMore_many": "{{names}} e altri {{count}}",
+    "andMore_other": "{{names}} e altri {{count}}",
+    "originalTitle": "Titolo originale: {{title}}",
+    "released": "Data di uscita: {{date}}",
+    "network": "Rete: {{name}}",
+    "studio": "Studio: {{name}}",
+    "plays": "Riproduzioni: {{n, number}}"
+  },
+  "subtitles": {
+    "forced": "Forzati",
+    "unknown": "Sconosciuto",
+    "namedForced": "{{name}} (forzati)"
+  },
+  "library": {
+    "tabs": {
+      "recommended": "Consigliati",
+      "library": "Libreria",
+      "mixed": "Titoli",
+      "collections": "Collezioni"
+    },
+    "sorts": {
+      "title": "Titolo",
+      "year": "Anno",
+      "added": "Data di aggiunta",
+      "rating": "Valutazione",
+      "userRating": "La tua valutazione",
+      "release": "Data di uscita",
+      "duration": "Durata",
+      "lastPlayed": "Ultima riproduzione",
+      "bitrate": "Bitrate"
+    },
+    "sortBy": "Ordina per",
+    "filter": "Filtri",
+    "show": "Mostra",
+    "genre": "Genere",
+    "year": "Anno",
+    "resolution": "Risoluzione",
+    "dynamicRange": "Gamma dinamica",
+    "allTitles": "Tutti i titoli",
+    "unwatched": "Non visto",
+    "watched": "Visto",
+    "allGenres": "Tutti i generi",
+    "allYears": "Tutti gli anni",
+    "allResolutions": "Tutte le risoluzioni",
+    "allDynamicRanges": "Tutte le gamme dinamiche",
+    "rows": {
+      "anyGenre": "Tutti",
+      "anyYear": "Tutti",
+      "anyResolution": "Tutte",
+      "anyDynamicRange": "Tutte",
+      "clear": "Cancella filtri",
+      "saveAs": "Salva come…"
+    },
+    "smartFilter": {
+      "genre": "Genere: {{value}}",
+      "year": "Anno: {{value}}",
+      "sort": {
+        "titleSort": {
+          "asc": "Per titolo",
+          "desc": "Per titolo, dalla Z alla A"
+        },
+        "year": {
+          "asc": "Prima i più vecchi",
+          "desc": "Prima i più recenti"
+        },
+        "originallyAvailableAt": {
+          "asc": "Prima le uscite meno recenti",
+          "desc": "Prima le uscite più recenti"
+        },
+        "addedAt": {
+          "asc": "Prima le aggiunte meno recenti",
+          "desc": "Prima le aggiunte più recenti"
+        },
+        "rating": {
+          "asc": "Prima le valutazioni più basse",
+          "desc": "Prima le valutazioni più alte"
+        },
+        "userRating": {
+          "asc": "Prima le tue valutazioni più basse",
+          "desc": "Prima le tue valutazioni più alte"
+        },
+        "lastViewedAt": {
+          "asc": "Prima le riproduzioni meno recenti",
+          "desc": "Prima le riproduzioni più recenti"
+        },
+        "duration": {
+          "asc": "Prima i più brevi",
+          "desc": "Prima i più lunghi"
+        },
+        "mediaBitrate": {
+          "asc": "Prima il bitrate più basso",
+          "desc": "Prima il bitrate più alto"
+        }
+      }
+    },
+    "saveFilters": "Salva questi filtri",
+    "saveFiltersHint": "{{filters}}. Si aggiorna da sola insieme alla libreria.",
+    "noRecommendations": "Ancora niente da consigliare qui.",
+    "noCollections": "Questa libreria non ha collezioni.",
+    "empty": "Questa libreria è vuota.",
+    "noMatches": "Nessun titolo corrisponde a questi filtri."
+  },
+  "search": {
+    "placeholder": "Scrivi per cercare nelle tue librerie.",
+    "recent": "Ricerche recenti",
+    "clear": "Cancella",
+    "groups": {
+      "movie": "Film",
+      "show": "Serie",
+      "season": "Stagioni",
+      "episode": "Episodi",
+      "artist": "Artisti",
+      "album": "Album",
+      "track": "Brani",
+      "channel": "TV in diretta",
+      "person": "Persone"
+    },
+    "noneInLibraries": "Niente nelle tue librerie corrisponde.",
+    "noResults": "Nessun risultato per “{{query}}”.",
+    "resultsFor": "Risultati per “{{query}}”"
+  },
+  "playlists": {
+    "new": "Nuova playlist",
+    "none": "Ancora nessuna playlist. Creane una con Nuova playlist, o con Aggiungi a una playlist, dal tasto Opzioni su un titolo.",
+    "whatFor": "Cosa conterrà?",
+    "moviesTv": "Film e serie",
+    "music": "Musica",
+    "nameHint": "Dalle un nome, poi riempila con Aggiungi a una playlist, dal tasto Opzioni su un titolo.",
+    "create": "Crea",
+    "notMade": "La playlist non è stata creata"
+  },
+  "history": {
+    "title": "Cronologia di riproduzione",
+    "empty": "Ancora nessuna cronologia. Qui compaiono i film, gli episodi e i brani che finisci.",
+    "remove": "Rimuovi dalla cronologia"
+  },
+  "sortLibraries": {
+    "title": "Ordina librerie",
+    "serverOrder": "Usa l’ordine del server",
+    "moving": "{{name}}  (in spostamento)",
+    "movingHint": "Su e giù la spostano, OK la lascia qui, Indietro la rimette a posto.",
+    "hint": "Seleziona una libreria per spostarla. Il tuo ordine vale su tutti i tuoi dispositivi.",
+    "needsNewer": "Per ordinare le librerie serve una versione più recente di Pley sul server."
+  },
+  "collections": {
+    "none": "Ancora nessuna collezione.",
+    "category": "Categoria",
+    "allCategories": "Tutte le categorie"
+  }
+}

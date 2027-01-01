@@ -13,6 +13,9 @@ describes how they are made.
 
 - The log says when a Plex or Jellyfin tool is refused: what it asked for, its
   address and its token's name.
+- Italian (`it`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language.
 
 ### Fixed
 
@@ -27,6 +30,7 @@ describes how they are made.
   Pley's with a token that may see everyone's activity.
 - Albums and audiobooks without a cover show the one inside their files, even
   when it couldn't be read at first or was added later.
+- Album and audiobook covers found online no longer go missing at random.
 
 ## [0.2.2] - 2027-01-01
 

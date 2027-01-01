@@ -78,9 +78,11 @@ const IMAGE_HOSTS: &[&str] = &[
     "archive.org",
 ];
 
-/// The Internet Archive serves Open Library's covers from numbered servers
-/// (`ia801609.us.archive.org`).
-const IMAGE_HOST_SUFFIXES: &[&str] = &[".us.archive.org"];
+/// The Internet Archive serves the Cover Art Archive's and Open Library's
+/// covers from numbered servers, in the United States
+/// (`ia801609.us.archive.org`) and Canada (`dn721806.ca.archive.org`). The
+/// same cover may come from either.
+const IMAGE_HOST_SUFFIXES: &[&str] = &[".us.archive.org", ".ca.archive.org"];
 
 /// Whether a stored reference is a blob (as opposed to a local file path).
 pub fn is_blob(reference: &str) -> bool {
@@ -1180,6 +1182,11 @@ mod tests {
             "https://a.b.us.archive.org/x.jpg",
             "https://evil.example/.us.archive.org/x.jpg",
             "https://ia801609.us.archive.org:8080@127.0.0.1/x.jpg",
+            "https://ca.archive.org/x.jpg",
+            "https://a.b.ca.archive.org/x.jpg",
+            "https://evil.example/.ca.archive.org/x.jpg",
+            "https://dn721806.ca.archive.org.evil.example/x.jpg",
+            "https://dn721806.ca.archive.org:8080@127.0.0.1/x.jpg",
         ] {
             let err = store.remote(url).await.unwrap_err();
             assert!(err.to_string().contains("not downloaded"), "{url}: {err}");
@@ -1192,6 +1199,8 @@ mod tests {
         assert!(allowed_image_url("https://covers.openlibrary.org/b/id/7-L.jpg"));
         assert!(allowed_image_url("https://ia801609.us.archive.org/view_archive.php?archive=x&file=7-L.jpg"));
         assert!(!allowed_image_url("http://ia801609.us.archive.org/x.jpg"));
+        assert!(allowed_image_url("https://dn721806.ca.archive.org/0/items/mbid-x/mbid-x-7_thumb500.jpg"));
+        assert!(!allowed_image_url("http://dn721806.ca.archive.org/x.jpg"));
     }
 
     #[test]

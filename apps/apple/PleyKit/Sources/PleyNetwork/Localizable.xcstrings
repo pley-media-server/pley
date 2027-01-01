@@ -22,6 +22,12 @@
             "value" : "Pley n’est pas autorisé à accéder à votre réseau local : autorisez-le dans Réglages → Confidentialité et sécurité → Réseau local"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley non può accedere alla tua rete locale: consentilo in Impostazioni → Privacy e sicurezza → Rete locale"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79,6 +85,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "un autre appareil répond à cette adresse"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a quell’indirizzo risponde un altro dispositivo"
           }
         },
         "ja" : {
@@ -140,6 +152,12 @@
             "value" : "toutes les connexions du fournisseur de cette chaîne sont utilisées"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tutte le connessioni del provider di questo canale sono in uso"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -197,6 +215,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sa connexion sécurisée a échoué"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la sua connessione sicura non è riuscita"
           }
         },
         "ja" : {
@@ -258,6 +282,12 @@
             "value" : "aucune réponse à temps"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nessuna risposta in tempo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -315,6 +345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cet appareil n’existe pas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dispositivo inesistente"
           }
         },
         "ja" : {
@@ -376,6 +412,12 @@
             "value" : "rien ne répond à cette adresse"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lì non risponde nulla"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -433,6 +475,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la lecture a été arrêtée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la riproduzione è stata interrotta"
           }
         },
         "ja" : {
@@ -494,6 +542,12 @@
             "value" : "la lecture a été arrêtée : %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la riproduzione è stata interrotta: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -551,6 +605,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la recherche de sous-titres n’est pas configurée sur ce serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la ricerca di sottotitoli non è configurata su questo server"
           }
         },
         "ja" : {
@@ -612,6 +672,12 @@
             "value" : "la recherche de sous-titres ne fonctionne pas sur ce serveur"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la ricerca di sottotitoli non funziona su questo server"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -669,6 +735,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette adresse est inconnue sur ce réseau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo indirizzo è sconosciuto su questa rete"
           }
         },
         "ja" : {
@@ -730,6 +802,12 @@
             "value" : "ce n’est pas un serveur Pley"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non è un server Pley"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -787,6 +865,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce n’est pas une adresse de serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non è un indirizzo di server"
           }
         },
         "ja" : {
@@ -848,6 +932,12 @@
             "value" : "ce n’est pas une adresse sur le serveur"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non è un indirizzo del server"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -905,6 +995,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la connexion au serveur a échoué"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la connessione al server non è riuscita"
           }
         },
         "ja" : {
@@ -966,6 +1062,12 @@
             "value" : "le téléchargement n’a pas pu être enregistré"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "impossibile salvare il download"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1023,6 +1125,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur a donné une adresse qui n’est pas celle de ses médias"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il server ha fornito un indirizzo che non è quello dei suoi file multimediali"
           }
         },
         "ja" : {
@@ -1084,6 +1192,12 @@
             "value" : "le serveur a refusé (%@, HTTP %@)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il server ha rifiutato (%@, HTTP %@)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1141,6 +1255,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la réponse du serveur est illisible (HTTP %@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "impossibile leggere la risposta del server (HTTP %@)"
           }
         },
         "ja" : {
@@ -1202,6 +1322,12 @@
             "value" : "la réponse du serveur est trop volumineuse"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la risposta del server è troppo grande"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1259,6 +1385,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette application n’a pas été autorisée à faire cela : reconnectez-vous pour l’autoriser"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questa app non aveva il permesso di farlo: accedi di nuovo per consentirlo"
           }
         },
         "ja" : {
@@ -1320,6 +1452,12 @@
             "value" : "cet appareil n’est connecté à aucun réseau"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo dispositivo non è connesso a una rete"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1377,6 +1515,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cet appareil n’ouvre les adresses http non chiffrées que sur votre réseau : ouvrez ce serveur par son adresse https, son adresse IP ou un nom sans points"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo dispositivo apre indirizzi http non crittografati solo sulla tua rete: apri questo server con il suo indirizzo https, il suo indirizzo IP o un nome senza punti"
           }
         },
         "ja" : {
@@ -1438,6 +1582,12 @@
             "value" : "ce serveur répond à une autre adresse : ouvrez-le par celle-ci"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo server risponde a un altro indirizzo: aprilo con quello"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1495,6 +1645,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur est trop ancien pour cette application"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo server è troppo vecchio per questa app"
           }
         },
         "ja" : {
@@ -1556,6 +1712,12 @@
             "value" : "l’adresse de ce serveur n’est pas sur votre réseau et sa connexion n’est pas chiffrée : ouvrez-le par son adresse https pour vous connecter"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’indirizzo di questo server non è sulla tua rete e la connessione non è crittografata: aprilo dal suo indirizzo https per accedere"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1613,6 +1775,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "votre session a pris fin : reconnectez-vous"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la tua sessione è terminata: accedi di nuovo"
           }
         },
         "ja" : {

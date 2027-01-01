@@ -1,0 +1,224 @@
+{
+  "reconnecting": "Riconnessione…",
+  "skip": {
+    "intro": "Salta intro",
+    "credits": "Salta titoli di coda"
+  },
+  "upNext": {
+    "title": "A seguire",
+    "playNow": "Riproduci adesso",
+    "nextIn": "Successivo tra {{seconds}} s"
+  },
+  "sync": {
+    "hint": "Sinistra: prima · Destra: dopo",
+    "reset": "Ripristina"
+  },
+  "menu": {
+    "subtitles": "Sottotitoli",
+    "audio": "Audio",
+    "quality": "Qualità",
+    "qualityNow": "Qualità: {{quality}}",
+    "sync": "Sincronia sottotitoli",
+    "syncNow": "Sincronia sottotitoli: {{offset}}",
+    "chapters": "Capitoli",
+    "find": "Trova sottotitoli…",
+    "details": "Dettagli di riproduzione",
+    "backGoesBack": "Indietro per tornare."
+  },
+  "details": {
+    "picturesDrawn": "Sottotitoli: Mostrati da Pley",
+    "qualityLowered": "Qualità: {{quality}} · Ridotta per la tua connessione"
+  },
+  "toasts": {
+    "paused": "In pausa",
+    "playing": "In riproduzione",
+    "jumpedTo": "Posizione: {{time}}",
+    "audio": "Audio: {{track}}",
+    "subtitles": "Sottotitoli: {{track}}",
+    "subtitlesOff": "Sottotitoli disattivati",
+    "quality": "Qualità: {{quality}}",
+    "qualityLowered": "Qualità ridotta a {{quality}}",
+    "slowServer": "Il server non riesce a stare al passo con questo video. Prova una qualità inferiore: Giù, poi il pulsante Qualità.",
+    "notSaved": "Impossibile salvare questa scelta per la prossima volta.",
+    "subtitlesAdded": "Sottotitoli aggiunti: {{track}}"
+  },
+  "errors": {
+    "cantPlay": "Impossibile riprodurre questo elemento",
+    "unplayable": "Impossibile riprodurre questo video su questo Roku.",
+    "endsEarly": "Questo video finisce prima del punto da cui doveva partire.",
+    "stalled": "La riproduzione si è fermata e non è riuscita a ripartire.",
+    "cantReach": "Impossibile raggiungere {{server}}",
+    "cantReachText": "Pley per Roku non riesce a raggiungere il server all’indirizzo {{address}}. Controlla che sia acceso e che questa TV sia sulla stessa rete del server.",
+    "stoppedByAdmin": "La riproduzione è stata interrotta dall’amministratore del server.",
+    "stoppedElsewhere": "La riproduzione è stata interrotta da un altro dispositivo."
+  },
+  "quality": {
+    "original": "Originale",
+    "automatic": "Automatica",
+    "automaticAt": "Automatica · {{quality}}",
+    "preset": "{{mbps}} Mbps {{lines}}",
+    "originalHint": "Qualità massima. Può interrompersi per caricare se la connessione è lenta.",
+    "automaticHint": "Si adatta alle condizioni."
+  },
+  "find": {
+    "title": "Trova sottotitoli",
+    "language": "Lingua dei sottotitoli",
+    "searching": "Ricerca di sottotitoli…",
+    "languageEntry": "Lingua: {{language}}",
+    "yourLanguage": "La tua lingua dei sottotitoli",
+    "yourLanguageInSentence": "la tua lingua dei sottotitoli",
+    "languageHint": "La lingua in cui cercare.",
+    "nothingFound": "Nessun sottotitolo trovato per questo file ({{language}}). Scegli un’altra lingua in “Lingua”.",
+    "subtitles": "Sottotitoli",
+    "madeForFile": "Creati per questo file",
+    "hearingImpaired": "Per non udenti",
+    "downloads_one": "{{count, number}} download",
+    "downloads_many": "{{count, number}} di download",
+    "downloads_other": "{{count, number}} download",
+    "adding": "Aggiunta di {{name}}…",
+    "noTrack": "Il server non ha restituito i sottotitoli.",
+    "notSetUp": "La ricerca di sottotitoli non è configurata su questo server. Un amministratore può configurarla sul web, in Impostazioni → Metadati.",
+    "needsNewer": "Per trovare sottotitoli serve un server Pley più recente.",
+    "unreachable": "Impossibile raggiungere il server.",
+    "failed": "Qualcosa è andato storto. Riprova."
+  },
+  "tracks": {
+    "off": "Disattivati",
+    "automatic": "Automatica",
+    "automaticLanguage": "Automatica ({{language}})",
+    "unknown": "Sconosciuto",
+    "forced": "Forzati",
+    "external": "Esterni",
+    "version": "Versione {{number}}"
+  },
+  "media": {
+    "languages": {
+      "und": "Lingua sconosciuta",
+      "mul": "Più lingue",
+      "zxx": "Nessun contenuto linguistico"
+    },
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "channelCount": "{{n}} canali",
+    "file": "File",
+    "video": "Video",
+    "audio": "Audio",
+    "subtitles": "Sottotitoli",
+    "numbered": "{{kind}} {{n}}",
+    "name": "Nome",
+    "container": "Contenitore",
+    "size": "Dimensioni",
+    "duration": "Durata",
+    "overallBitrate": "Bitrate totale",
+    "codec": "Codec",
+    "profile": "Profilo",
+    "resolution": "Risoluzione",
+    "frameRate": "Fotogrammi/s",
+    "bitDepth": "Profondità bit",
+    "primaries": "Primari",
+    "transfer": "Trasferimento",
+    "matrix": "Matrice",
+    "bitrate": "Bitrate",
+    "title": "Titolo",
+    "channels": "Canali",
+    "sampleRate": "Campionamento",
+    "language": "Lingua",
+    "flags": "Attributi",
+    "format": "Formato",
+    "formatPicture": "{{codec}}, immagine",
+    "formatText": "{{codec}}, testo",
+    "level": "Livello {{level}}",
+    "fps": "{{fps}} fps",
+    "fpsInterlaced": "{{fps}} fps, interlacciato",
+    "bits": "{{n}} bit",
+    "default": "Predefinito",
+    "beside": "Accanto al file",
+    "dvProfile": "Profilo {{profile}}",
+    "noBaseLayer": "nessun livello base compatibile",
+    "baseLayer": "livello base compatibile con {{range}}",
+    "fullLayer": "livello di miglioramento completo",
+    "minimalLayer": "livello di miglioramento minimo"
+  },
+  "caps": {
+    "display": "Schermo: {{size}}",
+    "displayRate": "Schermo: {{size}} a {{rate}} Hz",
+    "hdr": "HDR: {{list}}",
+    "none": "nessuno",
+    "dolbyVision": "Dolby Vision: profili {{list}}",
+    "video": "Video: {{list}}",
+    "audioDecoded": "Audio decodificato: {{list}}",
+    "sent": "Inviato al ricevitore: {{list}}",
+    "nothing": "niente",
+    "sound": "Audio: {{sound}}",
+    "surround": "Surround (5.1)",
+    "pictures": "Sottotitoli in immagini: PGS mostrati qui, VobSub e DVB impressi",
+    "containers": "Contenitori: {{list}}",
+    "streams": "Flussi: HLS, in varie dimensioni"
+  },
+  "nowPlaying": {
+    "position": "Brano {{at, number}} di {{total, number}}",
+    "shuffle": "Casuale",
+    "stopShuffling": "Disattiva casuale",
+    "previous": "Precedente",
+    "pause": "Pausa",
+    "next": "Avanti",
+    "stop": "Interrompi",
+    "cantPlay": "Impossibile riprodurre questo brano su questo Roku.",
+    "trackProblem": "{{title}}: {{message}}"
+  },
+  "cast": {
+    "playingFrom": "In riproduzione da {{device}}",
+    "playingFromAnother": "In riproduzione da un altro dispositivo",
+    "nothingToPlay": "Niente da riprodurre",
+    "switchFailed": "Impossibile passare al profilo del telecomando"
+  },
+  "settings": {
+    "audioLanguage": "Lingua dell’audio",
+    "subtitles": "Sottotitoli",
+    "subtitleLanguage": "Lingua dei sottotitoli",
+    "fileDefault": "Quella predefinita del file",
+    "sameAsAudio": "La stessa dell’audio",
+    "rows": {
+      "fileDefault": "Quella del file",
+      "sameAsAudio": "Quella dell’audio",
+      "readOnly": "{{row}} · si cambia sul web"
+    },
+    "modes": {
+      "off": {
+        "label": "Disattivati",
+        "row": "Disattivati",
+        "hint": "I sottotitoli restano disattivati finché non li attivi."
+      },
+      "forced": {
+        "label": "Solo per i dialoghi in un’altra lingua",
+        "row": "Solo dialoghi in altre lingue",
+        "hint": "Solo sottotitoli forzati, per cartelli e dialoghi in altre lingue."
+      },
+      "foreign": {
+        "label": "Quando l’audio è in un’altra lingua",
+        "row": "Audio in un’altra lingua",
+        "hint": "I sottotitoli completi compaiono quando l’audio non è nella lingua dei tuoi sottotitoli."
+      },
+      "always": {
+        "label": "Sempre",
+        "row": "Sempre",
+        "hint": "I sottotitoli nella tua lingua compaiono ogni volta che ci sono."
+      }
+    }
+  },
+  "controls": {
+    "play": "Riproduci",
+    "pause": "Pausa",
+    "previous": "Precedente",
+    "next": "Avanti",
+    "info": "Info",
+    "remaining": "−{{time}}",
+    "intro": "Intro",
+    "credits": "Titoli di coda",
+    "seekBack": "−{{seconds}} s",
+    "seekForward": "+{{seconds}} s",
+    "chapter": "Capitolo {{number}}",
+    "chapterNamed": "Capitolo {{number}} · {{name}}",
+    "chapterWord": "Capitolo"
+  }
+}

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">Aspetto</string>
+    <string name="appearance_theme">Tema</string>
+    <string name="appearance_theme_hint">L’aspetto di Pley per te su questo dispositivo. Ogni profilo ha il suo.</string>
+    <string name="appearance_theme_hint_tv">L’aspetto di Pley per te su questa TV. Ogni profilo ha il suo.</string>
+    <string name="appearance_theme_midnight">Mezzanotte</string>
+    <string name="appearance_theme_midday">Mezzogiorno</string>
+    <string name="appearance_theme_twilight">Crepuscolo</string>
+    <string name="appearance_theme_starlight">Chiaro di stelle</string>
+    <string name="appearance_theme_moonlight">Chiaro di luna</string>
+    <string name="appearance_theme_nightshade">Belladonna</string>
+    <string name="appearance_theme_greenlight">Luce verde</string>
+    <string name="appearance_theme_sunshine">Sole</string>
+    <string name="appearance_theme_blacklight">Luce nera</string>
+    <string name="appearance_about_midnight">Luci spente, popcorn pronti</string>
+    <string name="appearance_about_midday">Mezzanotte, versione brunch</string>
+    <string name="appearance_about_twilight">Tramonto senza scottature</string>
+    <string name="appearance_about_starlight">Champagne senza sbornia</string>
+    <string name="appearance_about_moonlight">Modalità smoking</string>
+    <string name="appearance_about_nightshade">In agguato tra le felci</string>
+    <string name="appearance_about_greenlight">Toccare l’erba, ma in casa</string>
+    <string name="appearance_about_sunshine">Approvato a merenda</string>
+    <string name="appearance_about_blacklight">Zero colori, zero drammi</string>
+    <string name="appearance_accent">Accento</string>
+    <string name="appearance_accent_hint">Si applica a pulsanti, link e altri elementi in evidenza.</string>
+    <string name="appearance_accent_own">Predefinito</string>
+    <string name="appearance_accent_sky">Cielo</string>
+    <string name="appearance_accent_violet">Viola</string>
+    <string name="appearance_accent_miami">Miami</string>
+    <string name="appearance_accent_gold">Oro</string>
+    <string name="appearance_accent_mint">Menta</string>
+    <string name="appearance_accent_amber">Ambra</string>
+</resources>

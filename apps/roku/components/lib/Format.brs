@@ -102,7 +102,7 @@ function fmtCountNoun(category as string) as string
     return "titles"
 end function
 
-' 7.5, 8 (no ".0"); "7,5" in French, Spanish, German, Polish and Turkish.
+' 7.5, 8 (no ".0"); "7,5" in French, Spanish, Italian, German, Polish and Turkish.
 function fmtOneDecimal(value as dynamic) as string
     tenths = Int(value * 10 + 0.5)
     if tenths mod 10 = 0 then return i18nNumber(Int(tenths / 10))
@@ -110,7 +110,7 @@ function fmtOneDecimal(value as dynamic) as string
 end function
 
 ' 23.976, 29.97, 50: up to three decimals, trailing zeros left out, as a
-' frame rate is written ("23,976" in French, Spanish, German, Polish and
+' frame rate is written ("23,976" in French, Spanish, Italian, German, Polish and
 ' Turkish).
 function fmtThreeDecimals(value as dynamic) as string
     thousandths = Int(value * 1000 + 0.5)
@@ -183,9 +183,9 @@ function fmtSortKey(name as string) as string
     plain = {
         "á": "a", "à": "a", "â": "a", "ä": "a", "Á": "a", "À": "a", "Â": "a",
         "é": "e", "è": "e", "ê": "e", "ë": "e", "É": "e", "È": "e", "Ê": "e",
-        "í": "i", "î": "i", "ï": "i", "Í": "i", "Î": "i",
-        "ó": "o", "ô": "o", "ö": "o", "Ó": "o", "Ô": "o",
-        "ú": "u", "ù": "u", "û": "u", "ü": "u", "Ú": "u",
+        "í": "i", "î": "i", "ï": "i", "ì": "i", "Í": "i", "Î": "i", "Ì": "i",
+        "ó": "o", "ô": "o", "ö": "o", "ò": "o", "Ó": "o", "Ô": "o", "Ò": "o",
+        "ú": "u", "ù": "u", "û": "u", "ü": "u", "Ú": "u", "Ù": "u",
         "ç": "c", "Ç": "c",
         "ą": "a", "ć": "c", "ę": "e", "ł": "l", "ń": "n", "ś": "s", "ź": "z", "ż": "z",
         "Ą": "a", "Ć": "c", "Ę": "e", "Ł": "l", "Ń": "n", "Ś": "s", "Ź": "z", "Ż": "z",
@@ -497,7 +497,7 @@ end function
 
 ' Whether times show on a 12-hour clock now: the Time format picked, else
 ' the server's default, else as the language tells the time: English on
-' the Roku's clock, the other languages (French, Spanish, German, Polish,
+' the Roku's clock, the other languages (French, Spanish, Italian, German, Polish,
 ' Turkish, Chinese, Japanese and Korean) on 24 hours, whatever a Roku set to
 ' 12 hours (most are) says.
 function fmtTwelveHour() as boolean

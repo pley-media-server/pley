@@ -1,0 +1,79 @@
+{
+  "language": {
+    "choose": "Scegli una lingua"
+  },
+  "servers": {
+    "title": "Scegli il tuo server",
+    "enterAddress": "Inserisci un indirizzo",
+    "searchNetwork": "Cerca in questa rete",
+    "forgetHint": "Tieni premuto OK su un server salvato per dimenticarlo.",
+    "checkingRange": "Controllo di {{range}}…",
+    "checkingNetwork": "Controllo di questa rete…",
+    "looking": "Ricerca di Pley sulla tua rete…",
+    "noneFound": "Nessun server trovato. Assicurati che questa TV e il server siano sulla stessa rete.",
+    "forgetTitle": "Dimenticare {{name}}?",
+    "forgetBody": "Pley esce da questo server sulla TV ed elimina ciò che ne aveva salvato.",
+    "forget": "Dimentica",
+    "notYours": "Non è il tuo server salvato",
+    "notEncrypted": "Non crittografato",
+    "onNetwork": "Su questa rete",
+    "connecting": "Connessione a {{address}}…",
+    "unreachable": "Non raggiungibile"
+  },
+  "address": {
+    "title": "Inserisci l’indirizzo del tuo server",
+    "placeholder": "192.168.1.20 o pley.example.com",
+    "connect": "Connetti",
+    "checking": "Controllo…",
+    "port": "La porta predefinita è {{port}}."
+  },
+  "problem": {
+    "badAddress": "Inserisci un indirizzo come nas, 192.168.1.20 o pley.example.com.",
+    "notPley": "Qualcosa risponde su {{address}}, ma non è Pley.",
+    "unreachable": "Impossibile raggiungere {{address}}: {{reason}}",
+    "unencrypted": "{{address}} non è crittografato: ciò che guardi potrebbe essere letto lungo il percorso. Usa il suo indirizzo https, se ne ha uno, o premi di nuovo Connetti per continuare comunque."
+  },
+  "link": {
+    "title": "Accedi a Pley",
+    "changeServer": "Cambia server",
+    "scan": "Scansiona il codice con il telefono",
+    "goTo": "o vai a",
+    "enterCode": "e inserisci questo codice",
+    "sameWifi": "Il telefono deve essere sullo stesso Wi-Fi di questa TV.",
+    "otherDevice": "O apri Pley su un dispositivo già connesso → Collega una TV",
+    "newCode": "Ottieni un nuovo codice",
+    "scanCamera": "Scansiona con la fotocamera del telefono",
+    "gettingCode": "Richiesta di un codice…",
+    "waiting": "In attesa di approvazione…",
+    "retrying": "Impossibile raggiungere il server. Nuovo tentativo tra {{seconds}} s",
+    "declined": "Richiesta rifiutata",
+    "expired": "Codice scaduto: premi OK per averne uno nuovo",
+    "signedInAs": "Hai effettuato l’accesso come {{name}}",
+    "signedIn": "Accesso effettuato",
+    "twoStepRequired": "Questo server richiede l’accesso in due passaggi: se non l’hai ancora fatto, lo configuri dal telefono."
+  },
+  "approve": {
+    "anyTitle": "Accedi con un altro profilo",
+    "anyIntro": "Approva questo codice su un telefono che ha già effettuato l’accesso a Pley e lì scegli il profilo.",
+    "otherProfile": "Usa un altro profilo",
+    "title": "Approva sul telefono",
+    "intro": "Il profilo di {{name}} richiede la sua password: approva questo codice su un telefono che ha già effettuato l’accesso a Pley e lì scegli {{name}}."
+  },
+  "errors": {
+    "notAddress": "non è l’indirizzo di un server",
+    "unreachable": "impossibile raggiungere il server: controlla il suo indirizzo e che sia acceso",
+    "tooOld": "questo server è troppo vecchio per questa app",
+    "noCodes": "questo server non consente ancora di accedere con un codice: aggiornalo, o accedi con una password",
+    "moved": "questo server risponde a un altro indirizzo: aprilo con quello",
+    "failed": "il server non è riuscito a rispondere (HTTP {{status}})",
+    "callsItself": "questo server si presenta come {{name}}: aprilo con quell’indirizzo, o controlla che il proxy che ha davanti trasmetta Host",
+    "signInElsewhere": "questo server manda le app a un altro indirizzo per accedere: Pley non lo fa",
+    "approveElsewhere": "questo server manda a un altro indirizzo per approvare le TV: Pley non lo fa",
+    "unreadable": "impossibile leggere la risposta del server: riprova",
+    "codeSpent": "questo codice non funziona più: ottienine uno nuovo",
+    "signedOut": "la sessione è terminata: accedi di nuovo",
+    "widerScope": "il server ha concesso più di quanto chiede questa app: accesso annullato",
+    "unkept": "non è stato possibile conservare l’accesso su questo dispositivo: accedi di nuovo",
+    "unencrypted": "l’indirizzo di questo server non è sulla tua rete e la connessione non è crittografata: aprilo dal suo indirizzo https per accedere"
+  }
+}
