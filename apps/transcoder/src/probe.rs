@@ -1183,6 +1183,43 @@ fn leak_ext(ext: &str) -> &'static str {
 mod tests {
     use super::*;
 
+    /// What a scan's probes say of every file in a folder, a line of JSON
+    /// each, to compare before and after a change to how files are read:
+    /// `PLEY_TEST_FOLDER=<folder> PLEY_TEST_OUT=<file> cargo test --release
+    /// -p pley-transcoder says_of_a_folder -- --ignored --nocapture`
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore]
+    async fn says_of_a_folder() {
+        use futures::StreamExt;
+        let folder = std::path::PathBuf::from(std::env::var("PLEY_TEST_FOLDER").expect("a folder"));
+        let (mut files, mut folders) = (Vec::new(), vec![folder.clone()]);
+        while let Some(at) = folders.pop() {
+            for entry in std::fs::read_dir(&at).unwrap().map(|e| e.unwrap().path()) {
+                if entry.is_dir() { &mut folders } else { &mut files }.push(entry);
+            }
+        }
+        files.sort();
+        let caps =
+            pley_transcoder_api::Capabilities { ffmpeg_available: true, ffprobe_available: true, ..Default::default() };
+        let ff = Ffmpeg { ffmpeg: "ffmpeg".into(), ffprobe: "ffprobe".into(), caps, segment_times_relative: true };
+        let prober = Prober::new(Arc::new(ff), Arc::new(Metrics::default()), 8);
+        let started = Instant::now();
+        let said = futures::stream::iter(&files).map(|file| {
+            let (prober, folder) = (&prober, &folder);
+            async move {
+                let name = file.strip_prefix(folder).unwrap().to_string_lossy();
+                match prober.probe_to_keep(file).await {
+                    Ok(info) => serde_json::json!({ "file": name, "info": *info }),
+                    Err(err) => serde_json::json!({ "file": name, "error": err.is::<Rejected>() }),
+                }
+                .to_string()
+            }
+        });
+        let said: Vec<String> = said.buffered(6).collect().await;
+        println!("{} files in {:.2} s", files.len(), started.elapsed().as_secs_f64());
+        std::fs::write(std::env::var("PLEY_TEST_OUT").expect("a file"), said.join("\n") + "\n").unwrap();
+    }
+
     #[tokio::test]
     async fn a_probe_a_playback_waits_for_doesnt_wait_behind_the_others() {
         let dir = tempfile::tempdir().unwrap();
