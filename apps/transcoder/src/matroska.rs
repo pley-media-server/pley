@@ -30,61 +30,61 @@ use crate::prefetch::ContainerIndex;
 use crate::source::Source;
 use crate::webvtt::TextCodec;
 
-const EBML: u32 = 0x1A45_DFA3;
-const SEGMENT: u32 = 0x1853_8067;
-const SEEK_HEAD: u32 = 0x114D_9B74;
-const SEEK: u32 = 0x4DBB;
-const SEEK_ID: u32 = 0x53AB;
-const SEEK_POSITION: u32 = 0x53AC;
-const INFO: u32 = 0x1549_A966;
-const TIMESTAMP_SCALE: u32 = 0x2A_D7B1;
-const WRITING_APP: u32 = 0x5741;
-const TRACKS: u32 = 0x1654_AE6B;
-const TRACK_ENTRY: u32 = 0xAE;
-const TRACK_NUMBER: u32 = 0xD7;
-const TRACK_UID: u32 = 0x73C5;
-const TRACK_TYPE: u32 = 0x83;
-const CODEC_ID: u32 = 0x86;
-const CODEC_PRIVATE: u32 = 0x63A2;
-const CODEC_DELAY: u32 = 0x56AA;
-const DEFAULT_DURATION: u32 = 0x23_E383;
-const TRACK_TIMESTAMP_SCALE: u32 = 0x23_314F;
-const CONTENT_ENCODINGS: u32 = 0x6D80;
-const CONTENT_ENCODING: u32 = 0x6240;
-const CONTENT_ENCODING_SCOPE: u32 = 0x5032;
-const CONTENT_ENCODING_TYPE: u32 = 0x5033;
-const CONTENT_COMPRESSION: u32 = 0x5034;
-const CONTENT_COMP_ALGO: u32 = 0x4254;
-const CONTENT_COMP_SETTINGS: u32 = 0x4255;
-const CUES: u32 = 0x1C53_BB6B;
-const CUE_POINT: u32 = 0xBB;
-const CUE_TIME: u32 = 0xB3;
-const CUE_TRACK_POSITIONS: u32 = 0xB7;
-const CUE_TRACK: u32 = 0xF7;
-const CUE_CLUSTER_POSITION: u32 = 0xF1;
-const CUE_RELATIVE_POSITION: u32 = 0xF0;
-const CUE_DURATION: u32 = 0xB2;
-const CLUSTER: u32 = 0x1F43_B675;
-const CLUSTER_TIMESTAMP: u32 = 0xE7;
-const SIMPLE_BLOCK: u32 = 0xA3;
-const BLOCK_GROUP: u32 = 0xA0;
-const BLOCK: u32 = 0xA1;
-const BLOCK_DURATION: u32 = 0x9B;
-const REFERENCE_BLOCK: u32 = 0xFB;
+pub(crate) const EBML: u32 = 0x1A45_DFA3;
+pub(crate) const SEGMENT: u32 = 0x1853_8067;
+pub(crate) const SEEK_HEAD: u32 = 0x114D_9B74;
+pub(crate) const SEEK: u32 = 0x4DBB;
+pub(crate) const SEEK_ID: u32 = 0x53AB;
+pub(crate) const SEEK_POSITION: u32 = 0x53AC;
+pub(crate) const INFO: u32 = 0x1549_A966;
+pub(crate) const TIMESTAMP_SCALE: u32 = 0x2A_D7B1;
+pub(crate) const WRITING_APP: u32 = 0x5741;
+pub(crate) const TRACKS: u32 = 0x1654_AE6B;
+pub(crate) const TRACK_ENTRY: u32 = 0xAE;
+pub(crate) const TRACK_NUMBER: u32 = 0xD7;
+pub(crate) const TRACK_UID: u32 = 0x73C5;
+pub(crate) const TRACK_TYPE: u32 = 0x83;
+pub(crate) const CODEC_ID: u32 = 0x86;
+pub(crate) const CODEC_PRIVATE: u32 = 0x63A2;
+pub(crate) const CODEC_DELAY: u32 = 0x56AA;
+pub(crate) const DEFAULT_DURATION: u32 = 0x23_E383;
+pub(crate) const TRACK_TIMESTAMP_SCALE: u32 = 0x23_314F;
+pub(crate) const CONTENT_ENCODINGS: u32 = 0x6D80;
+pub(crate) const CONTENT_ENCODING: u32 = 0x6240;
+pub(crate) const CONTENT_ENCODING_SCOPE: u32 = 0x5032;
+pub(crate) const CONTENT_ENCODING_TYPE: u32 = 0x5033;
+pub(crate) const CONTENT_COMPRESSION: u32 = 0x5034;
+pub(crate) const CONTENT_COMP_ALGO: u32 = 0x4254;
+pub(crate) const CONTENT_COMP_SETTINGS: u32 = 0x4255;
+pub(crate) const CUES: u32 = 0x1C53_BB6B;
+pub(crate) const CUE_POINT: u32 = 0xBB;
+pub(crate) const CUE_TIME: u32 = 0xB3;
+pub(crate) const CUE_TRACK_POSITIONS: u32 = 0xB7;
+pub(crate) const CUE_TRACK: u32 = 0xF7;
+pub(crate) const CUE_CLUSTER_POSITION: u32 = 0xF1;
+pub(crate) const CUE_RELATIVE_POSITION: u32 = 0xF0;
+pub(crate) const CUE_DURATION: u32 = 0xB2;
+pub(crate) const CLUSTER: u32 = 0x1F43_B675;
+pub(crate) const CLUSTER_TIMESTAMP: u32 = 0xE7;
+pub(crate) const SIMPLE_BLOCK: u32 = 0xA3;
+pub(crate) const BLOCK_GROUP: u32 = 0xA0;
+pub(crate) const BLOCK: u32 = 0xA1;
+pub(crate) const BLOCK_DURATION: u32 = 0x9B;
+pub(crate) const REFERENCE_BLOCK: u32 = 0xFB;
 /// The flag of a SimpleBlock that is a keyframe.
-const KEYFRAME: u8 = 0x80;
-const TAGS: u32 = 0x1254_C367;
-const TAG: u32 = 0x7373;
-const TARGETS: u32 = 0x63C0;
-const TAG_TRACK_UID: u32 = 0x63C5;
-const SIMPLE_TAG: u32 = 0x67C8;
-const TAG_NAME: u32 = 0x45A3;
-const TAG_STRING: u32 = 0x4487;
-const ATTACHMENTS: u32 = 0x1941_A469;
-const ATTACHED_FILE: u32 = 0x61A7;
-const FILE_NAME: u32 = 0x466E;
-const FILE_MIME_TYPE: u32 = 0x4660;
-const FILE_DATA: u32 = 0x465C;
+pub(crate) const KEYFRAME: u8 = 0x80;
+pub(crate) const TAGS: u32 = 0x1254_C367;
+pub(crate) const TAG: u32 = 0x7373;
+pub(crate) const TARGETS: u32 = 0x63C0;
+pub(crate) const TAG_TRACK_UID: u32 = 0x63C5;
+pub(crate) const SIMPLE_TAG: u32 = 0x67C8;
+pub(crate) const TAG_NAME: u32 = 0x45A3;
+pub(crate) const TAG_STRING: u32 = 0x4487;
+pub(crate) const ATTACHMENTS: u32 = 0x1941_A469;
+pub(crate) const ATTACHED_FILE: u32 = 0x61A7;
+pub(crate) const FILE_NAME: u32 = 0x466E;
+pub(crate) const FILE_MIME_TYPE: u32 = 0x4660;
+pub(crate) const FILE_DATA: u32 = 0x465C;
 
 const UNKNOWN_SIZE: u64 = u64::MAX;
 const MAX_ELEMENT_READ: u64 = 64 * 1024 * 1024;
@@ -588,7 +588,7 @@ fn inflate(data: &[u8], cap: usize) -> Result<Vec<u8>, Undecoded> {
 }
 
 /// FFmpeg's name for the codec of a subtitle track (from `ff_mkv_codec_tags`).
-fn subtitle_codec_name(codec_id: &[u8]) -> Option<&'static str> {
+pub(crate) fn subtitle_codec_name(codec_id: &[u8]) -> Option<&'static str> {
     const NAMES: [(&str, &str); 15] = [
         ("D_WEBVTT/SUBTITLES", "webvtt"),
         ("D_WEBVTT/CAPTIONS", "webvtt"),

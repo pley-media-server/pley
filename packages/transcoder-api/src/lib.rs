@@ -713,6 +713,9 @@ pub struct Capabilities {
     pub ffmpeg_path: String,
     pub ffprobe_path: String,
     pub ffmpeg_version: Option<String>,
+    /// Usually FFmpeg's own: another may have been named for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ffprobe_version: Option<String>,
     /// Video encoders that passed a test encode, best first.
     pub encoders: Vec<EncoderInfo>,
     /// Decoding hwaccels reported by `ffmpeg -hwaccels`.

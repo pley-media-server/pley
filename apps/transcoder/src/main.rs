@@ -38,6 +38,7 @@ mod plan;
 mod prefetch;
 mod probe;
 mod readable;
+mod reader;
 #[cfg(test)]
 mod remux_tests;
 mod share;

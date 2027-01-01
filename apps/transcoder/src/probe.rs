@@ -21,6 +21,7 @@ use crate::ffmpeg::Ffmpeg;
 use crate::metrics::Metrics;
 use crate::plan::MAX_DURATION_MS;
 use crate::readable::{LOOKS_AT_ONCE, says_unread, why_unread};
+use crate::reader::{Reader, Unsure};
 use crate::util::{file_key, input_arg, input_options, secs};
 
 const CACHE_ENTRIES: usize = 4096;
@@ -54,6 +55,9 @@ const FRAME_ENTRIES: &str = "frame=key_frame:frame_side_data=side_data_type,max_
     vdr_rpu_profile,vdr_bit_depth,bl_video_full_range_flag,el_spatial_resampling_filter_flag,disable_residual_flag,\
     coef_data_type,coef_log2_denom:\
     frame_side_data_component=nlq_offset,vdr_in_max,linear_deadzone_slope,linear_deadzone_threshold";
+
+/// A file that is read here, for more than one question of it.
+type SharedReader = Arc<Mutex<Reader>>;
 
 pub struct Prober {
     ff: Arc<Ffmpeg>,
@@ -120,7 +124,7 @@ impl Prober {
         let _permit = if urgent { &self.urgent } else { &self.limiter }.acquire().await?;
         let started = Instant::now();
         Metrics::inc(&self.metrics.probes);
-        let result = self.run_ffprobe(path, urgent).await;
+        let result = self.run_probe(path, urgent).await;
         self.metrics
             .probe_ms_total
             .fetch_add(started.elapsed().as_millis() as u64, std::sync::atomic::Ordering::Relaxed);
@@ -201,10 +205,47 @@ impl Prober {
         cache.order.push_back(key);
     }
 
-    async fn run_ffprobe(&self, path: &Path, urgent: bool) -> anyhow::Result<MediaInfo> {
+    /// What probing `path` says: read here where that is as certain
+    /// ([`crate::reader`]), and by ffprobe otherwise.
+    async fn run_probe(&self, path: &Path, urgent: bool) -> anyhow::Result<MediaInfo> {
         if !self.ff.caps.ffprobe_available {
             bail!("ffprobe is not available");
         }
+        let (mut info, frames_read, reader) = match self.read_here(path).await {
+            Some((reader, info, frames_read)) => (info, frames_read, Some(Arc::new(Mutex::new(reader)))),
+            None => (self.run_ffprobe(path).await?, false, None),
+        };
+        if !frames_read {
+            self.read_first_frames(path, &mut info).await;
+        }
+        let limit = if urgent { TAIL_WAIT_PLAYER } else { TAIL_WAIT };
+        let read = tokio::time::timeout(limit, self.read_ends(path, &mut info, reader.as_ref())).await;
+        if read.is_err() {
+            tracing::debug!("{}: where its tracks end was not read in time", path.display());
+        }
+        // One a playback waited for had less time: it is looked for again.
+        info.ends_read = read.is_ok() || !urgent;
+        Ok(info)
+    }
+
+    /// What is read of `path` here, without ffprobe, and whether that has
+    /// what its first frames say. `None` where only ffprobe can tell.
+    async fn read_here(&self, path: &Path) -> Option<(Reader, MediaInfo, bool)> {
+        if !crate::reader::follows(&self.ff.caps) {
+            return None;
+        }
+        let file = path.to_owned();
+        match tokio::task::spawn_blocking(move || crate::reader::read(&file)).await.ok()? {
+            Ok(read) => Some(read),
+            Err(Unsure(why)) => {
+                tracing::debug!("{}: left to ffprobe: {why}", path.display());
+                None
+            }
+        }
+    }
+
+    /// What ffprobe says of `path`'s streams, its format and its chapters.
+    async fn run_ffprobe(&self, path: &Path) -> anyhow::Result<MediaInfo> {
         let mut cmd = self.ff.probe_command();
         cmd.args(["-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-show_chapters"]);
         // Other containers time frames as they are shown (Matroska) or both
@@ -237,14 +278,6 @@ impl Prober {
                 );
             }
         }
-        self.read_first_frames(path, &mut info).await;
-        let limit = if urgent { TAIL_WAIT_PLAYER } else { TAIL_WAIT };
-        let read = tokio::time::timeout(limit, self.read_ends(path, &mut info)).await;
-        if read.is_err() {
-            tracing::debug!("{}: where its tracks end was not read in time", path.display());
-        }
-        // One a playback waited for had less time: it is looked for again.
-        info.ends_read = read.is_ok() || !urgent;
         Ok(info)
     }
 
@@ -254,7 +287,7 @@ impl Prober {
     /// there, from what the file says, if that is before them, or else by
     /// looking for its last. The container says only how long its longest
     /// track is, and players ask for all of that.
-    async fn read_ends(&self, path: &Path, info: &mut MediaInfo) {
+    async fn read_ends(&self, path: &Path, info: &mut MediaInfo, reader: Option<&SharedReader>) {
         let said: Vec<Option<i64>> = info.streams.iter_mut().map(|s| s.ends_ms.take()).collect();
         let Some(duration) = info.duration_ms.filter(|d| *d > 0) else { return };
         // Whoever relays an address may not have its end.
@@ -263,13 +296,13 @@ impl Prober {
         }
         let start = info.start_ms.unwrap_or(0);
         let tail = (duration - TAIL_MS).max(0);
-        let Some(last) = self.last_packets(path, start, tail, false).await else { return };
+        let Some(last) = self.last_packets(path, reader, start, tail, false).await else { return };
         let latest = last.values().copied().max().unwrap_or(0);
         for (stream, said) in info.streams.iter_mut().zip(said).filter(|(s, _)| s.kind != StreamKind::Subtitle) {
             stream.ends_ms = match (last.get(&stream.index), said.filter(|said| *said <= latest)) {
                 (Some(end), _) => Some(*end),
-                (None, Some(said)) if self.ends_near(path, start, said, stream.index).await => Some(said),
-                (None, _) => self.end_of(path, start, tail, stream.index).await,
+                (None, Some(said)) if self.ends_near(path, reader, start, said, stream.index).await => Some(said),
+                (None, _) => self.end_of(path, reader, start, tail, stream.index).await,
             };
         }
     }
@@ -278,8 +311,10 @@ impl Prober {
     /// just before, and none past it. A track that starts late doesn't, where
     /// that is how long it lasts (mkvmerge's tag), or how long the file is
     /// (what ffprobe says of one it hasn't come to).
-    async fn ends_near(&self, path: &Path, start: i64, said: i64, stream: i64) -> bool {
-        let Some(last) = self.last_packets(path, start, (said - TAIL_MS).max(0), true).await else { return true };
+    async fn ends_near(&self, path: &Path, reader: Option<&SharedReader>, start: i64, said: i64, stream: i64) -> bool {
+        let Some(last) = self.last_packets(path, reader, start, (said - TAIL_MS).max(0), true).await else {
+            return true;
+        };
         last.get(&stream).is_some_and(|end| *end <= said + LATE_MS)
     }
 
@@ -287,20 +322,27 @@ impl Prober {
     /// up to a third of a second early: a track's last frames come only with
     /// those after them, or the file's end). `None` where it can't be told: a
     /// look that finds nothing may be in a gap of the track's.
-    async fn end_of(&self, path: &Path, start: i64, until: i64, stream: i64) -> Option<i64> {
+    async fn end_of(
+        &self,
+        path: &Path,
+        reader: Option<&SharedReader>,
+        start: i64,
+        until: i64,
+        stream: i64,
+    ) -> Option<i64> {
         let (mut end, mut none_from) = (0, until);
         while none_from - end > TRACK_LOOK_MS {
             let middle = i64::midpoint(end, none_from);
-            match self.last_packets(path, start, middle, true).await?.get(&stream) {
+            match self.last_packets(path, reader, start, middle, true).await?.get(&stream) {
                 Some(&later) if later > middle => end = later,
                 _ => none_from = middle,
             }
         }
-        let last = self.last_packets(path, start, end, true).await?.get(&stream).copied();
+        let last = self.last_packets(path, reader, start, end, true).await?.get(&stream).copied();
         let end = last.unwrap_or(0).max(end);
         for part in 1..=GAP_LOOKS {
             let at = end + (until - end) * part / (GAP_LOOKS + 1);
-            let later = self.last_packets(path, start, at, true).await?.get(&stream).copied();
+            let later = self.last_packets(path, reader, start, at, true).await?.get(&stream).copied();
             if later.is_some_and(|later| later > end + TAIL_MS) {
                 tracing::debug!("{}: stream {stream} goes on after a gap", path.display());
                 return None;
@@ -313,7 +355,21 @@ impl Prober {
     /// before `from` on, to the file's end or, of a `part`, a little more
     /// than [`TRACK_LOOK_MS`] past `from`: times from the container's
     /// `start`. `None` when they can't be read.
-    async fn last_packets(&self, path: &Path, start: i64, from: i64, part: bool) -> Option<HashMap<i64, i64>> {
+    async fn last_packets(
+        &self,
+        path: &Path,
+        reader: Option<&SharedReader>,
+        start: i64,
+        from: i64,
+        part: bool,
+    ) -> Option<HashMap<i64, i64>> {
+        if let Some(reader) = reader.cloned() {
+            let read = move || reader.lock().last_packets(start, from, part);
+            match tokio::task::spawn_blocking(read).await.ok()? {
+                Ok(ends) => return Some(ends),
+                Err(Unsure(why)) => tracing::debug!("{}: its last packets are left to ffprobe: {why}", path.display()),
+            }
+        }
         let mut cmd = self.ff.probe_command();
         cmd.args(["-v", "error", "-show_entries", "packet=stream_index,pts_time,duration_time", "-of", "csv=p=0"]);
         // (Of every stream: with one selected, ffprobe reads on until that
@@ -488,8 +544,12 @@ impl Prober {
 /// length (`%+`) counts from the first packet read, which can be a subtitle
 /// from long before `from`.
 fn packets_from(from: i64, part: bool) -> String {
-    let length = if part { TRACK_LOOK_MS + TAIL_MS } else { MAX_DURATION_MS };
-    format!("{}%{}", secs(from), secs(from.max(0).saturating_add(length)))
+    format!("{}%{}", secs(from), secs(from.max(0).saturating_add(length_read(part))))
+}
+
+/// How far past where the last packets are looked for they are read (ms).
+pub(crate) fn length_read(part: bool) -> i64 {
+    if part { TRACK_LOOK_MS + TAIL_MS } else { MAX_DURATION_MS }
 }
 
 /// How many times are earlier than the one before them.
@@ -549,7 +609,7 @@ pub fn hdr10_peak_wanted(video: &MediaStream) -> bool {
 /// ([`FRAME_ENTRIES`]), say ([`Prober::read_first_frames`]). Dolby Vision
 /// found in the frames of a stream the file doesn't name so makes it Dolby
 /// Vision, its base layer's HDR10+ kept.
-fn take_first_frames(video: &mut MediaStream, frames: &[u8]) {
+pub(crate) fn take_first_frames(video: &mut MediaStream, frames: &[u8]) {
     if video.closed_captions.is_none() {
         video.closed_captions = captions_in_frames(frames);
     }
@@ -760,76 +820,78 @@ impl std::fmt::Display for Rejected {
 
 impl std::error::Error for Rejected {}
 
-#[derive(Deserialize)]
-struct RawOutput {
+/// What ffprobe prints of a file, as far as the probe takes it, or the
+/// [`reader`](crate::reader) says it would.
+#[derive(Default, Deserialize)]
+pub(crate) struct RawOutput {
     #[serde(default)]
-    streams: Vec<RawStream>,
-    format: Option<RawFormat>,
+    pub streams: Vec<RawStream>,
+    pub format: Option<RawFormat>,
     #[serde(default)]
-    chapters: Vec<RawChapter>,
+    pub chapters: Vec<RawChapter>,
     #[serde(default)]
-    packets: Vec<RawPacket>,
+    pub packets: Vec<RawPacket>,
 }
 
 /// A packet from the start of the file. Times are `"N/A"` when unknown.
-#[derive(Deserialize)]
-struct RawPacket {
-    stream_index: i64,
-    pts: Option<serde_json::Value>,
-    dts: Option<serde_json::Value>,
+#[derive(Default, Deserialize)]
+pub(crate) struct RawPacket {
+    pub stream_index: i64,
+    pub pts: Option<serde_json::Value>,
+    pub dts: Option<serde_json::Value>,
 }
 
-#[derive(Deserialize)]
-struct RawFormat {
-    format_name: Option<String>,
-    duration: Option<String>,
-    start_time: Option<String>,
-    bit_rate: Option<String>,
-    size: Option<String>,
+#[derive(Default, Deserialize)]
+pub(crate) struct RawFormat {
+    pub format_name: Option<String>,
+    pub duration: Option<String>,
+    pub start_time: Option<String>,
+    pub bit_rate: Option<String>,
+    pub size: Option<String>,
     #[serde(default)]
-    tags: HashMap<String, String>,
+    pub tags: HashMap<String, String>,
 }
 
-#[derive(Deserialize)]
-struct RawChapter {
-    start_time: Option<String>,
-    end_time: Option<String>,
+#[derive(Default, Deserialize)]
+pub(crate) struct RawChapter {
+    pub start_time: Option<String>,
+    pub end_time: Option<String>,
     #[serde(default)]
-    tags: HashMap<String, String>,
+    pub tags: HashMap<String, String>,
 }
 
-#[derive(Deserialize)]
-struct RawStream {
-    index: i64,
-    codec_type: Option<String>,
-    codec_name: Option<String>,
-    profile: Option<String>,
-    width: Option<i64>,
-    height: Option<i64>,
-    pix_fmt: Option<String>,
-    sample_aspect_ratio: Option<String>,
-    level: Option<i64>,
-    field_order: Option<String>,
-    has_b_frames: Option<i64>,
-    closed_captions: Option<i64>,
-    bits_per_raw_sample: Option<String>,
-    r_frame_rate: Option<String>,
-    avg_frame_rate: Option<String>,
-    color_transfer: Option<String>,
-    color_primaries: Option<String>,
-    color_space: Option<String>,
-    channels: Option<i64>,
-    channel_layout: Option<String>,
-    sample_rate: Option<String>,
-    bit_rate: Option<String>,
-    duration: Option<String>,
-    start_time: Option<String>,
+#[derive(Default, Deserialize)]
+pub(crate) struct RawStream {
+    pub index: i64,
+    pub codec_type: Option<String>,
+    pub codec_name: Option<String>,
+    pub profile: Option<String>,
+    pub width: Option<i64>,
+    pub height: Option<i64>,
+    pub pix_fmt: Option<String>,
+    pub sample_aspect_ratio: Option<String>,
+    pub level: Option<i64>,
+    pub field_order: Option<String>,
+    pub has_b_frames: Option<i64>,
+    pub closed_captions: Option<i64>,
+    pub bits_per_raw_sample: Option<String>,
+    pub r_frame_rate: Option<String>,
+    pub avg_frame_rate: Option<String>,
+    pub color_transfer: Option<String>,
+    pub color_primaries: Option<String>,
+    pub color_space: Option<String>,
+    pub channels: Option<i64>,
+    pub channel_layout: Option<String>,
+    pub sample_rate: Option<String>,
+    pub bit_rate: Option<String>,
+    pub duration: Option<String>,
+    pub start_time: Option<String>,
     #[serde(default)]
-    disposition: HashMap<String, i64>,
+    pub disposition: HashMap<String, i64>,
     #[serde(default)]
-    tags: HashMap<String, String>,
+    pub tags: HashMap<String, String>,
     #[serde(default)]
-    side_data_list: Vec<serde_json::Value>,
+    pub side_data_list: Vec<serde_json::Value>,
 }
 
 /// ffprobe's sample aspect ratio as the probe keeps it: `1:1` for square
@@ -872,7 +934,11 @@ fn display_matrices(side_data: &[serde_json::Value]) -> impl Iterator<Item = &se
 }
 
 pub fn parse_ffprobe_json(json: &[u8], path: &Path) -> anyhow::Result<MediaInfo> {
-    let raw: RawOutput = serde_json::from_slice(json).context("parsing ffprobe output")?;
+    Ok(media_info(serde_json::from_slice(json).context("parsing ffprobe output")?, path))
+}
+
+/// What the probe makes of what ffprobe says.
+pub(crate) fn media_info(raw: RawOutput, path: &Path) -> MediaInfo {
     let format = raw.format.as_ref();
     let format_name = format.and_then(|f| f.format_name.clone());
     let start_ms = format.and_then(|f| parse_start_ms(f.start_time.as_deref()));
@@ -1028,7 +1094,7 @@ pub fn parse_ffprobe_json(json: &[u8], path: &Path) -> anyhow::Result<MediaInfo>
         })
         .collect();
 
-    Ok(MediaInfo {
+    MediaInfo {
         ends_read: false,
         container: normalize_container(format_name.as_deref(), path, &streams),
         format_name,
@@ -1039,7 +1105,7 @@ pub fn parse_ffprobe_json(json: &[u8], path: &Path) -> anyhow::Result<MediaInfo>
         tags,
         chapters,
         has_cover_art,
-    })
+    }
 }
 
 /// Whether every packet of `stream` read is shown at the time it is decoded
@@ -1183,14 +1249,8 @@ fn leak_ext(ext: &str) -> &'static str {
 mod tests {
     use super::*;
 
-    /// What a scan's probes say of every file in a folder, a line of JSON
-    /// each, to compare before and after a change to how files are read:
-    /// `PLEY_TEST_FOLDER=<folder> PLEY_TEST_OUT=<file> cargo test --release
-    /// -p pley-transcoder says_of_a_folder -- --ignored --nocapture`
-    #[tokio::test(flavor = "multi_thread")]
-    #[ignore]
-    async fn says_of_a_folder() {
-        use futures::StreamExt;
+    /// Every file in `PLEY_TEST_FOLDER`, and its path there.
+    fn files_in_a_folder() -> Vec<(std::path::PathBuf, String)> {
         let folder = std::path::PathBuf::from(std::env::var("PLEY_TEST_FOLDER").expect("a folder"));
         let (mut files, mut folders) = (Vec::new(), vec![folder.clone()]);
         while let Some(at) = folders.pop() {
@@ -1199,25 +1259,91 @@ mod tests {
             }
         }
         files.sort();
-        let caps =
-            pley_transcoder_api::Capabilities { ffmpeg_available: true, ffprobe_available: true, ..Default::default() };
+        let name = |file: &Path| file.strip_prefix(&folder).unwrap().to_string_lossy().into_owned();
+        files.into_iter().map(|file| (file.clone(), name(&file))).collect()
+    }
+
+    /// One that reads files itself where `reads` and the FFmpeg here allow.
+    fn prober_here(reads: bool) -> Prober {
+        let version = std::process::Command::new("ffprobe").arg("-version").output().expect("ffprobe");
+        let version = crate::ffmpeg::version_named(&String::from_utf8_lossy(&version.stdout), "ffprobe version ");
+        let caps = pley_transcoder_api::Capabilities {
+            ffmpeg_available: true,
+            ffprobe_available: true,
+            ffprobe_version: version.filter(|_| reads),
+            ..Default::default()
+        };
         let ff = Ffmpeg { ffmpeg: "ffmpeg".into(), ffprobe: "ffprobe".into(), caps, segment_times_relative: true };
-        let prober = Prober::new(Arc::new(ff), Arc::new(Metrics::default()), 8);
+        Prober::new(Arc::new(ff), Arc::new(Metrics::default()), 8)
+    }
+
+    /// What `prober` says of a file, as JSON.
+    async fn says(prober: &Prober, file: &Path, name: &str) -> serde_json::Value {
+        match prober.probe_to_keep(file).await {
+            Ok(info) => serde_json::json!({ "file": name, "info": *info }),
+            Err(err) => serde_json::json!({ "file": name, "error": err.is::<Rejected>() }),
+        }
+    }
+
+    /// What a scan's probes say of every file in a folder, a line of JSON
+    /// each, to compare before and after a change to how files are read:
+    /// `PLEY_TEST_FOLDER=<folder> PLEY_TEST_OUT=<file> cargo test --release
+    /// -p pley-transcoder says_of_a_folder -- --ignored --nocapture`
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore]
+    async fn says_of_a_folder() {
+        use futures::StreamExt;
+        let (files, prober) = (files_in_a_folder(), prober_here(true));
         let started = Instant::now();
-        let said = futures::stream::iter(&files).map(|file| {
-            let (prober, folder) = (&prober, &folder);
-            async move {
-                let name = file.strip_prefix(folder).unwrap().to_string_lossy();
-                match prober.probe_to_keep(file).await {
-                    Ok(info) => serde_json::json!({ "file": name, "info": *info }),
-                    Err(err) => serde_json::json!({ "file": name, "error": err.is::<Rejected>() }),
-                }
-                .to_string()
-            }
-        });
-        let said: Vec<String> = said.buffered(6).collect().await;
+        let said = futures::stream::iter(&files).map(|(file, name)| says(&prober, file, name));
+        let said: Vec<String> = said.map(async |said| said.await.to_string()).buffered(6).collect().await;
         println!("{} files in {:.2} s", files.len(), started.elapsed().as_secs_f64());
         std::fs::write(std::env::var("PLEY_TEST_OUT").expect("a file"), said.join("\n") + "\n").unwrap();
+    }
+
+    /// The files of a folder that are read without ffprobe say what they say
+    /// with it. It prints what each file leaves to ffprobe, and why:
+    /// `PLEY_TEST_FOLDER=<folder> cargo test --release -p pley-transcoder
+    /// says_the_same_both_ways -- --ignored --nocapture`
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore]
+    async fn says_the_same_both_ways() {
+        use futures::StreamExt;
+        let (files, here, ffprobes) = (files_in_a_folder(), prober_here(true), prober_here(false));
+        assert!(crate::reader::follows(&here.ff.caps), "another ffprobe than those it was compared with");
+        let (here, ffprobes) = (&here, &ffprobes);
+        let said = futures::stream::iter(&files).map(|(file, name)| async move {
+            let (mut reader, info, frames_read) = match crate::reader::read(file) {
+                Ok(read) => read,
+                Err(Unsure(why)) => return (format!("{name}\tall\t{why}"), true),
+            };
+            let frames = if frames_read || info.video().is_none() { "" } else { "frames" };
+            let tail = (info.duration_ms.unwrap_or(0) - TAIL_MS).max(0);
+            let ends = info.video().map(|_| reader.last_packets(info.start_ms.unwrap_or(0), tail, false));
+            let left = match ends {
+                Some(Err(Unsure(why))) => format!("{name}\t{frames}ends\t{why}"),
+                _ if frames.is_empty() => format!("{name}\tnothing\t"),
+                _ => format!("{name}\t{frames}\t"),
+            };
+            let (mut ours, mut theirs) = (says(here, file, name).await, says(ffprobes, file, name).await);
+            // The packets at other places too, where a track may end.
+            let (start, reader) = (info.start_ms.unwrap_or(0), Arc::new(Mutex::new(reader)));
+            for (place, part) in [(0, true), (tail / 3, true), (tail / 2, false), (tail, false)] {
+                if info.video().is_none() || reader.lock().last_packets(start, place, part).is_err() {
+                    continue;
+                }
+                for (prober, reader, said) in [(here, Some(&reader), &mut ours), (ffprobes, None, &mut theirs)] {
+                    let ends = prober.last_packets(file, reader, start, place, part).await;
+                    let ends: std::collections::BTreeMap<_, _> = ends.unwrap_or_default().into_iter().collect();
+                    said[format!("from {place}, {part}")] = serde_json::json!(ends);
+                }
+            }
+            let same = ours == theirs;
+            (if same { left } else { format!("{left}\nDIFFERS\n{theirs}\n{ours}") }, same)
+        });
+        let said: Vec<(String, bool)> = said.buffered(8).collect().await;
+        said.iter().for_each(|(line, _)| println!("{line}"));
+        assert_eq!(said.iter().filter(|(_, same)| !same).count(), 0, "files that differ");
     }
 
     #[tokio::test]
@@ -1350,7 +1476,7 @@ mod tests {
         let info = prober.probe(&file).await.unwrap();
         let ends = |index: usize| info.streams[index].ends_ms.unwrap();
         assert!((ends(0) - 60_000).abs() < 150 && (ends(1) - 30_000).abs() < 150, "{} and {}", ends(0), ends(1));
-        let found = prober.end_of(&file, 0, 59_000, 1).await.unwrap();
+        let found = prober.end_of(&file, None, 0, 59_000, 1).await.unwrap();
         assert!((found - 30_000).abs() < 350, "{found}");
     }
 
@@ -1398,7 +1524,7 @@ mod tests {
             .status()
             .unwrap();
         assert!(made.success());
-        assert_eq!(prober.end_of(&pauses, 0, 119_000, 1).await, None);
+        assert_eq!(prober.end_of(&pauses, None, 0, 119_000, 1).await, None);
         // A sound that starts late, in a file that says how long it lasts, as
         // mkvmerge writes, not when it ends, as FFmpeg does. (Of the later
         // one, ffprobe says it is as long as the file.)
@@ -1444,7 +1570,7 @@ mod tests {
                 let (start, until) = (info.start_ms.unwrap_or(0), info.duration_ms.unwrap() - TAIL_MS);
                 let shorter = if picture < sound { 0 } else { 1 };
                 if picture != sound {
-                    let end = prober.end_of(&file, start, until, shorter).await.unwrap();
+                    let end = prober.end_of(&file, None, start, until, shorter).await.unwrap();
                     assert!((end - found[shorter as usize].unwrap()).abs() < 350, "{}: {end}", file.display());
                 }
                 let mut older = (*info).clone();

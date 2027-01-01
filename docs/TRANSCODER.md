@@ -201,7 +201,7 @@ before using what it names:
 
 | Field | Meaning |
 |---|---|
-| `ffmpeg_available`, `ffprobe_available`, `ffmpeg_path`, `ffprobe_path`, `ffmpeg_version` | the binaries found |
+| `ffmpeg_available`, `ffprobe_available`, `ffmpeg_path`, `ffprobe_path`, `ffmpeg_version`, `ffprobe_version` | the binaries found |
 | `encoders` | video encoders that passed a test encode, best first; `main10` on HEVC ones that passed in 10 bits too; `reorder_frames` on hardware ones, the frames each shows a keyframe after it decodes it ([Encoders](#encoders)) |
 | `hwaccels` | decoding hwaccels `ffmpeg -hwaccels` reports |
 | `tonemappers` | working tone mappers, best first: `libplacebo`, `opencl`, `zscale` (the CPU's: `tonemap_lut` where `tonemap_lut` is true, else `tonemapx` where `tonemapx` is true, else zimg's) |
@@ -262,6 +262,18 @@ a playback waits for it, so it runs on two slots of its own rather than in
 line behind a library scan's. The log says how long each job took to make,
 of it probing and reading keyframes, and how long after it its first
 segment was out.
+
+A probe is three runs of ffprobe: the streams, the first frames' side data
+and the last packets. For the files most libraries are made of, the
+transcoder reads the same from the file itself (`src/reader`), in a
+hundredth of the processor time. It does so only where the answer is
+certain to be ffprobe's, to the last digit: the container and the codecs
+are ones it reads, written in the ways it knows, and the ffprobe found is a
+version the reader was compared with (`KNOWN_VERSIONS`). ffprobe answers for
+every other file, and for the part of a probe the reader isn't sure of;
+with `PLEY_LOG=debug` the log says which files those are, and why. Before a
+version is added there, `says_the_same_both_ways` compares both over a
+folder of files.
 
 #### Remote inputs
 
