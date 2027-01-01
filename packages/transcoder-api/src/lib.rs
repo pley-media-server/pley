@@ -922,6 +922,10 @@ pub struct Capabilities {
     /// works, only if the filter rewrote its stream in a start-up test).
     #[serde(default)]
     pub hevc_metadata: bool,
+    /// FFmpeg's MP4 muxer takes `-movie_timescale` (FFmpeg 5 and later),
+    /// which keeps every process of an fMP4 job writing the same init.
+    #[serde(default)]
+    pub movie_timescale: bool,
     /// FFmpeg shows every keyframe of H.264 and HEVC when it decodes only
     /// those, an open GOP's too (Pley's FFmpeg), as a start-up test found.
     /// Without it, the seek previews of a Matroska film with open GOPs are

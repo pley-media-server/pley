@@ -28,6 +28,8 @@ describes how they are made.
   when it isn't.
 - Tools that read a Jellyfin server's libraries, such as Reviewarr, find
   Pley's with a token that may see everyone's activity.
+- Skipping or resuming far into some MP4 movies no longer stops playback on
+  iPhone, iPad, Mac and Apple TV, and in some Jellyfin apps.
 
 ## [0.2.2] - 2027-01-01
 

@@ -568,6 +568,7 @@ mod tests {
             burn: None,
             throttle: true,
             catchup: false,
+            movie_timescale: false,
             warnings: vec![],
             segment_format: Default::default(),
             sound_read_apart: true,

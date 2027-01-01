@@ -26,7 +26,7 @@ use crate::devices::{self, ChipHidden};
 use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
-const DETECTION_REVISION: u32 = 42;
+const DETECTION_REVISION: u32 = 43;
 
 /// Why Dolby Vision profile 5 plays with off colors: no tone mapper chosen
 /// applies its reshaping.
@@ -991,7 +991,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         ..Default::default()
     };
     let timeout = Duration::from_secs(30);
-    let (version, probe, encoders, hwaccels, filters, muxers, bsfs, placebo_help, opencl_help, lut_help) = tokio::join!(
+    let (version, probe, encoders, hwaccels, filters, muxers, bsfs, helps) = tokio::join!(
         run(ffmpeg, &["-hide_banner", "-version"], timeout),
         run(ffprobe, &["-hide_banner", "-version"], timeout),
         run(ffmpeg, &["-hide_banner", "-encoders"], timeout),
@@ -999,10 +999,16 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         run(ffmpeg, &["-hide_banner", "-filters"], timeout),
         run(ffmpeg, &["-hide_banner", "-muxers"], timeout),
         run(ffmpeg, &["-hide_banner", "-bsfs"], timeout),
-        run(ffmpeg, &["-hide_banner", "-h", "filter=libplacebo"], timeout),
-        run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_opencl"], timeout),
-        run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_lut"], timeout),
+        async {
+            tokio::join!(
+                run(ffmpeg, &["-hide_banner", "-h", "filter=libplacebo"], timeout),
+                run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_opencl"], timeout),
+                run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_lut"], timeout),
+                run(ffmpeg, &["-hide_banner", "-h", "muxer=mp4"], timeout),
+            )
+        },
     );
+    let (placebo_help, opencl_help, lut_help, mp4_help) = helps;
     let Some(version) = version.filter(|o| o.success) else {
         return (caps, true, false);
     };
@@ -1015,6 +1021,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
     let encoder_names = second_column(encoders.map(|o| o.text).unwrap_or_default());
     let filter_names = second_column(filters.map(|o| o.text).unwrap_or_default());
     caps.chromaprint = second_column(muxers.map(|o| o.text).unwrap_or_default()).contains("chromaprint");
+    caps.movie_timescale = mp4_help.is_some_and(|o| lists_option(&o.text, "-movie_timescale"));
     // `-bsfs` lists one name a line.
     let has_bsf = |name: &str| bsfs.as_ref().is_some_and(|o| o.text.lines().any(|l| l.trim() == name));
     caps.h264_metadata = has_bsf("h264_metadata");
@@ -2087,8 +2094,8 @@ fn second_column(text: String) -> HashSet<String> {
         .collect()
 }
 
-/// Whether `ffmpeg -h filter=…` output lists the option `name`: one line
-/// an option, its name first.
+/// Whether `ffmpeg -h filter=…` (or `muxer=…`) output lists the option
+/// `name`: one line an option, its name first.
 fn lists_option(help: &str, name: &str) -> bool {
     help.lines().any(|line| line.split_whitespace().next() == Some(name))
 }
@@ -2240,6 +2247,17 @@ mod tests {
         let seven = "libplacebo AVOptions:\n   extra_opts        <dictionary> ..FV....... unlike shader_cache\n";
         assert!(!lists_option(seven, "shader_cache"));
         assert!(!lists_option("Unknown filter 'libplacebo'.\n", "shader_cache"));
+    }
+
+    #[test]
+    fn finds_the_mp4_muxers_options() {
+        // `-h muxer=mp4`, cut down: a muxer's options have their dash.
+        let nine = "mov/mp4/tgp/psp/tg2/ipod/ismv/f4v muxer AVOptions:\n  -movflags          <flags>      E.......... MOV muxer flags\n  \
+            -movie_timescale   <int>        E.......... set movie timescale (from 0 to INT_MAX) (default 0)\n";
+        assert!(lists_option(nine, "-movie_timescale"));
+        // FFmpeg 4.4's has none.
+        let four = "mp4 muxer AVOptions:\n  -movflags          <flags>      E.......... MOV muxer flags\n";
+        assert!(!lists_option(four, "-movie_timescale"));
     }
 
     #[test]
