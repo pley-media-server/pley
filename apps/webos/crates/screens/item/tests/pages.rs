@@ -743,19 +743,29 @@ fn a_shows_play_plays_its_next_episode() {
     assert_eq!((r.item_id, r.from_start, r.file_id), (ids::SHOW_S1E2, false, None));
 }
 
-#[test]
-fn a_show_missing_seasons_offers_to_request_more_of_them() {
-    let mut app = TestApp::start();
-    open_show(&mut app);
-    // The button comes once the server named the seasons left (season 3 of the fixture show).
-    let more = app.id(&["buttons", "request-more"]);
+/// Opens the page's More.
+fn open_more(app: &mut TestApp) {
+    let more = app.id(&["buttons", "more"]);
     let reached = app.until(|a| {
         a.ui.request_focus(more);
         a.frame(Vec::new());
         a.focused() == Some(more)
     });
-    assert!(reached, "Request more seasons never showed");
-    assert!(app.until(|a| a.shows("Request more seasons")), "its label shows with focus");
+    assert!(reached, "More never showed");
+    app.press(Key::Ok);
+    assert!(app.until(|a| a.shows("Your rating")), "More never opened");
+}
+
+#[test]
+fn a_show_missing_seasons_offers_to_request_more_of_them_in_more() {
+    let mut app = TestApp::start();
+    open_show(&mut app);
+    assert!(!app.shows("Request more seasons"), "it is in More alone");
+    open_more(&mut app);
+    // The row comes once the server named the seasons left (season 3 of the fixture show).
+    assert!(app.until(|a| a.shows("Request more seasons")), "Request more seasons never showed");
+    // The panel starts on the rating; the row is above it.
+    app.press(Key::Up);
     app.press(Key::Ok);
     let picker = Route::Title { kind: TitleKind::Show, tmdb_id: request_titles::SHOW_PARTIAL, pick: true };
     assert_eq!(app.route(), Some(&picker));
@@ -768,14 +778,10 @@ fn without_requests_a_show_offers_no_more_seasons() {
     app.state.load_requests(false);
     assert!(app.until(|a| a.state.request_summary().is_some_and(|s| !s.enabled)), "requests never went off");
     open_show(&mut app);
-    let more = app.id(&["buttons", "request-more"]);
+    open_more(&mut app);
     let start = std::time::Instant::now();
-    let reached = app.until(|a| {
-        a.ui.request_focus(more);
-        a.frame(Vec::new());
-        a.focused() == Some(more) || start.elapsed() > std::time::Duration::from_secs(1)
-    });
-    assert!(reached && app.focused() != Some(more), "no button to request more seasons");
+    app.until(|a| a.shows("Request more seasons") || start.elapsed() > std::time::Duration::from_secs(1));
+    assert!(!app.shows("Request more seasons"), "no seasons to request");
 }
 
 #[test]

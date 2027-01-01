@@ -8,13 +8,16 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- On a show's page, Request more seasons is in the … menu.
+
 ### Fixed
 
 - A movie or an episode stopped late in a longer version shows as started, and
   a shorter version starts over instead of ending at once.
 - Text of several lines, such as a summary, is evenly spaced on every page.
 - Full summary shows a long summary whole.
-- On a show's page, Request more seasons is beside Resume, not over it.
 - A show's season buttons line up with the buttons and episodes around them.
 
 ## [0.1.27] - 2026-12-29

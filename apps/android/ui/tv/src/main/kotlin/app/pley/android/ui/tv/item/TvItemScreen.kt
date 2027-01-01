@@ -287,6 +287,7 @@ private fun TvItemPage(page: ItemPage, model: ItemViewModel, navigator: TvNaviga
                 restore = returnTo
             },
             buttons = buttons,
+            request = request,
             onSummary = {
                 panel = null
                 summaryOpen = true

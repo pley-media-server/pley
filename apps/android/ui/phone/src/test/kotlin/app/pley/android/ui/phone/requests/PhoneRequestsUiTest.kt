@@ -275,13 +275,12 @@ class PhoneRequestsUiTest {
     }
 
     @Test
-    fun aLibraryShowAsksForMoreSeasonsOnItsDiscoverPage() {
+    fun aLibraryShowsRequestShowsItsStageAndLeavesAskingForMoreToMore() {
         val request = Fixtures.decode<RequestList>("requests/list.json").requests.first { it.id == 47L }
         val state = ItemRequestState(TitleKind.Show, 95396, TitleStatus.Partial, request, more = true, manage = false)
         show { ItemRequestBlock(state) }
         compose.onNodeWithTag(ITEM_REQUEST).assertExists()
-        compose.onNodeWithText("Request more seasons").performClick()
-        assertEquals(listOf<PleyKey>(PleyKey.DiscoverTitle(TitleKind.Show, 95396, pick = true)), opened)
+        compose.onNodeWithText("Request more seasons").assertDoesNotExist()
     }
 
     @Test

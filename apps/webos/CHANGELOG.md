@@ -8,6 +8,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Changed
+
+- On a show's page, Request more seasons is in the … menu.
+
 ### Fixed
 
 - A movie or an episode stopped late in a longer version shows as started, and

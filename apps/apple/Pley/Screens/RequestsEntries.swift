@@ -169,29 +169,3 @@ struct SearchDiscoverRow: View {
     }
 }
 
-/// What requests say of a library's movie or show, under its buttons: the
-/// stage of its request (with the download's bar), and Request more
-/// seasons, which opens the title's Discover page with Which seasons?.
-struct ItemRequestBlockView: View {
-    let app: AppModel
-    let block: ItemRequestBlock
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let pill = block.pill {
-                StagePillView(pill: pill)
-            }
-            if block.more {
-                Button {
-                    app.shell.open(block.picker)
-                } label: {
-                    Label(RequestWords.moreSeasons, systemImage: "plus")
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("item.requestMore")
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("item.request")
-    }
-}

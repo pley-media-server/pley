@@ -7,10 +7,10 @@ import SwiftUI
 
 /// A title's page for the sofa (docs/APPLE.md, Item pages): the backdrop
 /// fills the screen behind the title, where it sits, its facts and summary,
-/// and a row of buttons: Play or Resume, From start, Request more seasons
-/// (a show some of whose seasons may still be asked for), Watched,
+/// and a row of buttons: Play or Resume, From start, Watched,
 /// Shuffle (a show or a season), My List, the trailer, the profile's rating, the version, audio and
-/// subtitles, and More. A movie or show someone asked for has its
+/// subtitles, and More, which has Request more seasons for a show some of whose seasons may still
+/// be asked for. A movie or show someone asked for has its
 /// request's stage under its facts, with the download's bar while it
 /// comes. Below, rows: a show's seasons and episodes, extras, cast, More
 /// Like This, details and Media info. An item that isn't a title (an
@@ -182,15 +182,6 @@ struct ItemView: View {
                         .accessibilityIdentifier("item.playFromStart")
                     }
                 }
-                if let block = model.requestBlock, block.more {
-                    Button {
-                        app.shell.open(block.picker)
-                    } label: {
-                        Label(RequestWords.moreSeasons, systemImage: "plus")
-                    }
-                    .buttonStyle(.pleyOutlined)
-                    .accessibilityIdentifier("item.requestMore")
-                }
                 if page.markable {
                     Button {
                         Task { await model.toggleWatched() }
@@ -288,12 +279,14 @@ struct ItemView: View {
         }
     }
 
-    /// The rest of the item's actions; Watched and My List have their buttons.
+    /// The rest of the item's actions, and Request more seasons, which opens the title's Discover
+    /// page with Which seasons?; Watched and My List have their buttons.
     @ViewBuilder private func more(_ page: ItemPage) -> some View {
         let shown: Set<ItemAction> = [.play, .resume, .fromStart, .markWatched, .markUnwatched, .addToMyList,
                                       .removeFromMyList]
         let list = app.actions.actions(for: page.item, continueWatching: false).filter { !shown.contains($0) }
-        if !list.isEmpty {
+        let asks = model.requestBlock?.more == true
+        if !list.isEmpty || asks {
             Menu {
                 ForEach(list, id: \.self) { action in
                     Button {
@@ -301,6 +294,14 @@ struct ItemView: View {
                     } label: {
                         Label(action.title, systemImage: action.symbol)
                     }
+                }
+                if let block = model.requestBlock, block.more {
+                    Button {
+                        app.shell.open(block.picker)
+                    } label: {
+                        Label(RequestWords.moreSeasons, systemImage: "plus")
+                    }
+                    .accessibilityIdentifier("item.requestMore")
                 }
             } label: {
                 Image(systemName: "ellipsis")

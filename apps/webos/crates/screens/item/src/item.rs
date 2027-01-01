@@ -1309,6 +1309,15 @@ impl ItemScreen {
                 if self.view.summary_cut {
                     out.push(row(t!("item.panels.fullSummary").into(), Some(Icon::Info), None, Does::Summary));
                 }
+                if let Some((kind, tmdb_id)) = m.ask_more {
+                    let label = t!("item.hero.requestMoreSeasons").into();
+                    out.push(row(
+                        label,
+                        Some(Icon::Plus),
+                        None,
+                        Does::Open(Route::Title { kind, tmdb_id, pick: true }),
+                    ));
+                }
                 let mut given = false;
                 if m.rateable {
                     out.push(Entry::Heading(t!("item.panels.yourRating")));
@@ -1635,11 +1644,6 @@ fn draw_hero(
         if m.primary.kind == PrimaryKind::Resume && round(ui, "from-start", Icon::RotateCcw, t!("item.hero.fromStart"))
         {
             out.push(Intent::Play { from_start: true });
-        }
-        if let Some((kind, tmdb_id)) = m.ask_more
-            && round(ui, "request-more", Icon::Plus, t!("item.hero.requestMoreSeasons"))
-        {
-            out.push(Intent::Push(Route::Title { kind, tmdb_id, pick: true }));
         }
         let (icon, label) = if m.watched {
             (Icon::EyeOff, t!("item.hero.markUnwatched"))

@@ -12,6 +12,7 @@ describes how they are made.
 
 - A download played offline counts as watched just before its credits, as on
   the server, instead of at 90%.
+- On a show's page, Request more seasons is in the … menu.
 
 ### Fixed
 

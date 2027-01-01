@@ -830,7 +830,7 @@ rail for a profile that may ask, else Your requests (Requests for
 administrators), with its number; a title's page with its one main
 action and the season picker; Your requests with each request's stage
 and what may be done to it; an "On TMDB" row in Search; and a library
-title's request on its page, with Request more seasons. What is ready to
+title's request on its page, with Request more seasons in its … menu. What is ready to
 watch pops up once, over the pages, never over a video. The words and
 rules are `crates/core/src/requests`, the pages `crates/screens/requests`.
 

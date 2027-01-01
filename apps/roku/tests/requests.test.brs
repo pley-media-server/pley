@@ -620,9 +620,13 @@ sub test_requests_a_library_page_s_request()
     tkFalse(shown.askMore)
     data.askable = [3]
     tkFalse(reqItemRequest(data, reqTestSummary({ access: "off", own: 2 }), now, 0).askMore, "may not ask")
-    tile = reqAskMoreTile("show", 1396, "Breaking Bad")
-    tkEqual(tile.title, "Request more seasons")
-    tkEqual(navForTile(tile), { to: "requestTitle", params: { kind: "show", tmdbId: 1396, title: "Breaking Bad", pick: true } })
+    tkInvalid(reqAskMorePlace(shown, "Breaking Bad"), "nothing left to ask for")
+    place = reqAskMorePlace(reqItemRequest(data, summary, now, 0), "Breaking Bad")
+    tkEqual(place, { to: "requestTitle", params: { kind: "show", tmdbId: 1396, title: "Breaking Bad", pick: true } })
+    more = [{ label: "Rate", action: "rate" }, { label: "Add to playlist", action: "playlist" }]
+    tkEqual(reqMoreEntries(more, invalid), more)
+    tkEqual(reqMoreEntries(more, place), [{ label: "Rate", action: "rate" }, { label: "Request more seasons", action: "askMore" }, { label: "Add to playlist", action: "playlist" }])
+    tkEqual(reqMoreEntries([], place), [{ label: "Request more seasons", action: "askMore" }])
 end sub
 
 sub test_requests_hero()

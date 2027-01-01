@@ -28,10 +28,12 @@ import app.pley.android.designsystem.icon.PleyIcon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.model.ItemKind
 import app.pley.android.screens.PleyKey
+import app.pley.android.screens.R as ScreensR
 import app.pley.android.screens.item.ItemAction
 import app.pley.android.screens.item.ItemPage
 import app.pley.android.screens.item.destination
 import app.pley.android.screens.item.itemActions
+import app.pley.android.screens.requests.ItemRequestState
 import app.pley.android.ui.tv.R
 import app.pley.android.ui.tv.kit.TvSidePanel
 import app.pley.android.ui.tv.kit.focusRow
@@ -49,6 +51,7 @@ internal fun TvPanels(
     actions: TvPageActions,
     onClose: (FocusRequester?) -> Unit,
     buttons: HeroButtons,
+    request: ItemRequestState?,
     onSummary: () -> Unit,
 ) {
     var last by remember { mutableStateOf(panel) }
@@ -81,7 +84,7 @@ internal fun TvPanels(
         ) {
             when (shown) {
                 Panel.Tracks -> tracks(page, actions, first)
-                Panel.More -> more(page, actions, first, buttons.summaryCut, onSummary) { onClose(returnTo) }
+                Panel.More -> more(page, actions, first, buttons.summaryCut, request, onSummary) { onClose(returnTo) }
                 is Panel.Actions -> itemActionsList(shown, actions, first) { onClose(returnTo) }
                 null -> Unit
             }
@@ -145,18 +148,32 @@ private fun LazyListScope.tracks(page: ItemPage, actions: TvPageActions, first: 
     }
 }
 
-/** More: the whole summary when the hero cut it, the profile's rating, then going to the show or season, and the collections it is part of. */
+/**
+ * More: the whole summary when the hero cut it, Request more seasons of a
+ * show that lacks some (its Discover page, the season picker open), the
+ * profile's rating, then going to the show or season, and the collections
+ * it is part of.
+ */
 private fun LazyListScope.more(
     page: ItemPage,
     actions: TvPageActions,
     first: FocusRequester,
     summaryCut: Boolean,
+    request: ItemRequestState?,
     onSummary: () -> Unit,
     close: () -> Unit,
 ) {
     item(key = "title", contentType = PANEL_TITLE) { PanelTitle(stringResource(R.string.tv_item_more)) }
     if (summaryCut) {
         item(key = "summary", contentType = PANEL_ROW) { PanelRow(stringResource(R.string.tv_item_full_summary), icon = PleyIcons.Info, onClick = onSummary) }
+    }
+    if (request != null && request.more) {
+        item(key = "requestMore", contentType = PANEL_ROW) {
+            PanelRow(stringResource(ScreensR.string.requests_more_seasons), icon = PleyIcons.Plus, onClick = {
+                close()
+                actions.open(request.picker)
+            })
+        }
     }
     var given = false
     if (page.rateable) {
