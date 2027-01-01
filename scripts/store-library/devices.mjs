@@ -61,5 +61,5 @@ try {
   if (ffmpeg.status !== 0) throw new Error("ffmpeg couldn't make the picture");
   console.log(`the picture is in ${out}`);
 } finally {
-  render.close();
+  await render.close();
 }

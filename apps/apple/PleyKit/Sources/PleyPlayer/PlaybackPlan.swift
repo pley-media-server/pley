@@ -41,12 +41,14 @@ public enum PlaybackPlan {
         return item.files.first
     }
 
-    /// Where to start: as asked, else 0 when asked from the start, else the
-    /// resume point, a rewatch's too (reaching 90 % clears it).
-    public static func startMs(_ item: ItemDetail, _ request: PlayRequest) -> Int {
-        if let start = request.startMs { return max(start, 0) }
-        if request.fromStart { return 0 }
-        return max(item.userState.positionMs, 0)
+    /// Where to start in `file`: as asked, else 0 when asked from the start,
+    /// else the resume point, a rewatch's too (finishing it clears it). A
+    /// longer version's place is the start of a file that ends before it:
+    /// it would end at once.
+    public static func startMs(_ item: ItemDetail, _ request: PlayRequest, file: MediaFile? = nil) -> Int {
+        let start = max(request.startMs ?? (request.fromStart ? 0 : item.userState.positionMs), 0)
+        if let length = file?.durationMs, length > 0, start >= length { return 0 }
+        return start
     }
 
     /// The audio to start with: the track asked for, else `nil`, which

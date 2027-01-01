@@ -30,8 +30,10 @@ public protocol LocalMedia: AnyObject {
     /// The details saved with a download of `itemId`.
     func detail(_ itemId: Int) async -> ItemDetail?
     /// Where `itemId` was left, played here: Resume works without the
-    /// server. At 90 % or more it counts as watched, as on the server.
-    func played(_ itemId: Int, positionMs: Int, durationMs: Int?)
+    /// server. Near the end it counts as watched, as on the server. Whether
+    /// it has only gone back a little since: the report that finished it
+    /// is then the one to keep for the server.
+    func played(_ itemId: Int, positionMs: Int, durationMs: Int?) -> Bool
     /// The episode after `itemId` downloaded whole (its show's next by
     /// season and number), with the picture saved beside it.
     func nextAfter(_ itemId: Int) async -> ItemSummary?

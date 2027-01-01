@@ -13,6 +13,7 @@ import app.pley.android.model.ItemDetail
 import app.pley.android.model.NetworkReport
 import app.pley.android.model.MaybeItem
 import app.pley.android.model.PlaybackInfo
+import app.pley.android.model.PlaybackMode
 import app.pley.android.model.PlaybackRequest
 import app.pley.android.model.ServerEvent
 import app.pley.android.model.PleyJson
@@ -78,6 +79,14 @@ class CountingApi(private val delegate: PleyApi) : PleyApi by delegate {
     @Volatile
     var refusedWith: Int? = null
 
+    /** Streams asked for ([PlaybackMode.Remux], [PlaybackMode.Transcode]) are refused with this status; `null`: none. */
+    @Volatile
+    var streamsRefusedWith: Int? = null
+
+    /** The server gives every file as it is, whatever mode is asked for. */
+    @Volatile
+    var alwaysAsItIs = false
+
     /** Counts a call that isn't the API's (a warm-up's requests) until [block] returns. */
     suspend fun <T> along(block: suspend () -> T): T {
         inFlight.incrementAndGet()
@@ -113,7 +122,8 @@ class CountingApi(private val delegate: PleyApi) : PleyApi by delegate {
     override suspend fun startPlayback(request: PlaybackRequest): PlaybackInfo = counted("startPlayback") {
         if (request.keepPrevious == true && noTranscodeFreeBeside) throw ApiException(503, "transcode_limit", "No transcode is free")
         refusedWith?.let { throw ApiException(it, if (it == 503) "transcode_limit" else "internal", "Refused") }
-        delegate.startPlayback(request)
+        streamsRefusedWith?.takeIf { request.mode != PlaybackMode.Auto }?.let { throw ApiException(it, null, "Refused") }
+        delegate.startPlayback(if (alwaysAsItIs) request.copy(mode = PlaybackMode.Auto) else request)
     }
 
     override suspend fun playbackStatus(sessionId: String): SessionStatus = counted("playbackStatus") { delegate.playbackStatus(sessionId) }

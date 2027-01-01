@@ -244,7 +244,7 @@ public sealed class PlayerModel : IDisposable
             report = source.Caps();
             caps = report != null ? ReadCaps(report) : null;
             Load(detail, current);
-            await Begin(PlaybackPlan.StartMs(detail, current.StartMs, current.FromStart), at);
+            await Begin(PlaybackPlan.StartMs(detail, current.StartMs, current.FromStart, file), at);
         }
         catch (Exception e)
         {
@@ -1706,7 +1706,7 @@ public sealed class PlayerModel : IDisposable
             var detail = prefetched ?? await Ui(() => source.Item(request.ItemId));
             if (at != generation || closed) return;
             Load(detail, request);
-            await Begin(request.StartMs, at);
+            await Begin(PlaybackPlan.StartMs(detail, request.StartMs, request.FromStart, file), at);
         }
         catch (Exception e)
         {

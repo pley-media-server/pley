@@ -138,6 +138,12 @@ class MarkersAndUpNextTest {
     }
 
     @Test
+    fun `a place past the end of the file that plays, a longer version's, is its start`() {
+        episodeLasting(20_000, startMs = 20_000)
+        assertEquals(0L, h.playbackRequests().single().startMs)
+    }
+
+    @Test
     fun `credits that something follows offer Skip Credits only, and Up Next comes at the end`() {
         // The credits end 60 s before the end of the file: an after-credits scene, say.
         val c = episodeLasting(80_000, startMs = 15_000)

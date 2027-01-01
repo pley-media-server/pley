@@ -279,7 +279,7 @@ impl Tvdb {
 
     /// Everything TheTVDB has about a show: found by its TheTVDB or IMDb id,
     /// else by title and year; names and summaries in the metadata language
-    /// when TheTVDB has them.
+    /// when TheTVDB has them, or in the show's own when the settings name it.
     pub async fn show(&self, show: &ShowRow, settings: &Settings) -> Result<ShowMeta, ProviderError> {
         let auth = Credentials::of(&settings.tvdb_api_key, &settings.tvdb_pin);
         let lang = language(&settings.metadata_language);
@@ -289,8 +289,12 @@ impl Tvdb {
         };
         let series: Series =
             self.get(&auth, &format!("/series/{id}/extended"), &[("meta", "translations".into())]).await?;
-        let episodes = self.episodes(&auth, id, None).await?;
-        let translated = if series.original_language.as_deref() == Some(lang.as_str()) {
+        let mut episodes = self.episodes(&auth, id, None).await?;
+        let original = kept_original(&series, &lang, settings);
+        let complete = |e: &Episode| has_real_name(e) && text(e.overview.as_deref()).is_some();
+        let translated = if series.original_language.as_deref() == Some(lang.as_str())
+            || (original.is_some() && episodes.iter().all(complete))
+        {
             None
         } else {
             match self.episodes(&auth, id, Some(&lang)).await {
@@ -303,7 +307,12 @@ impl Tvdb {
                 }
             }
         };
-        Ok(to_meta(series, episodes, translated, &lang, country(&crate::ratings::region_in(settings))))
+        let country = country(&crate::ratings::region_in(settings));
+        let Some(original) = original else {
+            return Ok(to_meta(series, episodes, translated, &[&lang], country));
+        };
+        fill_in(&mut episodes, translated.unwrap_or_default());
+        Ok(to_meta(series, episodes, None, &[&original, &lang], country))
     }
 
     /// A show matched before, without its episodes: its titles and pictures,
@@ -314,7 +323,9 @@ impl Tvdb {
         let series: Series =
             self.get(&auth, &format!("/series/{id}/extended"), &[("meta", "translations".into())]).await?;
         let lang = language(&settings.metadata_language);
-        Ok(to_meta(series, Vec::new(), None, &lang, country(&crate::ratings::region_in(settings))))
+        let original = kept_original(&series, &lang, settings);
+        let langs: Vec<&str> = original.as_deref().into_iter().chain([lang.as_str()]).collect();
+        Ok(to_meta(series, Vec::new(), None, &langs, country(&crate::ratings::region_in(settings))))
     }
 
     async fn find(&self, auth: &Credentials, show: &ShowRow) -> Result<Option<i64>, ProviderError> {
@@ -526,6 +537,44 @@ fn region(code: &str) -> Option<&'static str> {
     }
 }
 
+/// The language a series was made in, when it is described in that one and not
+/// in `lang`, the metadata language: the settings name it.
+fn kept_original(series: &Series, lang: &str, settings: &Settings) -> Option<String> {
+    let original = series.original_language.as_deref()?;
+    (original != lang && keeps_original(&settings.original_languages, original)).then(|| original.to_owned())
+}
+
+/// Whether `languages` (settings, "sv-SE") name TheTVDB's language `original`
+/// ("swe").
+fn keeps_original(languages: &[String], original: &str) -> bool {
+    // `language` answers English for a language it doesn't know.
+    let known = |l: &str| language(l) != "eng" || l.to_ascii_lowercase().starts_with("en");
+    languages.iter().any(|l| known(l) && language(l) == original)
+}
+
+/// Whether an episode has a name that isn't only its number: TheTVDB has
+/// "Episode 1" as the original name of many it has a real one for in another
+/// language.
+fn has_real_name(episode: &Episode) -> bool {
+    text(episode.name.as_deref())
+        .is_some_and(|name| !crate::metadata::is_placeholder_name(&name, episode.number.unwrap_or_default()))
+}
+
+/// Gives the episodes that lack a name or a summary those of `translated`. A
+/// name that is only a number gives way to a real one.
+fn fill_in(episodes: &mut [Episode], translated: Vec<Episode>) {
+    let mut translated: HashMap<i64, Episode> = translated.into_iter().filter_map(|e| Some((e.id?, e))).collect();
+    for episode in episodes {
+        let Some(other) = episode.id.and_then(|id| translated.remove(&id)) else { continue };
+        if !has_real_name(episode) && (has_real_name(&other) || text(episode.name.as_deref()).is_none()) {
+            episode.name = other.name;
+        }
+        if text(episode.overview.as_deref()).is_none() {
+            episode.overview = other.overview;
+        }
+    }
+}
+
 /// Countries by ISO 3166 alpha-2 and the alpha-3 code TheTVDB files content
 /// ratings under.
 const COUNTRIES: &[(&str, &str)] = &[
@@ -639,11 +688,13 @@ fn credit(c: &Character, role: Role) -> Option<NewCredit> {
     })
 }
 
+/// `langs`: the languages to describe the show in, the first preferred, then
+/// English. More than one when the first is the show's original language.
 fn to_meta(
     series: Series,
     episodes: Vec<Episode>,
     translated: Option<Vec<Episode>>,
-    lang: &str,
+    langs: &[&str],
     country: &str,
 ) -> ShowMeta {
     let translations = series.translations.unwrap_or_default();
@@ -653,10 +704,12 @@ fn to_meta(
                 .filter(|t| t.is_alias != Some(true) && t.language.as_deref() == Some(wanted))
                 .find_map(|t| text(field(t)))
         };
-        find(lang).or_else(|| find("eng"))
+        langs.iter().find_map(|lang| find(lang)).or_else(|| find("eng"))
     };
     let original = text(series.name.as_deref());
-    let title = pick(&translations.name_translations, |t| t.name.as_deref()).or_else(|| original.clone());
+    let title = if langs.len() > 1 { original.clone() } else { None }
+        .or_else(|| pick(&translations.name_translations, |t| t.name.as_deref()))
+        .or_else(|| original.clone());
     let summary = pick(&translations.overview_translations, |t| t.overview.as_deref())
         .or_else(|| text(series.overview.as_deref()));
 
@@ -678,10 +731,11 @@ fn to_meta(
             .and_then(|a| image_url(a.image.as_deref()))
     };
     let best = |kind: i64| artworks.iter().find(|a| a.kind == Some(kind)).and_then(|a| image_url(a.image.as_deref()));
-    // A poster in the metadata language, else TheTVDB's main one; a
-    // background without text, else one in the metadata language.
-    let poster = artwork(POSTER, Some(lang)).or_else(|| image_url(series.image.as_deref())).or_else(|| best(POSTER));
-    let backdrop = artwork(BACKGROUND, None).or_else(|| artwork(BACKGROUND, Some(lang))).or_else(|| best(BACKGROUND));
+    // A poster in the show's language, else TheTVDB's main one; a
+    // background without text, else one in the show's language.
+    let in_langs = |kind: i64| langs.iter().find_map(|lang| artwork(kind, Some(lang)));
+    let poster = in_langs(POSTER).or_else(|| image_url(series.image.as_deref())).or_else(|| best(POSTER));
+    let backdrop = artwork(BACKGROUND, None).or_else(|| in_langs(BACKGROUND)).or_else(|| best(BACKGROUND));
     // Its title logos, PNGs, each in a language Pley knows or without words.
     let logos: Vec<crate::logos::Candidate> = artworks
         .iter()
@@ -774,6 +828,10 @@ fn to_meta(
         original_title: original.filter(|o| Some(o) != title.as_ref()),
         title: title.unwrap_or_default(),
         original_language: series.original_language.as_deref().and_then(iso_639_1).map(str::to_owned),
+        kept_language: (langs.len() > 1).then(|| {
+            let language = iso_639_1(langs[0]).unwrap_or(langs[0]);
+            region(langs[0]).map_or_else(|| language.to_owned(), |region| format!("{language}-{region}"))
+        }),
         logos: Some(logos),
         summary,
         year: year_of(series.year.as_deref()).or_else(|| year_of(series.first_aired.as_deref())),
@@ -831,7 +889,7 @@ mod tests {
 
     #[test]
     fn series_in_english() {
-        let meta = to_meta(series(), episodes(EPISODES), None, "eng", "usa");
+        let meta = to_meta(series(), episodes(EPISODES), None, &["eng"], "usa");
         assert_eq!(meta.title, "Harbour Lights");
         assert_eq!(meta.original_title, None);
         assert_eq!(meta.summary.as_deref(), Some("Coastguard Nell Ward comes home to Cornwall."));
@@ -887,13 +945,19 @@ mod tests {
         // tagged; ClearArt isn't one.
         let mut meta = meta;
         assert_eq!(meta.original_language.as_deref(), Some("en"));
-        let offer = meta.logo_offer();
+        let offer = meta.logo_offer("en-US");
         let logos: Vec<(&str, Option<&str>)> =
             offer.logos.iter().map(|l| (l.url.rsplit('/').next().unwrap(), l.language.as_deref())).collect();
         assert_eq!(logos, [("fra.png", Some("fr")), ("textless.png", None), ("eng.png", Some("en"))]);
-        let picked = |language: &str| crate::logos::pick(&offer, language, "Harbour Lights").map(|l| l.url.as_str());
-        assert_eq!(picked("en"), Some("https://artworks.thetvdb.com/banners/v4/series/290001/clearlogo/eng.png"));
-        assert_eq!(picked("de"), Some("https://artworks.thetvdb.com/banners/v4/series/290001/clearlogo/textless.png"));
+        assert_eq!(picked(&offer, "en").as_deref(), Some("eng.png"));
+        assert_eq!(picked(&offer, "de").as_deref(), Some("textless.png"));
+    }
+
+    /// The file of the logo picked for the series, shown in `language`.
+    fn picked(offer: &crate::logos::Offer, language: &str) -> Option<String> {
+        let offer = crate::logos::Offer { language: language.into(), ..offer.clone() };
+        let logo = crate::logos::pick(&offer, "Harbour Lights")?;
+        Some(logo.url.rsplit('/').next().unwrap().to_owned())
     }
 
     #[test]
@@ -906,22 +970,36 @@ mod tests {
         let artworks = json["data"]["artworks"].as_array_mut().unwrap();
         artworks.extend([logo("zho"), logo("zhtw"), logo("pt"), logo("por")]);
         let series = serde_json::from_value::<Envelope<Series>>(json).unwrap().data.unwrap();
-        let mut meta = to_meta(series, Vec::new(), None, "eng", "usa");
-        let offer = meta.logo_offer();
+        let mut meta = to_meta(series, Vec::new(), None, &["eng"], "usa");
+        let offer = meta.logo_offer("en-US");
         assert!(offer.complete);
-        let picked = |language: &str| {
-            let url = crate::logos::pick(&offer, language, "Harbour Lights").unwrap().url.as_str();
-            url.rsplit('/').next().unwrap().to_owned()
+        for (language, logo) in [("zh-TW", "zhtw.png"), ("zh-CN", "zho.png"), ("pt-BR", "pt.png"), ("pt-PT", "por.png")]
+        {
+            assert_eq!(picked(&offer, language).as_deref(), Some(logo), "{language}");
+        }
+    }
+
+    #[test]
+    fn a_series_in_its_original_language_has_its_logo_in_it() {
+        let mut settings = Settings { metadata_language: "fr-FR".into(), ..Settings::default() };
+        let offer = |settings: &Settings| {
+            let (series, lang) = (series(), language(&settings.metadata_language));
+            let original = kept_original(&series, &lang, settings);
+            let langs: Vec<&str> = original.as_deref().into_iter().chain([lang.as_str()]).collect();
+            to_meta(series, Vec::new(), None, &langs, "fra").logo_offer(&settings.metadata_language)
         };
-        assert_eq!(picked("zh-TW"), "zhtw.png");
-        assert_eq!(picked("zh-CN"), "zho.png");
-        assert_eq!(picked("pt-BR"), "pt.png");
-        assert_eq!(picked("pt-PT"), "por.png");
+        let french = offer(&settings);
+        assert_eq!((french.language.as_str(), french.title.as_str()), ("fr-FR", "Les Feux du port"));
+        settings.original_languages = vec!["en-GB".into()];
+        let original = offer(&settings);
+        assert_eq!((original.language.as_str(), original.title.as_str()), ("en", "Harbour Lights"));
+        let logo = crate::logos::pick(&original, "Harbour Lights").unwrap();
+        assert!(logo.url.ends_with("/eng.png"), "{}", logo.url);
     }
 
     #[test]
     fn series_in_french() {
-        let meta = to_meta(series(), episodes(EPISODES), Some(episodes(EPISODES_FRA)), "fra", "fra");
+        let meta = to_meta(series(), episodes(EPISODES), Some(episodes(EPISODES_FRA)), &["fra"], "fra");
         assert_eq!(meta.title, "Les Feux du port");
         assert_eq!(meta.original_title.as_deref(), Some("Harbour Lights"));
         assert_eq!(meta.summary.as_deref(), Some("La garde-côte Nell Ward rentre en Cornouailles."));
@@ -935,9 +1013,61 @@ mod tests {
         assert_eq!(meta.episode(1, 1).unwrap().title.as_deref(), Some("L'Épave"));
         // Not translated: the original title.
         assert_eq!(meta.episode(1, 2).unwrap().title.as_deref(), Some("Undertow"));
-        let british = to_meta(series(), vec![], None, "eng", "gbr");
+        let british = to_meta(series(), vec![], None, &["eng"], "gbr");
         assert_eq!(british.content_rating.as_deref(), Some("12"));
         assert_eq!(british.content_rating_country.as_deref(), Some("GB"));
+    }
+
+    #[test]
+    fn a_series_in_its_original_language() {
+        let mut own = episodes(EPISODES);
+        let pilot = own.iter_mut().find(|e| e.id == Some(3001)).unwrap();
+        pilot.overview = None;
+        fill_in(&mut own, episodes(EPISODES_FRA));
+        let meta = to_meta(series(), own, None, &["eng", "fra"], "fra");
+        assert_eq!((meta.title.as_str(), meta.original_title.as_deref()), ("Harbour Lights", None));
+        assert_eq!(meta.summary.as_deref(), Some("Coastguard Nell Ward comes home to Cornwall."));
+        assert_eq!(
+            meta.poster.as_deref(),
+            Some("https://artworks.thetvdb.com/banners/v4/series/290001/posters/eng.jpg")
+        );
+        let pilot = meta.episode(1, 1).unwrap();
+        assert_eq!(pilot.title.as_deref(), Some("The Wreck"), "its own name stays");
+        let french = episodes(EPISODES_FRA).into_iter().find(|e| e.id == Some(3001)).unwrap().overview;
+        assert!(french.is_some());
+        assert_eq!(pilot.summary, french, "the metadata language's, for want of its own");
+    }
+
+    #[test]
+    fn a_name_that_is_only_a_number_gives_way_to_a_real_one() {
+        let named = |own: &str, translated: &str| {
+            let episode = |name: &str| Episode {
+                id: Some(1),
+                name: Some(name.to_owned()),
+                season_number: Some(1),
+                number: Some(1),
+                ..Episode::default()
+            };
+            let mut episodes = vec![episode(own)];
+            fill_in(&mut episodes, vec![episode(translated)]);
+            episodes.remove(0).name.unwrap()
+        };
+        assert_eq!(named("Episode 1", "The Wreck"), "The Wreck");
+        assert_eq!(named("第 1 集", "The Wreck"), "The Wreck");
+        assert_eq!(named("Avsnitt 1", "Episode 1"), "Avsnitt 1", "neither is real: its own stays");
+        assert_eq!(named("Vraket", "The Wreck"), "Vraket");
+        assert_eq!(named("", "Episode 1"), "Episode 1", "better than nothing");
+    }
+
+    #[test]
+    fn languages_that_stay_original() {
+        let chosen = ["sv-SE".to_owned(), "pt-BR".to_owned(), "xx".to_owned()];
+        assert!(keeps_original(&chosen, "swe"));
+        assert!(keeps_original(&chosen, "pt"));
+        assert!(!keeps_original(&chosen, "por"), "Portugal's isn't Brazil's");
+        assert!(!keeps_original(&chosen, "eng"), "an unknown language isn't English");
+        assert!(keeps_original(&["en-GB".to_owned()], "eng"));
+        assert!(!keeps_original(&[], "swe"));
     }
 
     #[test]

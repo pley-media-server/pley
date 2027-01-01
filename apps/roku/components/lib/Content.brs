@@ -535,7 +535,7 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
         if upcoming <> invalid
             code = fmtEpisode(upcoming.parent_index, upcoming.index)
             upcomingState = httpObject(upcoming.user_state)
-            if upcomingState <> invalid and fmtResumable(upcomingState.position_ms, upcoming.duration_ms)
+            if upcomingState <> invalid and fmtResumable(upcomingState.position_ms)
                 buttons.Push(t("browse.title.resumeEpisode", { episode: code }))
             else
                 buttons.Push(t("browse.title.playEpisode", { episode: code }))
@@ -548,7 +548,7 @@ function contentDetail(detail as object, server as string, onDeck = invalid as d
         note = t("browse.title.cantPlayKind")
     else if files.Count() = 0
         note = t("browse.title.noFile")
-    else if fmtResumable(position, duration)
+    else if fmtResumable(position)
         buttons = [t("common.actions.resume"), t("browse.title.playFromStart")]
         actions = ["resume", "start"]
         timeLeft = fmtLeft(position, duration)
@@ -914,7 +914,7 @@ function contentUpNext(item as object, server as string) as object
             line = line + title
         end if
     end if
-    return { itemId: tile.itemId, title: tile.title, line: line, startMs: playerStartOf(tile.positionMs, tile.durationMs) }
+    return { itemId: tile.itemId, title: tile.title, line: line, startMs: playerStartOf(tile.positionMs) }
 end function
 
 ' A title's quality badges ("4K", "DV"): its media's, else its first file's.

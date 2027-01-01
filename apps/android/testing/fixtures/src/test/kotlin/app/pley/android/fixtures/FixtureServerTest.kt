@@ -35,7 +35,7 @@ class FixtureServerTest {
         val movie = FixtureIds.SAMPLE_1080P
         assertEquals(204, app.send("POST", "/api/items/$movie/progress", """{"position_ms":5000,"state":"playing","session_id":"s"}""").code)
         assertEquals(5_000L, app.read("/api/items/$movie", ItemDetail.serializer()).userState.positionMs)
-        // At 90 % it is watched, its position cleared, and the play recorded.
+        // Near its end it is watched, its position cleared, and the play recorded.
         val before = app.read("/api/history", HistoryPage.serializer()).total
         app.send("POST", "/api/items/$movie/progress", """{"position_ms":19000,"state":"playing"}""")
         app.send("POST", "/api/items/$movie/progress", """{"position_ms":20000,"state":"stopped"}""")

@@ -863,9 +863,10 @@ public final class FixtureServer: Sendable {
                     if session.expired || session.deleted { return expiredAnswer() }
                     reported(&s, sid, body)
                 }
-                // As the server keeps the place: at 90 % or more, watched from the start.
+                // As the server keeps the place: at 90 % or more (a movie, 92.5 %), watched from the start.
                 if let position = body["position_ms"] as? Int, var playable = s.playables[id] {
-                    if playable.durationMs > 0, Double(position) >= Double(playable.durationMs) * 0.9 {
+                    let share = playable.book == nil && playable.episode == nil ? 0.925 : 0.9
+                    if playable.durationMs > 0, Double(position) >= Double(playable.durationMs) * share {
                         playable.watched = true
                         playable.positionMs = 0
                     } else {

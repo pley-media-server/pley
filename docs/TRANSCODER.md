@@ -12,7 +12,9 @@ are in the `pley-transcoder-api` crate (`packages/transcoder-api/src/lib.rs`),
 with every field.
 
 This page is for people who run a transcoder on its own, write a client for
-it, or work on it.
+it, or work on it. The user guide has the
+[settings and graphics cards](guide/server/transcoding.md), and the steps to
+[convert on another computer](guide/reference/configuration.md#convert-on-another-computer).
 
 **Contents**
 
@@ -226,6 +228,7 @@ before using what it names:
 | `amf_upload` | FFmpeg uploads AMF's frames to the AMD GPU ([AMF on Windows](#amf-on-windows)) |
 | `h264_metadata` | FFmpeg has the `h264_metadata` bitstream filter, which writes the color primaries `h264_amf` and the sample aspect ratio `h264_rkmpp` leave out |
 | `hevc_metadata` | FFmpeg has the `hevc_metadata` bitstream filter, which writes the sample aspect ratio `hevc_rkmpp` leaves out |
+| `keyframes_alone` | FFmpeg shows every keyframe of H.264 and HEVC when it decodes only those, an open GOP's too (pley-ffmpeg 9.1, patch 1012), as a start-up test found: seek previews need it to read an open-GOP Matroska film through its Cues ([Media](#media)) |
 | `rockchip_chip_unknown` | Rockchip's MPP can't read the device tree it tells the chip by, which a container hides: it has H.264 and none of HEVC, VP9 or AV1 ([Rockchip](#rockchip)) |
 | `subtitle_burn_image`, `subtitle_burn_text` | picture and text subtitles can be burned in |
 | `qsv_overlay` | Quick Sync lays picture subtitles on frames it decoded ([Subtitle burn-in](#subtitle-burn-in)) |
@@ -316,10 +319,23 @@ count, sheets, version}`. Thumbnail `k` shows the video at `k × interval_ms`;
 each sheet holds `columns × rows` of them, left to right, top to bottom.
 `GET /v1/trickplay/{id}/{n}.jpg` returns sheet `n` (`0` to `sheets - 1`).
 
-- Only keyframes are decoded, but the whole file is read: a set takes as
-  long as its disk or share takes to give it. HDR and Dolby Vision are tone
-  mapped with libplacebo when available, else on the CPU, with `tonemap_lut`
-  or `tonemapx` as transcodes are where FFmpeg has them.
+- Only keyframes are decoded. A Matroska file's are read through its Cues,
+  only those the thumbnails show, as subtitles are
+  ([Subtitle extraction](#subtitle-extraction)), and piped to FFmpeg: a few
+  hundred reads instead of the whole file. Other files, and Matroska files
+  whose Cues can't be used, are read whole, and a set takes as long as their
+  disk or share takes to give them. So are Matroska films in H.264 or HEVC
+  with open GOPs where FFmpeg lacks Pley's patch 1012 (`keyframes_alone`):
+  its decoders lose or swap some of those keyframes when they get no other
+  picture. Over the whole file they then decode more: the least that shows
+  every keyframe, as ffprobe finds in three short parts of the film. That is
+  usually all but the B pictures, and takes more processor time.
+- A thumbnail shows the last keyframe before the middle of its time and the
+  next one's. The last keyframe fills the thumbnails after it; over a whole
+  file, whose read may have been cut short, only those of the next 10 s or so.
+- HDR and Dolby Vision are tone mapped with libplacebo when available, else
+  on the CPU, with `tonemap_lut` or `tonemapx` as transcodes are where FFmpeg
+  has them.
 - Up to `trickplay_runs` sets are made at once (`--max-previews`); further
   requests wait their turn. Like other background work, sets wait for and
   pause through playback starts, transcodes and reads of a player's
@@ -352,7 +368,8 @@ each sheet holds `columns × rows` of them, left to right, top to bottom.
   that ends early (a partial copy) or is damaged is kept the first time.
 - Sheets are JPEGs at FFmpeg's quality 7. `version` says how a set was
   made: it goes up whenever sets are made otherwise (1: quality 7 rather
-  than 5), and a server makes the previews it keeps again when they are
+  than 5; 2: the right keyframe in the last thumbnails and in open-GOP
+  films), and a server makes the previews it keeps again when they are
   older than the transcoder's `trickplay_version`. Sets older transcoders
   made lack it (`0`).
 - A set is cached per file version for a day, or until every sheet has been
@@ -659,6 +676,55 @@ is known up front and players can seek anywhere.
   streams' own durations (Matroska `DURATION` tags included) or the file size
   over the streams' bitrates, and refuses a file with nothing plausible.
 
+### Where a film ends
+
+A container says how long the longest of its tracks is, subtitles included, and
+a player asks for all of that. But its picture and sound can end before, and
+apart. One rule holds for all of them: **a film ends with the last of its
+picture and sound, and until then every segment holds both.** A player given a
+segment without a track it had before stops there, waits, or asks for it again
+without end.
+
+- **Where they end** is read by the probe from the file's last packets
+  (`MediaStream.ends_ms`), or looked for in the file where a track has none
+  there, for 20 s at most, or 5 s while a playback waits. What the file says
+  of a track that has none there counts only if its packets go up to there and
+  no further: for one that starts late, it may be how long the track or the
+  whole file lasts. A track that only pauses for long isn't taken to end
+  there. A job whose `media` is from
+  before probes looked for it (no `ends_read`) asks the file's own probe
+  first. It isn't read for addresses ([Remote inputs](#remote-inputs)).
+- **The job is laid out to there**, and `JobCreated.duration_ms` says so: it is
+  how long the film is for its player, and for counting it as watched. Tracks
+  that end within a quarter of a segment of what the file says leave the
+  layout and FFmpeg's commands as they are.
+- **The picture ends first**, by more than 2 s: it stays, as its last frame,
+  while the sound goes on. A segment ends right where the picture does, and
+  processes from there on read the sound alone. A converted picture repeats
+  its last frame (`tpad`), decoded, tone mapped and encoded as those before
+  it. A copied one repeats its last keyframe, which is copied into the job's
+  folder with the job (as a `concat` list, so that it is read as it is shown,
+  and `setts`): once a second, and twice right before each segment's end, as
+  MPEG-TS doesn't say how long a frame is shown. It is decoded no longer before
+  it is shown than the film's frames are out of order, so that none is decoded
+  before the film's last.
+- **The sound ends first**: silence follows, of the source's rate and channels
+  (`anullsrc`, and `apad` in the segment where it ends). Copied sound can't go
+  on as silence. If it ends more than 10 s before the picture, all of it is
+  converted: the server asks for that, in the codec and channels the device
+  takes. Where its media info doesn't say yet, the job does so by itself, with
+  a warning in `JobCreated.warnings`.
+- **By less than that** (2 s, or 10 s of copied sound), the last segment goes
+  on to the film's end with what there is. So it does where the last keyframe
+  can't be kept: in files other than Matroska, MP4, MOV and MPEG-TS, and one
+  over 8 MiB.
+- **No gap where one process follows another.** Players take a jump of more
+  than two frames for a new start. A process that hands over to one with
+  silence or a picture that stays ends its tracks right where those begin: its
+  picture before the next keyframe (`noise=drop`), its sound where that
+  keyframe comes in the file. FFmpeg's `-t` would miss both by a frame or more.
+- **A converted download** keeps each track as long as it is.
+
 ### Segments on demand
 
 A segment that exists is served from disk or memory. Otherwise:
@@ -755,11 +821,45 @@ Apple's players take HEVC, HDR and Dolby Vision this way, and not in MPEG-TS.
   well, else its part goes.
 - **The init is kept.** The first process's `ftyp` and `moov` (for a Dolby
   Vision remux, with the configuration record the stream has once edited)
-  are written to `init.mp4` in the job's folder. Every later process must write the same,
-  byte for byte: players fetched it once and decode every segment with it. A
-  process that writes another fails, and `init.mp4` stays as it was; failing
-  twice at the same segment returns the error. Processes started anywhere
-  with the same encoder and settings write the same init.
+  are written to `init.mp4` in the job's folder. Players fetch it once and
+  decode every segment with it, so every later process must write the same,
+  byte for byte but for two things FFmpeg takes from the first packets of
+  copied tracks:
+  - *the bitrates* it notes down, which no player decodes by;
+  - *how long before it is shown the picture is decoded* (the edit list).
+    HEVC's first keyframe is often decoded less long before than its others.
+    The fragments of a process that says something else than `init.mp4` are
+    moved to what that says: each frame is still shown at its time.
+
+  A process that writes another init fails, and `init.mp4` stays as it was;
+  failing twice at the same segment returns the error. Processes started
+  anywhere with the same encoder and settings write the same init.
+- **An end that wasn't known.** Where a track ends is known before the job is
+  made ([Where a film ends](#where-a-film-ends)), but for addresses and files
+  whose packets say something else. Then a process finds out:
+  - *No sound.* FFmpeg writes the `moov` once it has a packet of every track.
+    A process that starts past the end of the sound writes it only at its own
+    end, without the sound's edit list, so it isn't the job's init (with AC-3
+    or E-AC-3 it writes no usable one). When the sound is converted, another
+    process then makes the segments again with silence in its place, as far as
+    the first one's progress says it had a picture, and later ones there do so
+    at once. Its init is the job's, byte for byte. Copied sound can't be
+    continued: a seek past its end fails.
+  - *No picture.* The process's init is not compared or kept, and the job
+    knows from then on that the media ends there (unless a later segment is
+    made already). A player that was just given one of the last two segments
+    before the end, and any since, plays on: it gets segments that hold only a
+    `free` box, which AVPlayer, Chrome's own player and hls.js skip, so the
+    film ends where its picture does. (An empty `moof` won't do: AVPlayer stops
+    when it loads one, before the picture's end.) Any other segment asked for
+    there fails at once, since a player that seeks there would wait for a
+    picture without end. An init not made yet is made from the first segment,
+    for a player that then seeks back. Where FFmpeg logged an error, the
+    process counts as failed instead.
+  - *In MPEG-TS*, a process past the end writes an empty file. It isn't given
+    out, as a player would ask for it again and again: that segment fails from
+    then on. Where FFmpeg logged an error, it counts as a failure instead, and
+    the segment is tried again.
 - **The encoder is kept.** The init holds the encoder's parameter sets and
   its B-frame delay, which MPEG-TS repeats in every segment. Once a job has
   its init, every process encodes as the one that made it:
@@ -2310,7 +2410,8 @@ scan's probes read from the same disks and shares as playbacks. While a
 playback starts, none of them starts (probes wait), and FFmpeg and FFprobe
 runs under way are suspended, then resumed (on Windows and Linux; elsewhere
 they only wait to start). A paused run's time limit counts only the time it
-ran.
+ran. Seek previews made from an MKV's keyframes also wait between two reads,
+on every system, and that time doesn't count either.
 
 A playback is starting:
 

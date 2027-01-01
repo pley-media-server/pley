@@ -46,6 +46,10 @@ const TFHD_DURATION: u32 = 0x08;
 const TFHD_SIZE: u32 = 0x10;
 const TFHD_FLAGS: u32 = 0x20;
 const TFHD_DEFAULT_BASE_IS_MOOF: u32 = 0x02_0000;
+/// A segment of a stream that ended before it: a box that players skip. An
+/// empty `moof` won't do: AVPlayer stops at one, seconds before the picture's
+/// end.
+pub const EMPTY_SEGMENT: &[u8] = b"\0\0\0\x08free";
 /// `trun` flags.
 const TRUN_DATA_OFFSET: u32 = 0x01;
 const TRUN_FIRST_FLAGS: u32 = 0x04;
@@ -82,7 +86,8 @@ impl<R: AsyncRead + Unpin> BoxReader<R> {
     }
 
     /// The next `ftyp`, `moov`, `moof` or `mdat`, skipping any other box;
-    /// `None` at the end of the stream between boxes.
+    /// `None` at the end of the stream between boxes. A `moov` that FFmpeg
+    /// gave up on, its size never filled in, is its header alone.
     pub async fn next(&mut self) -> io::Result<Option<TopBox>> {
         loop {
             let mut head = [0u8; 16];
@@ -96,6 +101,7 @@ impl<R: AsyncRead + Unpin> BoxReader<R> {
             }
             let kind: [u8; 4] = [head[4], head[5], head[6], head[7]];
             let (size, header) = match u32::from_be_bytes([head[0], head[1], head[2], head[3]]) {
+                0 if &kind == b"moov" => return Ok(Some(TopBox { kind, bytes: head[..8].to_vec() })),
                 0 => return Err(invalid("a box that runs to the end of the stream")),
                 1 => {
                     self.inner.read_exact(&mut head[8..16]).await.map_err(|_| truncated())?;
@@ -136,6 +142,11 @@ impl<R: AsyncRead + Unpin> BoxReader<R> {
             }
             return Ok(Some(TopBox { kind, bytes }));
         }
+    }
+
+    /// Reads what is left without keeping it, so that FFmpeg ends by itself.
+    pub async fn skip_rest(&mut self) -> io::Result<()> {
+        tokio::io::copy(&mut self.inner, &mut tokio::io::sink()).await.map(drop)
     }
 }
 
@@ -193,6 +204,9 @@ pub struct TrackInfo {
     /// How far the edit list moves presentation back (media ticks): FFmpeg
     /// writes the B-frame delay here.
     pub shift: i64,
+    /// Whether it has an edit list: FFmpeg writes none for a track it has
+    /// had no packet of.
+    pub edits: bool,
     /// The sample entry's type (`avc1`, `hvc1`, `mp4a`, `ac-3`, …).
     pub format: [u8; 4],
     /// Bytes of each NAL unit's length in a sample (`avcC`, `hvcC`).
@@ -262,6 +276,17 @@ impl Init {
     pub fn track(&self, id: u32) -> Option<&TrackInfo> {
         self.tracks.iter().find(|t| t.id == id)
     }
+
+    /// Takes the picture's edit list from `kept`, the [`interchangeable`]
+    /// init that players have, and gives how much later its fragments then
+    /// have to be decoded to be shown when they were
+    /// ([`Fragment::move_video`], media ticks).
+    pub fn follow(&mut self, kept: &Init) -> i64 {
+        let shift = kept.video.and_then(|id| kept.track(id)).map(|t| t.shift);
+        let video = self.tracks.iter_mut().find(|t| Some(t.id) == self.video);
+        let (Some(video), Some(shift)) = (video, shift) else { return 0 };
+        shift.saturating_sub(std::mem::replace(&mut video.shift, shift))
+    }
 }
 
 /// The timescale of an `mvhd` or `mdhd` payload.
@@ -313,12 +338,14 @@ fn track(trak: &[u8], movie_scale: u32) -> Result<TrackInfo> {
     }
 
     let mut shift = 0;
-    if let Some(edts) = child(&kids, b"edts")
+    let edts = child(&kids, b"edts");
+    if let Some(edts) = edts
         && let Some(elst) = child(&children(edts.payload)?, b"elst")
     {
         shift = edit_shift(elst.payload, movie_scale, timescale)?;
     }
-    Ok(TrackInfo { id, handler, timescale, shift, format: entry.kind, nal_length_size, dovi, defaults: None })
+    let (edits, format) = (edts.is_some(), entry.kind);
+    Ok(TrackInfo { id, handler, timescale, shift, edits, format, nal_length_size, dovi, defaults: None })
 }
 
 /// The media time of the first edit that shows media, less the empty edits
@@ -511,6 +538,33 @@ impl Fragment {
         }
         self.trafs.retain(|t| !t.runs.is_empty());
         changed
+    }
+
+    /// Moves when the picture is decoded by `ticks`, which moves when it is
+    /// shown as much. What would be decoded before 0, which can't be written,
+    /// is right after it, one tick apart, and shown when it would have been.
+    /// Gives whether it could: a fragment that isn't
+    /// [`rewritable`](Self::rewritable) is left as it is.
+    pub fn move_video(&mut self, init: &Init, ticks: i64) -> bool {
+        if !self.rewritable() {
+            return false;
+        }
+        for traf in self.trafs.iter_mut().filter(|t| Some(t.track) == init.video) {
+            let mut wanted = traf.tfdt.saturating_add(ticks);
+            traf.tfdt = wanted.max(0);
+            let mut decoded = traf.tfdt;
+            for sample in traf.runs.iter_mut().flat_map(|r| &mut r.samples) {
+                if wanted >= decoded {
+                    break;
+                }
+                sample.cto = sample.cto.saturating_sub(decoded.saturating_sub(wanted));
+                wanted = wanted.saturating_add(i64::from(sample.duration));
+                let next = wanted.max(decoded + 1);
+                sample.duration = (next - decoded) as u32;
+                decoded = next;
+            }
+        }
+        true
     }
 
     /// Makes `edits` to the HEVC NAL units of every video sample (each unit
@@ -831,6 +885,82 @@ fn rebuild(
     out.extend(body);
     close_box(&mut out, at);
     Ok(out)
+}
+
+/// Whether segments made for one of two inits play with the other: the same
+/// byte for byte, but for
+/// - the bitrates (`btrt` and in `esds`), which no player decodes by, and
+///   FFmpeg guesses of copied streams from what it read first;
+/// - how long before it is shown the picture is decoded (its edit list),
+///   which FFmpeg takes from a process's first keyframe. A copied film's
+///   keyframes don't all say the same, so its fragments are moved to what
+///   the kept init says ([`Init::follow`]).
+pub fn interchangeable(a: &[u8], b: &[u8]) -> bool {
+    let plain = |init: &[u8]| without_bitrates(&without_video_shift(init).unwrap_or_else(|_| init.to_vec()));
+    a == b || (a.len() == b.len() && plain(a) == plain(b))
+}
+
+/// `init` with the media time its picture's edit list starts at as zero,
+/// where that is all the list says.
+fn without_video_shift(init: &[u8]) -> Result<Vec<u8>> {
+    let mut out = Vec::with_capacity(init.len());
+    for top in children(init)? {
+        if top.kind != *b"moov" {
+            out.extend_from_slice(top.whole);
+            continue;
+        }
+        let path: [(Pick, usize); 2] =
+            [(|_, c| c.kind == *b"trak" && is_video_track(c), 0), (|_, c| c.kind == *b"edts", 0)];
+        out.extend(rebuild(&top, 0, &path, &mut |boxes| {
+            let mut lists = Vec::new();
+            for list in boxes {
+                let at = lists.len();
+                lists.extend_from_slice(list.whole);
+                // Its version, then one edit: how long it is, and from when.
+                let (time, long) = match list.payload {
+                    [0, _, _, _, 0, 0, 0, 1, ..] => (12, 4),
+                    [1, _, _, _, 0, 0, 0, 1, ..] => (16, 8),
+                    _ => continue,
+                };
+                let time = at + list.whole.len() - list.payload.len() + time;
+                // (Negative, the edit is an empty one.)
+                if list.kind == *b"elst" && lists.get(time).is_some_and(|first| *first < 0x80) {
+                    lists[time..].iter_mut().take(long).for_each(|b| *b = 0);
+                }
+            }
+            Ok(lists)
+        })?);
+    }
+    Ok(out)
+}
+
+/// `init` with the bitrates it gives as zero.
+fn without_bitrates(init: &[u8]) -> Vec<u8> {
+    let mut out = init.to_vec();
+    let places = |kind: &'static [u8]| init.windows(kind.len()).enumerate().filter(move |(_, w)| *w == kind);
+    // A buffer size, the most and the average.
+    for (at, _) in places(b"\0\0\0\x14btrt") {
+        out[at + 8..].iter_mut().take(12).for_each(|b| *b = 0);
+    }
+    // An object type and a stream type before the same.
+    for (at, _) in places(b"esds") {
+        if let Some(config) = decoder_config(&init[at + 4..]) {
+            out[at + 4 + config + 2..].iter_mut().take(11).for_each(|b| *b = 0);
+        }
+    }
+    out
+}
+
+/// Where in an `esds` payload the decoder's configuration begins (ISO/IEC
+/// 14496-1, 7.2.6.6), as FFmpeg writes it: right after the elementary
+/// stream's identifier and flags.
+fn decoder_config(esds: &[u8]) -> Option<usize> {
+    let after_header = |at: usize, tag: u8| {
+        let lengths = esds.get(at + 1..)?.iter().take_while(|b| **b & 0x80 != 0).count();
+        (esds.get(at) == Some(&tag)).then_some(at + 2 + lengths)
+    };
+    let config = after_header(after_header(4, 3)? + 3, 4)?;
+    (config + 13 <= esds.len()).then_some(config)
 }
 
 fn is_video_track(trak: &Child) -> bool {
@@ -1323,6 +1453,91 @@ mod tests {
         }
     }
 
+    /// Fragments made for an init whose picture is decoded earlier or later
+    /// before it is shown go with the one kept: each frame is shown when it
+    /// was, decoded as long before that as the kept one says, and never
+    /// before 0. Needs FFmpeg (skipped otherwise).
+    #[tokio::test]
+    async fn fragments_follow_the_init_that_was_kept() {
+        if !has_ffmpeg() {
+            return;
+        }
+        let (init, fragments) = split(&stream("aac")).await;
+        let shift = init.track(init.video.unwrap()).unwrap().shift;
+        // Its picture's edit list, at the media time `to`.
+        let shifted = |to: i64| {
+            let at = init.bytes.windows(4).position(|w| w == b"elst").unwrap() + 4 + 12;
+            assert_eq!(init.bytes[at..at + 4], (shift as u32).to_be_bytes(), "the picture's, the first");
+            let bytes = [&init.bytes[..at], &(to as u32).to_be_bytes(), &init.bytes[at + 4..]].concat();
+            Init::from_bytes(&bytes).unwrap()
+        };
+        // When each frame is decoded and shown, and its size.
+        let frames = |fragment: &Fragment, init: &Init| {
+            let (track, traf) = (init.track(init.video.unwrap()).unwrap(), traf(fragment, init, b"vide"));
+            let mut at = traf.tfdt;
+            let samples = traf.runs.iter().flat_map(|r| &r.samples);
+            let of = |s: &Sample| {
+                let decoded = at;
+                at += i64::from(s.duration);
+                (decoded, decoded + s.cto - track.shift, s.size)
+            };
+            samples.map(of).collect::<Vec<_>>()
+        };
+        for to in [shift + 512, shift + 1, shift, shift - 1, shift - 600, 0] {
+            let kept = shifted(to);
+            assert!(interchangeable(&kept.bytes, &init.bytes), "{to}");
+            let mut own = init.clone();
+            let later = own.follow(&kept);
+            assert_eq!((later, own.track(own.video.unwrap()).unwrap().shift), (to - shift, to));
+            let mut before = -1;
+            for fragment in &fragments {
+                let was = frames(fragment, &init);
+                let mut moved = fragment.clone();
+                assert!(moved.move_video(&own, later));
+                let bytes = moved.to_bytes();
+                let split = u32::from_be_bytes(bytes[..4].try_into().unwrap()) as usize;
+                let read = Fragment::parse(bytes[..split].to_vec(), bytes[split..].to_vec(), &kept).unwrap();
+                let now = frames(&read, &kept);
+                assert_eq!(now.len(), was.len());
+                for ((decoded, shown, size), (decoded_then, shown_then, size_then)) in now.into_iter().zip(was) {
+                    assert_eq!((shown, size), (shown_then, size_then), "{to}");
+                    assert!(decoded > before, "{to}: {decoded} after {before}");
+                    assert!(decoded == decoded_then + later || decoded_then + later < decoded, "{to}: {decoded}");
+                    before = decoded;
+                }
+                assert_eq!(read.presentation_start_ms(&kept), fragment.presentation_start_ms(&init), "{to}");
+                // The sound stays as it was.
+                assert_eq!(traf(&read, &kept, b"soun").tfdt, traf(fragment, &init, b"soun").tfdt);
+            }
+        }
+        // Another decoder configuration, or another delay of the sound.
+        let differs = |kind: &[u8; 4], nth: usize, at: usize| {
+            let mut bytes = init.bytes.clone();
+            let places = bytes.windows(4).enumerate().filter(|(_, w)| w == kind).map(|(i, _)| i);
+            let place = places.collect::<Vec<_>>()[nth] + 4 + at;
+            bytes[place] ^= 1;
+            !interchangeable(&init.bytes, &bytes)
+        };
+        assert!(differs(b"avcC", 0, 1) && differs(b"elst", 1, 15) && !differs(b"elst", 0, 15));
+    }
+
+    /// Inits that differ in the bitrates FFmpeg guessed alone are the same.
+    #[test]
+    fn inits_are_compared_without_their_bitrates() {
+        let init = |rates: u8, config: u8| {
+            let esds = [&[0, 0, 0, 0, 3, 0x80, 0x80, 0x80, 34, 0, 2, 0, 4, 0x80, 0x80, 0x80, 20, 0x40, 0x15][..]];
+            let rated = [&[0, 0, 0][..], &[0, 1, rates, 0, 0, 1, rates, 9]].concat();
+            let after = [&[5, 0x80, 0x80, 0x80, 5, config, 0x90][..], &[0, 0, 0, 20], b"btrt", &[0; 3], &[rates; 9]];
+            [b"\0\0\0\x36esds", &esds.concat()[..], &rated, &after.concat()].concat()
+        };
+        assert!(interchangeable(&init(1, 0x11), &init(1, 0x11)));
+        assert!(interchangeable(&init(1, 0x11), &init(2, 0x11)));
+        assert!(!interchangeable(&init(1, 0x11), &init(1, 0x12)), "another decoder configuration");
+        assert!(!interchangeable(&init(1, 0x11), &init(1, 0x11)[1..]));
+        // Cut short anywhere, nothing past the end is touched.
+        (0..init(1, 0x11).len()).for_each(|end| drop(without_bitrates(&init(1, 0x11)[..end])));
+    }
+
     /// Streams of an init and fragments, changed: read box by box, taken
     /// apart, trimmed, edited and written again, or refused, never a panic;
     /// what is written reads back.
@@ -1349,6 +1564,8 @@ mod tests {
             let Ok(boxes) = runtime.block_on(read_all(BoxReader::new(stream.0.as_slice()))) else { return };
             let [ftyp, moov, fragments @ ..] = boxes.as_slice() else { return };
             let Ok(init) = Init::parse(&ftyp.bytes, &moov.bytes) else { return };
+            assert!(interchangeable(&init.bytes, &init.bytes));
+            let _ = without_video_shift(&init.bytes);
             for config in [Some(p7), None] {
                 if let (Ok(bytes), Some(video)) = (set_dovi(&init.bytes, config), init.video) {
                     let again = Init::from_bytes(&bytes).expect("the init written reads");
@@ -1364,6 +1581,8 @@ mod tests {
                     fragment.trim_before_zero(&init);
                 }
                 let _ = fragment.edit_video(&init, Edits { to_81: true, strip_hdr10plus: true });
+                let ticks = moof.bytes.last().map_or(0, |b| i64::from(*b) - 128);
+                assert_eq!(fragment.move_video(&init, ticks), fragment.rewritable());
                 if fragment.rewritable() {
                     let bytes = fragment.to_bytes();
                     let moof = u32::from_be_bytes(bytes[..4].try_into().unwrap()) as usize;

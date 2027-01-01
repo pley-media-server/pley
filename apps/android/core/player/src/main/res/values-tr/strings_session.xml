@@ -29,6 +29,8 @@
     <string name="session_fallback_unplayable">Bu cihaz orijinal dosyayı oynatamadı.</string>
     <string name="session_fallback_audio_unplayable">Bu cihaz orijinal sesi oynatamadı.</string>
     <string name="session_fallback_not_smooth">Orijinal, bu cihazda akıcı oynatılamadı.</string>
+    <string name="session_fallback_not_seekable">Orijinal dosyada ileri veya geri sarılamıyor.</string>
+    <string name="session_not_seekable">Bu dosyada ileri veya geri sarılamıyor</string>
     <string name="session_slow_server">Sunucu bu videoya yetişemiyor. Daha düşük bir kalite deneyin.</string>
     <string name="session_row_video">Görüntü</string>
     <string name="session_row_audio">Ses</string>

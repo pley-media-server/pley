@@ -1093,6 +1093,7 @@ class Window(xbmcgui.WindowXML):
             )
         except api.ApiError as e:
             return self.toast(T("server_error") % e.message, 6)
+        start = int(li.getProperty(playback.STARTS) or 0)
         if start:
             li.setProperty("StartOffset", "%.3f" % (start / 1000.0))
         xbmc.Player().play(li.getPath(), li)

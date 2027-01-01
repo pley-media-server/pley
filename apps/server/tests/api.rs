@@ -876,7 +876,7 @@ async fn shows_progress_and_hubs() {
         .unwrap();
     let home = app.get("/api/hubs/home", &token).await;
     let cw = home.body["hubs"].as_array().unwrap().iter().find(|h| h["key"] == "continue_watching").cloned().unwrap();
-    assert_eq!(titles(&cw["items"]), vec!["Pilot", "Second"]);
+    assert_eq!(titles(&cw["items"]), vec!["Pilot"]);
     assert_eq!(cw["items"][0]["user_state"]["position_ms"], json!(120_000));
     assert_eq!(cw["items"][0]["user_state"]["watched"], json!(true));
 
@@ -1609,7 +1609,7 @@ async fn watch_history() {
     progress(alien, 99_000, admin.clone()).await;
     // Watching again counts again; marking watched by hand doesn't.
     progress(alien, 30_000, admin.clone()).await;
-    progress(alien, 92_000, admin.clone()).await;
+    progress(alien, 95_000, admin.clone()).await;
     app.post(&format!("/api/items/{brazil}/watched"), &admin, json!({})).await;
 
     let history = app.get("/api/history", &admin).await;

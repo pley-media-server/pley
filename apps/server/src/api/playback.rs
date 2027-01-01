@@ -324,7 +324,9 @@ async fn start_noted(
     for track in subtitles.iter_mut().filter(|t| t.added) {
         track.deletable = added.iter().any(|s| s.index == track.index && s.may_delete(&user));
     }
-    let start_ms = req.start_ms.unwrap_or(0).max(0);
+    // Past the end of this file, a longer version's place: players start it over.
+    let length = file.duration_ms.filter(|d| *d > 0);
+    let start_ms = req.start_ms.filter(|at| length.is_none_or(|length| *at < length)).unwrap_or(0).max(0);
     let client_id = req.client_id.clone().filter(|c| !c.is_empty() && c.len() <= 128);
     let device_id = req.device_id.clone().or_else(|| super::remote::device_id_of(&user, token.as_deref()));
     let subtitles_at_start = subtitles_shown(state, user.id, &row, &streams, &decision).await?;

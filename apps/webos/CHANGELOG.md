@@ -13,6 +13,12 @@ describes how they are made.
 - A movie's or show's page and Home's hero show its title logo when it
   has one.
 
+### Fixed
+
+- A movie or an episode stopped late in a longer version shows as started, and
+  a shorter version starts over instead of ending at once.
+- Videos show their picture on webOS 4 TVs.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

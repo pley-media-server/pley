@@ -120,7 +120,7 @@ public struct ServerChange: Hashable, Sendable {
 
 /// Turns the server's events into changes for the screens (Android's
 /// `ServerEvents`): the changes of 0.3 seconds go out together, so a burst
-/// of events (a play reaching 90 % sends two) fetches once. The scans
+/// of events (a play that ends sends two) fetches once. The scans
 /// running are told as they move; a playback stopped from elsewhere, a
 /// remote's command or cast, the sessions changing and a request's news
 /// are told at once.

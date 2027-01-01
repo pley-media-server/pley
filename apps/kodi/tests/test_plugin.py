@@ -103,10 +103,12 @@ class PlayRouteTest(unittest.TestCase):
         self.addCleanup(kodi.clear_property, kodi.PROXY)
         self.started = []
         self.given = []
+        self.entries = []
 
-        def prepare(client, base, item_id, start_ms, detail=None, kind=None, given=None):
+        def prepare(client, base, item_id, start_ms, detail=None, kind=None, given=None, entry=None):
             self.started.append(start_ms)
             self.given.append(given)
+            self.entries.append(entry)
             return xbmcgui.ListItem()
 
         patch = mock.patch.object(plugin.playback, "prepare", side_effect=prepare)
@@ -126,6 +128,10 @@ class PlayRouteTest(unittest.TestCase):
         self.play("route=play&id=5&pos=30000", resume=True)
         self.play("route=play&id=5&start=soon")
         self.assertEqual(self.started, [60000, 60000, 0, 0, 30000, 0])
+
+    def test_the_address_kodi_asked_by_goes_with_the_play(self):
+        self.play("route=play&id=5&start=60000&queued=1")
+        self.assertEqual(self.entries, ["plugin://plugin.video.pley/?route=play&id=5&start=60000&queued=1"])
 
     def test_a_casts_tracks_go_with_the_play(self):
         self.play("route=play&id=5&kind=movie&start=0&audio=2&subtitle=3")

@@ -42,7 +42,7 @@ public struct HistoryUser: Codable, Hashable, Sendable {
     }
 }
 
-/// A play: recorded once the item counted as watched (90 %), with the
+/// A play: recorded once the item counted as watched, with the
 /// device it played on. Marking something watched by hand is not a play.
 public struct HistoryEntry: Codable, Hashable, Sendable, Identifiable {
     public var id: Int

@@ -22,7 +22,9 @@ public final class Downloads: DownloadsService {
     let store: DownloadStore
     private let runner: DownloadRunner
     private let settings: AppSettings
-    private let clock: () -> Date
+    fileprivate let clock: () -> Date
+    /// When the downloads played here were finished, by key.
+    fileprivate var finished: [String: Date] = [:]
     private let subject = PassthroughSubject<Void, Never>()
     private var scope: DownloadScope?
     private var localMedia: ScopedLocalMedia?
@@ -255,14 +257,36 @@ final class ScopedLocalMedia: LocalMedia {
         return detail
     }
 
-    func played(_ itemId: Int, positionMs: Int, durationMs: Int?) {
-        guard let downloads else { return }
-        let part = downloads.record(itemId, origin: origin, profileId: profileId)?.kind == .part
-        let (position, watched) = DownloadPlanner.played(positionMs: positionMs, durationMs: durationMs, part: part)
-        downloads.downloadStore.update(DownloadStore.key(origin: origin, profileId: profileId, itemId: itemId)) {
-            $0.positionMs = position
-            $0.watched = $0.watched || watched
+    func played(_ itemId: Int, positionMs: Int, durationMs: Int?) -> Bool {
+        guard let downloads else { return false }
+        let record = downloads.record(itemId, origin: origin, profileId: profileId)
+        // The credits, from the details saved with it: read near the end only.
+        var credits: Marker?
+        if let record, record.kind != .part, record.extrasSaved, let durationMs,
+           Double(positionMs) >= Double(durationMs) * DownloadPlanner.endingShare,
+           let data = try? Data(contentsOf: downloads.downloadStore.detail(record)),
+           let detail = try? JSONDecoder().decode(ItemDetail.self, from: data) {
+            credits = detail.markers.first { $0.fileId == record.fileId && $0.kind == .credits }
         }
+        let key = DownloadStore.key(origin: origin, profileId: profileId, itemId: itemId)
+        let from = DownloadPlanner.finishedFrom(record?.kind, durationMs: durationMs, credits: credits)
+        // Only while it is as that left it: it may have been downloaded again since.
+        let last = record?.watched == true && record?.positionMs == 0 ? downloads.finished[key] : nil
+        let now = downloads.clock()
+        let ends = from.map { positionMs >= $0 } ?? false
+        let again = !ends && last.map {
+            DownloadPlanner.samePlay(record?.kind, positionMs: positionMs, durationMs: durationMs, finished: $0, now: now)
+        } ?? false
+        if ends {
+            if last == nil { downloads.finished[key] = now }
+        } else if !again {
+            downloads.finished[key] = nil
+        }
+        downloads.downloadStore.update(key) {
+            $0.positionMs = ends || again ? 0 : max(positionMs, 0)
+            $0.watched = $0.watched || ends
+        }
+        return again
     }
 
     func part(_ itemId: Int) -> LocalPart? {

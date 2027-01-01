@@ -1,10 +1,12 @@
+import json
+import shutil
 import tempfile
 import unittest
 
 import support  # noqa: F401
 import xbmc
 import xbmcaddon
-from pley import api, autoquality, playback
+from pley import api, autoquality, kodi, playback, remote
 
 BASE = "http://127.0.0.1:5000/s"
 TRACKS = [
@@ -160,6 +162,66 @@ class Network:
         for at, size in self.pieces:
             test.chunk(at, size)
         return 200
+
+
+class NextTrackTest(unittest.TestCase):
+    """Music's next title, which Kodi asks for some seconds ahead."""
+
+    def setUp(self):
+        self.profile = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.profile, True)
+        saved = dict(xbmcaddon.settings)
+        self.addCleanup(lambda: (xbmcaddon.settings.clear(), xbmcaddon.settings.update(saved)))
+        xbmcaddon.settings.update({"_profile": self.profile, "video_quality": "original"})
+        self.addCleanup(kodi.clear_property, kodi.PLAYING)
+        self.addCleanup(xbmc.conditions.discard, "Player.HasAudio")
+        self.addCleanup(xbmc.PlayList.entries.clear)
+        self.addCleanup(xbmc.PlayList.positions.clear)
+        for i in (1, 2, 3):
+            xbmc.PlayList(xbmc.PLAYLIST_MUSIC).add(playback.play_url(i))
+        xbmc.conditions.add("Player.HasAudio")
+        self.asked, self.full = [], False
+
+    def post(self, path, body):
+        self.asked.append(dict(body))
+        if self.full and body.get("ahead"):
+            raise api.ApiError(503, "unavailable", "no room")
+        return {"url": "/api/files/9/stream", "session_id": "s", "file_id": 9, "method": "direct", "duration_ms": 1000}
+
+    def get(self, path, params=None):
+        return {"id": int(path.split("/")[-1]), "kind": "track", "title": "One", "files": []}
+
+    def ask(self, playing, item):
+        """The request as Kodi asks for `item`, the queue's entry `playing` its current one."""
+        xbmc.PlayList.positions[xbmc.PLAYLIST_MUSIC] = playing
+        self.asked = []
+        playback.prepare(self, "http://127.0.0.1:5000/s", item, 0, entry=playback.play_url(item))
+        return self.asked[-1]
+
+    def ahead(self, request):
+        return bool(request.get("ahead") and request.get("keep_previous"))
+
+    def test_it_is_asked_for_beside_the_one_playing(self):
+        request = self.ask(0, 2)
+        self.assertTrue(self.ahead(request))
+        self.assertEqual(request["controls"], remote.controls("music"))
+        self.assertEqual(json.loads(kodi.get_property(kodi.PLAYING))["entry"], playback.play_url(2))
+        self.assertTrue(self.ahead(self.ask(2, 1)), "the first again, on repeat")
+
+    def test_one_that_plays_now_takes_its_place(self):
+        # Next or Previous: the entry is Kodi's current one by then.
+        self.assertFalse(self.ahead(self.ask(1, 2)))
+        self.assertFalse(self.ahead(self.ask(0, 3)), "not the one after it")
+        self.assertFalse(self.ahead(self.ask(-1, 1)), "on its own")
+        xbmc.PlayList(xbmc.PLAYLIST_MUSIC).add(playback.play_url(3))
+        self.assertFalse(self.ahead(self.ask(2, 3)), "the same track twice: which one isn't known")
+        xbmc.conditions.discard("Player.HasAudio")
+        self.assertFalse(self.ahead(self.ask(0, 2)), "nothing plays")
+
+    def test_a_server_with_no_room_for_both_ends_the_one_playing(self):
+        self.full = True
+        self.assertFalse(self.ahead(self.ask(0, 2)))
+        self.assertEqual(len(self.asked), 2)
 
 
 class StartingQualityTest(unittest.TestCase):

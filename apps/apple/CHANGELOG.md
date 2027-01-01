@@ -200,6 +200,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- A download played offline counts as watched just before its credits, as on the server, instead
+  of at 90%.
 - Search puts the group with the title you typed first, before titles found by their summary.
 - The remote bar says what plays first, then "Playing on" or "Paused on" the device.
 - The Playlists tab on iPhone and Apple TV is now Listen: recently played albums, your
@@ -248,6 +250,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Coming back to Pley always brings its screens up to date.
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
+- A movie or an episode stopped late in a longer version shows as started,
+  and a shorter version starts over instead of ending at once.
 - A video playing on a TV through AirPlay goes on when you leave Pley or
   lock the iPhone or iPad.
 - Music playing here pauses once Play on… sends something to another

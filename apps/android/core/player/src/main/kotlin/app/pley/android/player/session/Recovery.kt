@@ -13,6 +13,9 @@ enum class FallbackReason {
 
     /** The original didn't play smoothly here. */
     NotSmooth,
+
+    /** The original has no index to seek by. */
+    NotSeekable,
 }
 
 /** Why playback gave up. */
@@ -66,6 +69,8 @@ enum class Failure {
  * - A 12 s stall: a direct play that has data but doesn't move becomes a
  *   transcode; a stream asks the server first ([Action.CheckServer]); a
  *   stream that keeps stopping gets one new session, a starving one up to 3.
+ * - A file without an index, which the player can't seek in ([onNotSeekable]):
+ *   a remux from where it was to play, which the server makes seekable.
  * - Media that ends where it started, long before its end ([onEndedShort]):
  *   a direct play becomes a transcode, a stream gets one new session, then
  *   it fails. It never counts as the end.
@@ -306,6 +311,24 @@ class Recovery {
     fun playOriginal() {
         fallbackMode = null
         fallbackReason = null
+    }
+
+    /**
+     * The file playing as it is can't be sought in, and is to play from
+     * elsewhere: a remux, whose video the server copies where it can. Kept
+     * for the item: the file is no different the next time.
+     */
+    fun onNotSeekable() {
+        remuxTried = true
+        switchTo(PlaybackMode.Remux, FallbackReason.NotSeekable)
+    }
+
+    /** The server can't make the stream [onNotSeekable] asks for: the original plays on. Whether that is what was asked. */
+    fun notSeekableRefused(): Boolean {
+        if (fallbackReason != FallbackReason.NotSeekable) return false
+        remuxTried = false
+        playOriginal()
+        return true
     }
 
     /** Another quality chosen: its own mode, as on the web. */

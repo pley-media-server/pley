@@ -290,7 +290,7 @@ async fn probe(State(state): Shared, Json(req): Json<ProbeRequest>) -> ApiResult
         state.prober.probe_now(path).await
     } else {
         state.jobs.background.wait_for_starts().await;
-        state.prober.probe(path).await
+        state.prober.probe_to_keep(path).await
     };
     match probed {
         Ok(info) => Ok(Json((*info).clone())),

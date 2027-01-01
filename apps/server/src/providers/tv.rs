@@ -22,6 +22,9 @@ pub struct ShowMeta {
     pub original_title: Option<String>,
     /// ISO 639-1, when the source says.
     pub original_language: Option<String>,
+    /// The language the show is described in (`sv`, `pt-BR`) when that isn't
+    /// the metadata language: its original one, which the settings keep.
+    pub kept_language: Option<String>,
     /// Its title logos; `None` from a source that has none to give (TVmaze),
     /// which leaves a logo found elsewhere.
     pub logos: Option<Vec<crate::logos::Candidate>>,
@@ -78,10 +81,11 @@ impl ShowMeta {
     }
 
     /// What the show's title logo is picked from, its logos taken.
-    pub fn logo_offer(&mut self) -> crate::logos::Offer {
+    pub fn logo_offer(&mut self, metadata_language: &str) -> crate::logos::Offer {
         let logos = self.logos.take();
         crate::logos::Offer {
             complete: logos.is_some(),
+            language: self.kept_language.clone().unwrap_or_else(|| metadata_language.to_owned()),
             title: self.title.clone(),
             original_title: self.original_title.clone(),
             original_language: self.original_language.clone(),
@@ -132,6 +136,11 @@ struct EpisodeUpdate {
     season: i64,
     number: i64,
     still: Option<String>,
+}
+
+/// The columns a provider had a value for, of those it may give.
+fn given(columns: &[(&'static str, bool)]) -> Vec<&'static str> {
+    columns.iter().filter(|(_, has)| *has).map(|(column, _)| *column).collect()
 }
 
 /// Store a show fetched from a provider: the show, the seasons and episodes
@@ -220,6 +229,26 @@ pub async fn write(db: &Db, store: &Store, show: &ShowRow, meta: &ShowMeta) -> R
     .bind(show.id)
     .execute(&mut *tx)
     .await?;
+    let original_title = meta.original_title.as_deref().is_some_and(|o| o != title);
+    let rated = meta.rating.is_some_and(|r| r > 0.0);
+    let given = self::given(&[
+        // With no title, the show keeps its own, edited or not.
+        ("title", !meta.title.is_empty()),
+        ("sort_title", !meta.title.is_empty()),
+        ("original_title", original_title),
+        ("year", meta.year.is_some()),
+        ("summary", meta.summary.is_some()),
+        ("rating", rated),
+        ("rating_votes", rated),
+        ("genres", !meta.genres.is_empty()),
+        ("studio", meta.network.is_some()),
+        ("release_date", meta.premiered.is_some()),
+    ]);
+    crate::overrides::keep_given(&mut tx, show.id, &given).await?;
+    if let Some(rating) = &meta.content_rating {
+        let country = meta.content_rating_country.as_deref();
+        crate::overrides::keep_content_rating(&mut tx, show.id, Some(rating), country).await?;
+    }
     for update in season_updates {
         let Some(season) = meta.season(update.number) else { continue };
         let number = update.number;
@@ -244,6 +273,14 @@ pub async fn write(db: &Db, store: &Store, show: &ShowRow, meta: &ShowMeta) -> R
         .bind(update.id)
         .execute(&mut *tx)
         .await?;
+        let given = self::given(&[
+            ("title", true),
+            ("sort_title", true),
+            ("summary", season.summary.is_some()),
+            ("release_date", season.premiered.is_some()),
+            ("year", super::year_of(season.premiered.as_deref()).is_some()),
+        ]);
+        crate::overrides::keep_given(&mut tx, update.id, &given).await?;
     }
     for update in episode_updates {
         let Some(ep) = meta.episode(update.season, update.number) else { continue };
@@ -266,6 +303,15 @@ pub async fn write(db: &Db, store: &Store, show: &ShowRow, meta: &ShowMeta) -> R
         .bind(update.id)
         .execute(&mut *tx)
         .await?;
+        let given = self::given(&[
+            ("title", true),
+            ("sort_title", true),
+            ("summary", ep.summary.is_some()),
+            ("release_date", ep.aired.is_some()),
+            ("year", super::year_of(ep.aired.as_deref()).is_some()),
+            ("rating", ep.rating.is_some_and(|r| r > 0.0)),
+        ]);
+        crate::overrides::keep_given(&mut tx, update.id, &given).await?;
     }
     tx.commit().await?;
     // A provider without cast for the show leaves the credits it had.

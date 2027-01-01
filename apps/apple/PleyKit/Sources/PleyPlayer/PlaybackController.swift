@@ -985,7 +985,7 @@ public final class PlaybackController: ObservableObject {
                 quality = playedFor(picked, start: start)
             }
             publishChoices()
-            try await begin(at: PlaybackPlan.startMs(found, request))
+            try await begin(at: PlaybackPlan.startMs(found, request, file: chosen))
         } catch is CancellationError {
         } catch {
             failWith(error)
@@ -1026,7 +1026,7 @@ public final class PlaybackController: ObservableObject {
         state.itemId = item.id
         state.canFindSubtitles = true
         state.durationMs = file.durationMs ?? item.durationMs ?? 0
-        lastPositionMs = PlaybackPlan.startMs(item, request)
+        lastPositionMs = PlaybackPlan.startMs(item, request, file: file)
         state.positionMs = lastPositionMs
         markers = Markers.forFile(item, fileId: file.id)
         subtitle = file.streams(.subtitle).first { $0.index == file.selectedSubtitle }
@@ -1159,7 +1159,7 @@ public final class PlaybackController: ObservableObject {
             let started = ServerPlaybackSession.local(
                 api: env.api, itemId: itemId, fileId: file.id, url: localFile.url, durationMs: duration ?? 0,
                 reporter: env.reporter, late: env.late,
-                played: { local?.played(itemId, positionMs: $0, durationMs: duration) })
+                played: { local?.played(itemId, positionMs: $0, durationMs: duration) ?? false })
             return (started, localFile.url)
         }
         // A lower quality is always a transcode; the original keeps a fallback's mode.
@@ -1635,7 +1635,7 @@ public final class PlaybackController: ObservableObject {
     }
 
     /// Plays `target` on the same player: this session ends where it got to
-    /// (`stopped`, then `DELETE`, which at 90 % or more marks it watched),
+    /// (`stopped`, then `DELETE`, which near its end marks it watched),
     /// then the next one starts from its resume point, or from the start if
     /// watched, with the quality chosen (Automatic from what the server
     /// knows of the network).

@@ -151,6 +151,10 @@ import Testing
         episode.userState.watched = true
         #expect(Words.isInProgress(episode))
         #expect(Words.tileSpoken(episode).value == "26 minutes left")
+        // In a longer version than the length here.
+        episode.userState.positionMs = 3_500_000
+        #expect(Words.isInProgress(episode) && Words.progress(episode) == 1)
+        #expect(Words.timeLeft(positionMs: 3_500_000, durationMs: 3_480_000) == "")
         #expect(Words.timeLeft(positionMs: 0, durationMs: nil) == "")
         #expect(Words.spokenDuration(ms: 4_320_000) == "1 hour 12 minutes")
         #expect(Words.spokenDuration(ms: 45_000) == "1 minute")

@@ -90,11 +90,15 @@ export function withVersion(item: ItemDetail, fileId: number): ItemDetail {
   return { ...item, picked_file_id: item.default_file_id === fileId ? undefined : fileId };
 }
 
-/** Where to start: as asked, else from the start when asked, else the resume point (a rewatch's too). */
-export function startMs(item: ItemDetail, req: PlayRequest): number {
-  if (req.startMs != null) return Math.max(0, req.startMs);
-  if (req.fromStart) return 0;
-  return Math.max(0, item.user_state.position_ms);
+/**
+ * Where to start in `file`: as asked, else from the start when asked, else
+ * the resume point (a rewatch's too). A longer version's place is the start
+ * of a file that ends before it: it would end at once.
+ */
+export function startMs(item: ItemDetail, req: PlayRequest, file: MediaFile | null = null): number {
+  const start = Math.max(0, req.startMs ?? (req.fromStart ? 0 : item.user_state.position_ms));
+  const ends = file?.duration_ms ?? 0;
+  return ends > 0 && start >= ends ? 0 : start;
 }
 
 /**

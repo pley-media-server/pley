@@ -778,6 +778,7 @@ function ItemHero(p: {
     p.onFocus();
     prefetchPlayback(app, p.target);
   };
+  const timeLeft = p.resume && p.target ? formatTimeLeft(p.target.user_state.position_ms, p.target.duration_ms) : "";
   return (
     <div ref={p.heroRef} class={`item-hero${p.hidden ? " hidden" : ""}`}>
       <div class="hero-title">
@@ -792,9 +793,9 @@ function ItemHero(p: {
         <ItemMeta item={item} file={p.file} />
       </div>
       {p.request && <ItemRequestLine request={p.request} />}
-      {p.resume && p.target && (
+      {timeLeft && (
         <div class="t-caption c-fg" style="margin-top:8px">
-          {formatTimeLeft(p.target.user_state.position_ms, p.target.duration_ms)}
+          {timeLeft}
         </div>
       )}
       {genres && (

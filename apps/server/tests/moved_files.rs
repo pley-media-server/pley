@@ -1,5 +1,5 @@
-//! Files renamed, moved, replaced and deleted (docs/FEATURES.md,
-//! Libraries): a renamed or moved file keeps what people did with its
+//! Files renamed, moved, replaced and deleted (docs/DEVELOPMENT.md,
+//! Scans): a renamed or moved file keeps what people did with its
 //! title, a movie or episode replaced by a copy named differently or added
 //! again gets back what people watched of it, and a file deleted for good
 //! still takes its title away.
@@ -236,6 +236,67 @@ async fn episodes_moved_to_another_show_folder_keep_their_state() {
         .await
         .unwrap();
     assert_eq!(marked, [(moved, 500)]);
+}
+
+/// Episodes listed by a short file name before its folder numbered them
+/// (migration 0106) go where they belong at the next scan.
+#[tokio::test]
+async fn episodes_their_folders_number_now_keep_their_state() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let folder = "tv/Quillon Street/Quillon.Street";
+    file_of_its_own(&app, &format!("{folder}.S01E01.720p-GRP/Quillon.Street.S01E01.mkv"), 1, 4096);
+    file_of_its_own(&app, &format!("{folder}.S01E02.720p-GRP/quillon.102.mkv"), 2, 4096);
+    file_of_its_own(&app, &format!("{folder}.S04E08.720p-GRP/quillon.408.mkv"), 3, 4096);
+    file_of_its_own(&app, &format!("{folder}.S04.E09.720p-GRP/quillon.street.409.mkv"), 4, 4096);
+    file_of_its_own(&app, "tv/Quillon Street/Season 5/Quillon Street S05E01.mkv", 5, 4096);
+    let tv = library(&app, &admin, "TV", "shows", "tv").await;
+    let episodes = async || -> Vec<(i64, i64, i64)> {
+        sqlx::query_as(
+            "SELECT s.idx, e.idx, e.id FROM items e JOIN items s ON s.id = e.parent_id
+             WHERE e.kind = 'episode' ORDER BY 1, 2",
+        )
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap()
+    };
+    let found = episodes().await;
+    let numbers = |found: &[(i64, i64, i64)]| found.iter().map(|&(s, e, _)| (s, e)).collect::<Vec<_>>();
+    assert_eq!(numbers(&found), [(1, 1), (1, 2), (4, 8), (4, 9), (5, 1)]);
+
+    // As a scan before made them: without a number, or with the one after the
+    // show's name.
+    for (&(_, _, id), (idx, name)) in
+        found[1..4].iter().zip([(None, "title:102"), (None, "title:408"), (Some(409), "409")])
+    {
+        sqlx::query(
+            "UPDATE items SET idx = ?1, title = ?2, parent_id = s.id, key = 'episode:' || s.id || ':' || ?2
+             FROM (SELECT id FROM items WHERE kind = 'season' AND idx = 1) s WHERE items.id = ?3",
+        )
+        .bind(idx)
+        .bind(name)
+        .bind(id)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+        progress(&app, &admin, id, 40_000).await;
+    }
+    sqlx::query("UPDATE media_files SET probed = 1").execute(&app.state.db.write).await.unwrap();
+    let migration = include_str!("../migrations/0106_episodes_their_folders_number.sql");
+    let marked = sqlx::query(migration).execute(&app.state.db.write).await.unwrap();
+    assert_eq!(marked.rows_affected(), 4);
+    rescan(&app, &admin, tv).await;
+
+    let found = episodes().await;
+    assert_eq!(numbers(&found), [(1, 1), (1, 2), (4, 8), (4, 9), (5, 1)]);
+    for (_, _, id) in &found[1..4] {
+        assert_eq!(watched(&app, &admin, *id).await, (json!(40_000), json!(false), Value::Null));
+    }
+    let marked: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM media_files WHERE hinted IS NOT NULL")
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(marked, 0);
 }
 
 #[tokio::test]

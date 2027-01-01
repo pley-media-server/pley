@@ -1,5 +1,6 @@
 //! Mixed video folders. Classify from the walk alone, before comparing
-//! with previous scans. An unchanged video can gain or lose a tvshow.nfo.
+//! with previous scans. An unchanged video can gain or lose a tvshow.nfo or a
+//! .plexmatch file.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -55,8 +56,14 @@ pub(super) fn show_folders<'a>(nfo_files: impl Iterator<Item = &'a PathBuf>) -> 
         .collect()
 }
 
-pub(super) fn classify(walk: &mut Walked, folders: &HashMap<PathBuf, FolderKind>, read_nfo: bool, strm_files: bool) {
-    let shows = if read_nfo { show_folders(walk.nfo_files.keys()) } else { HashSet::new() };
+/// `shows` are the folders that a `tvshow.nfo` or a `.plexmatch` file says
+/// are a show's.
+pub(super) fn classify(
+    walk: &mut Walked,
+    folders: &HashMap<PathBuf, FolderKind>,
+    shows: &HashSet<PathBuf>,
+    strm_files: bool,
+) {
     let mut owners = HashMap::new();
     let mut extras = Vec::new();
     for file in &mut walk.media {
@@ -70,7 +77,7 @@ pub(super) fn classify(walk: &mut Walked, folders: &HashMap<PathBuf, FolderKind>
                 file.kind = LibraryKind::Movies;
                 if file.extra.is_some() {
                     extras.push(file);
-                } else if let Some(root) = episode_root(&file.path, &file.root, &shows) {
+                } else if let Some(root) = episode_root(&file.path, &file.root, shows) {
                     if let Some(dir) = show_dir(&file.path, root) {
                         owners.entry(dir).or_insert_with(|| root.to_owned());
                     }

@@ -13,6 +13,7 @@
 use std::path::Path;
 
 use crate::db::Db;
+use crate::metadata::same_language;
 use crate::store::{self, Store};
 use crate::util::{normalize_key, now};
 
@@ -45,7 +46,10 @@ pub struct Offer {
     /// source asked didn't answer, nor from a source without logos (TVmaze).
     /// Only a complete offer with none that fits removes a logo.
     pub complete: bool,
-    /// The title in the metadata language, as the source gives it.
+    /// The language the title is shown in, with its region (`zh-TW`): the
+    /// metadata language, or the title's original one where that is kept.
+    pub language: String,
+    /// The title in that language, as the source gives it.
     pub title: String,
     /// The title in its original language, when it differs.
     pub original_title: Option<String>,
@@ -72,30 +76,27 @@ pub fn stands_for(offer: &Offer, shown: &str) -> bool {
     !shown.is_empty() && shown == normalize_key(&offer.title)
 }
 
-/// The logos that could show for a title that shows `shown` in metadata
-/// language `language` (`fr`, `zh-TW`), best first: those in that language
-/// (of its region first, then of none, then of another), then
-/// those without words, then those in the original language when the title
-/// shown is the original title. None when `shown` isn't the source's title
-/// ([`stands_for`]): a logo would show another.
-pub fn ranked<'a>(offer: &'a Offer, language: &str, shown: &str) -> Vec<&'a Candidate> {
+/// The logos that could show for a title that shows `shown`, best first:
+/// those in the offer's language (of its region first, then of none, then of
+/// another), then those without words, then those in the original language
+/// when the title shown is the original title. None when `shown` isn't the
+/// source's title ([`stands_for`]): a logo would show another.
+pub fn ranked<'a>(offer: &'a Offer, shown: &str) -> Vec<&'a Candidate> {
     if !stands_for(offer, shown) {
         return Vec::new();
     }
-    let mut parts = language.split(['-', '_']);
-    let language = parts.next().unwrap_or_default();
-    let region = parts.next().filter(|r| !r.is_empty());
+    let region = offer.language.split(['-', '_']).nth(1).filter(|r| !r.is_empty());
     let shown = normalize_key(shown);
     let original_shown = offer.original_title.as_deref().is_none_or(|o| normalize_key(o) == shown);
     let rank = |c: &Candidate| match c.language.as_deref() {
-        Some(l) if l.eq_ignore_ascii_case(language) => match (region, c.region.as_deref()) {
+        Some(l) if same_language(l, &offer.language) => match (region, c.region.as_deref()) {
             (Some(wanted), Some(r)) if r.eq_ignore_ascii_case(wanted) => Some((0, 0)),
             (None, None) => Some((0, 0)),
             (None, _) | (_, None) => Some((0, 1)),
             _ => Some((0, 2)),
         },
         None => Some((1, 0)),
-        Some(l) if original_shown && offer.original_language.as_deref().is_some_and(|o| o.eq_ignore_ascii_case(l)) => {
+        Some(l) if original_shown && offer.original_language.as_deref().is_some_and(|o| same_language(o, l)) => {
             Some((2, 0))
         }
         _ => None,
@@ -108,8 +109,8 @@ pub fn ranked<'a>(offer: &'a Offer, language: &str, shown: &str) -> Vec<&'a Cand
 }
 
 /// The logo to show for a title that shows `shown`: [`ranked`]'s first.
-pub fn pick<'a>(offer: &'a Offer, language: &str, shown: &str) -> Option<&'a Candidate> {
-    ranked(offer, language, shown).into_iter().next()
+pub fn pick<'a>(offer: &'a Offer, shown: &str) -> Option<&'a Candidate> {
+    ranked(offer, shown).into_iter().next()
 }
 
 /// Whether a logo in `language` could still be shown for the offer's title
@@ -119,7 +120,7 @@ pub fn wants_original(offer: &Offer, asked: &[&str]) -> Option<String> {
     let language = offer.original_language.as_deref()?;
     let original_shown =
         offer.original_title.as_deref().is_none_or(|o| normalize_key(o) == normalize_key(&offer.title));
-    (original_shown && !asked.iter().any(|a| a.eq_ignore_ascii_case(language))).then(|| language.to_owned())
+    (original_shown && !asked.iter().any(|a| same_language(a, language))).then(|| language.to_owned())
 }
 
 /// Write the logo `offer` gives movie or show `item_id`, once its NFO file
@@ -130,7 +131,7 @@ pub fn wants_original(offer: &Offer, asked: &[&str]) -> Option<String> {
 /// which stood for another title or language; an incomplete one (a source
 /// didn't answer) leaves it, and leaves it to be looked for again. A title,
 /// or a logo, that changed during the download stays as it is now.
-pub async fn settle(db: &Db, store: &Store, item_id: i64, language: &str, offer: &Offer) -> anyhow::Result<()> {
+pub async fn settle(db: &Db, store: &Store, item_id: i64, offer: &Offer) -> anyhow::Result<()> {
     let row: Option<(String, Option<String>, bool)> = sqlx::query_as(
         "SELECT title, logo, EXISTS (SELECT 1 FROM item_overrides o WHERE o.item_id = items.id AND o.field = 'logo')
          FROM items WHERE id = ? AND kind IN ('movie', 'show')",
@@ -144,7 +145,7 @@ pub async fn settle(db: &Db, store: &Store, item_id: i64, language: &str, offer:
     } else if !stands_for(offer, &shown) {
         None
     } else {
-        let ranked = ranked(offer, language, &shown);
+        let ranked = ranked(offer, &shown);
         if ranked.is_empty() && !offer.complete {
             return Ok(());
         }
@@ -295,11 +296,17 @@ mod tests {
     fn offer(title: &str, original: Option<&str>, original_language: &str, logos: Vec<Candidate>) -> Offer {
         Offer {
             complete: true,
+            language: "en".into(),
             title: title.into(),
             original_title: original.map(Into::into),
             original_language: Some(original_language.into()),
             logos,
         }
+    }
+
+    /// The logo picked for `offer` when its title is shown in `language`.
+    fn pick(offer: &Offer, language: &str, shown: &str) -> Option<Candidate> {
+        super::pick(&Offer { language: language.into(), ..offer.clone() }, shown).cloned()
     }
 
     #[test]
@@ -360,6 +367,15 @@ mod tests {
         // Another region's still comes before one without words.
         let o = offer("Lost", None, "en", vec![regional("tw", Some("TW")), logo("none", None, 900)]);
         assert_eq!(pick(&o, "zh-CN", "Lost").unwrap().url, "tw");
+    }
+
+    #[test]
+    fn norwegian_and_chinese_logos_are_found_under_each_of_their_codes() {
+        let o = offer("Trollhunter", None, "no", vec![logo("none", None, 900), logo("no", Some("no"), 400)]);
+        assert_eq!(pick(&o, "nb-NO", "Trollhunter").unwrap().url, "no");
+        let o = offer("Drunken Master", None, "cn", vec![logo("zh", Some("zh"), 400)]);
+        assert_eq!(pick(&o, "fr", "Drunken Master").unwrap().url, "zh");
+        assert_eq!(wants_original(&o, &["zh", "en"]), None);
     }
 
     #[test]
@@ -426,12 +442,12 @@ mod tests {
         let (db, store) = alien(Some("blob:old.png"), &[]).await;
         let mut o = offer("Alien", None, "en", vec![logo(GONE, Some("de"), 900)]);
         o.complete = false;
-        settle(&db, &store, 1, "en", &o).await.unwrap();
+        settle(&db, &store, 1, &o).await.unwrap();
         assert_eq!(logo_of(&db).await, (Some("blob:old.png".into()), Some(1)), "kept, to be looked for again");
 
         // A complete one removes it.
         o.complete = true;
-        settle(&db, &store, 1, "en", &o).await.unwrap();
+        settle(&db, &store, 1, &o).await.unwrap();
         let (logo, at) = logo_of(&db).await;
         assert_eq!(logo, None);
         assert!(at.unwrap() > 1);
@@ -442,7 +458,7 @@ mod tests {
         let (db, store) = alien(Some("blob:old.png"), &[THERE]).await;
         let mut o = offer("Alien: Romulus", None, "en", vec![logo(THERE, Some("en"), 900)]);
         o.complete = false;
-        settle(&db, &store, 1, "en", &o).await.unwrap();
+        settle(&db, &store, 1, &o).await.unwrap();
         assert_eq!(logo_of(&db).await.0, None);
     }
 
@@ -450,12 +466,12 @@ mod tests {
     async fn the_next_best_logo_is_taken_when_the_best_doesnt_download() {
         let (db, store) = alien(Some("blob:old.png"), &[THERE]).await;
         let o = offer("Alien", None, "en", vec![logo(GONE, Some("en"), 900), logo(THERE, Some("en"), 400)]);
-        settle(&db, &store, 1, "en", &o).await.unwrap();
+        settle(&db, &store, 1, &o).await.unwrap();
         assert_eq!(logo_of(&db).await.0, Some(known(&db, THERE).await));
 
         // None downloads: the one there is stays, not looked for at every scan.
         let o = offer("Alien", None, "en", vec![logo(GONE, Some("en"), 900)]);
-        settle(&db, &store, 1, "en", &o).await.unwrap();
+        settle(&db, &store, 1, &o).await.unwrap();
         let (logo, at) = logo_of(&db).await;
         assert_eq!(logo, Some(known(&db, THERE).await));
         assert!(at.unwrap() > 1);
@@ -466,7 +482,7 @@ mod tests {
     async fn settle_during(db: &Db, store: &Store, offer: &Offer, edit: &str) {
         // The one connection that writes, held: what `settle` found waits.
         let mut writer = db.write.acquire().await.unwrap();
-        let mut settling = Box::pin(settle(db, store, 1, "en", offer));
+        let mut settling = Box::pin(settle(db, store, 1, offer));
         let waiting = tokio::time::timeout(std::time::Duration::from_millis(500), &mut settling).await;
         assert!(waiting.is_err(), "its logo is yet to be written");
         sqlx::raw_sql(sqlx::AssertSqlSafe(edit.to_owned())).execute(&mut *writer).await.unwrap();

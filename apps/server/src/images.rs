@@ -231,6 +231,7 @@ impl Images {
         if let Some((bytes, content_type)) = kept(&out).await {
             return Ok(ImageBytes { bytes, content_type, etag });
         }
+
         let _permit = self.limiter.acquire().await.map_err(|e| AppError::Internal(e.into()))?;
         let (bytes, made) =
             crate::util::blocking(move || resized_or_whole(file, bucket, &out)).await.map_err(AppError::Internal)?;

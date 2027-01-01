@@ -627,7 +627,7 @@ public final class MusicPlayback: ObservableObject {
                     let started = ServerPlaybackSession.local(
                         api: api, itemId: id, fileId: part.fileId, url: part.file.url, durationMs: duration ?? 0,
                         reporter: env.reporter, late: late,
-                        played: { [weak local] in local?.played(id, positionMs: $0, durationMs: duration) })
+                        played: { [weak local] in local?.played(id, positionMs: $0, durationMs: duration) ?? false })
                     guard let self, asked == self.generation, !Task.isCancelled else { return }
                     self.loaded(started, url: part.file.url, at: atMs, play: wantPlay)
                     return

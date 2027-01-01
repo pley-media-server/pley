@@ -196,6 +196,15 @@ fn starts_at_the_resume_point_from_the_keyed_address_with_the_containers_type() 
 }
 
 #[test]
+fn a_place_past_the_end_of_the_file_that_plays_is_its_start() {
+    let mut short = file();
+    short.duration_ms = Some(600_000);
+    let mut w = World::new(Fake::new(item(short), |_| info(|_| ())), |_| ());
+    w.start();
+    assert_eq!(w.fake.requests()[0].start_ms, Some(0));
+}
+
+#[test]
 fn asks_for_a_remux_of_dolby_vision_in_matroska_on_a_tv_that_shows_it_only_from_mp4_and_ts() {
     let fake = Fake::new(item(dv_file(8, "mkv")), |req| {
         info(|i| {

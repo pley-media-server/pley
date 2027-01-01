@@ -460,6 +460,15 @@ describe("a playback session", () => {
     c.close();
   });
 
+  it("starts over a file that ends before the place, a longer version's", async () => {
+    const w = world(item(file({ duration_ms: 600_000 })), () => info());
+    const c = new PlaybackController({ itemId: 70 }, w.env, 0);
+    c.start();
+    await settle();
+    expect(w.requests[0]).toMatchObject({ file_id: 7, start_ms: 0 });
+    c.close();
+  });
+
   it("asks for a remux of Dolby Vision in Matroska on a TV that shows it only from MP4 and TS", async () => {
     const w = world(item(dvFile(8)), (req) => info({ method: req.mode === "remux" ? "remux" : "direct", hls: req.mode === "remux", url: "/api/media/pley_mk_KEY/master.m3u8" }), ["mp4", "ts"]);
     const c = new PlaybackController({ itemId: 70 }, w.env, 0);

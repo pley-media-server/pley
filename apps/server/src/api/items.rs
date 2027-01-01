@@ -407,12 +407,16 @@ pub async fn progress(
         return Ok(StatusCode::NO_CONTENT);
     }
     let duration = body.duration_ms.filter(|d| *d > 0).or(row.duration_ms).unwrap_or(0);
+    let played = body.session_id.as_deref().and_then(|sid| {
+        state.sessions.get(sid).map(|s| s.file_id).or_else(|| state.sessions.stopped(sid).map(|s| s.file_id))
+    });
     let device = crate::accounts::device_name(headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()));
     let recorded = catalog::record_progress(
         &state.db,
         &state.events,
         user.id,
         id,
+        played,
         body.position_ms,
         duration,
         Some(&device),
@@ -480,7 +484,7 @@ pub async fn set_rating(
 
 pub async fn watched(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     let row = playable_or_404(&state, &user, id).await?;
-    if catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, true, None).await? {
+    if catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, true, None, None).await? {
         state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
     }
     Ok(StatusCode::NO_CONTENT)
@@ -488,7 +492,7 @@ pub async fn watched(State(state): State<AppState>, user: AuthUser, Path(id): Pa
 
 pub async fn unwatched(State(state): State<AppState>, user: AuthUser, Path(id): Path<i64>) -> ApiResult<StatusCode> {
     let row = playable_or_404(&state, &user, id).await?;
-    catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, false, None).await?;
+    catalog::set_watched(&state.db, &state.events, user.id, id, &row.kind, false, None, None).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

@@ -13,6 +13,11 @@ describes how they are made.
 - A movie's or show's page and Home's hero show its title logo when it
   has one, and an episode's its show's.
 
+### Fixed
+
+- A movie or an episode left near its end, before the credits, or late in a
+  longer version, resumes there instead of starting over.
+
 ## [0.1.27] - 2026-12-29
 
 ### Added

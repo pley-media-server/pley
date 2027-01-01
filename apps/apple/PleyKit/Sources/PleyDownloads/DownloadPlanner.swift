@@ -21,8 +21,19 @@ enum DownloadPlanner {
     static let conversionPatience: TimeInterval = 15 * 60
     /// The width of the picture saved with a download.
     static let pictureWidth = 640
-    /// A share of the duration past which a download played here counts as watched, as on the server.
-    static let watchedShare = 0.9
+    /// The share of a movie past which a download played here counts as
+    /// watched, as on the server, without credits that say better…
+    static let movieShare = 0.925
+    /// …and of an episode.
+    static let playedShare = 0.9
+    /// Credits never count it as watched before this share.
+    static let endingShare = 0.8
+    /// With credits, it counts as watched this long before they begin.
+    static let creditsLeadMs = 20_000
+    /// Credits that end this close to the end of their file have nothing after them.
+    static let creditsTailMs = 15_000
+    /// Its ending played again is still the same play for this long after it was finished.
+    static let samePlayLasting: TimeInterval = 60 * 60
 
     // What a failed download says: worded when it fails, in the language shown then.
     static var noSpace: String { localized("Not enough space on this device") }
@@ -157,19 +168,30 @@ enum DownloadPlanner {
             .min { order($0) < order($1) }
     }
 
-    /// Where `positionMs` of `durationMs` leaves an item played here: the
-    /// position kept, or watched from the start at 90 % or more. An
-    /// audiobook's part (`part`) only in its last 30 seconds, or its last
-    /// tenth when that is shorter, as on the server: the last tenth of a
-    /// book in one file is an hour.
-    static func played(positionMs: Int, durationMs: Int?, part: Bool = false) -> (positionMs: Int, watched: Bool) {
-        if let durationMs, durationMs > 0 {
-            let left = durationMs - positionMs
-            let heard = part ? left <= min(partEndMs, durationMs / 10)
-                : Double(positionMs) >= Double(durationMs) * watchedShare
-            if heard { return (0, true) }
-        }
-        return (max(positionMs, 0), false)
+    /// The place from which a `kind` of `durationMs` played here is watched,
+    /// as on the server (`finished_from` in `catalog.rs`): just before its
+    /// `credits`, unless they begin too early to be right. An audiobook's
+    /// part only in its last 30 seconds,
+    /// or its last tenth when that is shorter: the last tenth of a book in
+    /// one file is an hour. `nil` when its length isn't known.
+    static func finishedFrom(_ kind: ItemKind?, durationMs: Int?, credits: Marker? = nil) -> Int? {
+        guard let durationMs, durationMs > 0 else { return nil }
+        if kind == .part { return durationMs - min(partEndMs, durationMs / 10) }
+        func share(_ of: Double) -> Int { Int((Double(durationMs) * of).rounded(.up)) }
+        let usual = share(kind == .movie ? movieShare : playedShare)
+        let ending = share(endingShare)
+        guard let credits, credits.startMs >= ending, credits.startMs < durationMs else { return usual }
+        // When a scene follows them, no sooner than without them.
+        let earliest = durationMs - credits.endMs <= creditsTailMs ? ending : usual
+        return max(earliest, credits.startMs - creditsLeadMs)
+    }
+
+    /// Whether `positionMs` of `durationMs` is in the ending of what was
+    /// watched at `finished`: still the same play, as on the server. A
+    /// book's part has none.
+    static func samePlay(_ kind: ItemKind?, positionMs: Int, durationMs: Int?, finished: Date, now: Date) -> Bool {
+        guard kind != .part, let durationMs, now.timeIntervalSince(finished) < samePlayLasting else { return false }
+        return Double(positionMs) >= Double(durationMs) * endingShare
     }
 
     /// The end of a part past which it counts as heard.

@@ -279,7 +279,7 @@ sub onOnDeck(event as object)
         return
     end if
     tile = contentTile(episode, m.global.session.server, true)
-    uiNavigate({ to: "player", params: { itemId: tile.itemId, startMs: playerStartOf(tile.positionMs, tile.durationMs) } })
+    uiNavigate({ to: "player", params: { itemId: tile.itemId, startMs: playerStartOf(tile.positionMs) } })
 end sub
 
 sub onTile(event as object)

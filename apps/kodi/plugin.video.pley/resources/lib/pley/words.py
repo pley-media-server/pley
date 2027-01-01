@@ -127,12 +127,13 @@ HEARD = ("track", "audiobook", "part")
 
 def in_progress(item: dict) -> bool:
     """Started, not finished. A watched video with a place is a rewatch
-    stopped part way (the server clears the place at 90 %)."""
+    stopped part way (the server clears the place near its end), and its
+    place may be past the length here, another version's."""
     length = item.get("duration_ms")
     position = state(item).get("position_ms") or 0
-    if item.get("kind") in HEARD and state(item).get("watched"):
+    if not length or position <= 0:
         return False
-    return bool(length) and 0 < position < length
+    return item.get("kind") not in HEARD or (not state(item).get("watched") and position < length)
 
 
 def progress(item: dict) -> float:

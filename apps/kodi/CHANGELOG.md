@@ -14,6 +14,18 @@ describes how they are made.
   has one, and an episode's or season's its show's; listings give skins
   the logo as Kodi's clearlogo.
 
+### Fixed
+
+- A movie or an episode that stops playing before its credits, because the
+  connection broke, keeps its place instead of counting as watched.
+- A movie or an episode stopped late in a longer version resumes there instead
+  of starting over. A shorter version, which ends before that, starts over.
+- Stop pressed just as a title opens no longer leaves it shown as playing on
+  your other devices.
+- Stop no longer sends a title back to its start now and then.
+- Each track of an album, and each part of an audiobook, counts and keeps its
+  place when the one before it runs into it.
+
 ## [0.1.24] - 2026-12-29
 
 ### Added

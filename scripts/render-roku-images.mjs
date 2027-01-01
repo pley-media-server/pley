@@ -316,5 +316,5 @@ try {
   for (const p of pictures) writeFileSync(join(out, p.name), await r.png(p.svg, p.width, p.height));
   console.log(`rendered ${pictures.length} pictures into ${out}`);
 } finally {
-  r.close();
+  await r.close();
 }

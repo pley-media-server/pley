@@ -23,6 +23,14 @@ struct PlanTests {
         watched.summary.userState.positionMs = 600_000
         #expect(PlaybackPlan.startMs(watched, PlayRequest(itemId: 203)) == 600_000)
         #expect(PlaybackPlan.startMs(watched, PlayRequest(itemId: 203, fromStart: true)) == 0)
+        // A longer version's place is the start of a file that ends before it.
+        var file = try #require(movie.files.first)
+        file.durationMs = 2_412_001
+        #expect(PlaybackPlan.startMs(movie, PlayRequest(itemId: 101), file: file) == 2_412_000)
+        file.durationMs = 2_412_000
+        #expect(PlaybackPlan.startMs(movie, PlayRequest(itemId: 101), file: file) == 0)
+        file.durationMs = nil
+        #expect(PlaybackPlan.startMs(movie, PlayRequest(itemId: 101), file: file) == 2_412_000, "length unknown")
     }
 
     @Test func theFileThatPlaysBestHere() throws {

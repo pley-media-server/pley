@@ -61,6 +61,9 @@ pub struct Settings {
     pub time_format: String,
     pub tmdb_api_key: String,
     pub metadata_language: String,
+    /// Languages ("sv-SE") whose movies and shows are described in them
+    /// rather than in the metadata language.
+    pub original_languages: Vec<String>,
     /// The country whose ratings Pley reads (ISO 3166-1 alpha-2, "NZ"):
     /// which rating is taken from TMDB, how one without a country is read,
     /// and the systems profiles' age limits are chosen from. Empty: the
@@ -255,6 +258,7 @@ impl Default for Settings {
             time_format: String::new(),
             tmdb_api_key: String::new(),
             metadata_language: "en-US".into(),
+            original_languages: Vec::new(),
             country: String::new(),
             tv_metadata: TvMetadata::Auto,
             tvdb_api_key: String::new(),
@@ -319,6 +323,8 @@ impl Default for Settings {
 
 /// Proxy addresses kept at most.
 const MAX_PROXY_ADDRESSES: usize = 16;
+/// Most languages titles keep as their original one.
+const MAX_ORIGINAL_LANGUAGES: usize = 50;
 
 /// A proxy address as kept (`https://media.example.com:9999`): http or
 /// https, a host and a port that isn't the scheme's own (without one,
@@ -377,6 +383,14 @@ pub(crate) fn arr_url(value: &str) -> Result<String, AppError> {
 }
 
 impl Settings {
+    /// A server's settings until an administrator saves some. A Synology's
+    /// ARM processor is too slow for video transcodes, seek previews and
+    /// finding intros and credits, and has no GPU to help: they start off.
+    fn unsaved(arch: &str, synology: bool) -> Settings {
+        let on = !(synology && arch == "aarch64");
+        Settings { transcode_video: on, seek_previews: on, detect_markers: on, ..Settings::default() }
+    }
+
     /// Settings as they were saved. Ones saved before video transcodes had
     /// a limit of their own take the limit of every stream for it, so
     /// nothing changes on those servers.
@@ -711,6 +725,7 @@ pub struct SettingsPatch {
     pub time_format: Option<String>,
     pub tmdb_api_key: Option<String>,
     pub metadata_language: Option<String>,
+    pub original_languages: Option<Vec<String>>,
     /// Empty: the metadata language's.
     pub country: Option<String>,
     pub tv_metadata: Option<TvMetadata>,
@@ -782,7 +797,9 @@ impl SettingsStore {
     pub async fn load(db: &Db) -> anyhow::Result<Self> {
         let stored: Option<String> =
             sqlx::query_scalar("SELECT value FROM settings WHERE key = ?").bind(KEY).fetch_optional(&db.read).await?;
-        let settings = stored.and_then(|json| Settings::saved(&json)).unwrap_or_default();
+        let settings = stored
+            .and_then(|json| Settings::saved(&json))
+            .unwrap_or_else(|| Settings::unsaved(std::env::consts::ARCH, crate::network::on_synology()));
         Ok(Self { current: watch::Sender::new(Arc::new(settings)) })
     }
 
@@ -833,6 +850,25 @@ impl SettingsStore {
                 return Err(AppError::bad_request("metadata language must look like 'en-US'"));
             }
             next.metadata_language = v;
+        }
+        if let Some(v) = patch.original_languages {
+            let mut languages: Vec<String> = Vec::new();
+            for language in v.iter().map(|l| l.trim()) {
+                if !(2..=10).contains(&language.len()) {
+                    return Err(AppError::bad_request("original languages must look like 'sv-SE'"));
+                }
+                let language = match language.split_once(['-', '_']) {
+                    Some((l, region)) => format!("{}-{}", l.to_ascii_lowercase(), region.to_ascii_uppercase()),
+                    None => language.to_ascii_lowercase(),
+                };
+                if !languages.contains(&language) {
+                    languages.push(language);
+                }
+            }
+            if languages.len() > MAX_ORIGINAL_LANGUAGES {
+                return Err(AppError::bad_request(format!("at most {MAX_ORIGINAL_LANGUAGES} original languages")));
+            }
+            next.original_languages = languages;
         }
         if let Some(v) = patch.country {
             let v = v.trim().to_ascii_uppercase();
@@ -1170,6 +1206,9 @@ mod tests {
         assert!(bad(serde_json::json!({"server_name": "x".repeat(65)})).await);
         assert!(bad(serde_json::json!({"metadata_language": "e"})).await);
         assert!(bad(serde_json::json!({"metadata_language": "en-US-x-twelve"})).await);
+        assert!(bad(serde_json::json!({"original_languages": ["sv-SE", ""]})).await);
+        let many: Vec<String> = (0..=MAX_ORIGINAL_LANGUAGES).map(|n| format!("x{n}")).collect();
+        assert!(bad(serde_json::json!({ "original_languages": many })).await);
         assert!(bad(serde_json::json!({"country": "NZL"})).await);
         assert!(bad(serde_json::json!({"country": "N1"})).await);
         assert!(bad(serde_json::json!({"language": "it"})).await);
@@ -1195,6 +1234,7 @@ mod tests {
                     "time_format": "24",
                     "tmdb_api_key": "  abc  ",
                     "metadata_language": " fr-FR ",
+                    "original_languages": [" sv-SE ", "JA_jp", "SV-se"],
                     "country": " nz ",
                     "max_transcodes": 64,
                     "max_video_transcodes": 2,
@@ -1211,6 +1251,7 @@ mod tests {
         assert_eq!((s.date_format.as_str(), s.time_format.as_str()), ("dmy-dots", "24"));
         assert_eq!(s.tmdb_api_key, "abc");
         assert_eq!(s.metadata_language, "fr-FR");
+        assert_eq!(s.original_languages, ["sv-SE", "ja-JP"]);
         assert_eq!((s.country.as_str(), crate::ratings::region_in(&s).as_str()), ("NZ", "NZ"));
         let s = store.update(&db, patch(serde_json::json!({"country": ""}))).await.unwrap();
         assert_eq!(crate::ratings::region_in(&s), "FR", "the metadata language's again");
@@ -1308,6 +1349,25 @@ mod tests {
         }
         assert_eq!(store.get().fanart_api_key, "0123abcd");
         assert_eq!(set(serde_json::json!({"fanart_api_key": ""})).await.unwrap().fanart_api_key, "");
+    }
+
+    #[tokio::test]
+    async fn an_arm_synology_starts_without_the_work_its_processor_is_too_slow_for() {
+        let slow_work = |s: &Settings| (s.transcode_video, s.seek_previews, s.detect_markers);
+        for (arch, synology) in [("x86_64", true), ("aarch64", false), ("x86_64", false)] {
+            let s = Settings::unsaved(arch, synology);
+            assert_eq!(slow_work(&s), (true, true, true), "{arch}, on a Synology: {synology}");
+        }
+        let (_dir, db, _) = store().await;
+        let unsaved = Settings::unsaved("aarch64", true);
+        assert_eq!(slow_work(&unsaved), (false, false, false));
+        let store = SettingsStore { current: watch::Sender::new(Arc::new(unsaved)) };
+
+        // Saving another setting keeps them off, and one turned on stays on.
+        store.update(&db, patch(serde_json::json!({"server_name": "Den"}))).await.unwrap();
+        assert_eq!(slow_work(&SettingsStore::load(&db).await.unwrap().get()), (false, false, false));
+        store.update(&db, patch(serde_json::json!({"transcode_video": true}))).await.unwrap();
+        assert_eq!(slow_work(&SettingsStore::load(&db).await.unwrap().get()), (true, false, false));
     }
 
     #[tokio::test]

@@ -15,7 +15,10 @@ private final class FakeParts: LocalMedia {
 
     func file(_ fileId: Int) -> LocalFile? { nil }
     func detail(_ itemId: Int) async -> ItemDetail? { nil }
-    func played(_ itemId: Int, positionMs: Int, durationMs: Int?) { played.append((itemId, positionMs)) }
+    func played(_ itemId: Int, positionMs: Int, durationMs: Int?) -> Bool {
+        played.append((itemId, positionMs))
+        return false
+    }
     func nextAfter(_ itemId: Int) async -> ItemSummary? { nil }
     func part(_ itemId: Int) -> LocalPart? { parts[itemId] }
 }

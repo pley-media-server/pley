@@ -33,6 +33,8 @@
     <string name="session_fallback_unplayable">Este dispositivo no pudo reproducir el archivo original.</string>
     <string name="session_fallback_audio_unplayable">Este dispositivo no pudo reproducir el audio original.</string>
     <string name="session_fallback_not_smooth">El original no se reproducía con fluidez en este dispositivo.</string>
+    <string name="session_fallback_not_seekable">En el archivo original no se puede avanzar ni retroceder.</string>
+    <string name="session_not_seekable">En este archivo no se puede avanzar ni retroceder</string>
     <string name="session_slow_server">El servidor no da abasto con este video. Prueba una calidad más baja.</string>
 
     <string name="session_row_video">Video</string>

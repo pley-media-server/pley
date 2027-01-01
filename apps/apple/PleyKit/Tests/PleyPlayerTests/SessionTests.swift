@@ -99,6 +99,38 @@ struct SessionTests {
         #expect(kept.first?.state == .paused)
         #expect(kept.first?.durationMs == 4_000)
     }
+
+    @Test func theReportThatFinishedADownloadIsTheOneKept() async throws {
+        let server = try await started()
+        let api = api(server)
+        let reporter = SessionReporter()
+        let late = LateReports(origin: server.origin, profileId: 2, directory: folder(), clock: FakeClock())
+        server.stop()
+        let session = ServerPlaybackSession.local(api: api, itemId: 7, fileId: 70, url: URL(fileURLWithPath: "/a.mp4"),
+                                                  durationMs: 4_000, reporter: reporter, late: late) { $0 < 3_900 }
+        session.progress(positionMs: 3_900, state: .playing)
+        session.progress(positionMs: 3_700, state: .paused)
+        session.end(positionMs: 3_600)
+        await reporter.flush()
+        #expect(await late.pending().map(\.positionMs) == [3_900])
+    }
+
+    /// A download finished offline, then gone back in a little once the
+    /// server answers: what says it was watched goes before the new place.
+    @Test func theReportThatFinishedADownloadGoesFirst() async throws {
+        let server = try await started()
+        defer { server.stop() }
+        let reporter = SessionReporter()
+        let late = LateReports(origin: server.origin, profileId: 2, directory: folder(), clock: FakeClock())
+        await late.keep(itemId: 7, ProgressReport(positionMs: 3_900, durationMs: 4_000, state: .paused))
+        let session = ServerPlaybackSession.local(api: api(server), itemId: 7, fileId: 70, url: URL(fileURLWithPath: "/a.mp4"),
+                                                  durationMs: 4_000, reporter: reporter, late: late) { $0 < 3_900 }
+        session.end(positionMs: 3_600)
+        await reporter.flush()
+        let sent = server.progressReports.compactMap { try? PleyJSON.decoder.decode(ProgressReport.self, from: $0.body) }
+        #expect(sent.map(\.positionMs) == [3_900, 3_600])
+        #expect(await late.pending().isEmpty)
+    }
 }
 
 @Suite("Reports that couldn't go out")

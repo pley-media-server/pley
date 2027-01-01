@@ -340,6 +340,7 @@ fn to_meta(show: Show, all_episodes: Option<Vec<Episode>>) -> ShowMeta {
         original_title: None,
         // TVmaze names a show's language ("English") and has no title logos.
         original_language: None,
+        kept_language: None,
         logos: None,
         summary: html(show.summary.as_deref()),
         year: year_of(show.premiered.as_deref()),
