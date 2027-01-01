@@ -67,6 +67,11 @@ pub fn secs(ms: i64) -> String {
     format!("{}.{:03}", ms / 1000, ms % 1000)
 }
 
+/// [`secs`] of a time that may be before zero.
+pub fn signed_secs(ms: i64) -> String {
+    if ms < 0 { format!("-{}", secs(-ms)) } else { secs(ms) }
+}
+
 /// Demuxers allowed for files from the libraries: containers, audio and
 /// subtitle formats. Playlists and the like (hls, dash, imf, concat, image
 /// sequences, avisynth, network formats) are left out: a library file with

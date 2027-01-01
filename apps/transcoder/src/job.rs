@@ -295,6 +295,9 @@ pub struct Job {
     given: Arc<Mutex<Given>>,
     notify: Notify,
     process: tokio::sync::Mutex<Option<Proc>>,
+    /// Whether the file's times go on without a jump near its end, once a
+    /// process that starts there read it.
+    steady_end: tokio::sync::OnceCell<bool>,
     runtime: Mutex<Runtime>,
     served_segments: AtomicU64,
     served_bytes: AtomicU64,
@@ -1307,7 +1310,7 @@ impl JobManager {
             "bitrate {before} → {kbps} kbps from segment {from} ({forgotten} made again)"
         );
         if running && from < job.plan.segment_count() {
-            *guard = Some(self.spawn(job, from, None)?);
+            *guard = Some(self.spawn(job, from, None).await?);
         }
         drop(guard);
         job.notify.notify_waiters();
@@ -1388,7 +1391,7 @@ impl JobManager {
                 job.runtime.lock().stop_cost = Some(stopping.elapsed());
             }
         }
-        *guard = Some(self.spawn(job, n, None)?);
+        *guard = Some(self.spawn(job, n, None).await?);
         Ok(())
     }
 
@@ -1567,7 +1570,7 @@ impl JobManager {
             if job.sought_elsewhere(next, lookahead) {
                 tracing::debug!(job = %job.id, "preset move left to a seek");
             } else if next < end {
-                match self.spawn(job, next, Some(to)) {
+                match self.spawn(job, next, Some(to)).await {
                     Ok(process) => *guard = Some(process),
                     Err(err) => tracing::warn!(job = %job.id, "could not restart at a new preset: {err:?}"),
                 }
@@ -1959,7 +1962,7 @@ impl JobManager {
             let end = old.end;
             let next = old.stop().await;
             if next < end {
-                match self.spawn(&job, next, preset) {
+                match self.spawn(&job, next, preset).await {
                     Ok(process) => *guard = Some(process),
                     Err(err) => tracing::warn!(job = %job.id, "could not restart for the GPU's load: {err:?}"),
                 }
@@ -1969,7 +1972,25 @@ impl JobManager {
         }
     }
 
-    fn spawn(self: &Arc<Self>, job: &Arc<Job>, start: u32, preset: Option<usize>) -> ApiResult<Proc> {
+    async fn spawn(self: &Arc<Self>, job: &Arc<Job>, start: u32, preset: Option<usize>) -> ApiResult<Proc> {
+        let steady_end = match job.plan.clock_to_read(start) {
+            Some(part) => {
+                *job.steady_end.get_or_init(|| self.prober.clock_is_steady(&job.input, &job.media, part)).await
+            }
+            None => false,
+        };
+        self.spawn_now(job, start, preset, steady_end)
+    }
+
+    /// [`Self::spawn`] of a process that knows of the file's times near its
+    /// end ([`Plan::steady_end`]).
+    fn spawn_now(
+        self: &Arc<Self>,
+        job: &Arc<Job>,
+        start: u32,
+        preset: Option<usize>,
+        steady_end: bool,
+    ) -> ApiResult<Proc> {
         let plan = &job.plan;
         // Stop before the first segment that is already on disk: ffmpeg would
         // truncate and rewrite it while it may be being served.
@@ -2043,8 +2064,10 @@ impl JobManager {
         }
         let own_gpu_failed = job.runtime.lock().own_gpu_failed;
         let failed_on_gpu = qsv_decode_failed || rkmpp_decode_failed || mali_off || own_gpu_failed;
-        let adjusted = (share.is_some() || bitrate.is_some() || failed_on_gpu || silent.is_some()).then(|| {
+        let changed = share.is_some() || bitrate.is_some() || failed_on_gpu || silent.is_some() || steady_end;
+        let adjusted = changed.then(|| {
             let mut plan = share.map_or_else(|| plan.clone(), |s| plan.with_share(s));
+            plan.steady_end = steady_end;
             if qsv_decode_failed {
                 plan = plan.without_quick_sync_decoding();
             }
@@ -2393,7 +2416,7 @@ impl JobManager {
         let next = old.stop().await;
         if !paused && next < end {
             let preset = job.runtime.lock().preset.map(|(i, _)| i);
-            match self.spawn(&job, next, preset) {
+            match self.spawn(&job, next, preset).await {
                 Ok(process) => *guard = Some(process),
                 Err(err) => tracing::warn!(job = %job.id, "could not go on on disk: {err:?}"),
             }
@@ -2523,6 +2546,7 @@ impl Job {
             given: Arc::default(),
             notify: Notify::new(),
             process: tokio::sync::Mutex::new(None),
+            steady_end: Default::default(),
             runtime: Mutex::new(Runtime::default()),
             served_segments: AtomicU64::new(0),
             served_bytes: AtomicU64::new(0),
@@ -4548,6 +4572,7 @@ mod tests {
             still: None,
             decode_delay_ms: 0,
             seeks_by_picture: false,
+            steady_end: false,
         };
         let job = Job::new(
             "test".into(),
@@ -7453,6 +7478,56 @@ mod tests {
             // a remux's sound is cut where the picture is decoded.
             assert!(sound > 400, "{}: {sound} packets of sound", input.display());
             jobs.remove(&created.id).await;
+        }
+    }
+
+    /// A seek past a recording's last keyframe shows what is there, and plays
+    /// the sound that goes with it. Needs FFmpeg (skipped otherwise).
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_end_of_a_file_without_an_index_is_played() {
+        let dir = crate::testing::tempdir();
+        let Some((_, jobs)) = with_ffmpeg(dir.path(), "160x90") else { return };
+        let input = dir.path().join("recording.ts");
+        // It gets brighter by the second, and has keyframes at 0, 10 and 20 s.
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-v", "error", "-f", "lavfi", "-i"])
+            .arg(
+                "color=black:size=160x90:rate=25:duration=30,geq=lum='20+7*floor(T)':cb=128:cr=128,noise=alls=4:allf=t",
+            )
+            .args(["-f", "lavfi", "-i", "sine=duration=30", "-c:v", "libx264", "-g", "250", "-keyint_min", "250"])
+            .args(["-sc_threshold", "0", "-pix_fmt", "yuv420p", "-c:a", "ac3"])
+            .arg(&input)
+            .status();
+        assert!(made.unwrap().success());
+        for (format, codec) in [
+            (SegmentFormat::Ts, AudioCodec::Aac),
+            (SegmentFormat::Ts, AudioCodec::Ac3),
+            (SegmentFormat::Fmp4, AudioCodec::Aac),
+        ] {
+            for n in [11, 14] {
+                let mut request = fmp4_request_for(&input, VideoMode::Transcode, codec);
+                request.segment_format = format;
+                let created = jobs.create(request).await.unwrap();
+                let job = jobs.get(&created.id).unwrap();
+                let segment = jobs.segment(&job, n).await.unwrap();
+                let parts = if format == SegmentFormat::Fmp4 { vec![job.init_path(), segment] } else { vec![segment] };
+                let (pictures, sound) = (packets(dir.path(), &parts, "v"), packets(dir.path(), &parts, "a"));
+                assert!((48..=53).contains(&pictures.len()), "{format:?}, segment {n}: {} pictures", pictures.len());
+                let first = |packets: &[[f64; 3]]| packets.iter().map(|p| p[0]).fold(f64::MAX, f64::min);
+                let apart = first(&pictures) - first(&sound);
+                assert!(apart.abs() < 0.1, "{format:?}, segment {n}: {apart} s apart");
+                // (`packets` left the segment there.)
+                let shown = std::process::Command::new("ffmpeg")
+                    .args(["-v", "error", "-i"])
+                    .arg(dir.path().join("whole"))
+                    .args(["-frames:v", "1", "-vf", "scale=1:1:flags=area", "-pix_fmt", "yuv420p"])
+                    .args(["-f", "rawvideo", "-"])
+                    .output();
+                let bright = i64::from(shown.unwrap().stdout[0]);
+                let wanted = 20 + 7 * 2 * i64::from(n);
+                assert!((bright - wanted).abs() < 7, "{format:?}, segment {n}: {bright}, not {wanted}");
+                jobs.remove(&created.id).await;
+            }
         }
     }
 

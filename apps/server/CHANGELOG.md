@@ -13,6 +13,11 @@ describes how they are made.
 
 - First scans of more MP4 films, and of MKV films with HE-AAC sound, are faster.
 
+### Fixed
+
+- Skipping to the last seconds of a converted MPEG-TS recording shows its
+  picture: it could play only the sound.
+
 ## [0.2.2] - 2027-01-01
 
 ### Added
