@@ -18,16 +18,24 @@
 mod aac;
 mod ac3;
 mod bits;
+mod dict;
 mod dts;
 mod flac;
+mod flac_file;
 mod h264;
 mod hevc;
+mod id3;
 mod layout;
 mod mkv;
+mod mp3;
 mod mp4;
+mod music;
 mod nal;
 mod opus;
+mod picture;
+mod rivals;
 mod truehd;
+mod vorbis;
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -81,8 +89,10 @@ pub struct Reader {
 
 /// A file, by its kind.
 enum Container {
-    Mkv(mkv::Mkv),
-    Mp4(mp4::Mp4),
+    Mkv(Box<mkv::Mkv>),
+    Mp4(Box<mp4::Mp4>),
+    /// One without video, of which nothing more is asked.
+    Music,
 }
 
 impl Reader {
@@ -93,15 +103,19 @@ impl Reader {
             return Err(Unsure("an address"));
         }
         let source = Source::open(path).map_err(|_| Unsure("it doesn't open"))?;
-        let mut window = Window::new(source, MOST_READ).ok_or(Unsure("it has no length"))?;
+        let window = Window::new(source, MOST_READ).ok_or(Unsure("it has no length"))?;
+        let mut window = match music::open(window, path) {
+            Ok(said) => return Ok((Self { file: Container::Music }, said?)),
+            Err(window) => *window,
+        };
         if window.up_to(0, 8).is_some_and(crate::mp4::sniff) {
             let mut file = mp4::Mp4::open(window);
             let said = file.streams()?;
-            return Ok((Self { file: Container::Mp4(file) }, said));
+            return Ok((Self { file: Container::Mp4(Box::new(file)) }, said));
         }
         let mut file = mkv::Mkv::open(window)?;
         let said = file.streams()?;
-        Ok((Self { file: Container::Mkv(file) }, said))
+        Ok((Self { file: Container::Mkv(Box::new(file)) }, said))
     }
 
     /// What its first video frames carry, as ffprobe shows it
@@ -110,6 +124,7 @@ impl Reader {
         match &mut self.file {
             Container::Mkv(file) => file.first_frames(),
             Container::Mp4(file) => file.first_frames(),
+            Container::Music => Err(Unsure("no video")),
         }
     }
 
@@ -119,6 +134,7 @@ impl Reader {
         match &mut self.file {
             Container::Mkv(file) => file.last_packets(start, from, part),
             Container::Mp4(file) => file.last_packets(start, from, part),
+            Container::Music => Err(Unsure("no video")),
         }
     }
 }
