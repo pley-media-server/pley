@@ -627,6 +627,9 @@ sub test_requests_a_library_page_s_request()
     tkEqual(reqMoreEntries(more, invalid), more)
     tkEqual(reqMoreEntries(more, place), [{ label: "Rate", action: "rate" }, { label: "Request more seasons", action: "askMore" }, { label: "Add to playlist", action: "playlist" }])
     tkEqual(reqMoreEntries([], place), [{ label: "Request more seasons", action: "askMore" }])
+    tkEqual(reqEntryAt(more, "playlist"), 1)
+    tkEqual(reqEntryAt(reqMoreEntries(more, place), "playlist"), 2, "moved down by Request more seasons")
+    tkEqual(reqEntryAt(more, "askMore"), -1)
 end sub
 
 sub test_requests_hero()

@@ -785,6 +785,28 @@ fn without_requests_a_show_offers_no_more_seasons() {
 }
 
 #[test]
+fn focus_in_more_stays_on_its_row_when_request_more_seasons_comes() {
+    let mut app = TestApp::start();
+    app.server.set_requests(false);
+    app.state.load_requests(false);
+    assert!(app.until(|a| a.state.request_summary().is_some_and(|s| !s.enabled)), "requests never went off");
+    open_show(&mut app);
+    open_more(&mut app);
+    app.press(Key::Down);
+    app.press(Key::Down);
+    let row = |app: &TestApp| app.rect(app.focused().expect("focus")).map(|r| r.y);
+    let (two_stars, text) = (row(&app), app.text_y("2 stars"));
+    let offset = text.unwrap() - two_stars.unwrap();
+    // Requests come on while the panel is open: the row arrives above the rating.
+    app.server.set_requests(true);
+    app.state.load_requests(false);
+    assert!(app.until(|a| a.shows("Request more seasons")), "Request more seasons never came");
+    app.advance(1.0);
+    let now = app.text_y("2 stars").unwrap() - row(&app).unwrap();
+    assert!((now - offset).abs() < 1.0, "focus left 2 stars: {now} from it, {offset} before");
+}
+
+#[test]
 fn a_shows_play_before_its_next_episode_is_known_plays_it_once_named() {
     let mut app = TestApp::start();
     // Every answer takes 800 ms: the show comes, then its next episode.

@@ -662,9 +662,11 @@ sub showItemRequest()
         m.stage.visible = true
         m.stageLine.visible = stage.line <> ""
     end if
+    asked = m.askMore <> invalid
     m.askMore = reqAskMorePlace(shown, httpSentence(m.item.title))
-    ' More says its entries as they are now.
-    if m.panelKind = "more" then openMore()
+    ' More says its entries as they are now (a download is asked about each
+    ' 10 s: only a change shows them again).
+    if m.panelKind = "more" and asked <> (m.askMore <> invalid) then openMore()
 end sub
 
 ' The summary changed: the requests asked for, if they weren't yet;
@@ -731,17 +733,22 @@ end sub
 ' lacks some, Go to show and Go to season, Media info, Add to playlist.
 sub openMore()
     labels = []
+    ' The entry in focus keeps it where one came or went above.
+    held = ""
+    if (m.panelKind = "more" or m.panelBack = "more") and m.menu.itemFocused >= 0 and m.menu.itemFocused < m.moreEntries.Count() then held = m.moreEntries[m.menu.itemFocused].action
     m.moreEntries = reqMoreEntries(m.detail.more, m.askMore)
     for each entry in m.moreEntries
         labels.Push(entry.label)
     end for
-    showMenu("more", t("common.actions.more"), labels)
+    showMenu("more", t("common.actions.more"), labels, reqEntryAt(m.moreEntries, held))
 end sub
 
-' A menu; the entry in focus stays in focus as it shows again.
-sub showMenu(kind as string, title as string, labels as object)
+' A menu; the entry in focus stays in focus as it shows again: the one at
+' focus, where the entries may have moved, else the same place.
+sub showMenu(kind as string, title as string, labels as object, focus = -1 as integer)
     at = 0
     if m.panelKind = kind or m.panelBack = kind then at = m.menu.itemFocused
+    if focus >= 0 then at = focus
     items = []
     for each label in labels
         items.Push({ title: label })

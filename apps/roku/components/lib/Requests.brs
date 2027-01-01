@@ -566,6 +566,15 @@ function reqMoreEntries(entries as object, goesTo as dynamic) as object
     return out
 end function
 
+' Where the entry of a menu that does action is among its entries now,
+' -1 for none.
+function reqEntryAt(entries as object, action as string) as integer
+    for i = 0 to entries.Count() - 1
+        if entries[i].action = action then return i
+    end for
+    return -1
+end function
+
 ' A row's one tile instead of titles, its words in its frame: kind
 ' "retry" loads the row again ("Couldn't load these…"), "note" only says
 ' so ("Nothing here right now.").

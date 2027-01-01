@@ -284,6 +284,16 @@ enum Entry {
     },
 }
 
+impl Entry {
+    /// What a row does; `None` for a title or heading.
+    fn does(&self) -> Option<&Does> {
+        match self {
+            Entry::Row { does, .. } => Some(does),
+            _ => None,
+        }
+    }
+}
+
 /// What the person did this frame, applied once the page is drawn.
 #[derive(Clone, Debug, PartialEq)]
 enum Intent {
@@ -1368,6 +1378,13 @@ impl ItemScreen {
             }
         }
         out
+    }
+
+    /// The open panel's row with focus: its place, and what it does.
+    fn panel_focus(&self, ui: &Ui, list: Id) -> Option<(usize, Does)> {
+        let focused = ui.focused()?;
+        let at = (0..self.view.entries.len()).find(|&i| list.with(i as u64) == focused)?;
+        Some((at, self.view.entries[at].does()?.clone()))
     }
 
     /// Makes the open panel's lines again (it opened, or the page changed under it).
@@ -2536,10 +2553,18 @@ impl ItemScreen {
     /// The side panel and the summary dialog over the page.
     fn panels(&mut self, ui: &mut Ui, root: Id, out: &mut Vec<Intent>) {
         if self.view.panel.is_some() {
-            if self.view.entries_stale {
-                self.refresh_panel();
-            }
             let list_id = root.with("panel-list");
+            if self.view.entries_stale {
+                let held = self.panel_focus(ui, list_id);
+                self.refresh_panel();
+                // Rows go by their place: one that came or went above takes focus along.
+                if let Some((at, does)) = held
+                    && let Some(now) = self.view.entries.iter().position(|e| e.does() == Some(&does))
+                    && now != at
+                {
+                    ui.request_focus(list_id.with(now as u64));
+                }
+            }
             let view = &mut self.view;
             let (entries, first) = (&view.entries, view.first);
             let r =

@@ -67,8 +67,8 @@ import app.pley.android.ui.tv.requests.TvItemRequestLine
  * line, the metadata line (and under it a movie's or show's [request],
  * its stage), genres, three lines of summary (More shows it
  * all when it runs longer), the credits, then the buttons: Resume or
- * Play, From start, Request more seasons (a show with seasons to ask
- * for), Watched, Audio and subtitles, My List, Add to playlist, More.
+ * Play, From start, Watched, Audio and subtitles, My List, Add to
+ * playlist, More.
  * Focus starts on Resume or Play; holding Select on it opens the item's
  * actions. Down from the buttons goes to [down] (the episode to watch, or a show's season posters).
  * The title and the summary have more room than the column
