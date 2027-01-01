@@ -218,7 +218,7 @@ components:
         What happened:
 
         - `playback.started`, `playback.paused`, `playback.resumed`, `playback.stopped`
-        - `playback.watched`: a title was played to its end
+        - `playback.watched`: a title was watched, as its viewer's history counts it
         - `library.added`: a scan added titles to a library
         - `request.created`, `request.approved`, `request.declined`
         - `request.available`: what was asked for, or more of its seasons, can be watched

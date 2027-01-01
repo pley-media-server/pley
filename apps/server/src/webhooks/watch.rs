@@ -19,7 +19,7 @@ use std::time::Duration;
 use tokio::sync::broadcast::{self, error::RecvError};
 use tokio::time::Instant;
 
-use super::event::{self, Data, Device, EventType, Ids, Playback, RequestInfo};
+use super::event::{self, Data, Device, EventType, Ids, Newest, Playback, RequestInfo};
 use crate::discover::pictures::{self, Picture};
 use crate::events::{Notice, RequestChange, RequestNotice, ServerEvent};
 use crate::playback::Session;
@@ -122,10 +122,11 @@ impl Allowances {
 pub(super) async fn start(state: &AppState) {
     let events = state.events.subscribe();
     let notices = state.events.notices();
-    // Titles added from here on are told of (ids only grow): what scans
-    // added before is the libraries' already. Not known, each library's
-    // first scan is where its titles start being told of.
-    let start = match sqlx::query_scalar("SELECT last FROM item_ids").fetch_one(&state.db.read).await {
+    // Titles added from here on are told of: what scans added before is the
+    // libraries' already. Not known, each library's first scan is where its
+    // titles start being told of.
+    let newest = "SELECT (SELECT last FROM item_ids) AS item, (SELECT last FROM file_ids) AS file";
+    let start = match sqlx::query_as(newest).fetch_one(&state.db.read).await {
         Ok(last) => Some(last),
         Err(err) => {
             tracing::warn!(
@@ -223,10 +224,10 @@ struct Watcher {
     /// stopped after [`GRACE`], unless a session like it takes them up.
     ended: HashMap<String, (Instant, Seen)>,
     allowances: Allowances,
-    /// Each library's newest title told of.
-    marks: HashMap<i64, i64>,
-    /// The newest title as the server started, when it could be read.
-    start: Option<i64>,
+    /// What each library had when its titles were last told of.
+    marks: HashMap<i64, Newest>,
+    /// What the server had as it started, when it could be read.
+    start: Option<Newest>,
 }
 
 impl Watcher {
@@ -440,18 +441,22 @@ impl Watcher {
     /// The titles library `library_id`'s scan added since the last ones told of.
     async fn added(&mut self, library_id: i64) -> sqlx::Result<()> {
         let state = &self.state;
-        let newest: i64 = sqlx::query_scalar("SELECT COALESCE(MAX(id), 0) FROM items WHERE library_id = ?")
-            .bind(library_id)
-            .fetch_one(&state.db.read)
-            .await?;
-        // Where the server's newest title as it started couldn't be read,
-        // a library's first scan only marks where to tell from.
+        let newest: Newest = sqlx::query_as(
+            "SELECT (SELECT COALESCE(MAX(id), 0) FROM items WHERE library_id = ?1) AS item,
+                    (SELECT COALESCE(MAX(id), 0) FROM media_files WHERE library_id = ?1) AS file",
+        )
+        .bind(library_id)
+        .fetch_one(&state.db.read)
+        .await?;
+        // Where what the server had as it started couldn't be read, a
+        // library's first scan only marks where to tell from.
         let Some(after) = self.marks.get(&library_id).copied().or(self.start) else {
             self.marks.insert(library_id, newest);
             return Ok(());
         };
-        self.marks.insert(library_id, newest.max(after));
-        if newest <= after || !state.webhooks.wants(EventType::LibraryAdded) {
+        let mark = Newest { item: newest.item.max(after.item), file: newest.file.max(after.file) };
+        self.marks.insert(library_id, mark);
+        if newest.item <= after.item || newest.file <= after.file || !state.webhooks.wants(EventType::LibraryAdded) {
             return Ok(());
         }
         let (count, items) = event::added_since(&state.db, library_id, after, newest).await?;

@@ -861,3 +861,70 @@ async fn an_audiobook_is_finished_once_every_part_is() {
     assert_eq!(receiver.received().len(), 1);
     stopping.cancel();
 }
+
+/// A file renamed to another number makes another episode, which was in the
+/// library already: only the one that came with it is told of.
+#[tokio::test]
+async fn a_renamed_file_isnt_a_title_added() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (receiver, stopping) = following(&app, &admin, json!(["library.added"])).await;
+    let season = "tv/Show/Season 01";
+    app.media_file(&format!("{season}/Show - S01E01.mkv"), 2048);
+    let shows = app.library(&admin, "Shows", "shows", "tv").await;
+    assert_eq!(receiver.wait_for("library.added").await.body["data"]["count"], 1);
+
+    // A scan knows a renamed file by its fingerprint.
+    app.state.store.fingerprint_pending().await;
+    let from = app.media_path(&format!("{season}/Show - S01E01.mkv"));
+    std::fs::rename(from, app.media_path(&format!("{season}/Show - S01E02.mkv"))).unwrap();
+    app.media_file(&format!("{season}/Show - S01E03.mkv"), 4096);
+    app.post(&format!("/api/libraries/{shows}/scan"), &admin, json!({})).await;
+    app.wait_for_scans().await;
+    for _ in 0..200 {
+        if receiver.received().len() > 1 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let told: Vec<Value> = receiver.received().iter().map(|r| r.body["data"].clone()).collect();
+    assert_eq!(told.len(), 2, "{told:?}");
+    assert_eq!((told[1]["count"].clone(), told[1]["items"][0]["episode"].clone()), (json!(1), json!(3)), "{told:?}");
+    stopping.cancel();
+}
+
+/// Plex's and Jellyfin's apps mark what they played themselves, often before
+/// Pley counts it as watched: told once, by whichever comes first. A title
+/// marked without having been played isn't.
+#[tokio::test]
+async fn a_title_its_app_marks_as_it_ends_is_told_watched_once() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (receiver, stopping) = following(&app, &admin, json!(["playback.watched"])).await;
+    app.media_file("movies/Film (2001)/Film (2001).mkv", 2048);
+    app.media_file("movies/Sequel (2003)/Sequel (2003).mkv", 2048);
+    let movies = app.library(&admin, "Movies", "movies", "movies").await;
+    let ids = app.ids(movies, &admin).await;
+    let (film, sequel) = (ids["Film"], ids["Sequel"]);
+    sqlx::query("UPDATE items SET duration_ms = 3600000").execute(&app.state.db.write).await.unwrap();
+    sqlx::query("UPDATE media_files SET duration_ms = 3600000").execute(&app.state.db.write).await.unwrap();
+    let report = async |position: i64| {
+        let body = json!({"position_ms": position, "duration_ms": 3_600_000, "state": "playing"});
+        let done = app.post(&format!("/api/items/{film}/progress"), &admin, body).await;
+        assert_eq!(done.status, StatusCode::NO_CONTENT, "{:?}", done.body);
+    };
+    let mark = async |item: i64| {
+        let marked = app.post(&format!("/api/items/{item}/watched"), &admin, json!({})).await;
+        assert!(marked.status.is_success(), "{:?}", marked.body);
+    };
+    mark(sequel).await;
+    report(3_250_000).await;
+    mark(film).await;
+    let watched = receiver.wait_for("playback.watched").await;
+    assert_eq!(watched.body["data"]["item"]["id"], film);
+    report(3_500_000).await;
+    mark(film).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(receiver.received().len(), 1);
+    stopping.cancel();
+}

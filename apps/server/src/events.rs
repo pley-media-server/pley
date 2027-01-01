@@ -15,8 +15,8 @@ use crate::requests::{RequestStatus, RequestUser};
 pub enum Notice {
     /// A request was made, decided, became available or couldn't be sent.
     Request(Box<RequestNotice>),
-    /// Account `user_id` played title `item_id` to its end: a play counted
-    /// in its history.
+    /// Account `user_id` watched title `item_id`: a play counted in its
+    /// history.
     Watched { user_id: i64, item_id: i64 },
 }
 

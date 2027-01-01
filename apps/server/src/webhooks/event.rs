@@ -414,31 +414,41 @@ pub async fn item(db: &Db, id: i64) -> sqlx::Result<Option<Item>> {
     Ok(row.map(ItemRow::into_item))
 }
 
-/// What library `library_id` gained after title id `after`, through
-/// `through` (ids only grow): its movies, episodes, albums and audiobooks,
-/// oldest first, the first [`ADDED_LISTED`] of them described, and how many
-/// there are. Tracks are told by their album, and audiobooks' files by
-/// their book.
-pub async fn added_since(db: &Db, library_id: i64, after: i64, through: i64) -> sqlx::Result<(usize, Vec<Item>)> {
-    let count: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM items WHERE library_id = ? AND id > ? AND id <= ?
-            AND kind IN ('movie', 'episode', 'album', 'audiobook')",
-    )
-    .bind(library_id)
-    .bind(after)
-    .bind(through)
-    .fetch_one(&db.read)
-    .await?;
-    let rows: Vec<ItemRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{ITEMS} WHERE i.library_id = ? AND i.id > ? AND i.id <= ? AND i.kind IN ('movie', 'episode', 'album', 'audiobook')
-         ORDER BY i.id LIMIT ?"
-    )))
-    .bind(library_id)
-    .bind(after)
-    .bind(through)
-    .bind(ADDED_LISTED as i64)
-    .fetch_all(&db.read)
-    .await?;
+/// The ids of the newest title and the newest file, which only grow.
+#[derive(Debug, Clone, Copy, sqlx::FromRow)]
+pub struct Newest {
+    pub item: i64,
+    pub file: i64,
+}
+
+/// What library `library_id` gained since `after`, through `through`: its
+/// movies, episodes, albums and audiobooks, oldest first, the first
+/// [`ADDED_LISTED`] of them described, and how many there are. Tracks are
+/// told by their album, and audiobooks' files by their book. A file renamed
+/// or matched otherwise can make a new title, but stays the file it was:
+/// that title was there already.
+pub async fn added_since(db: &Db, library_id: i64, after: Newest, through: Newest) -> sqlx::Result<(usize, Vec<Item>)> {
+    const ADDED: &str = "i.library_id = ?1 AND i.id > ?2 AND i.id <= ?3
+        AND i.kind IN ('movie', 'episode', 'album', 'audiobook')
+        AND (EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = i.id AND f.id > ?4)
+             OR EXISTS (SELECT 1 FROM items c JOIN media_files f ON f.item_id = c.id
+                        WHERE c.parent_id = i.id AND c.kind IN ('track', 'part') AND f.id > ?4))";
+    let count: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM items i WHERE {ADDED}")))
+        .bind(library_id)
+        .bind(after.item)
+        .bind(through.item)
+        .bind(after.file)
+        .fetch_one(&db.read)
+        .await?;
+    let rows: Vec<ItemRow> =
+        sqlx::query_as(sqlx::AssertSqlSafe(format!("{ITEMS} WHERE {ADDED} ORDER BY i.id LIMIT ?5")))
+            .bind(library_id)
+            .bind(after.item)
+            .bind(through.item)
+            .bind(after.file)
+            .bind(ADDED_LISTED as i64)
+            .fetch_all(&db.read)
+            .await?;
     Ok((count as usize, rows.into_iter().map(ItemRow::into_item).collect()))
 }
 
