@@ -15,6 +15,7 @@ use crate::auth::{AdminUser, AuthUser};
 use crate::catalog::{self, ItemDetail, ItemRow, ItemSummary};
 use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
+use crate::images::Made;
 use crate::library::scanner::remux_candidate;
 use crate::state::AppState;
 use crate::streams;
@@ -654,7 +655,7 @@ async fn generate_thumb(state: &AppState, item_id: i64) -> ApiResult<PathBuf> {
     if state.images.grab_failed_lately(file.id, &fingerprint) {
         return Err(AppError::not_found("no frame grab"));
     }
-    let lock = state.images.generation_lock(file.id);
+    let lock = state.images.generation_lock(Made::FrameGrab, file.id);
     let made: ApiResult<()> = async {
         let _guard = lock.lock().await;
         if target.is_file() {
@@ -680,7 +681,7 @@ async fn generate_thumb(state: &AppState, item_id: i64) -> ApiResult<PathBuf> {
     .await;
     // Our handle goes first: the lock is dropped from the map once unused.
     drop(lock);
-    state.images.release_generation_lock(file.id);
+    state.images.release_generation_lock(Made::FrameGrab, file.id);
     match made {
         Ok(()) => Ok(target),
         Err(err) => {
@@ -696,9 +697,9 @@ async fn generate_thumb(state: &AppState, item_id: i64) -> ApiResult<PathBuf> {
 /// The cover embedded in an album's tracks (an audiobook's parts), stored as
 /// the album's poster.
 async fn extract_cover(state: &AppState, album_id: i64) -> ApiResult<Option<PathBuf>> {
-    let lock = state.images.generation_lock(album_id).lock_owned().await;
+    let lock = state.images.generation_lock(Made::Cover, album_id).lock_owned().await;
     let cover = find_cover(state, album_id, lock).await;
-    state.images.release_generation_lock(album_id);
+    state.images.release_generation_lock(Made::Cover, album_id);
     cover
 }
 
@@ -759,15 +760,16 @@ async fn find_cover(state: &AppState, album_id: i64, lock: OwnedMutexGuard<()>) 
             state.images.cover_failed(album_id, version, tries);
         }
         drop((lock, turn));
-        state.images.release_generation_lock(album_id);
+        state.images.release_generation_lock(Made::Cover, album_id);
         kept
     })
     .await
     .map_err(|e| AppError::Internal(e.into()))?
 }
 
-/// Stores a cover as the poster of an album, in place of `poster`, which it
-/// has none of or whose file is gone.
+/// Stores a cover as the poster of an album, in place of `poster`: none, or
+/// one whose file was gone. Where that is back by now (a `cover.jpg` on a
+/// share that was away), it stays.
 async fn keep_cover(
     state: &AppState,
     album_id: i64,
@@ -775,6 +777,9 @@ async fn keep_cover(
     bytes: &[u8],
     ext: &str,
 ) -> ApiResult<PathBuf> {
+    if let Some(path) = poster.as_ref().and_then(|p| state.store.path(p)).filter(|p| p.is_file()) {
+        return Ok(path);
+    }
     let blob = state.store.put(bytes, ext).await?;
     sqlx::query("UPDATE items SET poster = ?, updated_at = ? WHERE id = ? AND poster IS ?")
         .bind(&blob)

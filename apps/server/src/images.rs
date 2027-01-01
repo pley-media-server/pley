@@ -143,8 +143,9 @@ const JPEG_QUALITY: u8 = 82;
 pub struct Images {
     cache_dir: PathBuf,
     limiter: Semaphore,
-    /// Per-item locks so concurrent requests don't generate the same artwork twice.
-    generating: DashMap<i64, Arc<tokio::sync::Mutex<()>>>,
+    /// Locks so concurrent requests don't generate the same artwork twice, by
+    /// what is made and the id of what it is made from.
+    generating: DashMap<(Made, i64), Arc<tokio::sync::Mutex<()>>>,
     /// The same for resizing, by the name the resized picture is kept under.
     resizing: DashMap<String, Arc<tokio::sync::Mutex<()>>>,
     /// Frame grabs that failed lately, by file and version: not run again
@@ -167,6 +168,16 @@ const COVER_RETRY_MOST: Duration = Duration::from_secs(60 * 60);
 /// here, where waiting doesn't count against the time the transcoder has to
 /// answer: on a slow NAS the last of them would otherwise run out of it.
 const COVERS_AT_ONCE: usize = 2;
+
+/// Artwork made here. Their ids are of different things, so an album waiting
+/// for its turn holds up no video with the same number.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Made {
+    /// A file's frame grab.
+    FrameGrab,
+    /// An album's embedded cover.
+    Cover,
+}
 
 struct FailedCover {
     /// Of the album's files: when one last changed or was probed.
@@ -233,12 +244,12 @@ impl Images {
         self.covers.clone().acquire_owned().await.map_err(|e| AppError::Internal(e.into()))
     }
 
-    pub fn generation_lock(&self, item_id: i64) -> Arc<tokio::sync::Mutex<()>> {
-        self.generating.entry(item_id).or_default().clone()
+    pub fn generation_lock(&self, made: Made, id: i64) -> Arc<tokio::sync::Mutex<()>> {
+        self.generating.entry((made, id)).or_default().clone()
     }
 
-    pub fn release_generation_lock(&self, item_id: i64) {
-        self.generating.remove_if(&item_id, |_, lock| Arc::strong_count(lock) <= 1);
+    pub fn release_generation_lock(&self, made: Made, id: i64) {
+        self.generating.remove_if(&(made, id), |_, lock| Arc::strong_count(lock) <= 1);
     }
 
     /// Serve `source`, resized to the bucket at or above `width` when smaller
@@ -462,6 +473,18 @@ pub fn content_type_of(path: &Path, bytes: &[u8]) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_album_holds_up_no_frame_grab() {
+        let images = Images::new(PathBuf::new());
+        let cover = images.generation_lock(Made::Cover, 1).try_lock_owned().unwrap();
+        assert!(images.generation_lock(Made::Cover, 1).try_lock_owned().is_err());
+        assert!(images.generation_lock(Made::FrameGrab, 1).try_lock_owned().is_ok());
+        drop(cover);
+        images.release_generation_lock(Made::Cover, 1);
+        images.release_generation_lock(Made::FrameGrab, 1);
+        assert!(images.generating.is_empty());
+    }
 
     #[test]
     fn a_cover_that_failed_is_tried_again_later_or_once_its_files_change() {

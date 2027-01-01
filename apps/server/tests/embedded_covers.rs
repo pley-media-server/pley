@@ -233,6 +233,32 @@ async fn a_poster_that_is_gone_is_replaced() {
     assert_eq!(stand.asked(), 1, "read once");
 }
 
+/// A picture beside the files that was away with its share, and is back while
+/// the files' cover is read, stays the album's.
+#[tokio::test]
+async fn a_poster_that_comes_back_stays() {
+    let stand = Arc::new(Stand::default());
+    let (app, token) = app(&stand).await;
+    track(&app, "Duchess", true);
+    let beside = b"\x89PNG\r\n\x1a\nbeside";
+    let file = app.media.path().join("music/Genesis/Duke/cover.png");
+    std::fs::write(&file, beside).unwrap();
+    app.library(&token, "Music", "music", "music").await;
+    std::fs::remove_file(&file).unwrap();
+    let uri = format!("/api/items/{}/images/poster", duke(&app).await);
+    let back = async {
+        while stand.asked.load(Ordering::SeqCst) == 0 {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        std::fs::write(&file, beside).unwrap();
+    };
+    let (r, ()) = tokio::join!(app.get(&uri, &token), back);
+    assert_eq!((r.status, r.bytes.as_slice()), (StatusCode::OK, &beside[..]));
+    let r = app.get(&uri, &token).await;
+    assert_eq!((r.status, r.bytes.as_slice()), (StatusCode::OK, &beside[..]));
+    assert_eq!(stand.asked(), 1);
+}
+
 /// A cover is kept although whoever asked for it stopped waiting.
 #[tokio::test]
 async fn a_cover_nobody_waits_for_is_kept() {
