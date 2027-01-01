@@ -486,7 +486,7 @@ mod tests {
             still: None,
             decode_delay_ms: 0,
             seeks_by_picture: false,
-            steady_end: false,
+            reads_back: false,
         }
     }
 

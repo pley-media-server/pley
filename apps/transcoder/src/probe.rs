@@ -327,7 +327,13 @@ impl Prober {
         let file = path.to_owned();
         match self.blocking(move || crate::reader::read(&file)).await? {
             Ok(mut read) => {
-                for frame in read.0.unheard() {
+                let unheard = read.0.unheard();
+                // (One run of ffprobe for each takes as long as the file's.)
+                if unheard.len() > MOST_UNHEARD {
+                    tracing::debug!("{}: left to ffprobe: several sounds in HE-AAC", path.display());
+                    return None;
+                }
+                for frame in unheard {
                     if !self.is_he_aac(&frame).await {
                         tracing::debug!("{}: left to ffprobe: HE-AAC that it may not call that", path.display());
                         return None;
@@ -361,8 +367,19 @@ impl Prober {
         })
     }
 
+    /// Whether the picture `video` of `path`, a file without an index, has a keyframe
+    /// within [`KEYFRAME_SOON_MS`] of where a seek to `from_ms` lands. `None`
+    /// where that couldn't be read.
+    pub async fn keyframe_soon(&self, path: &Path, media: &MediaInfo, video: i64, from_ms: i64) -> Option<bool> {
+        let from = media.start_ms.unwrap_or(0) + from_ms;
+        let part = format!("{}%{}", signed_secs(from), signed_secs(from + KEYFRAME_SOON_MS));
+        let said =
+            self.packets_near_the_end(path, &["-select_streams", &video.to_string()], "packet=flags", &part).await?;
+        Some(said.lines().any(|flags| flags.starts_with('K')))
+    }
+
     /// Whether the times of `path`, a file without an index, go on without a
-    /// jump FFmpeg would set right ([`CLOCK_JUMPS_MS`]) in a `part` of it (ms).
+    /// jump ahead that FFmpeg would set right ([`CLOCK_JUMPS_MS`]) in a `part` of it (ms).
     /// A look at a few packets every [`CLOCK_LOOK_MS`]: in a jump, those found
     /// are from well before or after what was asked for.
     pub async fn clock_is_steady(&self, path: &Path, media: &MediaInfo, (from_ms, until_ms): (i64, i64)) -> bool {
@@ -370,25 +387,32 @@ impl Prober {
         let looks: Vec<i64> =
             (from_ms..until_ms - LAST_LOOK_MS).step_by(CLOCK_LOOK_MS as usize).map(|at| start + at).collect();
         let intervals: Vec<String> = looks.iter().map(|&at| format!("{}%+#8", signed_secs(at))).collect();
+        let said = self.packets_near_the_end(path, &[], "packet=pts_time", &intervals.join(",")).await;
+        let said = said.unwrap_or_default();
+        let found: Vec<f64> = said.lines().filter_map(|l| l.trim_end_matches(',').parse().ok()).collect();
+        let near = |at: i64| found.iter().any(|t| (t * 1000.0 - at as f64).abs() < (CLOCK_JUMPS_MS / 4) as f64);
+        let steady = !looks.is_empty() && looks.iter().all(|&at| near(at));
+        if !steady {
+            tracing::debug!("{}: its times jump near its end, or couldn't be read", path.display());
+        }
+        steady
+    }
+
+    /// What ffprobe says of the packets in `intervals` of `path`, a look a
+    /// player waits for. `None` where it fails, or takes too long.
+    async fn packets_near_the_end(&self, path: &Path, of: &[&str], show: &str, intervals: &str) -> Option<String> {
         let mut cmd = self.ff.probe_command();
         // (Its streams are known: little is read to find them.)
-        cmd.args(["-v", "error", "-probesize", "1000000", "-show_entries", "packet=pts_time", "-of", "csv=p=0"])
-            .args(["-read_intervals", &intervals.join(",")])
+        cmd.args(["-v", "error", "-probesize", "1000000"])
+            .args(of)
+            .args(["-show_entries", show, "-of", "csv=p=0", "-read_intervals", intervals])
             .args(input_options(path))
             .arg(input_arg(path))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
-        let Ok(child) = cmd.spawn() else { return false };
-        let Ok(Ok(output)) = tokio::time::timeout(CLOCK_WAIT, child.wait_with_output()).await else { return false };
-        let said = String::from_utf8_lossy(&output.stdout);
-        let found: Vec<f64> = said.lines().filter_map(|l| l.trim_end_matches(',').parse().ok()).collect();
-        let near = |at: i64| found.iter().any(|t| (t * 1000.0 - at as f64).abs() < (CLOCK_JUMPS_MS / 4) as f64);
-        let steady = output.status.success() && looks.iter().all(|&at| near(at));
-        if !steady {
-            tracing::debug!("{}: its times jump near its end, or couldn't be read", path.display());
-        }
-        steady
+        let output = tokio::time::timeout(LOOK_WAIT, cmd.spawn().ok()?.wait_with_output()).await.ok()?.ok()?;
+        output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
     }
 
     /// What `read`, which waits for a disk, gives. `None` where it failed, or
@@ -869,6 +893,9 @@ pub(crate) fn length_read(part: bool) -> i64 {
     if part { TRACK_LOOK_MS + TAIL_MS } else { MAX_DURATION_MS }
 }
 
+/// Most sounds in HE-AAC of a file that isn't left to ffprobe.
+const MOST_UNHEARD: usize = 1;
+
 /// How far apart two times of a file are a jump for FFmpeg (ms).
 pub(crate) const CLOCK_JUMPS_MS: i64 = 10_000;
 
@@ -879,8 +906,12 @@ const CLOCK_LOOK_MS: i64 = 4_000;
 /// How close to the file's end its times aren't looked at (ms).
 const LAST_LOOK_MS: i64 = 500;
 
-/// Longest the looks at a file's times may take: a player waits for them.
-const CLOCK_WAIT: Duration = Duration::from_secs(3);
+/// How soon a keyframe after a seek is soon enough to start there (ms).
+const KEYFRAME_SOON_MS: i64 = 2_000;
+
+/// Longest a look at packets near a file's end may take: a player waits for
+/// it. (Not a test, whose machine may stand still for longer.)
+const LOOK_WAIT: Duration = Duration::from_secs(if cfg!(test) { 60 } else { 3 });
 
 /// A file's last packets: where they were looked for, as ffprobe was told,
 /// and when each stream's last ends, as [`Prober::last_packets`] gives it.
@@ -1896,10 +1927,13 @@ mod tests {
         }
         // An MPEG-TS clock starts over after 26.5 hours (95443.7 s).
         let film = dir.path().join("first.ts");
+        let keyframes = async |media: &MediaInfo| prober.keyframe_soon(&film, media, 0, 22_000).await;
         part("first.ts", 30, 95_430);
         let media = prober.probe(&film).await.unwrap();
         assert!(media.start_ms.unwrap() < 0, "{:?}", media.start_ms);
         assert!(prober.clock_is_steady(&film, &media, (6_000, 30_000)).await);
+        // (This encoder's are half a second apart.)
+        assert_eq!(keyframes(&media).await, Some(true));
 
         let media = MediaInfo::default();
         assert!(!prober.clock_is_steady(&dir.path().join("gone.ts"), &media, (0, 24_000)).await);

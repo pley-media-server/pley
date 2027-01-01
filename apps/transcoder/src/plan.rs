@@ -1106,9 +1106,9 @@ pub struct Plan {
     /// Whether a seek in the file goes by its picture's times alone, as it
     /// has no index: past the picture's end it lands anywhere.
     pub seeks_by_picture: bool,
-    /// The file's times go on without a jump near its end
-    /// ([`Self::clock_to_read`]), as read for a process that starts there.
-    pub steady_end: bool,
+    /// A process near the file's end reads from before where it starts, as
+    /// the picture has no keyframe soon after that ([`Self::near_the_end`]).
+    pub reads_back: bool,
 }
 
 /// Where a film ends. The container says how long the longest of its tracks
@@ -2033,7 +2033,7 @@ impl Plan {
             still: None,
             decode_delay_ms: 0,
             seeks_by_picture: timestamps_jump(media),
-            steady_end: false,
+            reads_back: false,
             audio,
         };
         if let Some(end) = held {
@@ -2142,23 +2142,15 @@ impl Plan {
     /// How much earlier a process that converts the video from `start` on
     /// reads a file without an index, which a seek lands anywhere in. There,
     /// the picture starts at the next keyframe, and there may be none left
-    /// near its end: nothing would be decoded. Not where the file's times may
-    /// jump, as what comes before one isn't as much earlier as it says.
+    /// near its end: nothing would be decoded.
     fn back_to_a_keyframe_ms(&self, start: u32) -> i64 {
-        let back_ms = || self.near_the_end(start).map(|(apart_ms, _)| apart_ms.min(self.boundaries[start as usize]));
-        if self.steady_end { back_ms().unwrap_or(0) } else { 0 }
-    }
-
-    /// The part of the file (ms) whose times a process that starts at `start`
-    /// has to know steady ([`Self::steady_end`]). `None` where it needn't.
-    pub fn clock_to_read(&self, start: u32) -> Option<(i64, i64)> {
-        let (apart_ms, ends_ms) = self.near_the_end(start)?;
-        Some(((ends_ms - 2 * apart_ms).max(0), *self.boundaries.last()?))
+        let near = self.near_the_end(start).filter(|_| self.reads_back);
+        near.map_or(0, |(apart_ms, _)| apart_ms.min(self.boundaries[start as usize]))
     }
 
     /// Where the picture may have no keyframe left to start at from `start`
     /// on: how far apart they may be, and when it ends (ms).
-    fn near_the_end(&self, start: u32) -> Option<(i64, i64)> {
+    pub fn near_the_end(&self, start: u32) -> Option<(i64, i64)> {
         let converts = |v: &&VideoOut| !v.copy && self.seeks_by_picture && start > 0 && !self.holds(start);
         let apart_ms = keyframes_apart_ms(self.video.as_ref().filter(converts)?);
         let ends_ms = *self.held_from.map_or(self.boundaries.last(), |from| self.boundaries.get(from as usize))?;
@@ -4742,7 +4734,7 @@ mod tests {
         recording.format_name = Some("mpegts".into());
         let mut plan = Plan::build(&request(), &recording, &ff, None).unwrap();
         plan.video.as_mut().unwrap().frame_rate = 25.0;
-        plan.steady_end = true;
+        plan.reads_back = true;
         let back = "-dts_delta_threshold 22 -max_error_rate 1 -ss";
         for (start, seek) in [(13, "40.000"), (14, "44.000")] {
             let args = args_string(&plan, start, 15);
@@ -4750,17 +4742,20 @@ mod tests {
         }
         let args = args_string(&plan, 12, 15);
         assert!(args.contains("-ss 48.000") && !args.contains("-itsoffset"), "{args}");
-        assert_eq!((plan.clock_to_read(12), plan.clock_to_read(13)), (None, Some((36_000, 60_000))));
-        // What comes before a jump of the file's times isn't 12 s earlier.
-        let jumps = Plan { steady_end: false, ..plan.clone() };
-        let args = args_string(&jumps, 14, 15);
+        assert_eq!((plan.near_the_end(12), plan.near_the_end(13)), (None, Some((12_000, 60_000))));
+        // A picture that ends before the sound: near its own end.
+        let short = Plan { held_from: Some(13), ..plan.clone() };
+        assert_eq!([9, 10, 12, 13].map(|n| short.near_the_end(n)), [None, None, Some((12_000, 52_000)), None]);
+        // One with a keyframe soon after where it starts.
+        let near = Plan { reads_back: false, ..plan.clone() };
+        let args = args_string(&near, 14, 15);
         assert!(args.contains("-ss 56.000") && !args.contains("-itsoffset"), "{args}");
         // Keyframes are further apart where there are fewer frames a second.
         plan.video.as_mut().unwrap().frame_rate = 10.0;
         let args = args_string(&plan, 12, 15);
         assert!(args.contains("-dts_delta_threshold 40 -max_error_rate 1 -ss 18.000 -itsoffset -30.000 "), "{args}");
 
-        let plan = Plan { steady_end: true, ..Plan::build(&request(), &film, &ff, None).unwrap() };
+        let plan = Plan { reads_back: true, ..Plan::build(&request(), &film, &ff, None).unwrap() };
         let args = args_string(&plan, 14, 15);
         assert!(!args.contains("-itsoffset -12.000"), "{args}");
     }
@@ -5123,7 +5118,7 @@ mod tests {
             still: None,
             decode_delay_ms: 0,
             seeks_by_picture: false,
-            steady_end: false,
+            reads_back: false,
         };
         assert_eq!(plan.segment_for(0), 0);
         assert_eq!(plan.segment_for(3_999), 0);

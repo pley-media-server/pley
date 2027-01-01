@@ -295,8 +295,8 @@ pub struct Job {
     given: Arc<Mutex<Given>>,
     notify: Notify,
     process: tokio::sync::Mutex<Option<Proc>>,
-    /// Whether the file's times go on without a jump near its end, once a
-    /// process that starts there read it.
+    /// Whether the file's times go on without a jump near its end, once
+    /// that was looked at ([`JobManager::has_to_read_back`]).
     steady_end: tokio::sync::OnceCell<bool>,
     runtime: Mutex<Runtime>,
     served_segments: AtomicU64,
@@ -1973,23 +1973,34 @@ impl JobManager {
     }
 
     async fn spawn(self: &Arc<Self>, job: &Arc<Job>, start: u32, preset: Option<usize>) -> ApiResult<Proc> {
-        let steady_end = match job.plan.clock_to_read(start) {
-            Some(part) => {
-                *job.steady_end.get_or_init(|| self.prober.clock_is_steady(&job.input, &job.media, part)).await
-            }
-            None => false,
-        };
-        self.spawn_now(job, start, preset, steady_end)
+        let reads_back = self.has_to_read_back(job, start).await;
+        self.spawn_now(job, start, preset, reads_back)
     }
 
-    /// [`Self::spawn`] of a process that knows of the file's times near its
-    /// end ([`Plan::steady_end`]).
+    /// Whether a process that starts at `start` has to read the file from
+    /// before that on ([`Plan::reads_back`]): near its end, where no keyframe
+    /// is soon after. Not where the file's times may jump, as what comes
+    /// before one isn't as much earlier as it says. (Nor over a network's
+    /// address, where a look takes as long as what it's for.)
+    async fn has_to_read_back(&self, job: &Job, start: u32) -> bool {
+        let Some((apart_ms, ends_ms)) = job.plan.near_the_end(start) else { return false };
+        let (input, media, from_ms) = (&job.input, &job.media, job.plan.boundaries[start as usize]);
+        let Some(video) = job.plan.video.as_ref().filter(|_| !crate::source::is_remote(input)) else { return false };
+        if self.prober.keyframe_soon(input, media, video.stream_index, from_ms).await != Some(false) {
+            return false;
+        }
+        let part = ((ends_ms - 2 * apart_ms).max(0), ends_ms);
+        *job.steady_end.get_or_init(|| self.prober.clock_is_steady(input, media, part)).await
+    }
+
+    /// [`Self::spawn`] of a process that reads from before `start` on where
+    /// `reads_back` ([`Plan::reads_back`]).
     fn spawn_now(
         self: &Arc<Self>,
         job: &Arc<Job>,
         start: u32,
         preset: Option<usize>,
-        steady_end: bool,
+        reads_back: bool,
     ) -> ApiResult<Proc> {
         let plan = &job.plan;
         // Stop before the first segment that is already on disk: ffmpeg would
@@ -2064,10 +2075,10 @@ impl JobManager {
         }
         let own_gpu_failed = job.runtime.lock().own_gpu_failed;
         let failed_on_gpu = qsv_decode_failed || rkmpp_decode_failed || mali_off || own_gpu_failed;
-        let changed = share.is_some() || bitrate.is_some() || failed_on_gpu || silent.is_some() || steady_end;
+        let changed = share.is_some() || bitrate.is_some() || failed_on_gpu || silent.is_some() || reads_back;
         let adjusted = changed.then(|| {
             let mut plan = share.map_or_else(|| plan.clone(), |s| plan.with_share(s));
-            plan.steady_end = steady_end;
+            plan.reads_back = reads_back;
             if qsv_decode_failed {
                 plan = plan.without_quick_sync_decoding();
             }
@@ -4572,7 +4583,7 @@ mod tests {
             still: None,
             decode_delay_ms: 0,
             seeks_by_picture: false,
-            steady_end: false,
+            reads_back: false,
         };
         let job = Job::new(
             "test".into(),
