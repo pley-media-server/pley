@@ -54,11 +54,11 @@ pley-media-server/pley`).
 - **Keep the GitHub release a draft**, when run by hand, leaves the release
   for you to publish; the tag is made either way.
 - A release with the desktop app also replaces the `.zsync` in the release
-  `desktop-latest`, where installed AppImages look for a newer one. That file
-  has the new AppImage's address and the checksums of its parts. The
+  `desktop-appimage-updates`, where installed AppImages look for a newer one.
+  That file has the new AppImage's address and the checksums of its parts. The
   repository's "Latest" release can't serve for this, since it often has no
-  desktop app. Keep `desktop-latest` and its tag: every AppImage has its
-  address built in. A draft release leaves it alone; once you publish the
+  desktop app. Keep `desktop-appimage-updates` and its tag: every AppImage has
+  its address built in. A draft release leaves it alone; once you publish the
   draft, upload its `pley-desktop-<version>-linux-x86_64.AppImage.zsync` there
   as `pley-desktop-linux-x86_64.AppImage.zsync`.
 - A release with the server also pushes the Docker image, attested like the

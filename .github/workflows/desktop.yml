@@ -139,7 +139,7 @@ jobs:
       # Where an AppImage looks for a newer one. The address never changes:
       # release.yml puts the newest .zsync there. It isn't in the "Latest"
       # release, which often has no desktop app.
-      APPIMAGE_UPDATES: zsync|${{ github.server_url }}/${{ github.repository }}/releases/download/desktop-latest/pley-desktop-linux-x86_64.AppImage.zsync
+      APPIMAGE_UPDATES: zsync|${{ github.server_url }}/${{ github.repository }}/releases/download/desktop-appimage-updates/pley-desktop-linux-x86_64.AppImage.zsync
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
