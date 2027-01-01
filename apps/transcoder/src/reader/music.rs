@@ -147,6 +147,7 @@ pub fn output(format: &str, size: u64, sound: Sound, beside: Beside) -> Sure<Raw
     }));
     let bit_rate = (size as f64 * 8.0 * CLOCK as f64 / lasts as f64) as i64;
     Ok(RawOutput {
+        frames: Vec::new(),
         streams,
         format: Some(RawFormat {
             format_name: Some(format.to_owned()),

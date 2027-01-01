@@ -172,7 +172,7 @@ impl Mp4 {
         let mut said = Said::default();
         let quicktime = read_brands(&brands, &mut said.tags)?;
         let mut movie = Movie::new(&movie);
-        let mut header = None;
+        let (mut header, mut told) = (None, None);
         for part in movie.parts()? {
             let body = movie.body(&part);
             match &part.kind {
@@ -186,10 +186,14 @@ impl Mp4 {
                 // (FFmpeg takes only some of its tags then.)
                 b"udta" if self.tracks.is_empty() => return Err(Unsure("tags before the tracks")),
                 b"udta" => {
+                    once(&mut told, ())?;
                     read_user_data(&mut movie, &part, &mut said)?;
                     // (Each is a stream from there on.)
                     let covers = said.covers.drain(..);
                     self.tracks.extend(covers.map(Track::cover));
+                    if self.tracks.len() > MOST_TRACKS {
+                        return Err(Unsure("too many tracks"));
+                    }
                 }
                 b"iods" | b"free" | b"skip" => {}
                 b"mvex" => return Err(Unsure("a file in fragments")),
@@ -212,6 +216,7 @@ impl Mp4 {
         let size = self.window.len();
         let bit_rate = Some((size as f64 * 8.0 * 1_000_000.0 / lasts as f64) as i64).filter(|rate| *rate > 0);
         Ok(RawOutput {
+            frames: Vec::new(),
             streams: self.tracks.iter().enumerate().map(|(i, t)| t.stream(i)).collect::<Sure<_>>()?,
             format: Some(RawFormat {
                 format_name: Some("mov,mp4,m4a,3gp,3g2,mj2".into()),
@@ -290,7 +295,8 @@ impl Mp4 {
             for (id, sample) in track.samples.iter().enumerate() {
                 let end = track.samples.get(id + 1).map_or(track.lasts, |next| next.dts);
                 let end = Some(end).filter(|end| *end >= sample.dts);
-                let text = self.window.bytes(sample.at, sample.size.min(1 << 16) as usize);
+                // (Its length, and as much as that can say.)
+                let text = self.window.bytes(sample.at, sample.size.min(2 + 0xFFFF) as usize);
                 let text = text.ok_or(Unsure("a chapter's name that isn't there"))?;
                 let Some((size, title)) = text.split_first_chunk().map(|(n, t)| (u16::from_be_bytes(*n), t)) else {
                     continue;
@@ -590,6 +596,7 @@ impl Track {
         let (mut head, mut edits, mut media) = (None, None, None);
         let mut said = Said::default();
         let mut chapters = Vec::new();
+        let mut told = None;
         for part in movie.children(trak)? {
             match &part.kind {
                 b"tkhd" => once(&mut head, TrackHead::read(movie.body(&part))?)?,
@@ -602,7 +609,10 @@ impl Track {
                     }
                 }
                 b"mdia" => once(&mut media, Media::read(movie, &part, quicktime, bounds)?)?,
-                b"udta" => read_user_data(movie, &part, &mut said)?,
+                b"udta" => {
+                    once(&mut told, ())?;
+                    read_user_data(movie, &part, &mut said)?;
+                }
                 b"tref" => {
                     for part in movie.children(&part)? {
                         match &part.kind {
@@ -2069,7 +2079,7 @@ mod tests {
             [bx(b"data", &[&n(&[13, 0]), b"\xFF\xD8\xFF\xE0"]), bx(b"data", &[&n(&[14, 0]), b"\x89PNG\r\n\x1A\n"])];
         let cover = bx(b"covr", &[&picture.concat()]);
         let film = |names: &[(u64, &str)]| Film {
-            movie: [tags(std::slice::from_ref(&cover)), bx(b"udta", &[&list(names)])].concat(),
+            movie: bx(b"udta", &[&tags(std::slice::from_ref(&cover))[8..], &list(names)]),
             ..Default::default()
         };
         let (mut file, said) = open(&film(&[(0, "One"), (8, "")]).file()).unwrap();
@@ -2142,6 +2152,9 @@ mod tests {
         assert_eq!(why_not(tagged(b"\xA9nam", 0, b"\x8E")), "a text in the Macintosh's characters");
         let many = vec![item(b"\xA9nam", 1, b"A film"); MOST_TAGS + 1];
         assert_eq!(why_not(Film { movie: tags(&many), ..film() }), "too many tags");
+        let twice = [tags(&[]), tags(&[])].concat();
+        assert_eq!(why_not(Film { movie: twice.clone(), ..film() }), "an element that is there twice");
+        assert_eq!(why_not(Film { track: twice, ..film() }), "an element that is there twice");
         // A size of 64 bits, which FFmpeg takes for one of 1 here.
         let long = bx(b"\xA9nam", &[&n(&[1]), b"data", &n(&[0, 26, 1, 0]), b"Title"]);
         assert_eq!(why_not(Film { movie: tags(&[long]), ..film() }), "an entry of an unusual size");

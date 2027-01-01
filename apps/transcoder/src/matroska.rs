@@ -26,6 +26,7 @@ use std::time::{Duration, Instant};
 use pley_transcoder_api::{MediaInfo, StreamKind};
 
 use crate::mks;
+use crate::opening::{ANALYZED, FIRST_PACKETS, FRAME_MS, FirstPackets, MAX_LATE_US, Sound, Spoken, Spot, Start, Tail};
 use crate::prefetch::ContainerIndex;
 use crate::source::Source;
 use crate::webvtt::TextCodec;
@@ -38,6 +39,7 @@ pub(crate) const SEEK_ID: u32 = 0x53AB;
 pub(crate) const SEEK_POSITION: u32 = 0x53AC;
 pub(crate) const INFO: u32 = 0x1549_A966;
 pub(crate) const TIMESTAMP_SCALE: u32 = 0x2A_D7B1;
+pub(crate) const DURATION: u32 = 0x4489;
 pub(crate) const WRITING_APP: u32 = 0x5741;
 pub(crate) const TRACKS: u32 = 0x1654_AE6B;
 pub(crate) const TRACK_ENTRY: u32 = 0xAE;
@@ -49,6 +51,14 @@ pub(crate) const CODEC_PRIVATE: u32 = 0x63A2;
 pub(crate) const CODEC_DELAY: u32 = 0x56AA;
 pub(crate) const DEFAULT_DURATION: u32 = 0x23_E383;
 pub(crate) const TRACK_TIMESTAMP_SCALE: u32 = 0x23_314F;
+pub(crate) const VIDEO: u32 = 0xE0;
+pub(crate) const COLOUR: u32 = 0x55B0;
+pub(crate) const MAX_CLL: u32 = 0x55BC;
+pub(crate) const MAX_FALL: u32 = 0x55BD;
+pub(crate) const MASTERING_METADATA: u32 = 0x55D0;
+pub(crate) const AUDIO: u32 = 0xE1;
+pub(crate) const SAMPLING_FREQUENCY: u32 = 0xB5;
+pub(crate) const OUTPUT_SAMPLING_FREQUENCY: u32 = 0x78B5;
 pub(crate) const CONTENT_ENCODINGS: u32 = 0x6D80;
 pub(crate) const CONTENT_ENCODING: u32 = 0x6240;
 pub(crate) const CONTENT_ENCODING_SCOPE: u32 = 0x5032;
@@ -70,6 +80,7 @@ pub(crate) const SIMPLE_BLOCK: u32 = 0xA3;
 pub(crate) const BLOCK_GROUP: u32 = 0xA0;
 pub(crate) const BLOCK: u32 = 0xA1;
 pub(crate) const BLOCK_DURATION: u32 = 0x9B;
+pub(crate) const BLOCK_ADDITIONS: u32 = 0x75A1;
 pub(crate) const REFERENCE_BLOCK: u32 = 0xFB;
 /// The flag of a SimpleBlock that is a keyframe.
 pub(crate) const KEYFRAME: u8 = 0x80;
@@ -1905,6 +1916,346 @@ fn keyframe_cluster(ms: i64, block: &RawBlock) -> Vec<u8> {
     )
 }
 
+// ------------------------------------------------------------------ before a probe
+
+/// Most elements of the clusters passed for a file's first blocks, and the
+/// largest block of a sound read.
+const MAX_FIRST_ELEMENTS: usize = 8_000;
+const MAX_SOUND_BLOCK: u64 = 64 * 1024;
+/// Largest Cues read for where the last keyframe is (ffprobe reads them
+/// too, to get to the file's end).
+const MAX_PROBED_CUES: u64 = 16 << 20;
+
+/// What a Matroska file says of itself before it is probed: when it starts
+/// and how long it lasts, as FFmpeg will say, where that and the last
+/// keyframe are known without reading through it and reading its last packets
+/// changes nothing else FFmpeg says of it; and its video's first packets.
+/// Only what the seek heads and the elements before the first cluster point
+/// to is looked at.
+pub fn opening<R: Read + Seek>(mut file: R) -> Option<Start> {
+    let layout = layout(&mut file, false, None).ok()?;
+    let info = child_payload(&mut file, layout.info?, INFO)?;
+    let scale = timestamp_scale(&info);
+    let tracks = child_payload(&mut file, layout.tracks?, TRACKS)?;
+    let streams: Vec<Track> = children(&tracks)
+        .filter(|(id, _)| *id == TRACK_ENTRY)
+        .map(|(_, entry)| Track::parse(entry))
+        .filter(Track::has_stream)
+        .take(MAX_STREAMS + 1)
+        .collect();
+    let video = streams.iter().position(|t| t.kind == 1)?;
+    if streams.len() > MAX_STREAMS {
+        return None;
+    }
+    let clusters = first_cluster(&mut file, layout.segment)?;
+    let first = FirstBlocks::read(&mut file, clusters, &streams, video);
+
+    let mut tail = || {
+        let lasts = children(&info).find(|(id, _)| *id == DURATION).and_then(|(_, d)| float(d))?;
+        let duration = (lasts * scale as f64 / 1000.0) as i64;
+        let start = streams.iter().zip(&first.times).filter(|(track, _)| track.kind <= 2);
+        let start = start.filter_map(|(track, at)| track.starts((*at)?, scale)).min()?;
+        let from = Tail::place(start, duration)?;
+        let mut sounds = Vec::new();
+        for (index, track) in streams.iter().enumerate() {
+            match &first.sounds[index] {
+                // One that starts late may not be heard before all is known.
+                Some(sound) => {
+                    let late = track.starts(first.times[index]?, scale)?.saturating_sub(start);
+                    sounds.push(sound.said(index).filter(|_| late <= MAX_LATE_US)?);
+                }
+                None if track.scaled || !track.probes_alike() => return None,
+                None => {}
+            }
+        }
+        file.seek(SeekFrom::Start(layout.cues?)).ok()?;
+        let (id, size) = element_header(&mut file)?;
+        if id != CUES || size > MAX_PROBED_CUES {
+            return None;
+        }
+        let cues = read_payload(&mut file, size)?;
+        let times = cue_times(&cues, streams[video].number).into_iter();
+        let keyframe = times.map(|(ticks, _)| ticks_to_ms(ticks, scale)).filter(|ms| *ms <= from).max()?;
+        Some(Tail { from_ms: from, keyframe_ms: keyframe, sounds })
+    };
+    let tail = tail();
+    let codec = match streams[video].codec_id {
+        b"V_MPEG4/ISO/AVC" => Some("h264"),
+        b"V_MPEGH/ISO/HEVC" => Some("hevc"),
+        _ => None,
+    };
+    let first = codec.zip(first.packets).map(|(codec, packets)| FirstPackets {
+        stream: Some(video as i64),
+        codec,
+        private: streams[video].codec_private.to_vec(),
+        packets,
+        says_light: streams[video].says_light(),
+    });
+    Some(Start { tail, first })
+}
+
+impl Track<'_> {
+    /// Whether FFmpeg says the same of this track once it has read its last
+    /// packets, as it does where no parser of its own changes the sample
+    /// rate, channels or bitrate it says, which those for AC-3, TrueHD, MP3
+    /// and MPEG-2 do: from `mka_parse_audio` and the parsers themselves.
+    fn probes_alike(&self) -> bool {
+        let id = self.codec_id;
+        match self.kind {
+            1 => matches!(id, b"V_MPEG4/ISO/AVC" | b"V_MPEGH/ISO/HEVC" | b"V_AV1" | b"V_VP8" | b"V_VP9"),
+            2 => {
+                let audio = children(self.entry).find(|(id, _)| *id == AUDIO).map_or(&[][..], |(_, audio)| audio);
+                let rate = |id| children(audio).find(|(child, _)| *child == id).map(|(_, rate)| float(rate));
+                let (coded, heard) = (rate(SAMPLING_FREQUENCY), rate(OUTPUT_SAMPLING_FREQUENCY));
+                id.starts_with(b"A_AAC")
+                    || id.starts_with(b"A_PCM/")
+                    || matches!(id, b"A_ALAC" | b"A_VORBIS")
+                    // Theirs only say a rate that isn't known, or always 48 kHz.
+                    || (heard.is_none()
+                        && match id {
+                            b"A_FLAC" | b"A_DTS" => coded.flatten().is_some_and(|rate| rate >= 1.0),
+                            b"A_OPUS" => coded.flatten() == Some(48_000.0),
+                            _ => false,
+                        })
+            }
+            _ => true,
+        }
+    }
+
+    /// Whether it says how bright its picture is: the most and the average,
+    /// or the display it was mastered on.
+    fn says_light(&self) -> bool {
+        let video = children(self.entry).find(|(id, _)| *id == VIDEO).map_or(&[][..], |(_, video)| video);
+        children(video)
+            .filter(|(id, _)| *id == COLOUR)
+            .flat_map(|(_, colour)| children(colour))
+            .any(|(id, _)| matches!(id, MAX_CLL | MAX_FALL | MASTERING_METADATA))
+    }
+
+    /// Its frames, to be heard, where FFmpeg takes what they say for what it
+    /// is.
+    fn sound(&self) -> Option<Sound> {
+        let codec = match self.codec_id {
+            b"A_AC3" | b"A_AC3/BSID8" => Spoken::Ac3,
+            b"A_EAC3" => Spoken::Eac3,
+            b"A_MPEG/L3" => Spoken::Mp3,
+            b"A_MPEG/L2" => Spoken::Mp2,
+            _ => return None,
+        };
+        let audio = children(self.entry).find(|(id, _)| *id == AUDIO).map_or(&[][..], |(_, audio)| audio);
+        let rate = |id| children(audio).find(|(child, _)| *child == id).and_then(|(_, rate)| float(rate));
+        // Blocks said to be shorter than they are would have more of them
+        // read.
+        let plain = !self.scaled
+            && self.encodings.is_empty()
+            && (self.default_duration == 0 || self.default_duration >= FRAME_MS * 1_000_000)
+            && rate(OUTPUT_SAMPLING_FREQUENCY).is_none();
+        let rate = rate(SAMPLING_FREQUENCY).filter(|_| plain).unwrap_or_default();
+        Some(Sound::new(codec, rate as u32))
+    }
+
+    /// When the stream FFmpeg makes of this track starts (microseconds),
+    /// its first block being at `ticks`: what a sound's decoder needs before
+    /// it starts is taken off the block's time and put back, each rounded.
+    fn starts(&self, ticks: i64, scale: u64) -> Option<i64> {
+        let scale = Some(i128::from(scale)).filter(|scale| *scale > 0)?;
+        let round = |value: i128, by: i128| (value + by / 2) / by;
+        let mut ticks = i128::from(ticks);
+        if self.codec_delay > 0 {
+            let delay = i128::from(self.codec_delay);
+            ticks -= round(delay, scale);
+            if self.kind == 2 {
+                let audio = children(self.entry).find(|(id, _)| *id == AUDIO).map_or(&[][..], |(_, audio)| audio);
+                let rate = |id| children(audio).find(|(child, _)| *child == id).and_then(|(_, rate)| float(rate));
+                let rate = rate(OUTPUT_SAMPLING_FREQUENCY).or_else(|| rate(SAMPLING_FREQUENCY)).unwrap_or(8_000.0);
+                let rate = if self.codec_id == b"A_OPUS" { 48_000.0 } else { rate };
+                let rate = Some(rate).filter(|rate| (1.0..=10_000_000.0).contains(rate))? as i128;
+                let samples = round(delay * rate, 1_000_000_000);
+                ticks += round(samples * 1_000_000_000, rate * scale);
+            }
+        }
+        i64::try_from(ticks.checked_mul(scale)?.checked_add(500)?.div_euclid(1_000)).ok()
+    }
+}
+
+/// Where the first cluster of the segment whose elements start at `segment`
+/// is.
+fn first_cluster<R: Read + Seek>(mut file: R, segment: u64) -> Option<u64> {
+    file.seek(SeekFrom::Start(segment)).ok()?;
+    let mut at = Spot::new(file, segment);
+    for _ in 0..MAX_TOP_LEVEL_ELEMENTS {
+        let here = at.place();
+        let (id, size) = element_header(&mut at)?;
+        if id == CLUSTER {
+            return Some(here);
+        }
+        let next = at.place().checked_add(size).filter(|_| size != UNKNOWN_SIZE)?;
+        at.go(next)?;
+    }
+    None
+}
+
+/// Where each frame of a block is in its `data`, laced in one of the format's
+/// ways: not (0), with sizes as Xiph's (1), all of one size (2), or with sizes
+/// as EBML's, each but the first by how much it differs from the last (3).
+fn laces(data: &[u8], lacing: u8) -> Option<Vec<Range<usize>>> {
+    let (count, mut rest) = if lacing == 0 { (&0, data) } else { data.split_first()? };
+    let count = usize::from(*count);
+    let mut sizes: Vec<usize> = Vec::with_capacity(count + 1);
+    match lacing {
+        0 => {}
+        1 => {
+            for _ in 0..count {
+                let whole = rest.iter().take_while(|byte| **byte == 255).count();
+                sizes.push(whole * 255 + usize::from(*rest.get(whole)?));
+                rest = &rest[whole + 1..];
+            }
+        }
+        2 => {
+            if rest.len() % (count + 1) != 0 {
+                return None;
+            }
+            sizes.resize(count, rest.len() / (count + 1));
+        }
+        _ => {
+            for _ in 0..count {
+                let (value, length) = vint(&mut rest, false)?;
+                let size = match sizes.last() {
+                    None => i64::try_from(value).ok()?,
+                    Some(last) => {
+                        let middle = (1i64 << (7 * length - 1)) - 1;
+                        i64::try_from(*last).ok()?.checked_add(i64::try_from(value).ok()? - middle)?
+                    }
+                };
+                sizes.push(usize::try_from(size).ok()?);
+            }
+        }
+    }
+    // The last has what is left.
+    let mut at = data.len() - rest.len();
+    let mut frames = Vec::with_capacity(count + 1);
+    for size in sizes {
+        let end = at.checked_add(size).filter(|end| *end <= data.len())?;
+        frames.push(at..end);
+        at = end;
+    }
+    frames.push(at..data.len());
+    Some(frames)
+}
+
+/// What is found in the first blocks of a file.
+struct FirstBlocks {
+    /// The time of each stream's first (in ticks).
+    times: Vec<Option<i64>>,
+    /// Where the data of the video's first is, each in full; `None` where
+    /// they are encoded, laced or have additions.
+    packets: Option<Vec<Range<u64>>>,
+    /// The sounds whose frames say what they are.
+    sounds: Vec<Option<Sound>>,
+}
+
+impl FirstBlocks {
+    /// Reads the blocks from the clusters at `at` on, until the video, at
+    /// `video` in `streams`, has enough, and each of the sounds.
+    fn read<R: Read + Seek>(file: R, at: u64, streams: &[Track], video: usize) -> Self {
+        let mut first = Self {
+            times: vec![None; streams.len()],
+            packets: streams[video].encodings.is_empty().then(Vec::new),
+            sounds: streams.iter().map(Track::sound).collect(),
+        };
+        if first.walk(file, at, streams, video).is_none() {
+            first.packets = None;
+            for sound in first.sounds.iter_mut().flatten() {
+                *sound = Sound::default();
+            }
+        }
+        first
+    }
+
+    fn walk<R: Read + Seek>(&mut self, file: R, at: u64, streams: &[Track], video: usize) -> Option<()> {
+        let mut file = file;
+        file.seek(SeekFrom::Start(at)).ok()?;
+        let mut at = Spot::new(file, at);
+        let (mut cluster, mut passed, mut pictures) = (None, 0, 0);
+        for _ in 0..MAX_FIRST_ELEMENTS {
+            // The additions of a group come after its block: one more block
+            // is read than needed.
+            let heard = passed >= ANALYZED || self.sounds.iter().flatten().all(Sound::enough);
+            if pictures > FIRST_PACKETS && heard {
+                return Some(());
+            }
+            let Some((id, size)) = element_header(&mut at) else {
+                // A short file: that is all it has.
+                return (pictures > 0 && at.ended()).then_some(());
+            };
+            // Clusters are gone into, and groups: what is in them comes next.
+            if id == CLUSTER {
+                cluster = None;
+                continue;
+            }
+            if id == BLOCK_GROUP && size != UNKNOWN_SIZE {
+                continue;
+            }
+            let end = at.place().checked_add(size).filter(|_| size != UNKNOWN_SIZE)?;
+            match id {
+                CLUSTER_TIMESTAMP => {
+                    cluster = Some(i64::try_from(uint(&at.next_bytes(size.min(9) as usize)?)?).ok()?);
+                }
+                SIMPLE_BLOCK | BLOCK => {
+                    let mut head = [0; 12];
+                    let head = &mut head[..size.min(12) as usize];
+                    let from = at.place();
+                    at.fill(head)?;
+                    let mut rest = &head[..];
+                    let (number, length) = vint(&mut rest, false)?;
+                    let (&[high, low, flags], _) = rest.split_first_chunk()?;
+                    let time = cluster?.checked_add(i64::from(i16::from_be_bytes([high, low])))?;
+                    let data = from + length as u64 + 3..end;
+                    let laced = flags & 0x06 != 0;
+                    if let Some(stream) = streams.iter().position(|t| t.number == number) {
+                        self.times[stream].get_or_insert(time);
+                        if stream == video {
+                            pictures += 1;
+                            self.packets = self.packets.take().filter(|_| !laced);
+                            if let Some(packets) = self.packets.as_mut().filter(|p| p.len() < FIRST_PACKETS) {
+                                packets.push(data.clone());
+                            }
+                        }
+                        if let Some(sound) = self.sounds[stream].as_mut().filter(|sound| !sound.enough()) {
+                            // A sound that starts late isn't known to be
+                            // heard; frames in one block have no times of
+                            // their own without the track's word for them.
+                            let known = (sound.heard() || passed < ANALYZED)
+                                && (!laced || streams[stream].default_duration > 0)
+                                && size <= MAX_SOUND_BLOCK;
+                            let frames = if known {
+                                at.go(data.start)?;
+                                let block = at.next_bytes(data.end.saturating_sub(data.start) as usize)?;
+                                laces(&block, flags >> 1 & 3).map(|frames| (block, frames))
+                            } else {
+                                None
+                            };
+                            match frames {
+                                Some((block, frames)) => frames.into_iter().for_each(|frame| sound.hear(&block[frame])),
+                                None => sound.hear(&[]),
+                            }
+                        }
+                    }
+                    passed += data.end.saturating_sub(data.start);
+                }
+                BLOCK_ADDITIONS if pictures <= FIRST_PACKETS + 1 => self.packets = None,
+                // What else clusters hold, and what can be between them.
+                BLOCK_ADDITIONS | BLOCK_DURATION | REFERENCE_BLOCK | 0xAB | 0xA7 | 0xFA | 0x75A2 | 0xA4 | 0xEC
+                | 0xBF => {}
+                CUES | TAGS | ATTACHMENTS | SEEK_HEAD | INFO | 0x1043_A770 => {}
+                _ => return None,
+            }
+            at.go(end)?;
+        }
+        None
+    }
+}
+
 // ------------------------------------------------------------------ EBML
 
 /// Variable-length integer: (value, length). Element ids keep their marker bit.
@@ -2094,6 +2445,37 @@ pub(crate) mod tests {
         out
     }
 
+    /// A minute of H.264 and AC-3, which is probed with one run of ffprobe.
+    pub fn opening_file() -> Vec<u8> {
+        use crate::opening::tests::{ac3, avc_configuration, avc_packet};
+        let of = |id: u32, payload: &[u8]| el(id.to_be_bytes().split_at(id.leading_zeros() as usize / 8).1, payload);
+        let number = |id: u32, value: u64| of(id, &value.to_be_bytes());
+        let info = [number(TIMESTAMP_SCALE, 1_000_000), of(DURATION, &60_000f64.to_be_bytes())].concat();
+        let track = |n: u64, kind: u64, codec: &[u8], rest: &[u8]| {
+            let parts = [number(TRACK_NUMBER, n), number(TRACK_TYPE, kind), of(CODEC_ID, codec), rest.to_vec()];
+            of(TRACK_ENTRY, &parts.concat())
+        };
+        let tracks = [
+            track(1, 1, b"V_MPEG4/ISO/AVC", &of(CODEC_PRIVATE, &avc_configuration())),
+            track(2, 2, b"A_AC3", &of(AUDIO, &of(SAMPLING_FREQUENCY, &48_000f64.to_be_bytes()))),
+        ];
+        let point = |at: u64| {
+            let place = [number(CUE_TRACK, 1), number(CUE_CLUSTER_POSITION, 0)].concat();
+            of(CUE_POINT, &[number(CUE_TIME, at), of(CUE_TRACK_POSITIONS, &place)].concat())
+        };
+        let cues: Vec<u8> = (0..30).flat_map(|n| point(n * 2_000)).collect();
+        let block = |track: u8, at: u16, data: &[u8]| {
+            of(SIMPLE_BLOCK, &[&[0x80 | track][..], &at.to_be_bytes(), &[0x80], data].concat())
+        };
+        let mut cluster = number(CLUSTER_TIMESTAMP, 0);
+        for n in 0..250 {
+            cluster.extend(block(1, n * 40, &avc_packet(n == 0)));
+            cluster.extend(block(2, n * 32, &ac3(false)));
+        }
+        let parts = [of(INFO, &info), of(TRACKS, &tracks.concat()), of(CUES, &cues), of(CLUSTER, &cluster)];
+        [of(EBML, &[]), of(SEGMENT, &parts.concat())].concat()
+    }
+
     /// More memory and time than any test file needs.
     fn plenty() -> Budget {
         Budget::new(64 << 20, Duration::from_secs(600))
@@ -2127,6 +2509,23 @@ pub(crate) mod tests {
             pos = data + size;
         }
         println!("result: {:?}", cue_keyframes(Path::new(&path)).map(|t| t.into_iter().take(5).collect::<Vec<_>>()));
+    }
+
+    #[test]
+    fn laced_frames_are_taken_apart() {
+        assert!(laces(&[1, 2, 3], 0).unwrap().iter().eq([&(0..3)]));
+        // Xiph's sizes: 256 and 1, then what is left.
+        let xiph = [&[2, 255, 1, 1][..], &[7; 260]].concat();
+        assert_eq!(laces(&xiph, 1), Some(vec![4..260, 260..261, 261..264]));
+        assert_eq!(laces(&[2, 1, 1, 2, 2, 3, 3], 2), Some(vec![1..3, 3..5, 5..7]));
+        assert_eq!(laces(&[2, 1, 1, 2, 2, 3], 2), None, "sizes that differ");
+        // EBML's: 3, one less, then what is left.
+        assert_eq!(laces(&[2, 0x83, 0xBE, 1, 1, 1, 2, 2, 3], 3), Some(vec![3..6, 6..8, 8..9]));
+        assert_eq!(laces(&[2, 0x81, 0x80, 1, 1, 1], 3), None, "a size below nothing");
+        for lacing in 1..4 {
+            assert_eq!(laces(&[], lacing), None);
+            assert_eq!(laces(&[255, 9, 9], lacing), None, "{lacing}");
+        }
     }
 
     /// Files of every layout read here, changed: what they hold, or why

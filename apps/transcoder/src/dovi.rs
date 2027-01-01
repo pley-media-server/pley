@@ -78,7 +78,7 @@ pub fn escape(data: &[u8]) -> Vec<u8> {
 /// provider code (Samsung), provider oriented code, application identifier 4.
 const HDR10PLUS_T35: [u8; 6] = [0xB5, 0x00, 0x3C, 0x00, 0x01, 0x04];
 /// SEI payload type `user_data_registered_itu_t_t35`.
-const SEI_T35: u64 = 4;
+pub(crate) const SEI_T35: u64 = 4;
 
 /// A prefix SEI NAL unit without its HDR10+ messages: unchanged when it has
 /// none, dropped when they were all it had. One that can't be read is kept.
@@ -106,15 +106,15 @@ pub fn strip_hdr10plus(nal: &[u8]) -> NalEdit {
     NalEdit::Replace(nal_out)
 }
 
-struct SeiMessage {
-    kind: u64,
+pub(crate) struct SeiMessage {
+    pub(crate) kind: u64,
     /// The message, its type and size included.
     whole: std::ops::Range<usize>,
-    payload: std::ops::Range<usize>,
+    pub(crate) payload: std::ops::Range<usize>,
 }
 
 /// The messages of an SEI RBSP, or `None` when it doesn't read right.
-fn sei_messages(rbsp: &[u8]) -> Option<Vec<SeiMessage>> {
+pub(crate) fn sei_messages(rbsp: &[u8]) -> Option<Vec<SeiMessage>> {
     let mut messages = Vec::new();
     let mut i = 0;
     // Until the RBSP trailing bits (0x80, then zeros at most).
@@ -142,14 +142,14 @@ fn sei_messages(rbsp: &[u8]) -> Option<Vec<SeiMessage>> {
 
 // ------------------------------------------------------------------ bits
 
-struct BitReader<'a> {
+pub(crate) struct BitReader<'a> {
     data: &'a [u8],
     /// In bits.
     pos: usize,
 }
 
 impl<'a> BitReader<'a> {
-    fn new(data: &'a [u8]) -> Self {
+    pub(crate) fn new(data: &'a [u8]) -> Self {
         Self { data, pos: 0 }
     }
 
@@ -160,7 +160,7 @@ impl<'a> BitReader<'a> {
         Ok(bit)
     }
 
-    fn bits(&mut self, n: u32) -> anyhow::Result<u64> {
+    pub(crate) fn bits(&mut self, n: u32) -> anyhow::Result<u64> {
         ensure!(n <= 64, "a field of {n} bits");
         let mut value = 0u64;
         for _ in 0..n {
@@ -173,8 +173,13 @@ impl<'a> BitReader<'a> {
         self.bit()
     }
 
+    /// How many bits were read.
+    pub(crate) fn position(&self) -> usize {
+        self.pos
+    }
+
     /// Unsigned Exp-Golomb.
-    fn ue(&mut self) -> anyhow::Result<u64> {
+    pub(crate) fn ue(&mut self) -> anyhow::Result<u64> {
         let mut zeros = 0;
         while !self.bit()? {
             zeros += 1;

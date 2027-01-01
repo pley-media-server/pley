@@ -9,7 +9,7 @@ use super::bits::{Bits, Window};
 use super::dict::Dict;
 use super::id3::Id3;
 use super::music::{self, Beside, Mark, Sound};
-use super::{Sure, Unsure, layout, picture, vorbis};
+use super::{Sure, Unsure, layout, once, picture, vorbis};
 use crate::probe::{RawOutput, RawStream};
 
 pub const MAGIC: &[u8] = b"fLaC";
@@ -56,7 +56,7 @@ pub fn open(mut window: Window, mut id3: Id3) -> Sure<RawOutput> {
     let mut at = id3.end() + 4;
     let mut beside = Beside::default();
     let mut info: Option<Info> = None;
-    let mut mask = None;
+    let (mut mask, mut comments) = (None, None);
     loop {
         let head = window.bytes(at, 4).ok_or(missing)?;
         let (last, kind) = (head[0] & 0x80 != 0, head[0] & 0x7F);
@@ -73,6 +73,7 @@ pub fn open(mut window: Window, mut id3: Id3) -> Sure<RawOutput> {
             (_, None) => return Err(Unsure("FLAC that doesn't start with what it is")),
             (0, Some(_)) => return Err(Unsure("FLAC that says twice what it is")),
             (4, Some(_)) => {
+                once(&mut comments, ())?;
                 vorbis::read(window.bytes(at, size as usize).ok_or(missing)?, &mut beside)?;
                 mask = speakers(&mut beside.tags)?.or(mask);
             }

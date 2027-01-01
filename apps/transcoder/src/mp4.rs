@@ -16,9 +16,11 @@
 
 use std::fs::File;
 use std::io::{BufReader, Read, Seek};
+use std::ops::Range;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+use crate::opening::{ANALYZED, ANALYZED_FRAMES, FIRST_PACKETS, FRAME_MS, FirstPackets, Sound, Spoken, Start, Tail};
 use crate::prefetch::ContainerIndex;
 
 /// Why a file's own index was not used.
@@ -486,6 +488,391 @@ impl<'a> Fields<'a> {
     }
 }
 
+// ---------------------------------------------------------- before a probe
+
+/// Most top-level boxes and tracks of a file looked at before it is probed.
+const MAX_PLAIN_BOXES: u64 = 200;
+const MAX_TRACKS: usize = 50;
+/// Largest table of decode times or keyframes read for it.
+const MAX_PROBED_TABLE: u64 = 1 << 20;
+/// Largest sample description read.
+const MAX_DESCRIPTION: u64 = 64 * 1024;
+/// Largest frame of AC-3 read.
+const MAX_SOUND_SAMPLE: u64 = 16 * 1024;
+/// Fewest samples of a file probed with one run: ffprobe is asked for so many
+/// of its first, and then for its last.
+const MIN_SAMPLES: u64 = 128;
+/// Of how much of each track, in time, the packets before the first of another
+/// track may be.
+const INTERLEAVED_MS: u128 = 1_500;
+
+/// What an MP4 or MOV file with a plain movie box says of itself before it is
+/// probed: when it starts and how long it lasts, as FFmpeg will say, where
+/// reading its last packets changes nothing else FFmpeg says of it; and where
+/// its video's first packets are.
+pub fn opening<R: Read + Seek>(inner: R, len: u64) -> Result<Start> {
+    let mut r = Reader { inner, pos: 0 };
+    let mut top = TopLevel { pos: 0, len, walked: 0, deadline: None };
+    let mut moov = None;
+    while let Some(h) = top.next(&mut r)? {
+        match &h.kind {
+            b"moov" if moov.is_none() => moov = Some(h),
+            b"moov" | b"moof" | b"styp" | b"sidx" => return Err("a fragmented file"),
+            _ if top.walked > MAX_PLAIN_BOXES => return Err("too many boxes"),
+            _ => {}
+        }
+    }
+    let boxes = r.children(&moov.ok_or("no movie box")?)?;
+    if boxes.iter().any(|h| matches!(&h.kind, b"mvex" | b"cmov")) {
+        return Err("fragmented or compressed movie box");
+    }
+    let movie_scale = timescale(&r.head_bytes(&find(&boxes, b"mvhd").ok_or("no movie header")?, 24)?)?;
+    let mut tracks = Vec::new();
+    for h in boxes.iter().filter(|h| h.kind == *b"trak") {
+        if tracks.len() == MAX_TRACKS {
+            return Err("too many tracks");
+        }
+        tracks.push(OpenTrack::read(&mut r, h, movie_scale)?);
+    }
+    let video = tracks.iter().position(|t| t.handler == *b"vide" && !IMAGE_FORMATS.contains(&&t.format));
+    let video = video.ok_or("no video")?;
+    let tail = tail(&mut r, &tracks, video);
+    let first = tracks[video].first_packets(&mut r, video);
+    Ok(Start { tail: tail.ok().flatten(), first: first.ok().flatten() })
+}
+
+/// A track as far as it is looked at before a probe.
+struct OpenTrack {
+    handler: [u8; 4],
+    format: [u8; 4],
+    /// The sample description's whole box.
+    description: Vec<u8>,
+    timescale: u32,
+    edit: Option<EditPlan>,
+    /// How long it lasts, in media ticks.
+    duration: i128,
+    stts: Vec<(u32, u32)>,
+    /// The first sample's composition offset.
+    offset: i32,
+    boxes: Vec<BoxHead>,
+}
+
+impl OpenTrack {
+    fn read<R: Read + Seek>(r: &mut Reader<R>, trak: &BoxHead, movie_scale: u32) -> Result<Self> {
+        let kids = r.children(trak)?;
+        let media = r.children(&find(&kids, b"mdia").ok_or("track without media")?)?;
+        let hdlr = r.prefix(&find(&media, b"hdlr").ok_or("track without a handler")?, 12)?;
+        let mdhd = r.head_bytes(&find(&media, b"mdhd").ok_or("track without a media header")?, 32)?;
+        let timescale = timescale(&mdhd)?;
+        let mut f = Fields::new(&mdhd);
+        let said = if f.take::<4>()?[0] == 1 {
+            f.skip(20)?;
+            i128::from(f.u64()?)
+        } else {
+            f.skip(12)?;
+            i128::from(f.u32()?)
+        };
+        let minf = find(&media, b"minf").ok_or("track without media information")?;
+        let stbl = find(&r.children(&minf)?, b"stbl").ok_or("track without sample tables")?;
+        let boxes = r.children(&stbl)?;
+        add_up(r, &boxes)?;
+        let stsd = r.body(&find(&boxes, b"stsd").ok_or("track without sample descriptions")?, MAX_DESCRIPTION)?;
+        let mut f = Fields::new(&stsd);
+        f.skip(4)?;
+        if f.u32()? != 1 || timescale == 0 {
+            return Err("several sample descriptions");
+        }
+        let size = f.u32()? as usize;
+        let format = f.take::<4>()?;
+        let description = stsd.get(8..8 + size).ok_or("box extends past its parent")?.to_vec();
+
+        let stts = r.body(&find(&boxes, b"stts").ok_or("track without decode times")?, MAX_PROBED_TABLE)?;
+        let mut f = Fields::new(&stts);
+        f.skip(4)?;
+        let n = f.count(8)?;
+        let stts = (0..n).map(|_| Ok((f.u32()?, f.u32()?))).collect::<Result<Vec<_>>>()?;
+        if stts.is_empty() || stts.iter().any(|&(n, lasts)| n == 0 || lasts == 0 || lasts > i32::MAX as u32) {
+            return Err("decode times out of the ordinary");
+        }
+        let timed: i128 = stts.iter().map(|&(n, lasts)| i128::from(n) * i128::from(lasts)).sum();
+        let offset = match find(&boxes, b"ctts") {
+            Some(ctts) if ctts.body_len() >= 16 => Fields::new(&r.prefix(&ctts, 16)?[12..]).i32()?,
+            _ => 0,
+        };
+        let mut edits = Vec::new();
+        if let Some(edts) = find(&kids, b"edts")
+            && let Some(elst) = find(&r.children(&edts)?, b"elst")
+        {
+            edits = parse_elst(&r.body(&elst, MAX_SMALL_BOX)?)?;
+        }
+        let edit = edit_plan(&edits, movie_scale, timescale)?;
+        let mut duration = said.min(timed);
+        if let Some(edit) = &edit {
+            duration = duration.min(edit.empty + edit.duration.ok_or("edit without a duration")?);
+        }
+        let handler = [hdlr[8], hdlr[9], hdlr[10], hdlr[11]];
+        Ok(Self { handler, format, description, timescale, edit, duration, stts, offset, boxes })
+    }
+
+    fn micros(&self, ticks: i128) -> i128 {
+        let scale = i128::from(self.timescale);
+        (ticks * 1_000_000 + scale / 2).div_euclid(scale)
+    }
+
+    /// When it starts, in media ticks.
+    fn start(&self) -> i128 {
+        match &self.edit {
+            Some(edit) => edit.empty,
+            None if self.handler == *b"vide" => i128::from(self.offset),
+            None => 0,
+        }
+    }
+
+    /// Whether FFmpeg says the same of this track once it has read its last
+    /// packets: where no parser of its own changes the sample rate, channels
+    /// or bitrate it says. MP4's AAC has none, nor what isn't compressed.
+    fn probes_alike(&self) -> bool {
+        match &self.handler {
+            b"vide" => {
+                const ALIKE: [&[u8; 4]; 11] =
+                    [b"avc1", b"avc3", b"hvc1", b"hev1", b"dvh1", b"dvhe", b"dva1", b"dvav", b"av01", b"vp08", b"vp09"];
+                ALIKE.contains(&&self.format) || IMAGE_FORMATS.contains(&&self.format)
+            }
+            b"soun" => match &self.format {
+                b"mp4a" => self.is_aac(),
+                b"alac" | b"fLaC" | b"Opus" | b"dtsc" | b"dtsh" | b"dtsl" | b"dtse" | b"sowt" | b"twos" | b"in24"
+                | b"lpcm" => true,
+                _ => false,
+            },
+            _ => true,
+        }
+    }
+
+    /// Whether an `mp4a` sound is AAC (MPEG-4 Audio), not MP3 or another.
+    fn is_aac(&self) -> bool {
+        let Some(at) = self.description.windows(4).position(|kind| kind == b"esds") else { return false };
+        // After its version: the descriptor (3) of the stream, its number and
+        // flags, then that (4) of its decoder, which starts with the codec.
+        let descriptor = |data: &[u8], tag: u8| {
+            let (first, rest) = data.split_first()?;
+            let size = rest.iter().take(4).position(|byte| byte & 0x80 == 0)?;
+            (*first == tag).then(|| rest[size + 1..].to_vec())
+        };
+        let stream = self.description.get(at + 8..).and_then(|data| descriptor(data, 3));
+        let Some(stream) = stream.filter(|stream| stream.get(2) == Some(&0)) else { return false };
+        descriptor(&stream[3..], 4).is_some_and(|decoder| decoder.first() == Some(&0x40))
+    }
+
+    /// Where its first `most` samples are, or all when it has fewer.
+    fn first_samples<R: Read + Seek>(&self, r: &mut Reader<R>, most: usize) -> Result<Vec<Range<u64>>> {
+        let stsz = find(&self.boxes, b"stsz").ok_or("no sample sizes")?;
+        let sizes = r.head_bytes(&stsz, 12 + 4 * most as u64)?;
+        let mut f = Fields::new(&sizes);
+        f.skip(4)?;
+        let (all, count) = (f.u32()?, f.u32()? as usize);
+        let count = count.min(most);
+        let sizes = (0..count).map(|_| if all > 0 { Ok(all) } else { f.u32() }).collect::<Result<Vec<_>>>()?;
+
+        // FFmpeg mends a run with the next, and leaves out samples of another
+        // description.
+        let stsc = find(&self.boxes, b"stsc").filter(|stsc| stsc.body_len() <= MAX_PROBED_TABLE).ok_or("no chunks")?;
+        let stsc = r.head_bytes(&stsc, MAX_PROBED_TABLE)?;
+        let mut f = Fields::new(&stsc);
+        f.skip(8)?;
+        let runs = (0..f.remaining() / 12).map(|_| Ok((f.u32()?, f.u32()?, f.u32()?))).collect::<Result<Vec<_>>>()?;
+        let ordinary = |run: &(u32, u32, u32)| run.0.max(run.1) <= i32::MAX as u32 && run.2 == 1;
+        if runs.first().is_none_or(|run| run.0 != 1) || !runs.iter().all(ordinary) {
+            return Err("invalid sample-to-chunk table");
+        }
+        samples_in_chunks(&runs, 1)?;
+
+        let wide = find(&self.boxes, b"co64");
+        let chunks = wide.or_else(|| find(&self.boxes, b"stco")).ok_or("no chunks")?;
+        let entry = if wide.is_some() { 8 } else { 4 };
+        let chunks = r.head_bytes(&chunks, 8 + entry * most as u64)?;
+        let mut f = Fields::new(&chunks);
+        f.skip(8)?;
+        let (mut run, mut sizes) = (0, sizes.into_iter());
+        let mut samples = Vec::with_capacity(count);
+        for chunk in 1.. {
+            if samples.len() == count {
+                break;
+            }
+            if runs.get(run + 1).is_some_and(|next| next.0 == chunk) {
+                run += 1;
+            }
+            let mut at = if wide.is_some() { f.u64()? } else { u64::from(f.u32()?) };
+            for size in sizes.by_ref().take(runs[run].1 as usize) {
+                let end = at.checked_add(u64::from(size)).ok_or("sample out of range")?;
+                samples.push(at..end);
+                at = end;
+            }
+        }
+        Ok(samples)
+    }
+
+    /// How many samples start before `ms` of the track.
+    fn samples_before(&self, ms: u128) -> u64 {
+        let ticks = ms * u128::from(self.timescale) / 1000;
+        let (mut at, mut count) = (0, 0);
+        for &(n, lasts) in &self.stts {
+            let fit = (ticks.saturating_sub(at)).div_ceil(u128::from(lasts)).min(u128::from(n));
+            count += fit as u64;
+            at += u128::from(n) * u128::from(lasts);
+        }
+        count
+    }
+
+    /// The video's first packets, where every one is decoded and the first
+    /// one's picture shown: an edit starting later drops pictures.
+    fn first_packets<R: Read + Seek>(&self, r: &mut Reader<R>, index: usize) -> Result<Option<FirstPackets>> {
+        let (codec, configuration) = match &self.format {
+            b"avc1" | b"avc3" => ("h264", b"avcC"),
+            b"hvc1" | b"hev1" => ("hevc", b"hvcC"),
+            _ => return Ok(None),
+        };
+        if let Some(edit) = &self.edit {
+            let second = i128::from(self.stts[0].1);
+            let shown = i128::from(self.offset);
+            let second = match find(&self.boxes, b"stss") {
+                None => second,
+                Some(stss) => {
+                    let sync = Fields::new(r.head_bytes(&stss, 16)?.get(8..).unwrap_or_default()).u32()?;
+                    if sync != 1 { 0 } else { self.second_keyframe(r, &stss)? }
+                }
+            };
+            if edit.media_time > shown || edit.duration.is_some_and(|d| d <= shown) || edit.media_time >= second.max(1)
+            {
+                return Ok(None);
+            }
+        }
+        // The entry's own fields, then its boxes.
+        let mut pos = 86;
+        let (mut private, mut says_light) = (None, false);
+        while let Some(head) = self.description.get(pos..pos + 8) {
+            let size = u32::from_be_bytes([head[0], head[1], head[2], head[3]]) as usize;
+            let Some(body) = self.description.get(pos + 8..pos + size).filter(|_| size >= 8) else { break };
+            match &head[4..8] {
+                kind if kind == configuration => private = Some(body.to_vec()),
+                b"sinf" => return Ok(None),
+                b"mdcv" | b"clli" | b"SmDm" | b"CoLL" => says_light = true,
+                _ => {}
+            }
+            pos += size;
+        }
+        let Some(private) = private else { return Ok(None) };
+        let packets = self.first_samples(r, FIRST_PACKETS)?;
+        Ok((!packets.is_empty()).then_some(FirstPackets {
+            stream: Some(index as i64),
+            codec,
+            private,
+            packets,
+            says_light,
+        }))
+    }
+
+    /// When the second keyframe is decoded (the end, when there is none).
+    fn second_keyframe<R: Read + Seek>(&self, r: &mut Reader<R>, stss: &BoxHead) -> Result<i128> {
+        let head = r.head_bytes(stss, 16)?;
+        let second = head.get(12..16).map_or(u32::MAX, |n| u32::from_be_bytes([n[0], n[1], n[2], n[3]]));
+        Ok(self.decoded_at(second))
+    }
+
+    /// When the sample of that number, from 1, is decoded, in media ticks.
+    fn decoded_at(&self, number: u32) -> i128 {
+        let (mut at, mut left) = (0, number.saturating_sub(1));
+        for &(n, lasts) in &self.stts {
+            let n = n.min(left);
+            at += i128::from(n) * i128::from(lasts);
+            left -= n;
+        }
+        at
+    }
+
+    /// When the last keyframe of the video decoded at `ms` of the file or
+    /// before is.
+    fn keyframe_before<R: Read + Seek>(&self, r: &mut Reader<R>, ms: i64) -> Result<i64> {
+        let (empty, media_time) = self.edit.map_or((0, 0), |edit| (edit.empty, edit.media_time));
+        let scale = i128::from(self.timescale);
+        let in_file = |at: i128| (at - media_time + empty) * 1000 / scale;
+        let number = match find(&self.boxes, b"stss") {
+            None => self.samples_before(ms.max(0) as u128).max(1),
+            Some(stss) => {
+                let sync = sample_numbers(&r.body(&stss, MAX_PROBED_TABLE)?)?;
+                let after = sync.partition_point(|&n| in_file(self.decoded_at(n)) <= i128::from(ms));
+                u64::from(*sync[..after].last().ok_or("no keyframe before the end")?)
+            }
+        };
+        let at = in_file(self.decoded_at(u32::try_from(number).map_err(|_| "too many samples")?));
+        i64::try_from(at).map_err(|_| "time out of range")
+    }
+}
+
+/// Where the last packets are, where reading them changes nothing ffprobe
+/// says of the tracks.
+fn tail<R: Read + Seek>(r: &mut Reader<R>, tracks: &[OpenTrack], video: usize) -> Result<Option<Tail>> {
+    // FFmpeg counts what isn't picture or sound only where it is within a
+    // second of them; ffprobe's own answer says which it was.
+    let played = || tracks.iter().filter(|t| matches!(&t.handler, b"vide" | b"soun"));
+    let start = played().map(|t| t.micros(t.start())).min().unwrap_or(0);
+    let end = played().map(|t| t.micros(t.start()) + t.micros(t.duration)).max().unwrap_or(0);
+    let lasts = played().map(|t| t.micros(t.duration)).max().unwrap_or(0).max(end - start);
+    let others = || tracks.iter().filter(|t| !matches!(&t.handler, b"vide" | b"soun"));
+    let longest = others().map(|t| t.micros(t.duration)).max().unwrap_or(0);
+    let lasts = if longest > lasts && longest - lasts < 1_000_000 { longest } else { lasts };
+    let (Ok(start), Ok(lasts)) = (i64::try_from(start), i64::try_from(lasts)) else { return Ok(None) };
+    let Some(from) = Tail::place(start, lasts) else { return Ok(None) };
+
+    let mut sounds = Vec::new();
+    for (index, track) in tracks.iter().enumerate() {
+        let codec = match &track.format {
+            b"ac-3" => Spoken::Ac3,
+            b"ec-3" => Spoken::Eac3,
+            _ if track.probes_alike() => continue,
+            _ => return Ok(None),
+        };
+        let Some(said) = hear(r, tracks, track, codec)?.said(index) else { return Ok(None) };
+        sounds.push(said);
+    }
+    let samples: u64 = tracks.iter().flat_map(|t| &t.stts).map(|&(n, _)| u64::from(n)).sum();
+    let keyframe_ms = tracks[video].keyframe_before(r, from)?;
+    Ok((samples >= MIN_SAMPLES).then_some(Tail { from_ms: from, keyframe_ms, sounds }))
+}
+
+/// Hears the first frames of an AC-3 or E-AC-3 track, all those FFmpeg reads
+/// to learn what it is: none when it isn't certain that it hears any.
+fn hear<R: Read + Seek>(r: &mut Reader<R>, tracks: &[OpenTrack], track: &OpenTrack, codec: Spoken) -> Result<Sound> {
+    let scale = u64::from(track.timescale);
+    let short = track.stts.iter().rev().skip(1).any(|&(_, lasts)| u64::from(lasts) * 1000 < FRAME_MS * scale);
+    if short
+        || u64::from(track.stts[0].1) * 1000 < FRAME_MS * scale
+        || tracks.iter().any(|t| t.start() > 0 && t.edit.is_some())
+    {
+        return Ok(Sound::default());
+    }
+    let mut passed = 0;
+    for other in tracks {
+        let most = usize::try_from(other.samples_before(INTERLEAVED_MS)).ok().filter(|n| *n <= 1_000);
+        let samples = other.first_samples(r, most.ok_or("too many samples at the start")?)?;
+        passed += samples.iter().map(|s| s.end - s.start).sum::<u64>();
+    }
+    if passed >= ANALYZED {
+        return Ok(Sound::default());
+    }
+    // The sample rate, after the entry's own fields.
+    let rate = track.description.get(32..34).map_or(0, |rate| u32::from(u16::from_be_bytes([rate[0], rate[1]])));
+    let mut sound = Sound::new(codec, rate);
+    for sample in track.first_samples(r, ANALYZED_FRAMES)? {
+        if sound.enough() {
+            break;
+        }
+        let mut frame = vec![0; (sample.end - sample.start).min(MAX_SOUND_SAMPLE) as usize];
+        r.read_at(sample.start, &mut frame)?;
+        sound.hear(&frame);
+    }
+    Ok(sound)
+}
+
 // ---------------------------------------------------------------- movie box
 
 #[derive(Default)]
@@ -555,6 +942,33 @@ fn timescale(payload: &[u8]) -> Result<u32> {
 
 fn find(boxes: &[BoxHead], kind: &[u8; 4]) -> Option<BoxHead> {
     boxes.iter().find(|h| h.kind == *kind).copied()
+}
+
+/// Fails unless each of a track's tables is there once and ends where the count it
+/// starts with says: FFmpeg reads what follows one that says more as its own,
+/// and gives up on the track.
+fn add_up<R: Read + Seek>(r: &mut Reader<R>, tables: &[BoxHead]) -> Result<()> {
+    for (n, table) in tables.iter().enumerate() {
+        let (head, mut entry) = match &table.kind {
+            b"stts" | b"ctts" | b"co64" => (8, 8),
+            b"stss" | b"stps" | b"stco" => (8, 4),
+            b"stsc" => (8, 12),
+            b"stsz" => (12, 4),
+            b"sbgp" => (12, 8),
+            // What FFmpeg passes over, or reads to the box's end.
+            _ => continue,
+        };
+        let said = r.prefix(table, head)?;
+        if table.kind == *b"stsz" && said[4..8] != [0; 4] {
+            entry = 0;
+        }
+        let count = Fields::new(&said[head - 4..]).u32()?;
+        let twice = table.kind != *b"sbgp" && tables[..n].iter().any(|other| other.kind == table.kind);
+        if twice || head as u64 + u64::from(count) * entry != table.body_len() {
+            return Err("a table that doesn't add up");
+        }
+    }
+    Ok(())
 }
 
 /// The track, when it is video FFmpeg would play (not a still picture).
@@ -1056,7 +1470,7 @@ impl Fragments {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::io::Cursor;
 
     use super::*;
@@ -1183,8 +1597,63 @@ mod tests {
         bx(b"ftyp", &[b"isom", &[0, 0, 2, 0], b"isomavc1"])
     }
 
+    /// A minute of H.264 and AC-3, which is probed with one run of ffprobe.
+    pub fn opening_file() -> Vec<u8> {
+        use crate::opening::tests::{ac3, avc_configuration, avc_packet};
+        let pictures: Vec<Vec<u8>> = (0..1500).map(|n| avc_packet(n % 50 == 0)).collect();
+        let sounds = vec![ac3(false); 1875];
+        let track = |id: u32, handler: &[u8; 4], timescale: u32, lasts: u32, entry: &[u8], samples: &[Vec<u8>], at| {
+            let mut sizes = vec![0, samples.len() as u32];
+            sizes.extend(samples.iter().map(|sample| sample.len() as u32));
+            let mut stbl = [
+                fbx(b"stsd", 0, 0, &[&1u32.to_be_bytes()[..], entry].concat()),
+                table(b"stts", &[1, samples.len() as u32, lasts]),
+                table(b"stsc", &[1, 1, samples.len() as u32, 1]),
+                table(b"stsz", &sizes),
+                table(b"stco", &[1, at]),
+            ]
+            .concat();
+            if handler == b"vide" {
+                let sync: Vec<u32> = (0..30).map(|n| n * 50 + 1).collect();
+                stbl.extend(table(b"stss", &[&[30][..], &sync].concat()));
+            }
+            let mdhd = fbx(b"mdhd", 0, 0, &u32s(&[0, 0, timescale, samples.len() as u32 * lasts, 0]));
+            let hdlr = fbx(b"hdlr", 0, 0, &[&[0u8; 4][..], handler, &[0; 13]].concat());
+            let mdia = bx(b"mdia", &[&mdhd, &hdlr, &bx(b"minf", &[&bx(b"stbl", &[&stbl])])]);
+            bx(b"trak", &[&fbx(b"tkhd", 0, 3, &u32s(&[0, 0, id, 0, 0])), &mdia])
+        };
+        let avc1 = bx(b"avc1", &[&[0; 78], &bx(b"avcC", &[&avc_configuration()])]);
+        let mut fields = [0; 28];
+        fields[24..26].copy_from_slice(&48_000u16.to_be_bytes());
+        let ac_3 = bx(b"ac-3", &[&fields, &bx(b"dac3", &[&[0; 3]])]);
+        let media = ftyp().len() as u32 + 8;
+        let tracks = [
+            track(1, b"vide", 25, 1, &avc1, &pictures, media),
+            track(2, b"soun", 48_000, 1536, &ac_3, &sounds, media + pictures.concat().len() as u32),
+        ];
+        [ftyp(), bx(b"mdat", &[&pictures.concat(), &sounds.concat()]), moov(1000, &tracks, None)].concat()
+    }
+
     fn parse(file: &[u8]) -> Result<Vec<i64>> {
         index(Cursor::new(file), file.len() as u64, None)
+    }
+
+    /// FFmpeg leaves out the samples of another description, the first
+    /// keyframe with them, and mends tables that don't add up.
+    #[test]
+    fn first_pictures_in_damaged_chunks_are_left_to_ffprobe() {
+        let film = opening_file();
+        let first = |film: &[u8]| opening(Cursor::new(film), film.len() as u64).ok().and_then(|start| start.first);
+        assert_eq!(first(&film).map(|first| first.packets.len()), Some(FIRST_PACKETS));
+        let at = |kind: &[u8]| film.windows(4).position(|name| name == kind).unwrap() + 4;
+        // The first run's chunk and its description; and how many each table has.
+        let counts =
+            [b"stts", b"stsc", b"stsz", b"stco", b"stss"].map(|kind| at(kind) + 7 + usize::from(kind == b"stsz") * 4);
+        for (place, to) in [(at(b"stsc") + 11, 2), (at(b"stsc") + 19, 2)].into_iter().chain(counts.map(|at| (at, 9))) {
+            let mut damaged = film.clone();
+            damaged[place] = to;
+            assert!(first(&damaged).is_none(), "byte {place}");
+        }
     }
 
     /// Ten half-second samples, keyframes at 0, 2 and 4 s, in four chunks of

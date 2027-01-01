@@ -315,6 +315,7 @@ impl Mkv {
         }
         let bit_rate = (self.window.len() as f64 * 8.0 * 1_000_000.0 / duration as f64) as i64;
         Ok(RawOutput {
+            frames: Vec::new(),
             streams,
             format: Some(RawFormat {
                 format_name: Some("matroska,webm".into()),
@@ -1560,7 +1561,7 @@ fn read_sound(list: &[u8]) -> Sure<Sound> {
     for element in Elements::of(list) {
         match element? {
             (0xB5, value) => once(&mut rate, float(value)?)?,
-            (0x78B5, value) => once(&mut output, float(value)?)?,
+            (OUTPUT_SAMPLING_FREQUENCY, value) => once(&mut output, float(value)?)?,
             (0x9F, value) => once(&mut channels, uint(value)?)?,
             (0x6264, value) => once(&mut depth, uint(value)?)?,
             // How its channels are placed, and its samples' emphasis.
