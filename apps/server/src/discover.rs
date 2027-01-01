@@ -423,9 +423,9 @@ fn day(secs: i64) -> String {
 
 #[derive(Deserialize)]
 struct FindResults {
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     movie_results: Vec<FoundId>,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     tv_results: Vec<FoundId>,
 }
 
@@ -453,7 +453,7 @@ struct RawPage {
     page: u32,
     #[serde(default)]
     total_pages: u32,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     results: Vec<RawTitle>,
 }
 
@@ -524,26 +524,26 @@ struct Keyword {
 
 #[derive(Deserialize)]
 struct MovieKeywords {
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     keywords: Vec<Keyword>,
 }
 
 #[derive(Deserialize)]
 struct ShowKeywords {
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     results: Vec<Keyword>,
 }
 
 #[derive(Deserialize)]
 struct ReleaseDates {
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     results: Vec<CountryReleases>,
 }
 
 #[derive(Deserialize)]
 struct CountryReleases {
     iso_3166_1: String,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     release_dates: Vec<Certification>,
 }
 
@@ -555,7 +555,7 @@ struct Certification {
 
 #[derive(Deserialize)]
 struct ContentRatings {
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     results: Vec<ContentRating>,
 }
 
@@ -568,7 +568,7 @@ struct ContentRating {
 
 #[derive(Deserialize)]
 struct Credits {
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default, deserialize_with = "crate::people::whole_credits")]
     cast: Vec<RawCast>,
 }
 
@@ -576,7 +576,7 @@ struct Credits {
 struct RawCast {
     name: String,
     character: Option<String>,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     roles: Vec<Role>,
     profile_path: Option<String>,
 }
@@ -591,15 +591,15 @@ struct RawMovie {
     title: Option<String>,
     original_title: Option<String>,
     original_language: Option<String>,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     origin_country: Vec<String>,
     overview: Option<String>,
     tagline: Option<String>,
     release_date: Option<String>,
     runtime: Option<i64>,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     genres: Vec<Genre>,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     production_companies: Vec<Named>,
     poster_path: Option<String>,
     backdrop_path: Option<String>,
@@ -663,14 +663,14 @@ struct RawShow {
     name: Option<String>,
     original_name: Option<String>,
     original_language: Option<String>,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     origin_country: Vec<String>,
     overview: Option<String>,
     tagline: Option<String>,
     first_air_date: Option<String>,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     genres: Vec<Genre>,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     networks: Vec<Named>,
     poster_path: Option<String>,
     backdrop_path: Option<String>,
@@ -679,7 +679,7 @@ struct RawShow {
     #[serde(default)]
     adult: bool,
     status: Option<String>,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     seasons: Vec<RawSeason>,
     last_episode_to_air: Option<EpisodeRef>,
     keywords: Option<ShowKeywords>,

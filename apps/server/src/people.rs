@@ -5,7 +5,8 @@
 
 use std::collections::HashMap;
 
-use serde::{Deserialize, Serialize};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Deserializer, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::catalog::{self, ItemSummary};
@@ -21,12 +22,25 @@ const MAX_PRODUCERS: usize = 6;
 
 // ------------------------------------------------------------------ TMDB
 
+/// A list of TMDB's credits without those that can't be read. A few lack
+/// their person's id and name, and one of them must not cost a title, or a
+/// whole season, the rest of its metadata.
+pub(crate) fn whole_credits<'de, D: Deserializer<'de>, T: DeserializeOwned>(
+    deserializer: D,
+) -> Result<Vec<T>, D::Error> {
+    let listed = Option::<Vec<serde_json::Value>>::deserialize(deserializer)?.unwrap_or_default();
+    let read = |credit| {
+        serde_json::from_value(credit).inspect_err(|err| tracing::debug!("a credit from TMDB left out: {err}")).ok()
+    };
+    Ok(listed.into_iter().filter_map(read).collect())
+}
+
 /// `credits` of a movie (`append_to_response=credits`).
 #[derive(Debug, Default, Deserialize)]
 pub struct Credits {
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default, deserialize_with = "whole_credits")]
     pub cast: Vec<CastCredit>,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default, deserialize_with = "whole_credits")]
     pub crew: Vec<CrewCredit>,
 }
 
@@ -55,7 +69,7 @@ pub struct CrewCredit {
 /// they played.
 #[derive(Debug, Default, Deserialize)]
 pub struct AggregateCredits {
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default, deserialize_with = "whole_credits")]
     pub cast: Vec<AggregateCast>,
 }
 
@@ -64,7 +78,7 @@ pub struct AggregateCast {
     pub id: i64,
     pub name: String,
     pub profile_path: Option<String>,
-    #[serde(default, deserialize_with = "crate::metadata::whole_entries")]
+    #[serde(default)]
     pub roles: Vec<AggregateRole>,
     #[serde(default)]
     pub order: i64,

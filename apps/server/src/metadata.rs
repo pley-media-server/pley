@@ -9,8 +9,8 @@ use std::time::Duration;
 
 use anyhow::{Context, bail};
 use futures::StreamExt;
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Deserializer};
 use sqlx::SqliteConnection;
 
 use crate::db::Db;
@@ -91,45 +91,15 @@ struct Candidate {
     backdrop: Option<String>,
 }
 
-/// A list of TMDB's without the entries that can't be read, and none for
-/// `null`. A few lack their id or their name, and one of them must not cost
-/// a search its other results, nor a title or a whole season the rest of its
-/// metadata.
-pub(crate) fn whole_entries<'de, D: Deserializer<'de>, T: DeserializeOwned>(
-    deserializer: D,
-) -> Result<Vec<T>, D::Error> {
-    Ok(entries(deserializer)?.into_iter().flatten().collect())
-}
-
-/// Every entry of a list of TMDB's, `None` in the place of one that can't be
-/// read.
-fn entries<'de, D: Deserializer<'de>, T: DeserializeOwned>(deserializer: D) -> Result<Vec<Option<T>>, D::Error> {
-    let listed = Option::<Vec<serde_json::Value>>::deserialize(deserializer)?.unwrap_or_default();
-    let read = |entry| {
-        serde_json::from_value(entry).inspect_err(|err| tracing::debug!("an entry from TMDB left out: {err}")).ok()
-    };
-    Ok(listed.into_iter().map(read).collect())
-}
-
-/// [`whole_entries`] of a search, each with its place in TMDB's answer: the
-/// second isn't the first for the first being left out.
-fn ranked_results<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<SearchResult>, D::Error> {
-    let results = entries::<D, SearchResult>(deserializer)?.into_iter().enumerate();
-    Ok(results.filter_map(|(rank, result)| Some(SearchResult { rank, ..result? })).collect())
-}
-
 #[derive(Deserialize)]
 struct SearchResults {
-    #[serde(default, deserialize_with = "ranked_results")]
+    #[serde(default)]
     results: Vec<SearchResult>,
 }
 
 #[derive(Deserialize)]
 struct SearchResult {
     id: i64,
-    /// Its place among a search's results, from 0.
-    #[serde(skip)]
-    rank: usize,
     #[serde(alias = "name")]
     title: Option<String>,
     #[serde(alias = "original_name")]
@@ -169,11 +139,11 @@ pub struct ArtworkCandidate {
 
 #[derive(Deserialize)]
 struct Images {
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     posters: Vec<ImageInfo>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     backdrops: Vec<ImageInfo>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     stills: Vec<ImageInfo>,
 }
 
@@ -199,7 +169,7 @@ struct MovieDetails {
     title: Option<String>,
     original_title: Option<String>,
     original_language: Option<String>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     origin_country: Vec<String>,
     overview: Option<String>,
     tagline: Option<String>,
@@ -207,9 +177,9 @@ struct MovieDetails {
     vote_count: Option<i64>,
     release_date: Option<String>,
     runtime: Option<i64>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     genres: Vec<Named>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     production_companies: Vec<Named>,
     poster_path: Option<String>,
     backdrop_path: Option<String>,
@@ -280,14 +250,14 @@ fn primary(language: &str) -> &str {
 
 #[derive(Deserialize)]
 struct ReleaseDates {
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     results: Vec<CountryReleases>,
 }
 
 #[derive(Deserialize)]
 struct CountryReleases {
     iso_3166_1: String,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     release_dates: Vec<Certification>,
 }
 
@@ -302,30 +272,30 @@ struct TvDetails {
     name: Option<String>,
     original_name: Option<String>,
     original_language: Option<String>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     origin_country: Vec<String>,
     overview: Option<String>,
     tagline: Option<String>,
     vote_average: Option<f64>,
     vote_count: Option<i64>,
     first_air_date: Option<String>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     genres: Vec<Named>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     networks: Vec<Named>,
     poster_path: Option<String>,
     backdrop_path: Option<String>,
     external_ids: Option<ExternalIds>,
     content_ratings: Option<ContentRatings>,
     aggregate_credits: Option<people::AggregateCredits>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default, deserialize_with = "people::whole_credits")]
     created_by: Vec<people::Creator>,
 }
 
 /// Just the credits of a show (backfill).
 #[derive(Deserialize)]
 struct ShowCredits {
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default, deserialize_with = "people::whole_credits")]
     created_by: Vec<people::Creator>,
     aggregate_credits: Option<people::AggregateCredits>,
 }
@@ -338,7 +308,7 @@ struct ExternalIds {
 
 #[derive(Deserialize)]
 struct ContentRatings {
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     results: Vec<ContentRating>,
 }
 
@@ -354,7 +324,7 @@ struct SeasonDetails {
     overview: Option<String>,
     poster_path: Option<String>,
     air_date: Option<String>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     episodes: Vec<EpisodeDetails>,
 }
 
@@ -465,17 +435,17 @@ struct EpisodeDetails {
     /// Minutes.
     #[serde(default)]
     runtime: Option<i64>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default, deserialize_with = "people::whole_credits")]
     crew: Vec<people::CrewCredit>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default, deserialize_with = "people::whole_credits")]
     guest_stars: Vec<people::CastCredit>,
 }
 
 #[derive(Deserialize)]
 struct FindResults {
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     movie_results: Vec<SearchResult>,
-    #[serde(default, deserialize_with = "whole_entries")]
+    #[serde(default)]
     tv_results: Vec<SearchResult>,
 }
 
@@ -1669,7 +1639,8 @@ fn best_match(results: &[SearchResult], title: &str, year: Option<i64>) -> Optio
     results
         .iter()
         .take(10)
-        .filter_map(|r| {
+        .enumerate()
+        .filter_map(|(rank, r)| {
             let titles = [r.title.as_deref(), r.original_title.as_deref()];
             let fit = title_score(title, titles.into_iter().flatten());
             let year_score = match (year, r.release_date.as_deref().and_then(year_of)) {
@@ -1680,7 +1651,7 @@ fn best_match(results: &[SearchResult], title: &str, year: Option<i64>) -> Optio
             };
             // A result needs a title that matches, or to be TMDB's first
             // answer for the right year (its title may be in another language).
-            let plausible = fit > 0.0 || (r.rank == 0 && year_score >= 2.0);
+            let plausible = fit > 0.0 || (rank == 0 && year_score >= 2.0);
             plausible.then(|| (r.id, fit + year_score + r.popularity.min(100.0) / 1000.0))
         })
         .max_by(|a, b| a.1.total_cmp(&b.1))
@@ -1860,7 +1831,6 @@ mod tests {
     fn result(id: i64, title: &str, date: &str, popularity: f64) -> SearchResult {
         SearchResult {
             id,
-            rank: 0,
             title: Some(title.into()),
             original_title: None,
             release_date: Some(date.into()),
@@ -1904,21 +1874,5 @@ mod tests {
         assert_eq!(best_match(&results, "Family Trip", Some(2019)), Some(7));
         // A title made only of symbols matches nothing.
         assert_eq!(best_match(&[result(8, "Anything", "2001-01-01", 1.0)], "!!!", None), None);
-    }
-
-    #[test]
-    fn a_result_left_out_keeps_its_place() {
-        // TMDB's first answer has no id: the next isn't trusted for its year
-        // alone in its stead, but is found by its title.
-        let found = |title| {
-            let answer = serde_json::json!({"results": [
-                {"title": "Paper Boats", "release_date": "2014-05-02"},
-                {"id": 7, "title": "Something Else Entirely", "release_date": "2014-03-01"},
-            ]});
-            let answer: SearchResults = serde_json::from_value(answer).unwrap();
-            best_match(&answer.results, title, Some(2014))
-        };
-        assert_eq!(found("Paper Boats"), None);
-        assert_eq!(found("Something Else Entirely"), Some(7));
     }
 }
