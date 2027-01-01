@@ -465,6 +465,10 @@ impl Mkv {
             let track = Track::new(kind, number, entry, self.tick)?;
             self.tracks.push(track);
         }
+        // (A tag of such an id is each one's, however many there are.)
+        if !all_differ(self.tracks.iter().map(|t| t.uid).filter(|uid| *uid > 0)) {
+            return Err(Unsure("two tracks with the same id"));
+        }
         if self.tracks.iter().filter(|t| t.kind == Kind::Video).count() > 1 {
             return Err(Unsure("more than one video"));
         }
@@ -1798,6 +1802,11 @@ fn read_tags(list: &[u8], tagged: &mut Vec<Tagged>) -> Sure<()> {
     if tagged.iter().map(|tag| count(&tag.values)).sum::<usize>() > MOST_TAGS {
         return Err(Unsure("too many tags"));
     }
+    // (Lists may lie over each other, and each says all of its own.)
+    let level = |tag: &Tagged| tag.level.as_ref().map_or(0, String::len);
+    if tagged.iter().map(|tag| said(&tag.values, level(tag))).sum::<usize>() > 4 * MOST_SAID as usize {
+        return Err(Unsure("tags that say a great deal"));
+    }
     Ok(())
 }
 
@@ -1806,6 +1815,20 @@ fn read_tags(list: &[u8], tagged: &mut Vec<Tagged>) -> Sure<()> {
 fn count(values: &[Value]) -> usize {
     let names = |value: &Value| if value.default && value.language.is_some() { 2 } else { 1 };
     values.iter().map(|value| names(value) * (1 + count(&value.more))).sum()
+}
+
+/// How many bytes FFmpeg makes of these, whose names go after one of `before`
+/// bytes: each value is there under all of its names.
+fn said(values: &[Value], before: usize) -> usize {
+    let length = |text: &Option<String>| text.as_ref().map_or(0, String::len);
+    let of = |value: &Value| {
+        let name = before + 1 + value.name.len();
+        let plain = (value.default || value.language.is_none()).then_some(name);
+        let in_language = value.language.as_ref().map(|language| name + 1 + language.len());
+        let names = plain.into_iter().chain(in_language);
+        names.map(|name| name + length(&value.value) + said(&value.more, name)).sum::<usize>()
+    };
+    values.iter().map(of).sum()
 }
 
 fn read_targets(list: &[u8]) -> Sure<(Of, Option<String>)> {
@@ -2066,6 +2089,8 @@ mod tests {
             (Some("25/1"), Some("1:1"))
         );
         assert_eq!((video.tags["title"].as_str(), video.disposition["default"]), ("A film", 1));
+        // What a track that names no language is in.
+        assert_eq!(video.tags["language"], "eng");
         assert_eq!((sound.codec_name.as_deref(), sound.channel_layout.as_deref()), (Some("ac3"), Some("5.1(side)")));
         assert_eq!((sound.bit_rate.as_deref(), sound.tags["BPS"].as_str()), (Some("224000"), "224000"));
         assert_eq!((sound.tags["language"].as_str(), sound.disposition["default"]), ("fre", 0));
@@ -2154,6 +2179,13 @@ mod tests {
         let nested = |tags: usize| after(el(TAGS, &[&el(TAG, &[&both(&both(&both(&[]).repeat(tags)))])]));
         assert!(open(&nested(400).file()).is_ok());
         assert_eq!(why_not(nested(500)), "too many tags");
+        // (A long value under the eight names of three such.)
+        let long = |bytes: usize| {
+            let value = el(SIMPLE_TAG, &[&el(TAG_NAME, &[b"A"]), &el(TAG_STRING, &[&vec![b'1'; bytes]])]);
+            after(el(TAGS, &[&el(TAG, &[&both(&both(&both(&value)))])]))
+        };
+        assert!(open(&long(500_000).file()).is_ok());
+        assert_eq!(why_not(long(530_000)), "tags that say a great deal");
         assert_eq!(why_not(after(el(TAGS, &[&tag(&[b'A'; 101])]))), "a long name of a tag");
         let chapter = el(0xB6, &[&n(0x73C4, 1), &n(0x91, 0)]);
         let chapters = el(CHAPTERS, &[&el(0x45B9, &[&chapter.repeat(1001)])]);
@@ -2164,6 +2196,11 @@ mod tests {
         };
         assert_eq!(why_not(packed(0, &[])), "a track that is compressed");
         assert_eq!(why_not(packed(3, &[])), "a way to pack that isn't known");
+        // The sound with the id of the video.
+        let (mut same, id) = (film().file(), n(TRACK_UID, 12));
+        let at = same.windows(id.len()).position(|bytes| bytes == id).unwrap();
+        same[at..at + id.len()].copy_from_slice(&n(TRACK_UID, 11));
+        assert_eq!(open(&same).err().map(|Unsure(why)| why), Some("two tracks with the same id"));
         let mut short = film().file();
         short.pop();
         assert_eq!(open(&short).err().map(|Unsure(why)| why), Some("a segment that isn't whole"));
