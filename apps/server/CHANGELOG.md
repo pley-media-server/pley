@@ -18,6 +18,8 @@ describes how they are made.
   finding new files.
 - Editing a library no longer warns that the limit on watched folders is reached
   when it isn't.
+- Tools that read a Jellyfin server's libraries, such as Reviewarr, find
+  Pley's with a token that may see everyone's activity.
 
 ## [0.2.2] - 2027-01-01
 
