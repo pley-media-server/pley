@@ -691,7 +691,9 @@ without end.
   of a track that has none there counts only if its packets go up to there and
   no further: for one that starts late, it may be how long the track or the
   whole file lasts. A track that only pauses for long isn't taken to end
-  there. A job whose `media` is from
+  there. Each reading tells ffprobe at what time to stop (`from%to`): of an
+  interval left open (`from%`), it may return only a part, or nothing, and
+  say all went well. A job whose `media` is from
   before probes looked for it (no `ends_read`) asks the file's own probe
   first. It isn't read for addresses ([Remote inputs](#remote-inputs)).
 - **The job is laid out to there**, and `JobCreated.duration_ms` says so: it is
