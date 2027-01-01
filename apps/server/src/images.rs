@@ -14,7 +14,7 @@ use fast_image_resize as fir;
 use image::codecs::jpeg::JpegEncoder;
 use image::{DynamicImage, ImageReader, ImageResult, Limits};
 use sha2::{Digest, Sha256};
-use tokio::sync::Semaphore;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::error::AppError;
 
@@ -150,10 +150,30 @@ pub struct Images {
     /// Frame grabs that failed lately, by file and version: not run again
     /// on every request for the picture.
     failed_grabs: DashMap<(i64, String), Instant>,
+    /// Albums whose embedded cover couldn't be read.
+    failed_covers: DashMap<i64, FailedCover>,
+    /// Albums whose embedded cover is read at once.
+    covers: Arc<Semaphore>,
 }
 
 /// How long a failed frame grab is not tried again.
 const GRAB_RETRY: Duration = Duration::from_secs(60 * 60);
+/// How long an album's embedded cover that couldn't be read is not tried
+/// again: a minute at first, as a busy disk or a share that was away may be
+/// fine by then, and longer each time it fails again, up to the most.
+const COVER_RETRY: Duration = Duration::from_secs(60);
+const COVER_RETRY_MOST: Duration = Duration::from_secs(60 * 60);
+/// A page of albums asks for all its covers together. They wait their turn
+/// here, where waiting doesn't count against the time the transcoder has to
+/// answer: on a slow NAS the last of them would otherwise run out of it.
+const COVERS_AT_ONCE: usize = 2;
+
+struct FailedCover {
+    /// Of the album's files: when one last changed or was probed.
+    version: i64,
+    tries: u32,
+    again: Instant,
+}
 
 pub struct ImageBytes {
     pub bytes: Bytes,
@@ -170,6 +190,8 @@ impl Images {
             generating: DashMap::new(),
             resizing: DashMap::new(),
             failed_grabs: DashMap::new(),
+            failed_covers: DashMap::new(),
+            covers: Arc::new(Semaphore::new(COVERS_AT_ONCE)),
         }
     }
 
@@ -183,6 +205,32 @@ impl Images {
             self.failed_grabs.retain(|_, at| at.elapsed() < GRAB_RETRY);
         }
         self.failed_grabs.insert((file_id, fingerprint.to_owned()), Instant::now());
+    }
+
+    /// How often reading the album's embedded cover from this `version` of its
+    /// files failed so far, or `None` where it isn't to be tried again yet.
+    pub fn cover_tries(&self, album_id: i64, version: i64) -> Option<u32> {
+        match self.failed_covers.get(&album_id) {
+            Some(failed) if failed.version == version => (Instant::now() >= failed.again).then_some(failed.tries),
+            _ => Some(0),
+        }
+    }
+
+    /// Reading it failed once more, after `tries` ([`Self::cover_tries`]).
+    pub fn cover_failed(&self, album_id: i64, version: i64, tries: u32) {
+        let now = Instant::now();
+        if self.failed_covers.len() > 10_000 {
+            // (A while longer than they wait: how often they failed still counts.)
+            self.failed_covers.retain(|_, failed| now < failed.again + COVER_RETRY_MOST);
+        }
+        let wait = COVER_RETRY.saturating_mul(4u32.saturating_pow(tries)).min(COVER_RETRY_MOST);
+        let failed = FailedCover { version, tries: tries.saturating_add(1), again: now + wait };
+        self.failed_covers.insert(album_id, failed);
+    }
+
+    /// A turn at reading an album's embedded cover.
+    pub async fn cover_turn(&self) -> Result<OwnedSemaphorePermit, AppError> {
+        self.covers.clone().acquire_owned().await.map_err(|e| AppError::Internal(e.into()))
     }
 
     pub fn generation_lock(&self, item_id: i64) -> Arc<tokio::sync::Mutex<()>> {
@@ -414,6 +462,26 @@ pub fn content_type_of(path: &Path, bytes: &[u8]) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_cover_that_failed_is_tried_again_later_or_once_its_files_change() {
+        let images = Images::new(PathBuf::new());
+        let wait = || images.failed_covers.get(&1).unwrap().again - Instant::now();
+        let wait_over = || images.failed_covers.get_mut(&1).unwrap().again = Instant::now();
+        let mut waits = Vec::new();
+        for tries in 0..5 {
+            assert_eq!(images.cover_tries(1, 100), Some(tries));
+            images.cover_failed(1, 100, tries);
+            assert_eq!(images.cover_tries(1, 100), None);
+            waits.push(wait().as_secs().div_ceil(60));
+            wait_over();
+        }
+        assert_eq!(waits, [1, 4, 16, 60, 60]);
+        images.cover_failed(1, 100, u32::MAX);
+        assert_eq!(images.cover_tries(1, 100), None);
+        assert_eq!(images.cover_tries(1, 101), Some(0), "its files changed");
+        assert_eq!(images.cover_tries(2, 100), Some(0), "another album");
+    }
 
     #[tokio::test]
     async fn resizes_and_caches() {

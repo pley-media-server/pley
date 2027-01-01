@@ -50,7 +50,7 @@ const DAY: u64 = 24 * 3600;
 /// subtitles extracted from a large file and audio fingerprints are not.
 const CACHES: &[(&str, Duration)] = &[
     ("images", Duration::from_secs(30 * DAY)),       // images.rs: resized pictures
-    ("covers", Duration::from_secs(30 * DAY)),       // api/items.rs: albums without embedded covers
+    ("covers", Duration::from_secs(30 * DAY)),       // older versions' notes of albums without embedded covers
     ("subtitles", Duration::from_secs(90 * DAY)),    // api/playback.rs: WebVTT
     ("fingerprints", Duration::from_secs(90 * DAY)), // markers: audio fingerprints
     ("bif", Duration::from_secs(30 * DAY)),          // trickplay.rs: Plex's BIF indexes of seek previews

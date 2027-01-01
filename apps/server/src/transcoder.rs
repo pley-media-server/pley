@@ -80,6 +80,15 @@ impl TranscoderError {
     pub fn is_job_gone(&self) -> bool {
         matches!(self, TranscoderError::Api { status: 404, code, .. } if code == "job_not_found")
     }
+
+    /// What was asked took too long, by the transcoder's clock or by ours.
+    pub fn is_timeout(&self) -> bool {
+        match self {
+            TranscoderError::Api { status, .. } => *status == 504,
+            TranscoderError::Http(err) => err.is_timeout(),
+            TranscoderError::Unavailable(_) => false,
+        }
+    }
 }
 
 /// Refuses `path`, a file the transcoder is to read, when it is a link that

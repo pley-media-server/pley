@@ -1,12 +1,15 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
+use bytes::Bytes;
 use pley_transcoder_api::ThumbnailRequest;
 use serde::{Deserialize, Serialize};
+use tokio::sync::OwnedMutexGuard;
 
 use crate::auth::{AdminUser, AuthUser};
 use crate::catalog::{self, ItemDetail, ItemRow, ItemSummary};
@@ -693,50 +696,119 @@ async fn generate_thumb(state: &AppState, item_id: i64) -> ApiResult<PathBuf> {
 /// The cover embedded in an album's tracks (an audiobook's parts), stored as
 /// the album's poster.
 async fn extract_cover(state: &AppState, album_id: i64) -> ApiResult<Option<PathBuf>> {
-    let lock = state.images.generation_lock(album_id);
-    let _guard = lock.lock().await;
+    let lock = state.images.generation_lock(album_id).lock_owned().await;
+    let cover = find_cover(state, album_id, lock).await;
+    state.images.release_generation_lock(album_id);
+    cover
+}
+
+/// [`extract_cover`], holding the album's `lock`.
+async fn find_cover(state: &AppState, album_id: i64, lock: OwnedMutexGuard<()>) -> ApiResult<Option<PathBuf>> {
     // Another request may have stored it meanwhile.
     let poster: Option<String> =
         sqlx::query_scalar("SELECT poster FROM items WHERE id = ?").bind(album_id).fetch_one(&state.db.read).await?;
-    if let Some(path) = poster.and_then(|p| state.store.path(&p)).filter(|p| p.is_file()) {
+    if let Some(path) = poster.as_ref().and_then(|p| state.store.path(p)).filter(|p| p.is_file()) {
         return Ok(Some(path));
     }
-    // Albums without embedded art are not opened again (until the cache is cleared).
-    let marker = state.config.cache_dir().join("covers").join(format!("{album_id}.none"));
-    if marker.exists() {
-        return Ok(None);
-    }
-    let tracks: Vec<(String, Option<String>)> = sqlx::query_as(
-        "SELECT f.path, f.media_info FROM media_files f JOIN items t ON t.id = f.item_id WHERE t.parent_id = ? ORDER BY t.disc, t.idx LIMIT 5",
+    // Whether there is one is what probing said of the files, looked up each
+    // time rather than kept for the album: files may not be probed yet, or
+    // get a cover later. (The same files as the metadata providers look at,
+    // which leave the cover to the files where one has it.)
+    let tracks: Vec<(String, String, i64)> = sqlx::query_as(
+        "SELECT f.path, f.media_info, f.updated_at FROM media_files f JOIN items t ON t.id = f.item_id
+         WHERE t.parent_id = ? AND f.media_info IS NOT NULL ORDER BY t.disc, t.idx LIMIT 5",
     )
     .bind(album_id)
     .fetch_all(&state.db.read)
     .await?;
-    for (path, info) in tracks {
-        let has_cover = info
-            .as_deref()
-            .and_then(|j| serde_json::from_str::<pley_transcoder_api::MediaInfo>(j).ok())
-            .is_some_and(|m| m.has_cover_art);
-        if !has_cover {
-            continue;
+    let version = tracks.iter().map(|(.., updated_at)| *updated_at).max().unwrap_or_default();
+    let mut files: Vec<String> = tracks
+        .into_iter()
+        .filter(|(_, info, _)| {
+            serde_json::from_str::<pley_transcoder_api::MediaInfo>(info).is_ok_and(|info| info.has_cover_art)
+        })
+        .map(|(path, ..)| path)
+        .collect();
+    if files.is_empty() {
+        return Ok(None);
+    }
+    // One that can't be read isn't run through ffmpeg on every request.
+    let Some(tries) = state.images.cover_tries(album_id, version) else { return Ok(None) };
+    // A file that takes too long ends a try: the next starts with another.
+    let first = tries as usize % files.len();
+    files.rotate_left(first);
+
+    let turn = state.images.cover_turn().await?;
+    // While the transcoder is down, covers would wait for it one by one. It
+    // says nothing of the files.
+    if !state.transcoder.is_available() {
+        return Ok(None);
+    }
+    // Goes on when the client gives up waiting: a slow disk's covers would
+    // otherwise never be kept.
+    let state = state.clone();
+    tokio::spawn(async move {
+        let kept = match read_cover(&state, &files).await {
+            Some((bytes, ext)) => keep_cover(&state, album_id, poster, &bytes, ext).await.map(Some),
+            None => Ok(None),
+        };
+        if let Err(err) = &kept {
+            tracing::warn!("could not keep the cover of album {album_id}: {err}");
         }
-        if let Ok((bytes, _)) = state.transcoder.cover(&path).await {
-            let Some(ext) = crate::store::picture_ext(&bytes) else { continue };
-            let blob = state.store.put(&bytes, ext).await?;
-            sqlx::query("UPDATE items SET poster = ?, updated_at = ? WHERE id = ? AND poster IS NULL")
-                .bind(&blob)
-                .bind(now())
-                .bind(album_id)
-                .execute(&state.db.write)
-                .await?;
-            return Ok(state.store.path(&blob));
+        if !matches!(kept, Ok(Some(_))) && state.transcoder.is_available() {
+            state.images.cover_failed(album_id, version, tries);
+        }
+        drop((lock, turn));
+        state.images.release_generation_lock(album_id);
+        kept
+    })
+    .await
+    .map_err(|e| AppError::Internal(e.into()))?
+}
+
+/// Stores a cover as the poster of an album, in place of `poster`, which it
+/// has none of or whose file is gone.
+async fn keep_cover(
+    state: &AppState,
+    album_id: i64,
+    poster: Option<String>,
+    bytes: &[u8],
+    ext: &str,
+) -> ApiResult<PathBuf> {
+    let blob = state.store.put(bytes, ext).await?;
+    sqlx::query("UPDATE items SET poster = ?, updated_at = ? WHERE id = ? AND poster IS ?")
+        .bind(&blob)
+        .bind(now())
+        .bind(album_id)
+        .bind(poster)
+        .execute(&state.db.write)
+        .await?;
+    state.store.path(&blob).ok_or_else(|| AppError::not_found("no artwork"))
+}
+
+/// The first cover that can be read from `files`, and its extension.
+async fn read_cover(state: &AppState, files: &[String]) -> Option<(Bytes, &'static str)> {
+    /// More than the transcoder takes to answer: a share that hangs may hold
+    /// up the look at the file before it is asked.
+    const MOST: Duration = Duration::from_secs(75);
+    for path in files {
+        let Ok(answer) = tokio::time::timeout(MOST, state.transcoder.cover(path)).await else {
+            tracing::warn!("could not read the cover in {path}: its disk doesn't answer");
+            return None;
+        };
+        match answer {
+            Ok((bytes, _)) => match crate::store::picture_ext(&bytes) {
+                Some(ext) => return Some((bytes, ext)),
+                None => tracing::warn!("the cover in {path} is in a format Pley doesn't show"),
+            },
+            Err(err) => {
+                tracing::warn!("could not read the cover in {path}: {err}");
+                // The others are on the same disk, and would take as long.
+                if err.is_timeout() || !state.transcoder.is_available() {
+                    return None;
+                }
+            }
         }
     }
-    if state.transcoder.is_available() {
-        if let Some(dir) = marker.parent() {
-            let _ = tokio::fs::create_dir_all(dir).await;
-        }
-        let _ = tokio::fs::write(&marker, b"").await;
-    }
-    Ok(None)
+    None
 }

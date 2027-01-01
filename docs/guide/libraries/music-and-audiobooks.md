@@ -45,8 +45,12 @@ Pley finds missing covers, genres and release dates by itself. A large library c
 take an hour or more, and you can play everything meanwhile. Artists' pictures
 need [a free fanart.tv key](metadata.md#get-artists-pictures).
 
-Your own pictures come first: `cover.jpg` in the album's folder, and `artist.jpg`
-in the artist's. For the artist's background, add `fanart.jpg`.
+Your own pictures come first: `cover.jpg` in the album's folder, then the cover
+inside the album's files, and `artist.jpg` in the artist's folder. For the artist's
+background, add `fanart.jpg`.
+
+An album that has a cover keeps it when you change the one inside its files. Add
+`cover.jpg` to replace it.
 
 ## Audiobooks
 

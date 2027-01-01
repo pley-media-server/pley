@@ -160,7 +160,7 @@ Dashboard → Storage → Clean up**, or `POST /api/system/storage/clean`). `GET
 | Folder | What | Kept for |
 |---|---|---|
 | `cache/images` | resized pictures | 30 days |
-| `cache/covers` | albums known to have no embedded cover | 30 days |
+| `cache/covers` | older versions' notes of albums without an embedded cover, which nothing reads any more | 30 days |
 | `cache/subtitles` | subtitles converted to WebVTT, picture subtitles copied into Matroska (`.mks`) | 90 days |
 | `cache/fingerprints` | audio fingerprints, and key frames with subtitle cues of the ends of files (intro and credits detection) | 90 days |
 | `cache/bif` | seek previews as Roku's player and Plex apps take them (BIF), cut from the previews when asked for | 30 days |

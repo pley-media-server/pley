@@ -25,6 +25,8 @@ describes how they are made.
   when it isn't.
 - Tools that read a Jellyfin server's libraries, such as Reviewarr, find
   Pley's with a token that may see everyone's activity.
+- Albums and audiobooks without a cover show the one inside their files, even
+  when it couldn't be read at first or was added later.
 
 ## [0.2.2] - 2027-01-01
 
