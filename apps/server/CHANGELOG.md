@@ -32,6 +32,8 @@ describes how they are made.
   iPhone, iPad, Mac and Apple TV, and in some Jellyfin apps.
 - Subtitles, NFO files and pictures with accents in their names are found beside
   videos copied from a Mac.
+- An incomplete entry at TMDB no longer costs a search its other results, or a
+  movie or show its details.
 
 ## [0.2.2] - 2027-01-01
 

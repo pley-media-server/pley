@@ -242,6 +242,19 @@ fn answer(path: &str, query: &[(String, String)], added: bool) -> Option<Value> 
             film["release_date"] = json!("2011-09-02");
             film
         }
+        // Lists TMDB gives as `null`, and entries without what they name.
+        "/movie/5002" => {
+            let mut film = movie(77)?;
+            film["title"] = json!("Paper Boats");
+            film["original_title"] = json!("Paper Boats");
+            film["overview"] = json!("Two boats down a river.");
+            film["release_date"] = json!("2014-05-02");
+            film["genres"] = Value::Null;
+            film["origin_country"] = Value::Null;
+            film["production_companies"] = json!([{"id": 1}, {"id": 2, "name": "Riverside Pictures"}]);
+            film["release_dates"] = json!({"results": null});
+            film
+        }
         "/configuration" => json!({"images": {"secure_base_url": "https://image.tmdb.org/t/p/"}}),
         "/search/movie" => json!({"results": match param("query") {
             // The most popular result is not the right one.
@@ -249,6 +262,11 @@ fn answer(path: &str, query: &[(String, String)], added: bool) -> Option<Value> 
                 search_result(99_999, "Alien Nation", "1988-10-07", 90.0),
                 search_result(8077, "Alien³", "1992-05-22", 60.0),
                 search_result(348, "Alien", "1979-05-25", 40.0),
+            ],
+            // One of them is an entry TMDB has without its id.
+            Some("Paper Boats") => vec![
+                json!({"title": "Paper Boats", "release_date": "2014-05-02", "popularity": 50.0}),
+                search_result(5002, "Paper Boats", "2014-05-02", 5.0),
             ],
             Some("Aliens") => vec![search_result(679, "Aliens", "1986-07-18", 30.0)],
             Some("Alien Nation") => vec![search_result(99_999, "Alien Nation", "1988-10-07", 90.0)],
@@ -1198,6 +1216,25 @@ async fn a_credit_without_its_person_is_left_out() {
     // Fix Match fetches the show at once, and says when that failed.
     let matched = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9003})).await;
     assert_eq!(matched.status, StatusCode::OK, "{:?}", matched.body);
+}
+
+/// What TMDB has without its id or its name is left out of the list it is in,
+/// and `null` is an empty list: the rest of the answer counts.
+#[tokio::test]
+async fn lists_with_gaps_are_read_all_the_same() {
+    let (app, _, admin, lib) = world().await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("movies/Paper Boats (2014)/Paper Boats (2014).mkv", 1024);
+    rescan(&app, &admin, lib).await;
+    let film = app.ids(lib, &admin).await["Paper Boats"];
+
+    let matches = app.get(&format!("/api/items/{film}/matches"), &admin).await;
+    assert_eq!(matches.status, StatusCode::OK, "{:?}", matches.body);
+    let found: Vec<_> = matches.body.as_array().unwrap().iter().map(|m| m["tmdb_id"].as_i64()).collect();
+    assert_eq!(found, [Some(5002)]);
+
+    let detail = refreshed(&app, &admin, film, |d| d["summary"] == json!("Two boats down a river.")).await;
+    assert_eq!((&detail["genres"], &detail["studio"]), (&json!([]), &json!("Riverside Pictures")), "{detail}");
 }
 
 /// An episode whose file name gives no number is numbered by its title, and
