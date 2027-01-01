@@ -17,8 +17,13 @@ apps](apps/jellyfin-apps.md) work.
 | [Radarr and Sonarr](integrations/radarr-sonarr.md) | Jellyfin | **Manage libraries** |
 | [Tracearr](#tracearr) | Jellyfin | **See everyone's activity** |
 | LatestArr | Plex or Jellyfin | **See everyone's activity** |
+| Reviewarr | Jellyfin | **See everyone's activity** |
 | [CrossWatch](integrations/crosswatch.md) | Jellyfin | No token: a Pley username and password |
 | [Home Assistant](integrations/home-assistant.md) | Pley | No token: a code |
+
+Don't let a tool that connects as Jellyfin, such as Janitorr or Reclaimerr,
+delete what nobody has watched or favorited. It sees what your account did, not
+what everyone did.
 
 To have Pley tell Discord, Telegram, ntfy or a script what happens, add a
 [webhook](integrations/webhooks.md). It needs no token.

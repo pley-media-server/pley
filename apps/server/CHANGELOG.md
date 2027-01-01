@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Tools that read a Jellyfin server's libraries, such as Reviewarr, find
+  Pley's with a token that may see everyone's activity.
+
 ## [0.2.2] - 2027-01-01
 
 ### Added
