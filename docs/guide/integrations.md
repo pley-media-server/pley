@@ -22,9 +22,8 @@ apps](apps/jellyfin-apps.md) work.
 | [Home Assistant](integrations/home-assistant.md) | Pley | No token: a code |
 
 > [!WARNING]
-> Don't let a clean-up tool that connects as Jellyfin, such as Janitorr or
-> Reclaimerr, delete what nobody has watched or favorited. It sees only what your
-> account did, so it can delete what others in your home watch or have in My List.
+> Tools such as Janitorr or Reclaimerr only see your account's activity, and might
+> delete files that others have favorited or have in a list.
 
 To have Pley tell Discord, Telegram, ntfy or a script what happens, add a
 [webhook](integrations/webhooks.md). It needs no token.
