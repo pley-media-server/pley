@@ -12,6 +12,8 @@ describes how they are made.
 
 - A movie or an episode stopped late in a longer version shows as started, and
   a shorter version starts over instead of ending at once.
+- Text of several lines, such as a summary, is evenly spaced on every page.
+- Full summary shows a long summary whole.
 
 ## [0.1.27] - 2026-12-29
 
