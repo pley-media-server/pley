@@ -182,8 +182,10 @@ pub async fn settings_changed(db: &Db, before: &Settings, after: &Settings) -> s
         .await?;
     }
     let books = after.book_metadata && !before.book_metadata;
+    // Title logos turned on: a scan looks for those put off meanwhile.
+    let logos = after.title_logos && !before.title_logos;
     let nfo = before.read_nfo != after.read_nfo;
-    Ok(tmdb_key || tvdb_key || music || fanart_key || books || nfo || original || (tv_changed && tv.is_some()))
+    Ok(tmdb_key || tvdb_key || music || fanart_key || books || logos || nfo || original || (tv_changed && tv.is_some()))
 }
 
 #[derive(Debug, thiserror::Error)]

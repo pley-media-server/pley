@@ -818,6 +818,9 @@ impl MetadataAgent {
     /// the newest first, [`LOGOS_BACKFILLED`] a scan. Not those whose logo
     /// was chosen by hand or is a local file, which no source changes.
     pub async fn backfill_logos(&self, library_id: i64) {
+        if !self.settings.get().title_logos {
+            return;
+        }
         // Movies and shows from TMDB, shows from TheTVDB; TVmaze has no logos.
         let tmdb = self.tmdb_enabled();
         let shows_from = match self.providers.tv_source() {
@@ -1059,8 +1062,12 @@ impl MetadataAgent {
         crate::overrides::apply_tree(&self.db, id).await.map_err(|e| TmdbError::Other(e.into()))?;
         // The logo last: it stands for the title the item shows after them.
         if let Some(mut offer) = logo {
-            self.fanart_logos(id, &mut offer, fanart).await;
-            crate::logos::settle(&self.db, &self.store, id, &offer).await.map_err(TmdbError::Other)?;
+            if self.settings.get().title_logos {
+                self.fanart_logos(id, &mut offer, fanart).await;
+                crate::logos::settle(&self.db, &self.store, id, &offer).await.map_err(TmdbError::Other)?;
+            } else {
+                crate::logos::put_off(&self.db, &self.store, id, offer).await.map_err(TmdbError::Other)?;
+            }
         }
         Ok(())
     }
@@ -1124,7 +1131,8 @@ impl MetadataAgent {
         };
         let asked = self.image_languages();
         let asked: Vec<&str> = asked.iter().map(String::as_str).collect();
-        if crate::logos::pick(&offer, &offer.title).is_none()
+        if self.settings.get().title_logos
+            && crate::logos::pick(&offer, &offer.title).is_none()
             && let Some(original) = crate::logos::wants_original(&offer, &asked)
         {
             let query = [("include_image_language", tags(&original).join(","))];

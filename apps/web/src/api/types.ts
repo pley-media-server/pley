@@ -1091,6 +1091,7 @@ export interface Settings {
   metadata_language: string;
   /** Languages ("sv-SE") whose movies and shows are described in them instead. Absent from servers before it. */
   original_languages?: string[];
+  title_logos?: boolean;
   /** Whose ratings are read ("NZ"); `""`: the metadata language's country. */
   country: string;
   tv_metadata: TvMetadata;

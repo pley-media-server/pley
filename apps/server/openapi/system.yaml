@@ -1754,6 +1754,12 @@ components:
             has 2 to 10 characters. 50 at most, none by default. A change fetches every movie and show
             again.
           items: {type: string}
+        title_logos:
+          type: boolean
+          description: >-
+            Whether apps show title logos, such as a movie's title drawn as a picture, in place of
+            plain titles. On by default. Off, no answer has `logo_url` or `logo_aspect` and Pley looks
+            for no logos. Those it has are kept.
         country:
           type: string
           description: >-
@@ -2035,6 +2041,7 @@ components:
             - tmdb_api_key
             - metadata_language
             - original_languages
+            - title_logos
             - country
             - tv_metadata
             - tvdb_api_key
@@ -2122,6 +2129,7 @@ components:
           tmdb_api_key: ""
           metadata_language: en-US
           original_languages: [sv-SE]
+          title_logos: true
           country: ""
           tv_metadata: auto
           tvdb_api_key: ""

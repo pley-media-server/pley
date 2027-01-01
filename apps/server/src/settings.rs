@@ -64,6 +64,9 @@ pub struct Settings {
     /// Languages ("sv-SE") whose movies and shows are described in them
     /// rather than in the metadata language.
     pub original_languages: Vec<String>,
+    /// Apps show a movie's or show's title logo in place of its plain title.
+    /// Off: no answer has one ([`crate::catalog`]), and none is looked for.
+    pub title_logos: bool,
     /// The country whose ratings Pley reads (ISO 3166-1 alpha-2, "NZ"):
     /// which rating is taken from TMDB, how one without a country is read,
     /// and the systems profiles' age limits are chosen from. Empty: the
@@ -259,6 +262,7 @@ impl Default for Settings {
             tmdb_api_key: String::new(),
             metadata_language: "en-US".into(),
             original_languages: Vec::new(),
+            title_logos: true,
             country: String::new(),
             tv_metadata: TvMetadata::Auto,
             tvdb_api_key: String::new(),
@@ -726,6 +730,7 @@ pub struct SettingsPatch {
     pub tmdb_api_key: Option<String>,
     pub metadata_language: Option<String>,
     pub original_languages: Option<Vec<String>>,
+    pub title_logos: Option<bool>,
     /// Empty: the metadata language's.
     pub country: Option<String>,
     pub tv_metadata: Option<TvMetadata>,
@@ -898,6 +903,9 @@ impl SettingsStore {
                 ));
             }
             next.fanart_api_key = v;
+        }
+        if let Some(v) = patch.title_logos {
+            next.title_logos = v;
         }
         if let Some(v) = patch.book_metadata {
             next.book_metadata = v;

@@ -889,6 +889,20 @@ async fn local_title_logos() {
     let pilot = app.children(season, &admin).await["Pilot"];
     assert_eq!(app.get(&format!("/api/items/{pilot}"), &admin).await.body["logo_url"], show_logo);
 
+    // Turned off, no answer has one, of any item; turned on, they are back.
+    let home = async || app.get("/api/hubs/home", &admin).await;
+    assert!(home().await.mentions("logo_url"));
+    let reply = app.put("/api/settings", &admin, json!({"title_logos": false})).await;
+    assert_eq!(reply.body["title_logos"], json!(false), "{:?}", reply.body);
+    for id in [ids["Alien"], show, season, pilot] {
+        let item = app.get(&format!("/api/items/{id}"), &admin).await.body;
+        assert!(item.get("logo_url").is_none() && item.get("logo_aspect").is_none(), "{item}");
+    }
+    assert!(!home().await.mentions("logo_url"));
+    app.put("/api/settings", &admin, json!({"title_logos": true})).await;
+    app.wait_for_scans().await;
+    assert_eq!(app.get(&format!("/api/items/{pilot}"), &admin).await.body["logo_url"], show_logo);
+
     std::fs::remove_file(app.media.path().join("tv/Show (2015)/clearlogo.png")).unwrap();
     assert_eq!(app.post(&format!("/api/libraries/{tv}/scan"), &admin, json!({})).await.status, StatusCode::ACCEPTED);
     app.wait_for_scans().await;

@@ -2165,6 +2165,11 @@ its own `logo_url`, and its seasons and episodes carry their show's, with
 - `PATCH` with `logo` answers `400`; `DELETE
   /api/items/{id}/artwork/logo` goes back to the local file or the
   source's.
+- **Turned off** (`title_logos` in the settings, Settings → Metadata): no
+  item has a `logo_url` or `logo_aspect`, for Pley's apps, Plex's or
+  Jellyfin's, so each shows the plain title, and no source is looked at for
+  logos. Those there are stay, and show again once it is on; a scan then
+  looks for the ones missed.
 
 ### Added subtitles
 
@@ -5911,6 +5916,8 @@ interface Settings {
                                     // metadata_language where TMDB or TheTVDB has none; genres stay in
                                     // metadata_language. Not TVmaze. [] (default): none. Each 2 to 10
                                     // characters, 50 at most, else 400. A change refetches every movie and show
+  title_logos: boolean;             // title logos in place of plain titles (default true). false: no answer has
+                                    // logo_url or logo_aspect, and none is looked for; those there are stay
   country: string;                  // "NZ" (ISO 3166-1 alpha-2): whose ratings are read, and the systems
                                     // age limits are chosen from; "" = metadata_language's country ("US" without one)
   tv_metadata: "auto" | "tmdb" | "tvdb" | "tvmaze"; // TV source. "auto" (default): TMDB if it has a key,

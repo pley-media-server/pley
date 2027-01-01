@@ -54,8 +54,8 @@ interface ArtworkCandidate {
 /** One of the editing dialogs of an item page. */
 export type EditDialog = "details" | "match" | "version" | "editions" | ArtworkKind;
 
-/** What an administrator can edit on `item`: details, the match, a movie's default version, its versions' editions, artwork. */
-export function editActions(item: ItemDetail): { dialog: EditDialog; label: string; icon: ReactNode }[] {
+/** What an administrator can edit on `item`: details, the match, a movie's default version, its versions' editions, artwork (no logo while the server shows none). */
+export function editActions(item: ItemDetail, logos = true): { dialog: EditDialog; label: string; icon: ReactNode }[] {
   const book = item.kind === "audiobook";
   const label = (dialog: EditDialog) =>
     translate(book && dialog === "poster" ? "edit.menu.cover" : `edit.menu.${dialog}`, { ns: "item" });
@@ -74,7 +74,7 @@ export function editActions(item: ItemDetail): { dialog: EditDialog; label: stri
       : item.kind === "season" || book
         ? ["poster"]
         : item.kind === "movie" || item.kind === "show"
-          ? ["poster", "backdrop", "logo"]
+          ? ["poster", "backdrop", ...(logos ? (["logo"] as const) : [])]
           : ["poster", "backdrop"];
   for (const kind of artwork) actions.push({ dialog: kind, label: label(kind), icon: <ImageUp /> });
   return actions;

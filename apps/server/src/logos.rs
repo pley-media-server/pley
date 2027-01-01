@@ -184,6 +184,17 @@ pub async fn settle(db: &Db, store: &Store, item_id: i64, offer: &Offer) -> anyh
     Ok(())
 }
 
+/// Title logos are turned off: none is downloaded for `item_id`, and it is
+/// looked for once they are on again. The one there is stays until then,
+/// unless the title it stood for changed.
+pub async fn put_off(db: &Db, store: &Store, item_id: i64, mut offer: Offer) -> anyhow::Result<()> {
+    offer.logos.clear();
+    offer.complete = false;
+    settle(db, store, item_id, &offer).await?;
+    sqlx::query("UPDATE items SET logo_at = NULL WHERE id = ?").bind(item_id).execute(&db.write).await?;
+    Ok(())
+}
+
 /// A logo from a file of the library (`clearlogo.png`), not a stored one.
 fn is_local(logo: &str) -> bool {
     !store::is_blob(logo) && Path::new(logo).exists()
@@ -510,6 +521,23 @@ mod tests {
         let (db, store) = alien(None, &[THERE]).await;
         settle_during(&db, &store, &o, "SELECT 1").await;
         assert_eq!(logo_of(&db).await.0, Some(known(&db, THERE).await));
+    }
+
+    #[tokio::test]
+    async fn turned_off_none_is_downloaded_and_it_is_looked_for_again_later() {
+        let (db, store) = alien(None, &[THERE]).await;
+        let o = offer("Alien", None, "en", vec![logo(THERE, Some("en"), 900)]);
+        put_off(&db, &store, 1, o.clone()).await.unwrap();
+        assert_eq!(logo_of(&db).await, (None, None));
+
+        let (db, store) = alien(Some("blob:old.png"), &[THERE]).await;
+        put_off(&db, &store, 1, o).await.unwrap();
+        assert_eq!(logo_of(&db).await, (Some("blob:old.png".into()), None), "kept");
+
+        // It stood for another title.
+        let renamed = offer("Alien: Romulus", None, "en", vec![]);
+        put_off(&db, &store, 1, renamed).await.unwrap();
+        assert_eq!(logo_of(&db).await, (None, None));
     }
 
     #[tokio::test]

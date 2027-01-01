@@ -69,7 +69,8 @@ SELECT i.id, i.library_id, i.kind, i.title, i.sort_title, i.year, i.idx, i.disc,
        p.updated_at AS parent_updated_at,
        COALESCE(gp.poster IS NOT NULL, 0) AS grandparent_has_poster, COALESCE(gp.backdrop IS NOT NULL, 0) AS grandparent_has_backdrop,
        gp.updated_at AS grandparent_updated_at,
-       CASE WHEN i.logo IS NOT NULL THEN i.id
+       CASE WHEN (SELECT json_extract(value, '$.title_logos') FROM settings WHERE key = 'server') = 0 THEN NULL
+            WHEN i.logo IS NOT NULL THEN i.id
             WHEN i.kind = 'season' AND p.logo IS NOT NULL THEN p.id
             WHEN i.kind = 'episode' AND gp.logo IS NOT NULL THEN gp.id END AS logo_of,
        CASE WHEN i.logo IS NOT NULL THEN i.logo_aspect
@@ -127,6 +128,7 @@ pub struct ItemRow {
     pub grandparent_updated_at: Option<i64>,
     /// The item whose title logo this one shows: its own, or a season's or
     /// an episode's show's.
+    /// `None` for every item while title logos are turned off.
     pub logo_of: Option<i64>,
     /// That logo's width over its height, once measured (0: unknown).
     pub logo_aspect: Option<f64>,

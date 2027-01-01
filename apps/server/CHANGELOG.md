@@ -15,7 +15,8 @@ describes how they are made.
   has one; an administrator picks another with Choose title logo. Logos
   come from TMDB, else TheTVDB or fanart.tv (with its key), and a
   `clearlogo.png` beside the media wins over them; Plex and Jellyfin apps
-  and tools see and set them too.
+  and tools see and set them too. Settings → Metadata → Title logos turns them
+  off.
 - Movies and shows made in the languages you choose keep their titles and
   summaries in them (Settings → Metadata → Keep original language).
 - Webhooks tell Discord, Slack, Telegram, ntfy, Gotify, Home Assistant or your

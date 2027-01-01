@@ -65,7 +65,8 @@ You can also keep pictures
 
 A title logo is the title drawn as a picture. Apps show it on the title's page
 and in Home's banner, and the plain title when there is none in your language. A
-title you edit gets no logo by itself.
+title you edit gets no logo by itself. To see plain titles everywhere, turn off
+**Settings → Metadata → Title logos**.
 
 ## Set the default version
 

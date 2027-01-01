@@ -1837,3 +1837,23 @@ async fn a_title_kept_original_has_its_logo_in_that_language() {
     rescan(&app, &admin, lib).await;
     assert_eq!(logo_of(&app, film).await, Some(swedish));
 }
+
+/// Turned off, a title matched meanwhile has no logo looked for; turned on,
+/// it gets one without being matched again.
+#[tokio::test]
+async fn title_logos_turned_off_are_looked_for_once_on_again() {
+    let (app, tmdb, admin, lib) = world().await;
+    let blob = stored(&app, &tmdb_logo("original", "arrival-en.png"), logo_png(400, 100)).await;
+    app.media_file("movies/Arrival (2016).mkv", 1024);
+    app.put("/api/settings", &admin, json!({"title_logos": false})).await;
+    use_key(&app, &admin, KEY).await;
+    rescan(&app, &admin, lib).await;
+    let arrival = app.ids(lib, &admin).await["Arrival"];
+    assert_eq!(logo_of(&app, arrival).await, None);
+    assert!(!tmdb.requested("/movie/329865?").is_empty(), "matched");
+
+    app.put("/api/settings", &admin, json!({"title_logos": true})).await;
+    app.wait_for_scans().await;
+    assert_eq!(logo_of(&app, arrival).await, Some(blob));
+    assert!(app.get(&format!("/api/items/{arrival}"), &admin).await.body["logo_url"].is_string());
+}
