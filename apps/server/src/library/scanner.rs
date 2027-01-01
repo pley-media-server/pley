@@ -2808,6 +2808,12 @@ const ORPHANS: &str =
     "SELECT id FROM items WHERE library_id = ? AND kind IN ('movie', 'episode', 'track', 'part', 'extra')
      AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = items.id)";
 
+/// What an item holds but for bonus material, through the index of parents:
+/// statistics from before the library had seasons or albums (of movies alone,
+/// which have no parent) have SQLite go through every item for each of them.
+const CHILDREN: &str =
+    "SELECT 1 FROM items c INDEXED BY items_parent WHERE c.parent_id = items.id AND c.kind != 'extra'";
+
 /// Removes the items left without files: titles, then the containers left
 /// empty. What people watched of the movies and episodes that go is kept a
 /// while ([`super::gone`]). A container whose titles were all renamed or
@@ -2839,7 +2845,7 @@ async fn cleanup_orphans(
             let Some(into) = into else { continue };
             let left: bool = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
                 "SELECT EXISTS (SELECT 1 FROM items WHERE id = ? AND kind IN {kinds}
-                     AND NOT EXISTS (SELECT 1 FROM items c WHERE c.parent_id = items.id AND c.kind != 'extra'))
+                     AND NOT EXISTS ({CHILDREN}))
                     AND EXISTS (SELECT 1 FROM items WHERE id = ?)"
             )))
             .bind(from)
@@ -2862,7 +2868,7 @@ async fn cleanup_orphans(
         }
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "DELETE FROM items WHERE library_id = ? AND kind IN {kinds}
-             AND NOT EXISTS (SELECT 1 FROM items c WHERE c.parent_id = items.id AND c.kind != 'extra')"
+             AND NOT EXISTS ({CHILDREN})"
         )))
         .bind(library_id)
         .execute(&mut *conn)
@@ -2872,16 +2878,18 @@ async fn cleanup_orphans(
 }
 
 async fn update_counts(conn: &mut SqliteConnection, library_id: i64) -> sqlx::Result<()> {
-    // `+kind`: children are counted through the parent indexes. Before the
-    // first `PRAGMA optimize` SQLite would otherwise go through every episode
-    // of the library for each show (seconds of holding the writer).
+    // `+kind` and `INDEXED BY`: children are counted through the parent
+    // indexes. Before the first `PRAGMA optimize`, or with the statistics of
+    // a library of movies alone, SQLite would otherwise go through every
+    // episode of the library for each show (seconds of holding the writer).
     // Only counts that changed are written: every write to an item makes
     // apps fetch the library's listings again (see `listing_versions`).
     let statements = [
         "UPDATE items SET leaf_count = c.leaves, child_count = c.children
          FROM (SELECT p.id,
                  (SELECT COUNT(*) FROM items e WHERE e.grandparent_id = p.id AND +e.kind = 'episode') AS leaves,
-                 (SELECT COUNT(*) FROM items s WHERE s.parent_id = p.id AND +s.kind = 'season') AS children
+                 (SELECT COUNT(*) FROM items s INDEXED BY items_parent
+                  WHERE s.parent_id = p.id AND +s.kind = 'season') AS children
                FROM items p WHERE p.library_id = ? AND p.kind = 'show') AS c
          WHERE items.id = c.id AND (items.leaf_count IS NOT c.leaves OR items.child_count IS NOT c.children)",
         "UPDATE items SET leaf_count = c.leaves
@@ -2897,7 +2905,7 @@ async fn update_counts(conn: &mut SqliteConnection, library_id: i64) -> sqlx::Re
         "UPDATE items SET leaf_count = c.leaves, duration_ms = c.duration
          FROM (SELECT p.id,
                  (SELECT COUNT(*) FROM items t WHERE t.parent_id = p.id) AS leaves,
-                 (SELECT SUM(t.duration_ms) FROM items t WHERE t.parent_id = p.id) AS duration
+                 (SELECT SUM(t.duration_ms) FROM items t INDEXED BY items_parent WHERE t.parent_id = p.id) AS duration
                FROM items p WHERE p.library_id = ? AND p.kind IN ('album', 'audiobook')) AS c
          WHERE items.id = c.id AND (items.leaf_count IS NOT c.leaves OR items.duration_ms IS NOT c.duration)",
     ];
