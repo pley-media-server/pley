@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_kind">Audiolibro</string>
+    <string name="book_group">Audiolibri</string>
+    <string name="book_not_found">Libro non trovato</string>
+    <string name="book_failed">Impossibile caricare questo libro</string>
+    <string name="book_nothing_to_play">Niente da riprodurre: questo libro non ha parti.</string>
+    <string name="book_play">Ascolta</string>
+    <string name="book_by">Di %1$s</string>
+    <string name="book_read_by">Letto da %1$s</string>
+    <string name="book_series_place">%1$s, libro %2$s</string>
+    <string name="book_and">e</string>
+    <string name="book_resume">Riprendi</string>
+    <string name="book_listen_again">Ascolta di nuovo</string>
+    <string name="book_pause">Pausa</string>
+    <string name="book_from_start">Dall’inizio</string>
+    <string name="book_mark_finished">Segna come finito</string>
+    <string name="book_mark_unfinished">Segna come non finito</string>
+    <string name="book_parts">Parti</string>
+    <string name="book_chapters">Capitoli</string>
+    <string name="book_chapter">Capitolo %1$d</string>
+    <string name="book_heard">Terminata</string>
+    <string name="book_up_to">Sei a %1$s</string>
+    <string name="book_percent_heard">%1$s ascoltato</string>
+    <string name="book_speed">Velocità</string>
+    <string name="book_speed_value">Velocità %1$s</string>
+    <string name="book_back">Indietro di 15 secondi</string>
+    <string name="book_forward">Avanti di 30 secondi</string>
+    <plurals name="book_count_parts">
+        <item quantity="one">%1$,d parte</item>
+        <item quantity="many">%1$,d di parti</item>
+        <item quantity="other">%1$,d parti</item>
+    </plurals>
+    <plurals name="library_entry_books">
+        <item quantity="one">%1$,d libro</item>
+        <item quantity="many">%1$,d di libri</item>
+        <item quantity="other">%1$,d libri</item>
+    </plurals>
+</resources>

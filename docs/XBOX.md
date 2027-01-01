@@ -402,7 +402,7 @@ The first one is made by hand in Partner Center.
 | Privacy policy | [PRIVACY.md](../PRIVACY.md)'s address (10.5.1) |
 | Accessibility declarations | Say what the app does: it reads pages, focus and messages through Narrator. The Store's own claim of screen reader support is for an app that has gone through [Microsoft's checklist](https://learn.microsoft.com/windows/apps/design/accessibility/accessibility-checklist) on a console |
 | Age ratings | The IARC questionnaire: the app plays what its user has, and offers nothing of its own (11.11) |
-| Store listing | A screenshot, a poster and box art, better with four screenshots, the app tile icon and the super hero art. All are PNGs. With the listing's export and import, the ten languages go in as one CSV file |
+| Store listing | A screenshot, a poster and box art, better with four screenshots, the app tile icon and the super hero art. All are PNGs. With the listing's export and import, the eleven languages go in as one CSV file |
 
 ### Later submissions
 

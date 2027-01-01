@@ -47,7 +47,9 @@ use crate::transcoder::{Transcoder, TranscoderError};
 use crate::util::{Pace, normalize_key, now, path_str, sort_title};
 
 const PROBE_CONCURRENCY: usize = 6;
-const WRITE_BATCH: usize = 64;
+/// Files read saved per transaction: each transaction writes the same pages of
+/// the indexes again, and holds the writer for as long as it takes.
+const WRITE_BATCH: usize = 256;
 /// Rows changed per transaction when a scan applies what changed.
 const CHANGE_BATCH: usize = 500;
 /// How often, at most, a scan writing titles has the query planner's
@@ -1194,8 +1196,8 @@ impl Scanner {
         let mut totals = Totals { removed: removed.len() as u64, ..Default::default() };
         let total = to_process.len() as u64;
         self.set_status(lib, ScanPhase::Probing, 0, total);
-        // Probes and writes take turns: the time spent writing is taken out
-        // of the probing time.
+        // Probes go on during the writes: the probing time is what they take
+        // beyond those.
         phase = Instant::now();
         let mut writing = Duration::ZERO;
         // (Not for `.strm` files, which a scan doesn't probe, nor for files
@@ -1276,27 +1278,42 @@ impl Scanner {
             }))
             .buffer_unordered(PROBE_CONCURRENCY);
 
-            while let Some(result) = results.next().await {
-                batch.push(result);
-                processed += 1;
-                if batch.len() >= WRITE_BATCH || last_flush.elapsed() > Duration::from_millis(750) {
-                    let flushing = Instant::now();
-                    self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
-                    if last_statistics.elapsed() > STATISTICS_EVERY {
-                        self.db.optimize().await;
-                        last_statistics = Instant::now();
+            // The next files are read while those read are written: at most
+            // another batch waits for the database.
+            let (read, mut to_write) = mpsc::channel(WRITE_BATCH);
+            let reading = async move {
+                while let Some(result) = results.next().await {
+                    if read.send(result).await.is_err() {
+                        break;
                     }
-                    writing += flushing.elapsed();
-                    last_flush = Instant::now();
                 }
-                if last_emit.elapsed() > Duration::from_millis(400) {
-                    self.set_status(lib, ScanPhase::Probing, processed, total);
-                    last_emit = Instant::now();
+                anyhow::Ok(())
+            };
+            let writes = async {
+                while let Some(result) = to_write.recv().await {
+                    batch.push(result);
+                    processed += 1;
+                    if batch.len() >= WRITE_BATCH || last_flush.elapsed() > Duration::from_millis(750) {
+                        let flushing = Instant::now();
+                        self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
+                        if last_statistics.elapsed() > STATISTICS_EVERY {
+                            self.db.optimize().await;
+                            last_statistics = Instant::now();
+                        }
+                        writing += flushing.elapsed();
+                        last_flush = Instant::now();
+                    }
+                    if last_emit.elapsed() > Duration::from_millis(400) {
+                        self.set_status(lib, ScanPhase::Probing, processed, total);
+                        last_emit = Instant::now();
+                    }
                 }
-            }
-            let flushing = Instant::now();
-            self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
-            writing += flushing.elapsed();
+                let flushing = Instant::now();
+                self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
+                writing += flushing.elapsed();
+                anyhow::Ok(())
+            };
+            tokio::try_join!(reading, writes)?;
         }
         self.set_status(lib, ScanPhase::Probing, processed, total);
         phases.probe = phase.elapsed().saturating_sub(writing);
@@ -1583,7 +1600,7 @@ impl Scanner {
                 }
                 (None, None) => None,
             };
-            let written = writer.write(&mut tx, &file, outcome).await;
+            let written = writer.write(&mut tx, &file, outcome, is_new).await;
             if written.is_ok() && (file.hinted.is_some() || !is_new) {
                 sqlx::query(
                     "UPDATE media_files SET hinted = ?1 WHERE library_id = ?2 AND path = ?3 AND hinted IS NOT ?1",
@@ -1770,13 +1787,15 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// Writes `file` and the item it is in, whose id it gives (none for
-    /// bonus material whose movie or show isn't in the library yet).
+    /// Writes `file`, new to the library or not, and the item it is in, whose
+    /// id it gives (none for bonus material whose movie or show isn't in the
+    /// library yet).
     async fn write(
         &mut self,
         conn: &mut SqliteConnection,
         file: &FoundFile,
         outcome: ProbeOutcome,
+        is_new: bool,
     ) -> anyhow::Result<Option<i64>> {
         let (info, probed, link, as_it_is) = match outcome {
             ProbeOutcome::Ok(info) => (Some(*info), true, None, None),
@@ -1819,7 +1838,13 @@ impl<'a> Writer<'a> {
                 Some(key) => {
                     upsert_link(conn, self.library_id, item_id, file, key.as_deref(), &subs, self.force).await?
                 }
-                None => upsert_file(conn, self.library_id, item_id, file, info.as_ref(), &subs, probed).await?,
+                None => {
+                    // Only a file there before has markers, of a cut it may no longer be.
+                    if !is_new {
+                        forget_other_cut(conn, self.library_id, file, info.as_ref()).await?;
+                    }
+                    upsert_file(conn, self.library_id, item_id, file, info.as_ref(), &subs, probed).await?
+                }
             }
             return Ok(Some(item_id));
         };
@@ -1834,7 +1859,10 @@ impl<'a> Writer<'a> {
             Some(key) => {
                 upsert_link(&mut both, self.library_id, item_id, file, key.as_deref(), &subs, self.force).await?
             }
-            None => upsert_file(&mut both, self.library_id, item_id, file, info.as_ref(), &subs, probed).await?,
+            None => {
+                forget_other_cut(&mut both, self.library_id, file, info.as_ref()).await?;
+                upsert_file(&mut both, self.library_id, item_id, file, info.as_ref(), &subs, probed).await?
+            }
         }
         both.commit().await?;
         self.relinked.insert(id);
@@ -2346,6 +2374,18 @@ async fn upsert_item(conn: &mut SqliteConnection, library_id: i64, item: &NewIte
     .await
 }
 
+/// See [`crate::markers::forget_other_cut`].
+async fn forget_other_cut(
+    conn: &mut SqliteConnection,
+    library_id: i64,
+    file: &FoundFile,
+    info: Option<&MediaInfo>,
+) -> sqlx::Result<()> {
+    let duration_ms = info.and_then(|i| i.duration_ms);
+    crate::markers::forget_other_cut(conn, library_id, &path_str(&file.path), (file.size, file.mtime), duration_ms)
+        .await
+}
+
 async fn upsert_file(
     conn: &mut SqliteConnection,
     library_id: i64,
@@ -2360,8 +2400,6 @@ async fn upsert_file(
     let container = info
         .and_then(|i| i.container.clone())
         .or_else(|| file.path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()));
-    let (path, duration_ms) = (path_str(&file.path), info.and_then(|i| i.duration_ms));
-    crate::markers::forget_other_cut(conn, library_id, &path, (file.size, file.mtime), duration_ms).await?;
     let now = now();
     sqlx::query(
         "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, container, duration_ms, bitrate, width,
@@ -2381,11 +2419,11 @@ async fn upsert_file(
     )
     .bind(item_id)
     .bind(library_id)
-    .bind(path)
+    .bind(path_str(&file.path))
     .bind(file.size)
     .bind(file.mtime)
     .bind(container)
-    .bind(duration_ms)
+    .bind(info.and_then(|i| i.duration_ms))
     .bind(info.and_then(|i| i.bitrate))
     .bind(video.and_then(|v| v.width))
     .bind(video.and_then(|v| v.height))
@@ -2772,6 +2810,12 @@ const ORPHANS: &str =
     "SELECT id FROM items WHERE library_id = ? AND kind IN ('movie', 'episode', 'track', 'part', 'extra')
      AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = items.id)";
 
+/// What an item holds but for bonus material, through the index of parents:
+/// statistics from before the library had seasons or albums (of movies alone,
+/// which have no parent) have SQLite go through every item for each of them.
+const CHILDREN: &str =
+    "SELECT 1 FROM items c INDEXED BY items_parent WHERE c.parent_id = items.id AND c.kind != 'extra'";
+
 /// Removes the items left without files: titles, then the containers left
 /// empty. What people watched of the movies and episodes that go is kept a
 /// while ([`super::gone`]). A container whose titles were all renamed or
@@ -2803,7 +2847,7 @@ async fn cleanup_orphans(
             let Some(into) = into else { continue };
             let left: bool = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
                 "SELECT EXISTS (SELECT 1 FROM items WHERE id = ? AND kind IN {kinds}
-                     AND NOT EXISTS (SELECT 1 FROM items c WHERE c.parent_id = items.id AND c.kind != 'extra'))
+                     AND NOT EXISTS ({CHILDREN}))
                     AND EXISTS (SELECT 1 FROM items WHERE id = ?)"
             )))
             .bind(from)
@@ -2826,7 +2870,7 @@ async fn cleanup_orphans(
         }
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "DELETE FROM items WHERE library_id = ? AND kind IN {kinds}
-             AND NOT EXISTS (SELECT 1 FROM items c WHERE c.parent_id = items.id AND c.kind != 'extra')"
+             AND NOT EXISTS ({CHILDREN})"
         )))
         .bind(library_id)
         .execute(&mut *conn)
@@ -2836,16 +2880,18 @@ async fn cleanup_orphans(
 }
 
 async fn update_counts(conn: &mut SqliteConnection, library_id: i64) -> sqlx::Result<()> {
-    // `+kind`: children are counted through the parent indexes. Before the
-    // first `PRAGMA optimize` SQLite would otherwise go through every episode
-    // of the library for each show (seconds of holding the writer).
+    // `+kind` and `INDEXED BY`: children are counted through the parent
+    // indexes. Before the first `PRAGMA optimize`, or with the statistics of
+    // a library of movies alone, SQLite would otherwise go through every
+    // episode of the library for each show (seconds of holding the writer).
     // Only counts that changed are written: every write to an item makes
     // apps fetch the library's listings again (see `listing_versions`).
     let statements = [
         "UPDATE items SET leaf_count = c.leaves, child_count = c.children
          FROM (SELECT p.id,
                  (SELECT COUNT(*) FROM items e WHERE e.grandparent_id = p.id AND +e.kind = 'episode') AS leaves,
-                 (SELECT COUNT(*) FROM items s WHERE s.parent_id = p.id AND +s.kind = 'season') AS children
+                 (SELECT COUNT(*) FROM items s INDEXED BY items_parent
+                  WHERE s.parent_id = p.id AND +s.kind = 'season') AS children
                FROM items p WHERE p.library_id = ? AND p.kind = 'show') AS c
          WHERE items.id = c.id AND (items.leaf_count IS NOT c.leaves OR items.child_count IS NOT c.children)",
         "UPDATE items SET leaf_count = c.leaves
@@ -2861,7 +2907,7 @@ async fn update_counts(conn: &mut SqliteConnection, library_id: i64) -> sqlx::Re
         "UPDATE items SET leaf_count = c.leaves, duration_ms = c.duration
          FROM (SELECT p.id,
                  (SELECT COUNT(*) FROM items t WHERE t.parent_id = p.id) AS leaves,
-                 (SELECT SUM(t.duration_ms) FROM items t WHERE t.parent_id = p.id) AS duration
+                 (SELECT SUM(t.duration_ms) FROM items t INDEXED BY items_parent WHERE t.parent_id = p.id) AS duration
                FROM items p WHERE p.library_id = ? AND p.kind IN ('album', 'audiobook')) AS c
          WHERE items.id = c.id AND (items.leaf_count IS NOT c.leaves OR items.duration_ms IS NOT c.duration)",
     ];

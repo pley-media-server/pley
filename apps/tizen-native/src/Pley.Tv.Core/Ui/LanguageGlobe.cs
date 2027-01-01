@@ -31,7 +31,7 @@ public sealed class LanguageGlobe
     /// <summary>The list's title: "Choose a language".</summary>
     public static string Title => Strings.T("signin.language.choose");
 
-    /// <summary>Automatic, then each language in itself: English, Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어.</summary>
+    /// <summary>Automatic, then each language in itself: English, Français, Español, Italiano, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어.</summary>
     public IReadOnlyList<LanguageChoice> Choices
     {
         get

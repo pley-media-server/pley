@@ -1,0 +1,20 @@
+{
+  "hero": {
+    "info": "Info"
+  },
+  "states": {
+    "failed": "Impossibile caricare la tua Home",
+    "noLibraries": "Ancora nessuna libreria",
+    "noLibrariesBody": "Chiedi al proprietario del server di aggiungere una libreria.",
+    "scanning": "Scansione delle tue librerie…",
+    "scanningBody": "I nuovi elementi compariranno qui appena verranno trovati.",
+    "empty": "Ancora niente qui",
+    "emptyBody": "Le tue librerie sono vuote. Aggiungi contenuti alle loro cartelle e avvia una scansione."
+  },
+  "comesNext": "Questa pagina arriverà presto nell’app nativa.",
+  "featured": {
+    "newIn": "Novità in {{library}}",
+    "new": "Novità",
+    "onList": "Nella tua lista"
+  }
+}

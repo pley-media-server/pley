@@ -386,7 +386,7 @@ behind it.
   - **Language** (first on iPhone and iPad, the General tab on the Mac,
     under the profile on Apple TV): the account's language, Automatic
     ("Automatic (Français)": the language it stands for here, named in
-    itself) or English, Français, Español, Deutsch, Polski, Türkçe,
+    itself) or English, Français, Español, Italiano, Deutsch, Polski, Türkçe,
     简体中文, 繁體中文, 日本語, 한국어, saved on the server for every device it signs in on
     ([Languages](#languages)).
   - **Date format** and **Time format** (right after Language): how dates
@@ -2261,7 +2261,7 @@ another drops it.
 
 ## Languages
 
-Pley for Apple is in English, French, Spanish, German, Polish, Turkish,
+Pley for Apple is in English, French, Spanish, Italian, German, Polish, Turkish,
 Simplified and Traditional Chinese, Japanese and Korean, as the web app and the Android app are, and
 says a thing the way they do. Apple's catalogs name the two Chineses `zh-Hans`
 and `zh-Hant`; the account's language goes to the server as `zh-CN` and
@@ -2333,11 +2333,11 @@ language.
 How it works:
 
 - **Words** are in String Catalogs (`Localizable.xcstrings`), English the
-  source and the key, with French, Spanish, German, Polish, Turkish, both
+  source and the key, with French, Spanish, Italian, German, Polish, Turkish, both
   Chineses, Japanese and Korean: one for each app target (`Pley/`, `tvOS/`, `TopShelf/`) and one
   for each PleyKit module with words, which `Package.swift` processes and its code
   finds in `Bundle.module`. Counts use the catalogs' plural variations:
-  French and Spanish have `one`, `many` and `other`; Chinese, Japanese and
+  French, Spanish and Italian have `one`, `many` and `other`; Chinese, Japanese and
   Korean have only `other`, a Japanese counter following the number
   ("3本"); Polish has `one`, `few` (2–4, 22–24…), `many` (5–21, 25–31…)
   and `other` (fractions); German and Turkish have `one` and `other`, as
@@ -2373,9 +2373,9 @@ How it works:
   and a separator, are `Text(verbatim:)`, so they aren't catalog keys.
 - **Top Shelf** reads the language the app saved with its row.
 - **The check**, `scripts/check-strings.py`, fails on a catalog entry
-  without its French, Spanish, German, Polish, Turkish, Chinese, Japanese
+  without its French, Spanish, Italian, German, Polish, Turkish, Chinese, Japanese
   or Korean, a missing plural form (the forms each language needs: `one`,
-  `many`, `other` for French and Spanish, only `other` for Chinese,
+  `many`, `other` for French, Spanish and Italian, only `other` for Chinese,
   Japanese and Korean, `one`, `few`,
   `many`, `other` for Polish, `one` and `other` for German and Turkish),
   placeholders that differ from the English, or a stale entry; given the
@@ -2466,8 +2466,8 @@ simulators for a long time ([UI tests](#ui-tests)).
 
 The String Catalogs are checked by `scripts/check-strings.py`: every key
 has a French, a Spanish, a Simplified and a Traditional Chinese, a Polish,
-a German, a Turkish, a Japanese and a Korean translation, every plural form each language needs
-(`one`, `many`, `other` for French and Spanish, only `other` for Chinese, Japanese and Korean,
+an Italian, a German, a Turkish, a Japanese and a Korean translation, every plural form each language needs
+(`one`, `many`, `other` for French, Spanish and Italian, only `other` for Chinese, Japanese and Korean,
 `one`, `few`, `many`, `other` for Polish, `one` and `other` for German and
 Turkish) and the
 same placeholders as the English, and no entry is stale. Given the derived

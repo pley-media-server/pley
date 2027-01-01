@@ -220,6 +220,14 @@ describe("dates in the other languages", () => {
     expect(writeDate(day("2026-12-05"), "weekday", "auto")).toBe("Sa., 5. Dez.");
   });
 
+  it("writes Italian's Automatic as Italian does, day first", async () => {
+    await setLanguage("it");
+    expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("5 dic 2026");
+    expect(writeDate(day("2026-12-05"), "long", "auto")).toBe("5 dicembre 2026");
+    expect(writeDate(day("2026-12-05"), "weekday", "auto")).toBe("sab 5 dic");
+    expect(writeTime(new Date(2026, 11, 5, 21, 5), true)).toBe("21:05");
+  });
+
   it("writes Turkish's Automatic as Turkish does, day first", async () => {
     await setLanguage("tr");
     expect(writeDate(day("2026-12-05"), "full", "auto")).toBe("5 Ara 2026");

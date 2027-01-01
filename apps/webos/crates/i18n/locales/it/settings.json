@@ -1,0 +1,220 @@
+{
+  "language": {
+    "label": "Lingua",
+    "automatic": "Automatico ({{language}})"
+  },
+  "dateFormat": {
+    "label": "Formato data",
+    "automatic": "Automatico ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Formato ora",
+    "automatic": "Automatico ({{example}})",
+    "hours24": "24 ore ({{example}})",
+    "hours12": "12 ore ({{example}})"
+  },
+  "title": "Impostazioni",
+  "categories": {
+    "profile": "Profilo",
+    "playback": "Riproduzione",
+    "audio": "Audio",
+    "display": "Sottotitoli e schermo",
+    "appearance": "Aspetto",
+    "server": "Server",
+    "diagnostics": "Diagnostica",
+    "about": "Informazioni",
+    "signOut": "Esci"
+  },
+  "saved": "Salvato",
+  "readOnly": "Questo server non consente all’app di modificarli: cambiali sul web",
+  "actions": {
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "back": "Indietro"
+  },
+  "profile": {
+    "managed": "Profilo gestito",
+    "switchProfile": "Cambia profilo",
+    "audioLanguage": "Lingua dell’audio",
+    "subtitles": "Sottotitoli",
+    "subtitleLanguage": "Lingua dei sottotitoli",
+    "fileDefault": "Quella predefinita del file",
+    "sameAsAudio": "La stessa dell’audio",
+    "onTheWeb": "{{value}} · si cambia sul web",
+    "history": "Cronologia di riproduzione",
+    "sortLibraries": "Ordina librerie",
+    "sortLibrariesValue": "Il tuo ordine, su tutti i tuoi dispositivi",
+    "alwaysStartAs": "Avvia sempre come",
+    "usedLast": "Ultimo profilo usato",
+    "manageWeb": "Gestisci il tuo account sul web",
+    "manageWebValue": "Nome, foto, password, PIN, accesso in due passaggi, dispositivi e app"
+  },
+  "subtitleModes": {
+    "off": "Disattivati",
+    "offHint": "I sottotitoli restano disattivati finché non li attivi.",
+    "forced": "Solo per i dialoghi in un’altra lingua",
+    "forcedHint": "Solo sottotitoli forzati, per cartelli e dialoghi in altre lingue.",
+    "foreign": "Quando l’audio è in un’altra lingua",
+    "foreignHint": "I sottotitoli completi compaiono quando l’audio non è nella lingua dei tuoi sottotitoli.",
+    "always": "Sempre",
+    "alwaysHint": "I sottotitoli nella tua lingua compaiono ogni volta che ci sono."
+  },
+  "playback": {
+    "quality": "Qualità",
+    "refresh": {
+      "label": "Adatta la frequenza di aggiornamento",
+      "auto": "Auto",
+      "autoHint": "Per i video di almeno 10 minuti",
+      "always": "Sempre",
+      "alwaysHint": "Per tutti i video",
+      "off": "Disattivato",
+      "offHint": "La TV mantiene la sua frequenza di aggiornamento"
+    },
+    "dolbyVisionHint": "Se disattivato, viene riprodotto come HDR10",
+    "autoplay": "Riproduci automaticamente l’episodio successivo",
+    "autoplayHint": "Dopo un conto alla rovescia di 10 secondi",
+    "details": "Dettagli di riproduzione",
+    "detailsHint": "Mostra sopra il video come viene riprodotto (diretto, remux o transcodifica)",
+    "ownPlayer": "Dolby Vision FEL e TrueHD",
+    "ownPlayerHint": "Sperimentale. TrueHD richiede eARC, l’uscita audio digitale su Pass Through e WOW Orchestra disattivato"
+  },
+  "audio": {
+    "intro": "Dolby Digital, Dolby Digital Plus e Atmos vengono sempre inviati così come sono. Attiva queste opzioni se il tuo ricevitore le supporta; altrimenti Pley converte l’audio.",
+    "trueHd": "Invia Dolby TrueHD inalterato",
+    "trueHdHint": "Solo con un ricevitore che accetta TrueHD dalla TV",
+    "dts": "Invia DTS inalterato",
+    "dtsHint": "Solo con un ricevitore che accetta DTS dalla TV"
+  },
+  "display": {
+    "subtitleSize": "Dimensioni dei sottotitoli",
+    "subtitleBackground": "Sfondo dei sottotitoli",
+    "subtitleFont": "Carattere dei sottotitoli",
+    "subtitlePosition": "Posizione dei sottotitoli",
+    "banner": {
+      "label": "Banner della Home",
+      "hint": "Titoli in evidenza in cima alla Home",
+      "resume": "Cosa guardare dopo",
+      "resumeHint": "Il titolo da continuare",
+      "featured": "Titoli in evidenza",
+      "featuredHint": "Le novità, la tua lista e i più votati, a turno",
+      "off": "Disattivato",
+      "offHint": "La Home si apre sulle sue righe"
+    },
+    "reduceMotion": "Riduci il movimento",
+    "reduceMotionHint": "Niente zoom, scorrimenti o dissolvenze: tutto cambia sul posto",
+    "sizes": {
+      "small": "Piccolo",
+      "normal": "Normale",
+      "large": "Grande",
+      "huge": "Molto grande"
+    },
+    "backgrounds": {
+      "none": "Nessuno",
+      "darkBox": "Riquadro scuro"
+    },
+    "fonts": {
+      "sans": "Sans serif",
+      "serif": "Serif",
+      "monospace": "Monospazio",
+      "casual": "Informale"
+    },
+    "positions": {
+      "bottom": "In basso",
+      "raised": "Un po’ più in alto",
+      "higher": "Più in alto",
+      "highest": "Ancora più in alto"
+    }
+  },
+  "appearance": {
+    "theme": "Tema",
+    "hint": "L’aspetto di Pley per te su questa TV. Ogni profilo ha il suo.",
+    "names": {
+      "midnight": "Mezzanotte",
+      "midday": "Mezzogiorno",
+      "starlight": "Chiaro di stelle",
+      "twilight": "Crepuscolo",
+      "moonlight": "Chiaro di luna",
+      "nightshade": "Belladonna",
+      "greenlight": "Luce verde",
+      "sunshine": "Sole",
+      "blacklight": "Luce nera"
+    },
+    "about": {
+      "midnight": "Luci spente, popcorn pronti",
+      "midday": "Mezzanotte, versione brunch",
+      "starlight": "Champagne senza sbornia",
+      "twilight": "Tramonto senza scottature",
+      "moonlight": "Modalità smoking",
+      "nightshade": "In agguato tra le felci",
+      "greenlight": "Toccare l’erba, ma in casa",
+      "sunshine": "Approvato a merenda",
+      "blacklight": "Zero colori, zero drammi"
+    },
+    "accent": {
+      "title": "Accento",
+      "hint": "Si applica a pulsanti, link e altri elementi in evidenza.",
+      "own": "Predefinito",
+      "names": {
+        "sky": "Cielo",
+        "violet": "Viola",
+        "miami": "Miami",
+        "gold": "Oro",
+        "mint": "Menta",
+        "amber": "Ambra"
+      }
+    }
+  },
+  "server": {
+    "value": "Il server usato da questa TV",
+    "unknown": "Nessun server",
+    "switch": "Cambia server"
+  },
+  "diagnostics": {
+    "open": "Apri la diagnostica",
+    "openValue": "Che cosa decodifica e mostra questa TV, e perché",
+    "frameRate": "Mostra la frequenza dei fotogrammi",
+    "frameRateHint": "In alto mentre qualcosa si muove: fotogrammi al secondo, il fotogramma più lungo e quelli in ritardo",
+    "thisTv": "Questa TV",
+    "app": "App",
+    "plays": "Che cosa riproduce",
+    "checking": "Controllo di ciò che riproduce questa TV…",
+    "failed": "Il controllo di questa TV non è riuscito.",
+    "again": "Controlla di nuovo",
+    "network": "Rete",
+    "address": "Indirizzo",
+    "noNetwork": "Nessuna rete",
+    "server": "Server",
+    "none": "Nessuno",
+    "connection": "Connessione",
+    "noServer": "Nessun server",
+    "unreachable": "Impossibile raggiungere il server",
+    "connected": "Connesso",
+    "log": "Log",
+    "readingLog": "Lettura del log…",
+    "noLog": "Questa TV non conserva alcun log."
+  },
+  "about": {
+    "version": "Versione",
+    "licences": "Licenze open source",
+    "credits": "Titoli di coda",
+    "noLicences": "Nessun testo di licenza",
+    "noNotices": "Questa copia di Pley non include il file NOTICES.txt, che elenca i componenti open source con le loro licenze."
+  },
+  "signOut": {
+    "intro": "Disconnetti questa TV da {{server}}. Per accedere di nuovo ti servirà un nuovo codice di collegamento.",
+    "introNoServer": "Disconnetti questa TV dal server. Per accedere di nuovo ti servirà un nuovo codice di collegamento.",
+    "button": "Esci",
+    "title": "Uscire?",
+    "body": "Uscirai da {{server}}.",
+    "bodyNoServer": "Uscirai dal server.",
+    "deleteData": "Elimina tutti i dati locali",
+    "deleteDataValue": "Tutti i server, gli accessi, le impostazioni e le immagini salvati su questa TV",
+    "deleteTitle": "Eliminare tutti i dati locali?",
+    "deleteBody": "Pley dimentica tutti i server, gli accessi, le impostazioni e le immagini salvati su questa TV, come dopo una nuova installazione.",
+    "delete": "Elimina"
+  },
+  "web": {
+    "title": "Gestisci il tuo account sul web",
+    "body": "Scansiona il codice con il telefono o vai a questo indirizzo su un telefono o computer della stessa rete:"
+  }
+}

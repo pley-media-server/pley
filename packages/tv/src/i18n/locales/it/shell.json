@@ -1,0 +1,20 @@
+{
+  "rail": {
+    "search": "Cerca",
+    "home": "Home",
+    "discover": "Scopri",
+    "live": "TV in diretta",
+    "libraries": "Librerie",
+    "playlists": "Playlist",
+    "collections": "Collezioni",
+    "nowPlaying": "In riproduzione",
+    "settings": "Impostazioni",
+    "profiles": "Profili",
+    "switchProfile": "Cambia profilo"
+  },
+  "offline": "Pley è offline",
+  "exit": {
+    "title": "Uscire da Pley?",
+    "exit": "Esci"
+  }
+}

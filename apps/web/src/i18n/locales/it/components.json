@@ -1,0 +1,331 @@
+{
+  "accessFields": {
+    "libraries": "Librerie",
+    "allLibraries": "Tutte le librerie",
+    "onlySome": "Solo alcune",
+    "includesLater": "Include le librerie che aggiungerai in seguito.",
+    "noLibraries": "Ancora nessuna libreria.",
+    "ageLimit": "Limite di età",
+    "mode": {
+      "none": "Nessun limite",
+      "rating": "Per classificazione",
+      "age": "Per età",
+      "birthday": "Per compleanno"
+    },
+    "age": "Età",
+    "ratingSystem": "Sistema di classificazione",
+    "rating": "Classificazione",
+    "ratingOption": "{{rating}} ({{age}} anni)",
+    "noLimitHint": "Tutti i film e le serie, classificati o no.",
+    "ratingHint": "Titoli adatti a chi ha {{age}} anni: {{rating}} e classificazioni più leggere, di qualsiasi Paese.",
+    "ageHint": "Titoli adatti a chi ha {{age}} anni, secondo le classificazioni di qualsiasi Paese.",
+    "ratingHintAllAges": "Solo titoli per tutti, come {{rating}}, di qualsiasi Paese.",
+    "ageHintAllAges": "Solo titoli per tutti, secondo le classificazioni di qualsiasi Paese.",
+    "birthMonth": "Mese di nascita",
+    "birthYear": "Anno",
+    "birthdayHint": "Il limite sale ogni anno il 1° {{month}} e termina a {{end}}.",
+    "grownUpHint": "Nessun limite: ha almeno {{age}} anni.",
+    "exceptions": "Eccezioni",
+    "exceptionsHint": "In base alle etichette dei titoli, che imposti in Modifica dettagli di un titolo.",
+    "exceptionsNone": "Nessuna",
+    "exceptionsShown_one": "{{count, number}} etichetta sempre mostrata",
+    "exceptionsShown_many": "{{count, number}} di etichette sempre mostrate",
+    "exceptionsShown_other": "{{count, number}} etichette sempre mostrate",
+    "exceptionsHidden_one": "{{count, number}} etichetta mai mostrata",
+    "exceptionsHidden_many": "{{count, number}} di etichette mai mostrate",
+    "exceptionsHidden_other": "{{count, number}} etichette mai mostrate",
+    "exceptionsAdd": "Aggiungi",
+    "exceptionsChange": "Cambia",
+    "showLabels": "Mostra sempre",
+    "showLabelsHint": "I titoli con una di queste etichette vengono mostrati anche oltre il limite di età.",
+    "hideLabels": "Non mostrare mai",
+    "hideLabelsHint": "I titoli con una di queste etichette non vengono mai mostrati, qualunque sia la loro classificazione.",
+    "removeLabel": "Rimuovi {{label}}",
+    "inBoth": "Un’etichetta non può essere sempre mostrata e mai mostrata insieme: {{labels}}.",
+    "unrated": {
+      "title": "I film senza classificazione sono nascosti",
+      "text": "Senza una chiave TMDB, solo i file NFO danno una classificazione ai film. <settings>Aggiungi una chiave TMDB</settings>"
+    }
+  },
+  "labelPicker": {
+    "placeholder": "Aggiungi un’etichetta",
+    "titles_one": "{{count, number}} titolo",
+    "titles_many": "{{count, number}} di titoli",
+    "titles_other": "{{count, number}} titoli",
+    "inRules": "Nelle eccezioni",
+    "create": "Aggiungi “{{label}}”",
+    "suggestions": "Suggerimenti"
+  },
+  "addToCollection": {
+    "title": "Aggiungi a una collezione",
+    "placeholder": "Nuova collezione",
+    "nameLabel": "Nome della nuova collezione",
+    "empty": "Questa libreria non ha ancora collezioni: scrivi un nome qui sopra.",
+    "alreadyIn": "Già in questa collezione"
+  },
+  "addToPlaylist": {
+    "title": "Aggiungi a una playlist",
+    "nothingToAdd": "Niente da aggiungere",
+    "addedItems_one": "{{count}} elemento aggiunto a {{title}}",
+    "addedItems_many": "{{count}} di elementi aggiunti a {{title}}",
+    "addedItems_other": "{{count}} elementi aggiunti a {{title}}",
+    "newMusic": "Nuova playlist musicale",
+    "newVideo": "Nuova playlist video",
+    "nameLabel": "Nome della nuova playlist",
+    "emptyMusic": "Ancora nessuna playlist musicale: scrivi un nome qui sopra.",
+    "emptyVideo": "Ancora nessuna playlist video: scrivi un nome qui sopra."
+  },
+  "appDownloads": {
+    "place": "Server e download",
+    "preparing": "Preparazione sul server",
+    "preparingPercent": "Preparazione sul server · {{percent}}%",
+    "waiting": "In attesa della risposta del server",
+    "queued": "In attesa del proprio turno",
+    "progress": "{{received}} di {{size}}",
+    "percent": "{{percent}}%",
+    "saved": "{{name}} salvato nella tua cartella Download",
+    "failed": "Impossibile scaricare {{name}}. {{error}}",
+    "already": "{{name}} è già tra i download",
+    "done": "Download completato: {{name}}",
+    "downloading": "Download di {{name}}",
+    "downloadingFiles_one": "Download di {{count}} file",
+    "downloadingFiles_many": "Download di {{count}} di file",
+    "downloadingFiles_other": "Download di {{count}} file",
+    "panel": "Download",
+    "hint": "I download si riproducono da “{{place}}” nel menu dell’account, anche senza il server.",
+    "why": {
+      "notMedia": "Pley conserva solo file audio e video.",
+      "notSaved": "Impossibile salvare il file.",
+      "invalidAddress": "L’indirizzo di questo server non è valido.",
+      "noAnswer": "Il server non ha risposto.",
+      "namedOtherwise": "Qui il server si presenta con un altro nome: controlla il proxy che ha davanti.",
+      "anotherDevice": "All’indirizzo di questo server risponde un altro dispositivo.",
+      "notOnServer": "Questo file non è più sul server.",
+      "signedOut": "Accedi di nuovo al server, poi riscarica il file.",
+      "diskFull": "Il disco è pieno.",
+      "notWritten": "Impossibile scrivere il file: {{detail}}",
+      "cantMake": "Il server non può preparare file per il player di questo computer: aggiornalo.",
+      "notMade": "Il server non è riuscito a prepararlo per questo computer.",
+      "notMadeBecause": "Il server non è riuscito a prepararlo per questo computer: {{detail}}",
+      "unreadable": "La risposta del server non è leggibile.",
+      "busy": "Il server non può prepararlo in questo momento.",
+      "noReply": "Il server non è riuscito a rispondere.",
+      "unreachable": "Impossibile raggiungere il server.",
+      "dropped": "La connessione al server è caduta.",
+      "notSent": "Il server non è riuscito a inviare il file.",
+      "stoppedSending": "Il server ha smesso di inviare il file.",
+      "downloadGone": "Questo download non esiste più.",
+      "notWhole": "Questo download è incompleto."
+    }
+  },
+  "cards": {
+    "playTitle": "Riproduci {{title}}"
+  },
+  "castReceiver": {
+    "playingFrom": "In riproduzione da {{device}}",
+    "anotherDevice": "un altro dispositivo",
+    "switchFailed": "Impossibile passare al profilo del telecomando"
+  },
+  "collectionCard": {
+    "movies_one": "{{count, number}} film",
+    "movies_many": "{{count, number}} di film",
+    "movies_other": "{{count, number}} film",
+    "shows_one": "{{count, number}} serie",
+    "shows_many": "{{count, number}} di serie",
+    "shows_other": "{{count, number}} serie",
+    "titles_one": "{{count, number}} titolo",
+    "titles_many": "{{count, number}} di titoli",
+    "titles_other": "{{count, number}} titoli"
+  },
+  "connectionBanner": {
+    "offline": "Pley è offline",
+    "retrying": "Riconnessione…",
+    "downloads": "Download"
+  },
+  "folderPicker": {
+    "title": "Scegli una cartella",
+    "select": "Seleziona questa cartella",
+    "up": "Sali di un livello",
+    "placeholder": "Digita un percorso, ad es. D:\\Media\\Film o /mnt/media",
+    "pathLabel": "Percorso della cartella",
+    "go": "Vai",
+    "backToTop": "Torna alla radice",
+    "empty": "Nessuna sottocartella qui.",
+    "hint": "Fai clic per aprire una cartella, doppio clic per selezionarla direttamente."
+  },
+  "historyList": {
+    "remove": "Rimuovi dalla cronologia"
+  },
+  "hubRow": {
+    "seeAll": "Vedi tutto"
+  },
+  "listMenu": {
+    "shuffle": "Riproduzione casuale",
+    "addToPlaylist": "Aggiungi a una playlist…",
+    "addToCollection": "Aggiungi a una collezione…",
+    "addToMyList": "Aggiungi a La mia lista",
+    "removeFromMyList": "Rimuovi da La mia lista",
+    "markWatched": "Segna come visto",
+    "markUnwatched": "Segna come non visto",
+    "removeFromContinueWatching": "Rimuovi da Continua a guardare"
+  },
+  "lists": {
+    "addedTo": "Aggiunto a {{title}}",
+    "items_one": "{{count, number}} elemento",
+    "items_many": "{{count, number}} di elementi",
+    "items_other": "{{count, number}} elementi"
+  },
+  "metadataNotice": {
+    "dismiss": "Ignora",
+    "tmdbKey": "Locandine, trame e cast dei film vengono da TMDB, che richiede una chiave API. <settings>Aggiungi una chiave gratuita nelle Impostazioni</settings> per completarli.",
+    "missingKey": "Ancora nessun dettaglio: quelli dei film vengono da TMDB, che richiede una chiave API. <settings>Aggiungi una chiave gratuita nelle Impostazioni</settings>."
+  },
+  "partOfCollections": {
+    "partOf": "Fa parte di"
+  },
+  "passwordInput": {
+    "show": "Mostra password",
+    "hide": "Nascondi password"
+  },
+  "playOn": {
+    "label": "Riproduci su…",
+    "playingOn": "In riproduzione su {{device}}",
+    "starting": "Avvio su {{device}}…",
+    "otherProfile": "{{device}} usa il profilo di {{profile}}: prima passerà al tuo.",
+    "enterPin": "Inserisci il tuo PIN",
+    "pairWith": "Abbina {{device}}",
+    "pairWhy": "Digita il codice mostrato da {{device}}. Poi tutti in casa potranno usarlo per la riproduzione.",
+    "showCodeAgain": "Non vedi il codice? Mostralo di nuovo"
+  },
+  "remote": {
+    "readyToPlay": "Pronto per la riproduzione",
+    "onProfile": "Nel profilo di {{name}}",
+    "liveTv": "TV in diretta",
+    "buttonPlaying_one": "Telecomando, {{count, number}} dispositivo in riproduzione",
+    "buttonPlaying_many": "Telecomando, {{count, number}} di dispositivi in riproduzione",
+    "buttonPlaying_other": "Telecomando, {{count, number}} dispositivi in riproduzione",
+    "buttonReady_one": "Telecomando, {{count, number}} dispositivo pronto per la riproduzione",
+    "buttonReady_many": "Telecomando, {{count, number}} di dispositivi pronti per la riproduzione",
+    "buttonReady_other": "Telecomando, {{count, number}} dispositivi pronti per la riproduzione",
+    "yourDevices": "I tuoi dispositivi",
+    "nothingPlaying": "Niente in riproduzione",
+    "sendHint": "Invia qualcosa qui con Riproduci su…",
+    "noAnswer": "{{device}} non ha risposto.",
+    "audioOn": "Audio su {{device}}",
+    "subtitlesOn": "Sottotitoli su {{device}}",
+    "qualityOn": "Qualità su {{device}}",
+    "subtitlesOff": "Disattivati",
+    "seekOn": "Posizione di riproduzione su {{device}}",
+    "timeOf": "{{position}} di {{duration}}",
+    "progressOn": "Avanzamento su {{device}}",
+    "playOnDevice": "Riproduci su {{device}}",
+    "pauseOnDevice": "Metti in pausa su {{device}}",
+    "pause": "Pausa",
+    "previousChannelOn": "Canale precedente su {{device}}",
+    "nextChannelOn": "Canale successivo su {{device}}",
+    "channel": "Canale",
+    "previousOn": "Precedente su {{device}}",
+    "backOn": "Indietro di 30 secondi su {{device}}",
+    "forwardOn": "Avanti di 30 secondi su {{device}}",
+    "skip": {
+      "intro": "Salta intro",
+      "credits": "Salta titoli di coda"
+    },
+    "skipOn": {
+      "intro": "Salta intro su {{device}}",
+      "credits": "Salta titoli di coda su {{device}}"
+    },
+    "nextOn": "Successivo su {{device}}",
+    "waitingFor": "In attesa di {{device}}",
+    "stopOn": "Interrompi su {{device}}",
+    "stop": "Interrompi",
+    "stopConfirm": "Interrompere la riproduzione su {{device}}?",
+    "programme": "{{title}}, dalle {{start}} alle {{end}}",
+    "next": "A seguire: {{title}}",
+    "googleCast": "Google Cast",
+    "volumeOn": "Volume su {{device}}",
+    "airPlay": "AirPlay"
+  },
+  "requestNotices": {
+    "open": "Apri"
+  },
+  "sidebar": {
+    "main": "Principale",
+    "pleyHome": "Home di Pley",
+    "menu": "Menu",
+    "closeMenu": "Chiudi menu",
+    "home": "Home",
+    "liveTv": "TV in diretta",
+    "libraries": "Librerie",
+    "sortLibraries": "Ordina librerie",
+    "scanning": "Scansione in corso",
+    "addLibrary": "Aggiungi libreria",
+    "noLibraries": "Ancora nessuna libreria.",
+    "settings": "Impostazioni",
+    "discover": "Scopri",
+    "requests": "Richieste",
+    "yourRequests": "Le tue richieste",
+    "waiting": "in attesa",
+    "playlists": "Playlist",
+    "collapse": "Comprimi barra laterale",
+    "expand": "Espandi barra laterale"
+  },
+  "sortLibraries": {
+    "title": "Ordina librerie",
+    "hint": "Il tuo ordine, su tutti i dispositivi dove usi Pley.",
+    "list": "Le tue librerie",
+    "useServerOrder": "Usa l’ordine del server",
+    "backInServerOrder": "Librerie di nuovo nell’ordine del server",
+    "moved": "{{name}} ora è in posizione {{position}} di {{total}}",
+    "movedBack": "{{name}} è di nuovo in posizione {{position}} di {{total}}",
+    "notMoved": "Libreria {{name}} non spostata",
+    "drag": "Trascina per riordinare",
+    "moveUp": "Sposta {{name}} su",
+    "moveDown": "Sposta {{name}} giù"
+  },
+  "starRating": {
+    "label": "La tua valutazione",
+    "stars_one": "{{count, number}} stella",
+    "stars_many": "{{count, number}} di stelle",
+    "stars_other": "{{count, number}} stelle",
+    "notRated": "Senza valutazione",
+    "yourRating": "La tua valutazione: {{stars}}",
+    "rateIt": "Valuta"
+  },
+  "toast": {
+    "dismiss": "Chiudi"
+  },
+  "topBar": {
+    "searchLabel": "Cerca nelle tue librerie",
+    "clearSearch": "Cancella ricerca",
+    "phases": {
+      "queued": "In coda",
+      "walking": "Ricerca dei file",
+      "probing": "Analisi dei file",
+      "metadata": "Recupero dei metadati",
+      "done": "Fine"
+    },
+    "scanLine": "{{library}}: {{phase}}",
+    "scanLinePercent": "{{library}}: {{phase}} {{percent}}%",
+    "scanningLine": "{{library}}: scansione in corso",
+    "scanning": "Scansione di {{library}}",
+    "scanningLibraries_one": "Scansione di {{count}} libreria",
+    "scanningLibraries_many": "Scansione di {{count}} di librerie",
+    "scanningLibraries_other": "Scansione di {{count}} librerie",
+    "accountMenu": "Menu dell’account",
+    "administrator": "Amministratore",
+    "managedProfile": "Profilo gestito",
+    "user": "Utente",
+    "switchProfile": "Cambia profilo",
+    "account": "Account",
+    "settings": "Impostazioni",
+    "switchServer": "Cambia server",
+    "openMenu": "Apri menu",
+    "openMenuWaiting_one": "Apri menu, {{count, number}} richiesta in attesa",
+    "openMenuWaiting_many": "Apri menu, {{count, number}} di richieste in attesa",
+    "openMenuWaiting_other": "Apri menu, {{count, number}} richieste in attesa"
+  },
+  "ui": {
+    "loading": "Caricamento"
+  }
+}

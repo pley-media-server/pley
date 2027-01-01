@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_search_field">Cerca film, serie, persone…</string>
+    <string name="tv_search_recent">Ricerche recenti</string>
+    <string name="tv_search_recent_clear">Cancella</string>
+    <string name="tv_search_empty_title">Cerca nelle tue librerie</string>
+    <string name="tv_search_empty_body">Trova film, serie, episodi, persone, artisti, album, brani e canali della TV in diretta.</string>
+    <string name="tv_search_none_title">Nessun risultato per “%1$s”</string>
+    <string name="tv_search_none_body">Prova a scrivere in un altro modo o con meno parole.</string>
+    <string name="tv_search_failed">Ricerca non riuscita</string>
+    <string name="tv_search_retry">Riprova</string>
+    <string name="tv_search_loading">Ricerca in corso…</string>
+
+    <string name="tv_search_group_people">Persone</string>
+    <string name="tv_search_group_live">TV in diretta</string>
+    <string name="tv_search_group_movies">Film</string>
+    <string name="tv_search_group_shows">Serie</string>
+    <string name="tv_search_group_seasons">Stagioni</string>
+    <string name="tv_search_group_episodes">Episodi</string>
+    <string name="tv_search_group_artists">Artisti</string>
+    <string name="tv_search_group_albums">Album</string>
+    <string name="tv_search_group_tracks">Brani</string>
+</resources>

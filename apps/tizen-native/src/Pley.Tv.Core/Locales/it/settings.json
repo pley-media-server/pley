@@ -1,0 +1,169 @@
+{
+  "language": {
+    "label": "Lingua",
+    "automatic": "Automatico ({{language}})"
+  },
+  "dateFormat": {
+    "label": "Formato data",
+    "automatic": "Automatico ({{example}})"
+  },
+  "timeFormat": {
+    "label": "Formato ora",
+    "automatic": "Automatico ({{example}})",
+    "hours24": "24 ore ({{example}})",
+    "hours12": "12 ore ({{example}})"
+  },
+  "title": "Impostazioni",
+  "categories": {
+    "profile": "Profilo",
+    "playback": "Riproduzione",
+    "audio": "Audio",
+    "display": "Sottotitoli e schermo",
+    "appearance": "Aspetto",
+    "server": "Server",
+    "diagnostics": "Diagnostica",
+    "about": "Informazioni",
+    "signOut": "Esci"
+  },
+  "profile": {
+    "roleManaged": "Profilo gestito",
+    "switchProfile": "Cambia profilo",
+    "audioLanguage": "Lingua dell’audio",
+    "subtitles": "Sottotitoli",
+    "subtitleLanguage": "Lingua dei sottotitoli",
+    "fileDefault": "Quella predefinita del file",
+    "sameAsAudio": "La stessa dell’audio",
+    "changeOnWeb": "si cambia sul web",
+    "readOnly": "Questo server non consente all’app di modificarli: cambiali sul web",
+    "saved": "Salvato",
+    "history": "Cronologia di riproduzione",
+    "sortLibraries": "Ordina librerie",
+    "sortLibrariesValue": "Il tuo ordine, su tutti i tuoi dispositivi",
+    "alwaysStartAs": "Avvia sempre come",
+    "usedLast": "Ultimo profilo usato",
+    "manageWeb": "Gestisci il tuo account sul web",
+    "manageWebValue": "Nome, foto, password, PIN, accesso in due passaggi, dispositivi e app"
+  },
+  "subtitleModes": {
+    "off": "Disattivati",
+    "offHint": "I sottotitoli restano disattivati finché non li attivi.",
+    "forced": "Solo per i dialoghi in un’altra lingua",
+    "forcedHint": "Solo sottotitoli forzati, per cartelli e dialoghi in altre lingue.",
+    "foreign": "Quando l’audio è in un’altra lingua",
+    "foreignHint": "I sottotitoli completi compaiono quando l’audio non è nella lingua dei tuoi sottotitoli.",
+    "always": "Sempre",
+    "alwaysHint": "I sottotitoli nella tua lingua compaiono ogni volta che ci sono."
+  },
+  "web": {
+    "title": "Gestisci il tuo account sul web",
+    "body": "Scansiona il codice con il telefono o vai a questo indirizzo su un telefono o computer della stessa rete:"
+  },
+  "signOut": {
+    "title": "Uscire?",
+    "body": "Uscirai da {{server}}.",
+    "intro": "Disconnetti questa TV da {{server}}. Per accedere di nuovo ti servirà un nuovo codice di collegamento."
+  },
+  "playback": {
+    "quality": "Qualità",
+    "original": "Originale",
+    "originalHint": "Qualità massima. Può interrompersi per caricare se la connessione è lenta.",
+    "automatic": "Automatica",
+    "automaticHint": "Si adatta alle condizioni.",
+    "preset": "{{mbps}} Mbps {{lines}}",
+    "autoplay": "Riproduci automaticamente l’episodio successivo",
+    "autoplayHint": "Dopo un conto alla rovescia di 10 secondi",
+    "details": "Dettagli di riproduzione",
+    "detailsHint": "Mostra sopra il video come viene riprodotto (diretto, remux o transcodifica)"
+  },
+  "audio": {
+    "intro": "Invia l’audio surround alla TV o al ricevitore, o decodificalo qui.",
+    "dtsHd": "DTS-HD e DTS:X",
+    "auto": "Auto",
+    "autoHint": "In base a ciò che la TV o il ricevitore dichiara di riprodurre",
+    "on": "Attivato",
+    "onHint": "Invialo sempre così com’è",
+    "off": "Disattivato",
+    "offHint": "Mai: lo converte Pley"
+  },
+  "display": {
+    "subtitleSize": "Dimensioni dei sottotitoli",
+    "subtitleBackground": "Sfondo dei sottotitoli",
+    "subtitleFont": "Carattere dei sottotitoli",
+    "subtitlePosition": "Posizione dei sottotitoli",
+    "reduceMotion": "Riduci il movimento",
+    "reduceMotionHint": "Niente zoom, scorrimenti o dissolvenze: tutto cambia sul posto",
+    "sizes": {
+      "small": "Piccolo",
+      "normal": "Normale",
+      "large": "Grande",
+      "huge": "Molto grande"
+    },
+    "backgrounds": {
+      "none": "Nessuno",
+      "darkBox": "Riquadro scuro"
+    },
+    "fonts": {
+      "sans": "Sans serif",
+      "serif": "Serif",
+      "monospace": "Monospazio",
+      "casual": "Informale"
+    },
+    "positions": {
+      "bottom": "In basso",
+      "raised": "Un po’ più in alto",
+      "higher": "Più in alto",
+      "highest": "Ancora più in alto"
+    }
+  },
+  "appearance": {
+    "theme": "Tema",
+    "themeHint": "L’aspetto di Pley per te su questa TV. Ogni profilo ha il suo.",
+    "accent": "Accento",
+    "accentHint": "Si applica a pulsanti, link e altri elementi in evidenza.",
+    "own": "Predefinito",
+    "names": {
+      "midnight": "Mezzanotte",
+      "midday": "Mezzogiorno",
+      "starlight": "Chiaro di stelle",
+      "twilight": "Crepuscolo",
+      "moonlight": "Chiaro di luna",
+      "nightshade": "Belladonna",
+      "greenlight": "Luce verde",
+      "sunshine": "Sole",
+      "blacklight": "Luce nera"
+    },
+    "about": {
+      "midnight": "Luci spente, popcorn pronti",
+      "midday": "Mezzanotte, versione brunch",
+      "starlight": "Champagne senza sbornia",
+      "twilight": "Tramonto senza scottature",
+      "moonlight": "Modalità smoking",
+      "nightshade": "In agguato tra le felci",
+      "greenlight": "Toccare l’erba, ma in casa",
+      "sunshine": "Approvato a merenda",
+      "blacklight": "Zero colori, zero drammi"
+    },
+    "accents": {
+      "sky": "Cielo",
+      "violet": "Viola",
+      "miami": "Miami",
+      "gold": "Oro",
+      "mint": "Menta",
+      "amber": "Ambra"
+    }
+  },
+  "server": {
+    "value": "Il server usato da questa TV",
+    "unknown": "Nessun server",
+    "switch": "Cambia server"
+  },
+  "diagnostics": {
+    "open": "Apri la diagnostica",
+    "openValue": "Che cosa decodifica e mostra questa TV, e perché"
+  },
+  "about": {
+    "version": "Versione",
+    "licences": "Licenze open source",
+    "credits": "Titoli di coda"
+  }
+}

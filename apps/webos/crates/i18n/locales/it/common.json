@@ -1,0 +1,29 @@
+{
+  "actions": {
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "open": "Apri",
+    "retry": "Riprova"
+  },
+  "badges": {
+    "live": "IN DIRETTA",
+    "onNow": "IN ONDA ORA",
+    "new": "NUOVO"
+  },
+  "keyboard": {
+    "field": "campo di testo",
+    "shift": "Maiusc",
+    "space": "Spazio",
+    "delete": "Cancella",
+    "system": "Tastiera di sistema",
+    "clear": "Cancella",
+    "done": "Fine"
+  },
+  "pad": {
+    "delete": "Cancella",
+    "ok": "OK"
+  },
+  "stepper": {
+    "okResets": "OK per ripristinare"
+  }
+}

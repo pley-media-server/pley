@@ -22,6 +22,12 @@
             "value" : "Pas assez d’espace sur cet appareil"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spazio insufficiente su questo dispositivo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79,6 +85,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reconnectez-vous au serveur pour télécharger ceci"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi di nuovo al server per scaricarlo"
           }
         },
         "ja" : {
@@ -140,6 +152,12 @@
             "value" : "Le fichier téléchargé a disparu"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file scaricato non c’è più"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -197,6 +215,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur ne peut pas le préparer maintenant : réessayez plus tard"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server non può prepararlo adesso: riprova più tardi"
           }
         },
         "ja" : {
@@ -258,6 +282,12 @@
             "value" : "Le serveur ne peut pas préparer de téléchargements plus légers : choisissez Original dans Réglages → Téléchargements"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server non può preparare download più piccoli: scegli Originale in Impostazioni → Download"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -315,6 +345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur n’a pas pu le préparer pour cet appareil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server non è riuscito a prepararlo per questo dispositivo"
           }
         },
         "ja" : {
@@ -376,6 +412,12 @@
             "value" : "Le serveur n’a pas pu envoyer ce fichier (%@)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server non è riuscito a inviare questo file (%@)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -433,6 +475,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le serveur a cessé de le préparer pour cet appareil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server ha smesso di prepararlo per questo dispositivo"
           }
         },
         "ja" : {
@@ -494,6 +542,12 @@
             "value" : "L’adresse du serveur n’est ni en https ni sur le réseau de votre domicile, le téléchargement a donc été arrêté"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’indirizzo del server non è https né sulla tua rete di casa, quindi il download è stato interrotto"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -553,6 +607,12 @@
             "value" : "Ce fichier n’est plus sur le serveur"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file non è più sul server"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -610,6 +670,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce titre n’a aucun fichier à télécharger"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo titolo non ha file da scaricare"
           }
         },
         "ja" : {

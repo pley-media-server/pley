@@ -941,7 +941,7 @@ components:
 
     Language:
       type: string
-      enum: [en, fr, es, de, pl, tr, zh-CN, zh-TW, ja, ko]
+      enum: [en, fr, es, it, de, pl, tr, zh-CN, zh-TW, ja, ko]
       description: A language Pley is in. `zh-CN` is Simplified and `zh-TW` Traditional Chinese.
 
     Username:

@@ -29,7 +29,7 @@ public static class Strings
 
     static volatile Catalog current = new Catalog(Languages.English, null);
 
-    /// <summary>The language shown: "en", "fr", "es", "de", "pl", "tr", "zh-CN", "zh-TW", "ja" or "ko".</summary>
+    /// <summary>The language shown: "en", "fr", "es", "it", "de", "pl", "tr", "zh-CN", "zh-TW", "ja" or "ko".</summary>
     public static string Language => current.Language;
 
     /// <summary>What dates and numbers are written in: the language shown's culture (<see cref="Languages.CultureOf"/>).</summary>
@@ -70,7 +70,7 @@ public static class Strings
 
     /// <summary>
     /// The plural form <paramref name="count"/> takes in <paramref name="language"/>, as CLDR has it:
-    /// "one" for 1 (in French 0 and 1 too; German and Turkish count as English does), "many" in French and Spanish for a whole number of
+    /// "one" for 1 (in French 0 and 1 too; German and Turkish count as English does), "many" in French, Spanish and Italian for a whole number of
     /// millions, "other" for the rest. Chinese, Japanese and Korean count nothing: every number takes "other". Polish
     /// takes "few" for 2 to 4 after any tens but the teens (2, 24, 103, not 12 to 14) and "many"
     /// for every other whole number; its "other" is for fractions, which a count never is.
@@ -83,7 +83,7 @@ public static class Strings
         return language switch
         {
             "fr" => n <= 1 ? "one" : millions ? "many" : "other",
-            "es" => n == 1 ? "one" : millions ? "many" : "other",
+            "es" or "it" => n == 1 ? "one" : millions ? "many" : "other",
             "pl" => n == 1 ? "one" : (n % 10 is >= 2 and <= 4) && (n % 100 is not (>= 12 and <= 14)) ? "few" : "many",
             _ => n == 1 ? "one" : "other",
         };
@@ -91,12 +91,12 @@ public static class Strings
 
     /// <summary>
     /// The plural forms a counted key has in <paramref name="language"/>: English, German and Turkish "one" and "other",
-    /// French and Spanish "many" too, Polish "one", "few", "many" and "other", Chinese, Japanese and Korean only "other".
+    /// French, Spanish and Italian "many" too, Polish "one", "few", "many" and "other", Chinese, Japanese and Korean only "other".
     /// </summary>
     public static IReadOnlyList<string> PluralForms(string language) =>
         language is "zh-CN" or "zh-TW" or "ja" or "ko" ? new[] { "other" } :
         language == "pl" ? new[] { "one", "few", "many", "other" } :
-        language is "fr" or "es" ? new[] { "one", "many", "other" } : new[] { "one", "other" };
+        language is "fr" or "es" or "it" ? new[] { "one", "many", "other" } : new[] { "one", "other" };
 
     /// <summary><paramref name="language"/>'s words, every area's, by their whole key.</summary>
     internal static IReadOnlyDictionary<string, string> Of(string language) =>

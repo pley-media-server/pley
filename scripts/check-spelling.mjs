@@ -53,7 +53,7 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
   .filter((f) => f && existsSync(f))
   .filter(
     (f) =>
-      // The Xbox app's Store listing is in ten languages, a file each.
+      // The Xbox app's Store listing is in eleven languages, a file each.
       (f.endsWith(".md") && !/(^|\/)LICENSE|\/listing\/(?!en\.md$)/.test(f)) ||
       /^apps\/server\/openapi\/[^/]+\.yaml$/.test(f) ||
       /\/locales\/en(\/[^/]+)?\.json$/i.test(f) ||

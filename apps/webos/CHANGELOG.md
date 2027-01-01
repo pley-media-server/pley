@@ -8,17 +8,23 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Italian (Italiano), for your account or on this TV.
+- A movie's or show's page shows its tagline above the summary, and More
+  always offers Full summary when there is one.
+
+## [0.2.1] - 2027-01-01
+
 ### Changed
 
-- On a show's page, Request more seasons is in the … menu.
+- Request more seasons is in a show's … menu.
 
 ### Fixed
 
-- A movie's or show's page shows its tagline above the summary, and More
-  always offers Full summary when there is one.
-- A movie or an episode stopped late in a longer version shows as started, and
-  a shorter version starts over instead of ending at once.
 - Videos show their picture on webOS 4 TVs.
+- A title left late in a longer version shows as started, and a shorter version
+  starts over instead of ending at once.
 
 ## [0.2.0] - 2026-12-29
 
@@ -800,7 +806,8 @@ On webOS 11:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-29...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2027-01-01...HEAD
+[0.2.1]: https://github.com/pley-media-server/pley/releases/tag/release-2027-01-01
 [0.2.0]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22

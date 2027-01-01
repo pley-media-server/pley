@@ -1035,6 +1035,7 @@ mod tests {
                 "English",
                 "Français",
                 "Español",
+                "Italiano",
                 "Deutsch",
                 "Polski",
                 "Türkçe",

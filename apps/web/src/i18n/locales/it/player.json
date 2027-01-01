@@ -1,0 +1,203 @@
+{
+  "controls": {
+    "pause": "Pausa",
+    "mute": "Disattiva audio",
+    "unmute": "Riattiva audio",
+    "volume": "Volume",
+    "seek": "Posizione di riproduzione",
+    "seekValue": "{{time}} di {{duration}}"
+  },
+  "video": {
+    "nextEpisode": "Episodio successivo",
+    "fullscreen": "Schermo intero",
+    "exitFullscreen": "Esci da schermo intero",
+    "fullscreenShortcut": "Schermo intero (f)",
+    "speed": "Velocità: {{speed}}",
+    "subtitlesShown": "Sottotitoli: {{track}}",
+    "subtitlesOff": "Sottotitoli disattivati",
+    "subtitlesAdded": "Sottotitoli aggiunti: {{track}}",
+    "subtitlesDeleted": "Sottotitoli eliminati",
+    "subtitlesNotDeleted": "Impossibile eliminare questi sottotitoli. {{error}}",
+    "subtitlesNotLoaded": "Impossibile caricare questi sottotitoli.",
+    "lastInQueue": "Questo è l’ultimo della coda",
+    "lastEpisode": "Questo è l’ultimo episodio",
+    "qualityLowered": "Qualità ridotta a {{quality}}",
+    "remotePlaying": "In riproduzione",
+    "remotePaused": "In pausa",
+    "jumpedTo": "Posizione: {{time}}",
+    "skippedAhead": "+{{seconds}} s",
+    "skippedBack": "−{{seconds}} s",
+    "audioShown": "Audio: {{track}}",
+    "qualityShown": "Qualità: {{quality}}",
+    "lowered": {
+      "network": "Ridotta per la tua connessione",
+      "device": "Ridotta per questo dispositivo"
+    },
+    "originalNotSmooth": "L’originale non era fluido in questo browser.",
+    "originalFailed": "Questo browser non è riuscito a riprodurre il file originale.",
+    "stoppedElsewhere": "La riproduzione è stata interrotta da un altro dispositivo",
+    "stoppedByAdmin": "La riproduzione è stata interrotta dall’amministratore del server",
+    "unreachable": "Impossibile raggiungere il tuo server",
+    "reachHint": "Controlla che il server sia acceso e che questo dispositivo sia nella sua rete.",
+    "errorTitle": "Errore di riproduzione",
+    "errors": {
+      "failed": "Riproduzione non riuscita ({{details}}).",
+      "cantPlay": "Questo video non può essere riprodotto nel tuo browser.",
+      "sameSpot": "Questo video non funziona in questo browser: si ferma ogni volta nello stesso punto.",
+      "stalled": "La riproduzione si è fermata e non è riuscita a ripartire."
+    }
+  },
+  "page": {
+    "goBack": "Indietro",
+    "cantPlay": "Impossibile riprodurre questo elemento",
+    "nothingToPlay": "Niente da riprodurre",
+    "noFiles": "Questo elemento non ha file multimediali."
+  },
+  "quality": {
+    "original": "Originale",
+    "automatic": "Automatica"
+  },
+  "speed": {
+    "normal": "Normale"
+  },
+  "skip": {
+    "intro": "Salta intro",
+    "credits": "Salta titoli di coda"
+  },
+  "upNext": {
+    "title": "A seguire",
+    "episode": "A seguire · {{episode}}",
+    "playNow": "Riproduci adesso",
+    "cancel": "Annulla la riproduzione automatica"
+  },
+  "chapters": {
+    "title": "Capitoli",
+    "numbered": "Capitolo {{number}}"
+  },
+  "details": {
+    "method": {
+      "direct": "Riproduzione diretta",
+      "remux": "Flusso diretto",
+      "transcode": "Transcodifica"
+    },
+    "audioTranscoding": "Transcodifica audio",
+    "pipeline": {
+      "gpu": "GPU",
+      "hybrid": "GPU e CPU",
+      "cpu": "CPU",
+      "copy": "copia"
+    },
+    "toneMapped": "SDR (tone mapping con {{method}})",
+    "video": "Video",
+    "audio": "Audio",
+    "bitrate": "Bitrate",
+    "encoder": "Codificatore",
+    "shownAs": "Mostrato in",
+    "subtitles": "Sottotitoli",
+    "burnedIn": "Impressi",
+    "speed": "Velocità",
+    "realTime": "{{speed}}× tempo reale",
+    "ready": "{{seconds}} s pronti"
+  },
+  "settings": {
+    "label": "Impostazioni di riproduzione",
+    "panel": {
+      "quality": "Qualità",
+      "audio": "Audio",
+      "subtitles": "Sottotitoli",
+      "find": "Trova sottotitoli",
+      "upload": "Aggiungi file di sottotitoli",
+      "style": "Stile dei sottotitoli",
+      "speed": "Velocità",
+      "details": "Dettagli di riproduzione"
+    },
+    "defaultAudio": "Predefinito",
+    "subtitlesOff": "Disattivati",
+    "automaticNow": "Adesso {{quality}}",
+    "automaticHint": "Si adatta alle condizioni",
+    "fileTooBig": "I file di sottotitoli possono arrivare a 2 MB.",
+    "added": "Aggiunti",
+    "deleteTrack": "Elimina {{track}}",
+    "deleteForEveryone": "Eliminare per tutti?",
+    "keep": "Conserva",
+    "deleteSubtitles": "Elimina questi sottotitoli",
+    "searchNotSetUp": "La ricerca dei sottotitoli non è configurata",
+    "findSubtitles": "Trova sottotitoli…",
+    "addSubtitleFile": "Aggiungi file di sottotitoli…",
+    "timing": "Sincronizzazione",
+    "earlier": "Mostra i sottotitoli prima",
+    "later": "Mostra i sottotitoli dopo",
+    "offset": "{{value}} s",
+    "style": {
+      "size": "Dimensioni",
+      "background": "Sfondo",
+      "font": "Carattere",
+      "position": "Posizione"
+    },
+    "sizes": {
+      "small": "Piccolo",
+      "normal": "Normale",
+      "large": "Grande",
+      "huge": "Molto grande"
+    },
+    "backgrounds": {
+      "none": "Nessuno",
+      "box": "Riquadro scuro"
+    },
+    "fonts": {
+      "sans": "Predefinito",
+      "serif": "Serif",
+      "mono": "Monospazio",
+      "casual": "Informale"
+    },
+    "positions": {
+      "bottom": "In basso",
+      "raised": "Un po’ più in alto",
+      "higher": "Più in alto",
+      "highest": "Ancora più in alto"
+    }
+  },
+  "find": {
+    "notSetUp": "La ricerca dei sottotitoli non è configurata su questo server.",
+    "searchNeedsUpdate": "Questo server non può cercare sottotitoli: va aggiornato.",
+    "setUp": "Configurala in Impostazioni → Metadati",
+    "language": "Lingua dei sottotitoli",
+    "fileLanguage": "Lingua dei sottotitoli",
+    "searching": "Ricerca in corso…",
+    "searchFailed": "Impossibile cercare sottotitoli. {{error}}",
+    "noResults": "Nessun sottotitolo trovato per questo video ({{language}}).",
+    "sdh": "SDH",
+    "forced": "Forzati",
+    "downloads_one": "{{count, number}} download",
+    "downloads_many": "{{count, number}} di download",
+    "downloads_other": "{{count, number}} download",
+    "madeForFile": "Creati per questo file",
+    "addFailed": "Impossibile aggiungere questi sottotitoli. {{error}}",
+    "uploadNeedsUpdate": "Questo server non accetta file di sottotitoli: va aggiornato.",
+    "adding": "Aggiunta in corso…"
+  },
+  "music": {
+    "queue": "Coda",
+    "shuffleOn": "Casuale attivato",
+    "shuffleOff": "Casuale disattivato",
+    "close": "Chiudi il player",
+    "stoppedElsewhere": "La riproduzione è stata interrotta da un altro dispositivo.",
+    "stoppedByAdmin": "La riproduzione è stata interrotta dall’amministratore del server.",
+    "failed": "Riproduzione non riuscita",
+    "noSound": "Nessuna uscita audio: controlla gli altoparlanti o le cuffie"
+  },
+  "book": {
+    "speed": "Velocità: {{rate}}",
+    "back_one": "Indietro di {{count}} secondo",
+    "back_many": "Indietro di {{count}} di secondi",
+    "back_other": "Indietro di {{count}} secondi",
+    "forward_one": "Avanti di {{count}} secondo",
+    "forward_many": "Avanti di {{count}} di secondi",
+    "forward_other": "Avanti di {{count}} secondi"
+  },
+  "noStreams": {
+    "gstreamer": "Manca GStreamer. Installa i plugin GStreamer della tua distribuzione.",
+    "mse": "Le Media Source Extensions sono disattivate. In Firefox, attiva media.mediasource.enabled in about:config.",
+    "formats": "Questo browser non può riprodurre i flussi di Pley. In Firefox, attiva media.mediasource.mp4.enabled in about:config."
+  }
+}

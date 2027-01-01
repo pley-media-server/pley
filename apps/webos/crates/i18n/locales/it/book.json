@@ -1,0 +1,38 @@
+{
+  "kind": "Audiolibro",
+  "actions": {
+    "play": "Ascolta",
+    "pause": "Pausa",
+    "resume": "Riprendi",
+    "listenAgain": "Ascolta di nuovo",
+    "fromStart": "Dall’inizio",
+    "markFinished": "Segna come finito",
+    "markUnfinished": "Segna come non finito"
+  },
+  "pages": {
+    "notFound": "Libro non trovato",
+    "failed": "Impossibile caricare questo libro",
+    "nothingToPlay": "Niente da riprodurre: questo libro non ha parti.",
+    "by": "Di {{names}}",
+    "readBy": "Letto da {{names}}",
+    "and": "e",
+    "inSeries": "{{series}}, libro {{place}}",
+    "parts": "Parti",
+    "chapters": "Capitoli",
+    "chapter": "Capitolo {{number}}",
+    "finished": "Terminata",
+    "upTo": "Sei a {{part}}",
+    "percentHeard": "{{percent}}% ascoltato"
+  },
+  "player": {
+    "speed": "Velocità",
+    "speedValue": "Velocità {{speed}}",
+    "back": "Indietro di 15 secondi",
+    "forward": "Avanti di 30 secondi"
+  },
+  "count": {
+    "parts_one": "{{count, number}} parte",
+    "parts_many": "{{count, number}} di parti",
+    "parts_other": "{{count, number}} parti"
+  }
+}

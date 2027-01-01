@@ -1,0 +1,131 @@
+{
+  "title": "TV in diretta",
+  "tabs": {
+    "guide": "Guida",
+    "channels": "Canali",
+    "recordings": "Registrazioni"
+  },
+  "recordings": {
+    "recent": "Registrati di recente",
+    "shows": "Programmi",
+    "films": "Film",
+    "emptyTitle": "Ancora nessuna registrazione",
+    "emptyHint": "I programmi registrati dalla guida nell’app web di Pley compaiono qui.",
+    "didntLoad": "Impossibile caricare le registrazioni",
+    "episodes_one": "{{count}} episodio",
+    "episodes_many": "{{count}} di episodi",
+    "episodes_other": "{{count}} episodi"
+  },
+  "page": {
+    "failed": "Impossibile caricare la TV in diretta",
+    "retry": "Riprova",
+    "notAllowedTitle": "La TV in diretta non è accessibile a questo profilo",
+    "notAllowedBody": "Un amministratore può attivarla nell’app web di Pley, in Impostazioni → TV in diretta.",
+    "noneTitle": "Ancora nessun canale",
+    "noneBody": "I canali compaiono qui quando un amministratore aggiunge un provider IPTV nell’app web di Pley.",
+    "noMatch": "Nessun canale in questo gruppo.",
+    "search": "Cerca",
+    "noMatchTitle": "Nessun canale corrisponde",
+    "noMatchSearch": "Nessun canale ha “{{query}}” nel nome, nel numero o nel programma in onda ora.",
+    "noneFavoritesTitle": "Ancora nessun preferito",
+    "noneFavoritesBody": "Tieni premuto OK su un canale e aggiungilo ai preferiti per trovarlo qui.",
+    "noneRecentTitle": "Non hai ancora guardato nulla",
+    "noneRecentBody": "Qui compaiono i canali che guardi, dal più recente."
+  },
+  "categories": {
+    "all": "Tutti i canali",
+    "favorites": "Preferiti",
+    "recent": "Visti di recente",
+    "groups": "Gruppi",
+    "regions": "Regioni",
+    "moreGroups": "Altri gruppi",
+    "noGroup": "Nessun gruppo",
+    "found": "Gruppi trovati"
+  },
+  "guide": {
+    "nothingNow": "Niente in guida adesso",
+    "noGuide": "Nessuna guida per questo canale",
+    "noInfo": "Nessuna informazione per quest’ora",
+    "next": "A seguire {{time}} · {{title}}"
+  },
+  "time": {
+    "today": "Oggi",
+    "tomorrow": "Domani",
+    "yesterday": "Ieri",
+    "minutesLeft_one": "{{count}} min rimanente",
+    "minutesLeft_many": "{{count}} min rimanenti",
+    "minutesLeft_other": "{{count}} min rimanenti",
+    "hoursLeft_one": "{{count}} h rimanente",
+    "hoursLeft_many": "{{count}} h rimanenti",
+    "hoursLeft_other": "{{count}} h rimanenti",
+    "hoursMinutesLeft": "{{hours}} h {{minutes}} min rimanenti"
+  },
+  "program": {
+    "live": "In diretta",
+    "new": "Prima TV",
+    "onNow": "In onda ora",
+    "watchNow": "Guarda adesso",
+    "watchChannel": "Guarda il canale",
+    "noDescription": "La guida non dice altro.",
+    "ended": "È terminato.",
+    "episode": "S{{season}} E{{episode}}",
+    "episodeOnly": "E{{episode}}"
+  },
+  "favorites": {
+    "add": "Aggiungi ai preferiti",
+    "remove": "Rimuovi dai preferiti",
+    "failed": "Il preferito non è stato salvato: {{error}}"
+  },
+  "player": {
+    "tuning": "Sintonizzazione…",
+    "channels": "Canali",
+    "channelGroups": "Gruppi di canali",
+    "changeGroup": "Cambia gruppo",
+    "searchChannels": "Cerca canali",
+    "live": "In diretta",
+    "radio": "Solo audio",
+    "hint": "▲▼ cambia canale · OK per i canali · tieni premuto OK per altro",
+    "retry": "Riprova",
+    "watchAgain": "Guarda di nuovo",
+    "otherChannels": "Altri canali",
+    "backToGuide": "Torna alla guida",
+    "noChannel": "Nessun canale {{number}}",
+    "heldByYou": "Tu, su un altro dispositivo",
+    "recording": "In registrazione",
+    "someoneElse": "Un’altra persona",
+    "people_one": "{{count}} persona",
+    "people_many": "{{count}} di persone",
+    "people_other": "{{count}} persone",
+    "connectionsWatching_one": "La sua unica connessione è in uso:",
+    "connectionsWatching_many": "Le sue {{count}} di connessioni sono in uso:",
+    "connectionsWatching_other": "Le sue {{count}} connessioni sono in uso:",
+    "takeOver": "Guarda qui invece",
+    "noneToTake": "Puoi unirti a un canale che qualcuno sta già guardando, oppure riprovare quando se ne interrompe uno."
+  },
+  "details": {
+    "whyInterlaced": "Il video interlacciato viene reso progressivo.",
+    "whyVideo": "Questo dispositivo non riproduce il video {{codec}}.",
+    "whyAudio": "Questo dispositivo non riproduce l’audio {{codec}}.",
+    "interlaced": "interlacciato"
+  },
+  "trouble": {
+    "busy": "Tutte le connessioni sono in uso",
+    "stopped": "La TV in diretta si è interrotta",
+    "stoppedBody": "Nessuno sta più guardando questo canale.",
+    "stoppedByAdmin": "L’amministratore del server ha interrotto la TV in diretta.",
+    "stoppedElsewhere": "La TV in diretta è stata interrotta da un altro dispositivo.",
+    "missing": "Questo canale non c’è più",
+    "notAllowed": "La TV in diretta non è accessibile a questo profilo",
+    "offline": "Impossibile raggiungere il tuo server",
+    "unavailable": "{{channel}} non trasmette",
+    "didNotStart": "{{channel}} non si è avviato",
+    "olderTitle": "La TV in diretta richiede una versione più recente di Pley sul server",
+    "olderBody": "Questo server non può inviare canali in diretta al player della TV. Aggiorna Pley sul server, poi riprova."
+  },
+  "engine": {
+    "said": "Il player della TV ha segnalato: {{detail}}",
+    "late": "la riproduzione non è partita in tempo",
+    "ended": "il flusso è terminato",
+    "stalled": "la riproduzione si è bloccata"
+  }
+}

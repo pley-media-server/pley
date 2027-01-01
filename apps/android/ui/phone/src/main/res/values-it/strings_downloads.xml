@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_title">Download</string>
+    <string name="downloads_empty">Ancora nessun download</string>
+    <string name="downloads_empty_body">Scarica un film o un episodio dalla sua pagina per guardarlo offline.</string>
+    <string name="downloads_storage">%1$s su questo dispositivo · %2$s liberi</string>
+    <plurals name="downloads_episodes">
+        <item quantity="one">%1$d episodio · %2$s</item>
+        <item quantity="many">%1$d di episodi · %2$s</item>
+        <item quantity="other">%1$d episodi · %2$s</item>
+    </plurals>
+    <string name="downloads_queued">In attesa di download</string>
+    <string name="downloads_waiting">In attesa del Wi-Fi</string>
+    <string name="downloads_waiting_server">In attesa del tuo server</string>
+    <string name="downloads_preparing">Preparazione sul server · %1$d%%</string>
+    <string name="downloads_preparing_item">Preparazione di %1$s, %2$d%%</string>
+    <string name="downloads_progress">Download in corso · %1$d%% di %2$s</string>
+    <string name="downloads_failed">Download non riuscito: %1$s</string>
+    <string name="downloads_left">%1$s · %2$s rimanenti</string>
+    <string name="downloads_watched">%1$s · Visto</string>
+    <string name="downloads_play">Riproduci</string>
+    <string name="downloads_retry">Riprova</string>
+    <string name="downloads_delete">Elimina download</string>
+    <string name="downloads_cancel">Annulla download</string>
+    <string name="downloads_open">Vai alla pagina</string>
+
+    <string name="downloads_download">Scarica</string>
+    <string name="downloads_downloaded">Scaricato</string>
+    <string name="downloads_failed_short">Non scaricato</string>
+    <string name="downloads_queued_short">In coda</string>
+    <string name="downloads_waiting_short">In attesa</string>
+    <string name="downloads_preparing_short">Preparazione</string>
+    <string name="downloads_percent">%1$d%%</string>
+    <string name="downloads_download_season">Scarica la stagione</string>
+    <string name="downloads_download_item">Scarica %1$s</string>
+    <string name="downloads_downloaded_item">Scaricato: %1$s</string>
+    <string name="downloads_downloading_item">Download di %1$s, %2$d%%</string>
+    <string name="downloads_status_item">%1$s, %2$s</string>
+    <string name="downloads_failed_toast">Impossibile scaricare: %1$s</string>
+    <string name="downloads_started">Download in corso. Lo trovi in Download, nella pagina Io.</string>
+    <string name="downloads_started_action">Download</string>
+
+    <string name="downloads_offline_action">Download</string>
+
+    <string name="downloads_me_value">Guarda senza il tuo server</string>
+    <plurals name="downloads_me_count">
+        <item quantity="one">%1$d download · %2$s</item>
+        <item quantity="many">%1$d di download · %2$s</item>
+        <item quantity="other">%1$d download · %2$s</item>
+    </plurals>
+    <string name="downloads_settings">Download</string>
+    <string name="downloads_quality">Qualità</string>
+    <string name="downloads_quality_hint">Originale scarica il file senza modifiche quando questo telefono può riprodurlo. Le qualità inferiori occupano meno spazio; il server le converte prima.</string>
+    <string name="downloads_mobile_data">Scarica con i dati mobili</string>
+    <string name="downloads_mobile_data_value">Altrimenti i download attendono il Wi-Fi</string>
+    <string name="downloads_delete_all">Elimina tutti i download</string>
+    <string name="downloads_delete_all_title">Eliminare tutti i download?</string>
+    <string name="downloads_delete_all_body">Verranno eliminati tutti i download su questo dispositivo, di tutti i server e profili.</string>
+    <string name="downloads_delete_all_confirm">Elimina tutto</string>
+    <string name="downloads_keep">Conservali</string>
+</resources>

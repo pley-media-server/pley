@@ -455,6 +455,12 @@ mod tests {
                 "La vidéo entrelacée est convertie en progressif.",
             ),
             (
+                Language::It,
+                "Questa TV non riproduce il video HEVC 12 bit.",
+                "Questa TV non riproduce l’audio TrueHD.",
+                "Il video interlacciato viene reso progressivo.",
+            ),
+            (
                 Language::ZhCn,
                 "此电视无法播放 HEVC 12 位 视频。",
                 "此电视无法播放 TrueHD 音频。",

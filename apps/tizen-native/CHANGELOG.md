@@ -8,21 +8,29 @@ describes how they are made.
 
 ## [Unreleased]
 
-### Changed
+### Added
 
-- On a show's page, Request more seasons is in the … menu.
+- Italian (Italiano).
+- A movie's or show's page shows its tagline above the summary, and More
+  always offers Full summary when there is one.
 
 ### Fixed
 
-- A movie's or show's page shows its tagline above the summary, and More
-  always offers Full summary when there is one.
 - On a movie's or show's page, a long title has two lines, and a short summary
   leaves no gap above the buttons.
-- A movie or an episode stopped late in a longer version shows as started, and
-  a shorter version starts over instead of ending at once.
-- Text of several lines, such as a summary, is evenly spaced on every page.
-- Full summary shows a long summary whole.
-- A show's season buttons line up with the buttons and episodes around them.
+
+## [0.1.28] - 2027-01-01
+
+### Changed
+
+- Request more seasons is in a show's … menu.
+
+### Fixed
+
+- A title left late in a longer version shows as started, and a shorter version
+  starts over instead of ending at once.
+- Long text is evenly spaced, and Full summary shows all of it.
+- A show's season buttons line up with the rest of the page.
 
 ## [0.1.27] - 2026-12-29
 
@@ -728,7 +736,8 @@ describes how they are made.
 
 - The version of the builds made by hand before the app had releases.
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-29...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2027-01-01...HEAD
+[0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2027-01-01
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22

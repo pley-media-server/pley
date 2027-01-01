@@ -1,0 +1,208 @@
+{
+  "watched": "Visto",
+  "smart": "Intelligente",
+  "nothingToPlay": "Niente da riprodurre",
+  "actions": {
+    "markWatched": "Segna come visto",
+    "markUnwatched": "Segna come non visto",
+    "addToMyList": "Aggiungi a La mia lista",
+    "removeFromMyList": "Rimuovi da La mia lista",
+    "addToPlaylist": "Aggiungi a una playlist",
+    "removeFromContinueWatching": "Rimuovi da Continua a guardare",
+    "goToShow": "Vai alla serie",
+    "goToSeason": "Vai alla stagione",
+    "goToArtist": "Vai all’artista",
+    "goTo": "Vai a {{title}}",
+    "playEpisode": "Riproduci {{episode}}",
+    "resumeEpisode": "Riprendi {{episode}}",
+    "audioAndSubtitles": "Audio e sottotitoli",
+    "shuffle": "Casuale",
+    "nowPlaying": "In riproduzione",
+    "rename": "Rinomina",
+    "move": "Sposta",
+    "removeFromPlaylist": "Rimuovi dalla playlist"
+  },
+  "counts": {
+    "seasons_one": "{{count, number}} stagione",
+    "seasons_many": "{{count, number}} di stagioni",
+    "seasons_other": "{{count, number}} stagioni",
+    "episodes_one": "{{count, number}} episodio",
+    "episodes_many": "{{count, number}} di episodi",
+    "episodes_other": "{{count, number}} episodi",
+    "albums_one": "{{count, number}} album",
+    "albums_many": "{{count, number}} di album",
+    "albums_other": "{{count, number}} album",
+    "tracks_one": "{{count, number}} brano",
+    "tracks_many": "{{count, number}} di brani",
+    "tracks_other": "{{count, number}} brani"
+  },
+  "seasons": {
+    "noEpisodes": "Nessun episodio trovato."
+  },
+  "page": {
+    "rows": {
+      "seasons": "Stagioni",
+      "castAndCrew": "Cast e troupe",
+      "extras": "Extra",
+      "moreLikeThis": "Titoli simili",
+      "collections": "Collezioni"
+    },
+    "mediaInfo": "Info multimediali",
+    "about": "Dettagli",
+    "version": "Versione",
+    "defaultVersion": "Predefinito",
+    "audio": "Audio",
+    "subtitles": "Sottotitoli",
+    "versionIs": "Versione: {{value}}",
+    "audioIs": "Audio: {{value}}",
+    "subtitlesIs": "Sottotitoli: {{value}}",
+    "yourRating": "La tua valutazione"
+  },
+  "extras": {
+    "trailer": "Trailer",
+    "featurette": "Approfondimento",
+    "behindTheScenes": "Dietro le quinte",
+    "deletedScene": "Scena eliminata",
+    "interview": "Intervista",
+    "scene": "Scena",
+    "short": "Cortometraggio",
+    "other": "Extra"
+  },
+  "roles": {
+    "actor": "Interpretazione",
+    "creator": "Creazione",
+    "director": "Regia",
+    "writer": "Sceneggiatura",
+    "producer": "Produzione",
+    "crew": "Troupe",
+    "guestStar": "Guest star",
+    "as": "nel ruolo di {{character}}",
+    "withEpisodes_one": "{{role}} ({{count, number}} episodio)",
+    "withEpisodes_many": "{{role}} ({{count, number}} di episodi)",
+    "withEpisodes_other": "{{role}} ({{count, number}} episodi)"
+  },
+  "person": {
+    "rows": {
+      "acting": "Recitazione",
+      "directing": "Regia",
+      "creating": "Creazione",
+      "writing": "Sceneggiatura",
+      "producing": "Produzione"
+    },
+    "inLibraries": "{{counts}} nelle tue librerie",
+    "notFound": "Persona non trovata. Questo link non porta a nessuno che compaia nelle tue librerie.",
+    "nothing": "Niente da mostrare qui."
+  },
+  "collection": {
+    "label": "Collezione",
+    "empty": "Questa collezione è ancora vuota.",
+    "noEpisodes": "Questa serie non ha ancora episodi.",
+    "order": {
+      "release": "Per data di uscita",
+      "title": "Per titolo",
+      "custom": "Ordine personalizzato"
+    },
+    "onlyLibrary": "Solo {{library}}"
+  },
+  "smartFilter": {
+    "genre": "Genere: {{value}}",
+    "label": "Etichetta: {{value}}",
+    "studio": "Studio: {{value}}",
+    "rated": "Classificazione: {{value}}",
+    "watched": "Visto",
+    "unwatched": "Non visto",
+    "inProgress": "In corso",
+    "notInProgress": "Non in corso",
+    "year": "Anno: {{value}}",
+    "after": "Dopo: {{value}}",
+    "before": "Prima di: {{value}}",
+    "decade": "Anni {{value}}",
+    "limit": "Al massimo {{value}}",
+    "other": "{{name}}: {{value}}",
+    "sortedBy": "Ordinato per {{name}}",
+    "sort": {
+      "titleSort": {
+        "asc": "Per titolo",
+        "desc": "Per titolo, dalla Z alla A"
+      },
+      "year": {
+        "asc": "Prima i più vecchi",
+        "desc": "Prima i più recenti"
+      },
+      "originallyAvailableAt": {
+        "asc": "Prima le uscite meno recenti",
+        "desc": "Prima le uscite più recenti"
+      },
+      "addedAt": {
+        "asc": "Prima le aggiunte meno recenti",
+        "desc": "Prima le aggiunte più recenti"
+      },
+      "rating": {
+        "asc": "Prima le valutazioni più basse",
+        "desc": "Prima le valutazioni più alte"
+      },
+      "userRating": {
+        "asc": "Prima le tue valutazioni più basse",
+        "desc": "Prima le tue valutazioni più alte"
+      },
+      "lastViewedAt": {
+        "asc": "Prima le riproduzioni meno recenti",
+        "desc": "Prima le riproduzioni più recenti"
+      },
+      "duration": {
+        "asc": "Prima i più brevi",
+        "desc": "Prima i più lunghi"
+      },
+      "viewCount": {
+        "asc": "Prima i meno riprodotti",
+        "desc": "Prima i più riprodotti"
+      }
+    }
+  },
+  "music": {
+    "artist": "Artista",
+    "albums": "Album",
+    "disc": "Disco {{number}}",
+    "noAlbums": "Nessun album trovato.",
+    "noTracks": "Questo album non ha brani.",
+    "noTracksToPlay": "Non ha brani."
+  },
+  "playlist": {
+    "new": "Nuova playlist",
+    "newMenu": "Nuova playlist…",
+    "create": "Crea",
+    "added": "Aggiunto",
+    "addedTo": "Aggiunto a {{title}}.",
+    "refused": "Questo accesso non consente di modificare le playlist: usa Esci in Impostazioni, poi accedi di nuovo per permetterlo.",
+    "renameTitle": "Rinomina playlist",
+    "deleteTitle": "Eliminare {{title}}?",
+    "deleteBody": "La playlist viene eliminata; i suoi titoli restano nelle tue librerie.",
+    "notDeleted": "La playlist non è stata eliminata",
+    "empty": "Questa playlist è vuota. Aggiungi titoli con il tasto Opzioni su ciascuno.",
+    "moving": "{{title}}  (in spostamento)",
+    "movingHint": "Su e giù lo spostano, OK lo lascia qui, Indietro lo rimette a posto."
+  },
+  "playback": {
+    "method": {
+      "direct": "Riproduzione diretta",
+      "remux": "Flusso diretto",
+      "remuxAudio": "Flusso diretto · Transcodifica audio",
+      "transcode": "Transcodifica"
+    },
+    "video": "Video",
+    "audio": "Audio",
+    "bitrate": "Bitrate",
+    "shownAs": "Mostrato in",
+    "subtitles": "Sottotitoli",
+    "burnedIn": "Impressi",
+    "encoder": "Codificatore",
+    "pipeline": {
+      "hybrid": "GPU e CPU"
+    },
+    "speed": "Velocità",
+    "toneMapped": "SDR (tone mapping con {{method}})",
+    "realTime": "{{speed}}× tempo reale",
+    "realTimeReady": "{{speed}}× tempo reale · {{seconds, number}} s pronti",
+    "chapter": "Capitolo {{number}}"
+  }
+}

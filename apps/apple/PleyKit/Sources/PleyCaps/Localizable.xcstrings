@@ -22,6 +22,12 @@
             "value" : "%@ (niveau %@)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (livello %@)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79,6 +85,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ non"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no"
           }
         },
         "ja" : {
@@ -140,6 +152,12 @@
             "value" : "%@ oui"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sì"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -197,6 +215,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ bits"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bit"
           }
         },
         "ja" : {
@@ -258,6 +282,12 @@
             "value" : "%@ : %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -315,6 +345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décodeurs audio : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decoder audio: %@"
           }
         },
         "ja" : {
@@ -437,6 +473,30 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Sortie audio : %@, %lld canaux"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uscita audio: %@, %lld di canali"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uscita audio: %@, %lld canale"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uscita audio: %@, %lld canali"
                 }
               }
             }
@@ -627,6 +687,30 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uscita audio: %@, %lld di canali, audio spaziale"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uscita audio: %@, %lld canale, audio spaziale"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uscita audio: %@, %lld canali, audio spaziale"
+                }
+              }
+            }
+          }
+        },
         "ja" : {
           "variations" : {
             "plural" : {
@@ -746,6 +830,12 @@
             "value" : "Appareil : %@, %@ (simulateur), niveau %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo: %@, %@ (simulatore), livello %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -803,6 +893,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Appareil : %@, %@, niveau %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo: %@, %@, livello %@"
           }
         },
         "ja" : {
@@ -864,6 +960,12 @@
             "value" : "Profils Dolby Vision : %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profili Dolby Vision: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -921,6 +1023,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HDR lu tel quel : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR riprodotto così com’è: %@"
           }
         },
         "ja" : {
@@ -982,6 +1090,12 @@
             "value" : "HDR : %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1039,6 +1153,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décodage matériel : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decodifica hardware: %@"
           }
         },
         "ja" : {
@@ -1100,6 +1220,12 @@
             "value" : "Aucun décodeur vidéo"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun decoder video"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1157,6 +1283,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écran : %@, %@ Hz"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schermo: %@, %@ Hz"
           }
         },
         "ja" : {
@@ -1218,6 +1350,12 @@
             "value" : "Écran : %@, %@ Hz, Ajuster le contenu activé"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schermo: %@, %@ Hz, Adatta ai contenuti attivato"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1275,6 +1413,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écran : inconnu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schermo: sconosciuto"
           }
         },
         "ja" : {
@@ -1336,6 +1480,12 @@
             "value" : "tout profil"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "qualsiasi profilo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1393,6 +1543,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "compatible"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "compatibile"
           }
         },
         "ja" : {
@@ -1454,6 +1610,12 @@
             "value" : "marge %@×"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "margine %@×"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1511,6 +1673,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "niveau %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "livello %@"
           }
         },
         "ja" : {
@@ -1572,6 +1740,12 @@
             "value" : "modes %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "modalità %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1629,6 +1803,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "aucun"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nessuno"
           }
         },
         "ja" : {
@@ -1690,6 +1870,12 @@
             "value" : "non indiqué"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non indicato"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1747,6 +1933,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "non compatible"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non compatibile"
           }
         },
         "ja" : {
@@ -1808,6 +2000,12 @@
             "value" : "inconnu"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sconosciuto"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1867,6 +2065,12 @@
             "value" : "jusqu’à %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fino a %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1924,6 +2128,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "jusqu’à %@ à %@ i/s"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fino a %@ a %@ fps"
           }
         },
         "ja" : {

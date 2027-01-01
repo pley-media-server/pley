@@ -1211,7 +1211,7 @@ mod tests {
         assert!(bad(serde_json::json!({ "original_languages": many })).await);
         assert!(bad(serde_json::json!({"country": "NZL"})).await);
         assert!(bad(serde_json::json!({"country": "N1"})).await);
-        assert!(bad(serde_json::json!({"language": "it"})).await);
+        assert!(bad(serde_json::json!({"language": "nl"})).await);
         assert!(bad(serde_json::json!({"language": "fr-FR"})).await);
         assert!(bad(serde_json::json!({"date_format": "dd.mm.yyyy"})).await);
         assert!(bad(serde_json::json!({"time_format": "24h"})).await);

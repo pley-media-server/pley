@@ -45,8 +45,13 @@ folders](../install/docker.md#media-folders).
 2. Compare the names and folders with [the patterns](../libraries/naming.md). A
    show's folder goes directly in the library's folder.
 3. Check the kind of file. Pley skips `.iso` and `.vob` files, `sample` folders
-   and files, names that start with a dot, and `.strm` files until you [turn
-   them on](../reference/formats.md#play-videos-from-web-addresses-strm).
+   and files, names that start with a dot, a NAS's own folders such as `@eaDir`
+   and `#recycle`, and `.strm` files until you [turn them
+   on](../reference/formats.md#play-videos-from-web-addresses-strm).
+4. If **Settings → Troubleshooting** says **OS file watch limit reached**, your
+   libraries have more folders than Linux lets Pley watch. Raise
+   `fs.inotify.max_user_watches` on the computer or NAS, then restart Pley. Until
+   then, scans still find new files.
 
 ## Movies have no posters or summaries
 

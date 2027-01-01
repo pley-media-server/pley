@@ -1459,7 +1459,10 @@ fn account_language(cx: &Cx<'_>, state: &mut State) -> Answer {
     let language = match &body["language"] {
         Value::Null => None,
         Value::String(l)
-            if matches!(l.as_str(), "en" | "fr" | "es" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW" | "ja" | "ko") =>
+            if matches!(
+                l.as_str(),
+                "en" | "fr" | "es" | "it" | "de" | "pl" | "tr" | "zh-CN" | "zh-TW" | "ja" | "ko"
+            ) =>
         {
             Some(l.clone())
         }

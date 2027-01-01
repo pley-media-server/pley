@@ -69,7 +69,9 @@ fn subscriber(filter: &str, file: Option<&Path>) -> (impl Subscriber + Send + Sy
     let filter = if filter.contains('=') || filter.contains(',') {
         filter.to_owned()
     } else {
-        format!("{filter},sqlx=warn,hyper=warn,tower_http=warn,reqwest=warn,zbus=warn")
+        // notify warns of each watched folder deleted: its watch is already
+        // gone. What it can't watch, the library watcher says.
+        format!("{filter},sqlx=warn,hyper=warn,tower_http=warn,reqwest=warn,zbus=warn,notify=error")
     };
     let stderr = fmt::layer()
         .with_target(false)

@@ -26,7 +26,7 @@ use crate::devices::{self, ChipHidden};
 use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
-const DETECTION_REVISION: u32 = 41;
+const DETECTION_REVISION: u32 = 42;
 
 /// Why Dolby Vision profile 5 plays with off colors: no tone mapper chosen
 /// applies its reshaping.
@@ -976,6 +976,12 @@ pub(crate) async fn test_keyframes_alone(ffmpeg: &Path) -> bool {
     })
 }
 
+/// The version a program of FFmpeg's says it is, after its `name`.
+pub fn version_named(text: &str, name: &str) -> Option<String> {
+    let rest = text.lines().next()?.strip_prefix(name)?;
+    rest.split_whitespace().next().map(str::to_owned)
+}
+
 /// The capabilities, whether `-segment_times` are relative, and whether
 /// FFmpeg has `tonemap_opencl` at all ([`hint_at_mali`]).
 async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bool, bool) {
@@ -1001,14 +1007,10 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         return (caps, true, false);
     };
     caps.ffmpeg_available = true;
-    caps.ffprobe_available = probe.is_some_and(|o| o.success);
-    caps.ffmpeg_version = version
-        .text
-        .lines()
-        .next()
-        .and_then(|line| line.strip_prefix("ffmpeg version "))
-        .and_then(|rest| rest.split_whitespace().next())
-        .map(str::to_owned);
+    let probe = probe.filter(|o| o.success);
+    caps.ffprobe_available = probe.is_some();
+    caps.ffprobe_version = probe.and_then(|o| version_named(&o.text, "ffprobe version "));
+    caps.ffmpeg_version = version_named(&version.text, "ffmpeg version ");
 
     let encoder_names = second_column(encoders.map(|o| o.text).unwrap_or_default());
     let filter_names = second_column(filters.map(|o| o.text).unwrap_or_default());
