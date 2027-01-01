@@ -14,6 +14,7 @@ describes how they are made.
   a shorter version starts over instead of ending at once.
 - Text of several lines, such as a summary, is evenly spaced on every page.
 - Full summary shows a long summary whole.
+- On a show's page, Request more seasons is beside Resume, not over it.
 
 ## [0.1.27] - 2026-12-29
 
