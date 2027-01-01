@@ -380,7 +380,8 @@ sealed class ItemScreen : ShellPage
             {
                 var more = new ButtonView(RequestText.MoreSeasons, ButtonKind.Pill, () => go(request.Picker), iconName: "plus");
                 more.PositionX = Ui.Dp(x);
-                heroButtons.Add(more);
+                // As a View: the row's own Add for a pill would place it, over Play.
+                heroButtons.Add((View)more);
                 heroButtons.Group.Add(more.Item);
                 x += more.WidthDp + PleyTv.ButtonGap;
                 if (wasMore) again = more.Item;

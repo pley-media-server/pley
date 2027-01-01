@@ -42,6 +42,9 @@ describes how they are made.
   next scan corrects those already in the library.
 - An episode's title keeps the number it starts with, as in `S01E02 - 31st
   Street`, when it comes from the file's name.
+- A converted or remuxed movie or episode no longer ends early, or goes silent
+  or still before its end, because where its picture and sound end was misread.
+  The next scan looks again at the files this may have happened to.
 
 ## [0.2.1] - 2026-12-30
 

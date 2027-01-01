@@ -310,16 +310,15 @@ impl Prober {
     }
 
     /// When the last packet of each stream ends, from the keyframe at or
-    /// before `from` on, to the file's end or a `part` of a little more than
-    /// [`TRACK_LOOK_MS`]: times from the container's `start`. `None` when
-    /// they can't be read.
+    /// before `from` on, to the file's end or, of a `part`, a little more
+    /// than [`TRACK_LOOK_MS`] past `from`: times from the container's
+    /// `start`. `None` when they can't be read.
     async fn last_packets(&self, path: &Path, start: i64, from: i64, part: bool) -> Option<HashMap<i64, i64>> {
         let mut cmd = self.ff.probe_command();
         cmd.args(["-v", "error", "-show_entries", "packet=stream_index,pts_time,duration_time", "-of", "csv=p=0"]);
         // (Of every stream: with one selected, ffprobe reads on until that
         // one gets there, past its end to the file's.)
-        let most = if part { format!("+{}", secs(TRACK_LOOK_MS + TAIL_MS)) } else { String::new() };
-        cmd.args(["-read_intervals", &format!("{}%{most}", secs(from + start))])
+        cmd.args(["-read_intervals", &packets_from(from + start, part)])
             .args(input_options(path))
             .arg(input_arg(path))
             .stdin(Stdio::null())
@@ -477,6 +476,20 @@ impl Prober {
             String::from_utf8_lossy(&output.stdout).lines().filter_map(|l| l.trim().parse().ok()).collect();
         steps_back(&times) > 1
     }
+}
+
+/// What `-read_intervals` says for the packets from the keyframe at or before
+/// `from` (ms) on, to the file's end or, of a `part`, a little more than
+/// [`TRACK_LOOK_MS`] past `from`.
+///
+/// It always says where to stop, at a time of the file's. Where it doesn't,
+/// ffprobe (9.1 and before) takes that from memory it never set, and now and
+/// then stops after a few packets, or none, as if the file ended there. And a
+/// length (`%+`) counts from the first packet read, which can be a subtitle
+/// from long before `from`.
+fn packets_from(from: i64, part: bool) -> String {
+    let length = if part { TRACK_LOOK_MS + TAIL_MS } else { MAX_DURATION_MS };
+    format!("{}%{}", secs(from), secs(from.max(0).saturating_add(length)))
 }
 
 /// How many times are earlier than the one before them.
@@ -1255,6 +1268,55 @@ mod tests {
         assert!(matches!(answer(&none, &movie).await, ApiError::Internal(_)));
     }
 
+    /// A prober that runs the ffprobe on the PATH.
+    fn ffmpegs_prober() -> Prober {
+        let ff = Ffmpeg {
+            ffmpeg: "ffmpeg".into(),
+            ffprobe: "ffprobe".into(),
+            caps: pley_transcoder_api::Capabilities { ffprobe_available: true, ..Default::default() },
+            segment_times_relative: true,
+        };
+        Prober::new(Arc::new(ff), Arc::new(Metrics::default()), 1)
+    }
+
+    /// See [`packets_from`]: an interval that only starts is read to
+    /// wherever ffprobe's memory says.
+    #[test]
+    fn packets_are_read_to_a_time_that_is_said() {
+        assert_eq!(packets_from(39_000, true), "39.000%50.000");
+        assert_eq!(packets_from(39_000, false), "39.000%800039.000");
+        assert_eq!(packets_from(-20, true), "0.000%11.000");
+    }
+
+    /// A subtitle that stays from long before where a track's last packets
+    /// are looked for doesn't keep them from being found. Needs FFmpeg
+    /// (skipped otherwise).
+    #[tokio::test]
+    async fn a_long_subtitle_does_not_hide_where_a_track_ends() {
+        if !crate::testing::has_encoder("libx264") {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        let (subtitle, file) = (dir.path().join("long.srt"), dir.path().join("long.mp4"));
+        std::fs::write(&subtitle, "1\n00:00:02,000 --> 00:00:50,000\nStill here\n").unwrap();
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=black:s=64x36:r=10:d=60"])
+            .args(["-f", "lavfi", "-i", "sine=d=30", "-i"])
+            .arg(&subtitle)
+            .args(["-map", "0", "-map", "1", "-map", "2", "-c:v", "libx264", "-g", "20", "-c:a", "aac"])
+            .args(["-c:s", "mov_text"])
+            .arg(&file)
+            .status()
+            .unwrap();
+        assert!(made.success());
+        let prober = ffmpegs_prober();
+        let info = prober.probe(&file).await.unwrap();
+        let ends = |index: usize| info.streams[index].ends_ms.unwrap();
+        assert!((ends(0) - 60_000).abs() < 150 && (ends(1) - 30_000).abs() < 150, "{} and {}", ends(0), ends(1));
+        let found = prober.end_of(&file, 0, 59_000, 1).await.unwrap();
+        assert!((found - 30_000).abs() < 350, "{found}");
+    }
+
     /// Where the picture and the sound end is read from the file: from what
     /// it says, and where it says nothing (or wrong) by looking for it. The
     /// server's media info from before gets it too. Needs FFmpeg (skipped
@@ -1287,13 +1349,7 @@ mod tests {
             assert!(ffmpeg.arg(&file).status().unwrap().success());
             file
         };
-        let ff = Ffmpeg {
-            ffmpeg: "ffmpeg".into(),
-            ffprobe: "ffprobe".into(),
-            caps: pley_transcoder_api::Capabilities { ffprobe_available: true, ..Default::default() },
-            segment_times_relative: true,
-        };
-        let prober = Prober::new(Arc::new(ff), Arc::new(Metrics::default()), 1);
+        let prober = ffmpegs_prober();
         // A sound that pauses for longer than a look isn't taken to end
         // there.
         let pauses = dir.path().join("pauses.mkv");

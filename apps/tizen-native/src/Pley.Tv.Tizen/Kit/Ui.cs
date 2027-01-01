@@ -307,6 +307,12 @@ static class Text
             FontStyle = Weight(style.Weight),
             VerticalAlignment = VerticalAlignment.Center,
         };
+        if (maxLines > 1)
+        {
+            // The design's line, not the font's own, which sets the lines closer together.
+            label.MinLineSize = LineHeight(style);
+            label.VerticalLineAlignment = VerticalLineAlignment.Center;
+        }
         if (width > 0) label.Size = new Size(Ui.Dp(width), LineHeight(style) * maxLines);
         return label;
     }
