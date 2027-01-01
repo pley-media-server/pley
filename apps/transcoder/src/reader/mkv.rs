@@ -1575,6 +1575,9 @@ fn read_sound(list: &[u8]) -> Sure<Sound> {
         return Err(Unsure("an unusual sample rate"));
     }
     let rate = output.filter(|rate| *rate != 0.0).unwrap_or(rate);
+    if !(1000.0..=400_000.0).contains(&rate) {
+        return Err(Unsure("an unusual sample rate"));
+    }
     let sound = Sound { rate, channels: channels.unwrap_or(1), depth: depth.unwrap_or(0) };
     if !(1..=64).contains(&sound.channels) || sound.depth > 64 {
         return Err(Unsure("an unusual sound"));
@@ -1798,9 +1801,11 @@ fn read_tags(list: &[u8], tagged: &mut Vec<Tagged>) -> Sure<()> {
     Ok(())
 }
 
-/// How many tags these are, with those in them.
+/// How many tags FFmpeg makes of these, with those in them: each of its
+/// names, with and without the language, goes before the names in it.
 fn count(values: &[Value]) -> usize {
-    values.iter().map(|value| 1 + count(&value.more)).sum()
+    let names = |value: &Value| if value.default && value.language.is_some() { 2 } else { 1 };
+    values.iter().map(|value| names(value) * (1 + count(&value.more))).sum()
 }
 
 fn read_targets(list: &[u8]) -> Sure<(Of, Option<String>)> {
@@ -2125,12 +2130,30 @@ mod tests {
         assert_eq!(why_not(more([n(0x88, 1), n(0x88, 0)].concat())), "an element that is there twice");
         assert_eq!(why_not(more(el(0x536E, &[b"\xFF"]))), "a text that isn't UTF-8");
         assert_eq!(why_not(more(n(0x56AA, 20_000_000_000))), "a long delay");
+        // No time can be told from such a rate.
+        let sound = |rate: f64| {
+            let element = |id: u32, rate: f64| el(id, &[&rate.to_be_bytes()]);
+            read_sound(&[element(0xB5, 48_000.0), element(OUTPUT_SAMPLING_FREQUENCY, rate)].concat())
+        };
+        assert!(sound(0.0).is_ok_and(|sound| sound.rate == 48_000.0));
+        assert!(sound(96_000.0).is_ok_and(|sound| sound.rate == 96_000.0));
+        assert!([-48_000.0, 0.5, 1e9, f64::NAN, f64::INFINITY].into_iter().all(|rate| sound(rate).is_err()));
         // Too many of what each takes memory, and a name that FFmpeg cuts.
         let attached =
             el(ATTACHED_FILE, &[&el(FILE_NAME, &[]), &el(FILE_MIME_TYPE, &[b"image/png"]), &n(FILE_DATA, 1)]);
         assert_eq!(why_not(after(el(ATTACHMENTS, &[&attached.repeat(501)]))), "too many files attached");
         let tag = |name: &[u8]| el(TAG, &[&el(SIMPLE_TAG, &[&el(TAG_NAME, &[name]), &el(TAG_STRING, &[b"1"])])]);
         assert_eq!(why_not(after(el(TAGS, &[&tag(b"A").repeat(4001)]))), "too many tags");
+        // (Each in two languages, in one in two, in one in two.)
+        let both = |more: &[u8]| {
+            el(
+                SIMPLE_TAG,
+                &[&el(TAG_NAME, &[b"A"]), &el(0x447A, &[b"eng"]), &n(0x4484, 1), &el(TAG_STRING, &[b"1"]), more],
+            )
+        };
+        let nested = |tags: usize| after(el(TAGS, &[&el(TAG, &[&both(&both(&both(&[]).repeat(tags)))])]));
+        assert!(open(&nested(400).file()).is_ok());
+        assert_eq!(why_not(nested(500)), "too many tags");
         assert_eq!(why_not(after(el(TAGS, &[&tag(&[b'A'; 101])]))), "a long name of a tag");
         let chapter = el(0xB6, &[&n(0x73C4, 1), &n(0x91, 0)]);
         let chapters = el(CHAPTERS, &[&el(0x45B9, &[&chapter.repeat(1001)])]);
