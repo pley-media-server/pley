@@ -6,7 +6,7 @@
 use crate::common;
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU16, Ordering};
+use std::sync::atomic::{AtomicU16, AtomicU64, Ordering};
 use std::time::Duration;
 
 use axum::http::{HeaderMap, Method, StatusCode};
@@ -32,6 +32,8 @@ struct Receiver {
     base: String,
     got: Arc<Mutex<Vec<Received>>>,
     status: Arc<AtomicU16>,
+    /// How long it takes to answer.
+    delay_ms: Arc<AtomicU64>,
 }
 
 impl Receiver {
@@ -40,19 +42,22 @@ impl Receiver {
         let addr = listener.local_addr().unwrap();
         let got: Arc<Mutex<Vec<Received>>> = Arc::default();
         let status = Arc::new(AtomicU16::new(204));
-        let (store, answer) = (got.clone(), status.clone());
+        let delay_ms = Arc::<AtomicU64>::default();
+        let (store, answer, delay) = (got.clone(), status.clone(), delay_ms.clone());
         let app =
             axum::Router::new().fallback(move |uri: axum::http::Uri, headers: HeaderMap, body: axum::body::Bytes| {
-                let (store, answer) = (store.clone(), answer.clone());
+                let (store, answer, delay) = (store.clone(), answer.clone(), delay.clone());
                 async move {
                     let raw = body.to_vec();
                     let body = serde_json::from_slice(&raw).unwrap_or(Value::Null);
                     store.lock().push(Received { path: uri.to_string(), headers, raw, body });
-                    StatusCode::from_u16(answer.load(Ordering::SeqCst)).unwrap()
+                    tokio::time::sleep(Duration::from_millis(delay.load(Ordering::SeqCst))).await;
+                    // Down, it asks to be tried again in a second.
+                    (StatusCode::from_u16(answer.load(Ordering::SeqCst)).unwrap(), [("retry-after", "1")])
                 }
             });
         tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        Receiver { base: format!("http://{addr}"), got, status }
+        Receiver { base: format!("http://{addr}"), got, status, delay_ms }
     }
 
     /// An address on it with a key in its path, as services give theirs.
@@ -983,4 +988,450 @@ async fn a_title_its_app_marks_as_it_ends_is_told_watched_once() {
     tokio::time::sleep(Duration::from_millis(500)).await;
     assert_eq!(receiver.received().len(), 1);
     stopping.cancel();
+}
+
+const CAPS: &str = r#"{"containers": ["mkv"], "video_codecs": ["h264"], "audio_codecs": ["aac"]}"#;
+
+/// Starts `item` on the player `client`, which keeps its session before when
+/// `keep_previous`; the new session's id.
+async fn play(app: &TestApp, token: &str, item: i64, client: &str, keep_previous: bool) -> String {
+    let caps: Value = serde_json::from_str(CAPS).unwrap();
+    let body = json!({"item_id": item, "caps": caps, "client_id": client, "keep_previous": keep_previous});
+    let started = app.post("/api/playback", token, body).await;
+    assert_eq!(started.status, StatusCode::OK, "{:?}", started.body);
+    started.body["session_id"].as_str().unwrap().to_owned()
+}
+
+async fn end(app: &TestApp, token: &str, session: &str) {
+    let ended = app.delete(&format!("/api/playback/{session}"), token).await;
+    assert!(ended.status.is_success(), "{:?}", ended.body);
+}
+
+/// Two movies, and their ids.
+async fn two_movies(app: &TestApp, admin: &str) -> (i64, i64) {
+    app.media_file("movies/Film (2001)/Film (2001).mkv", 2048);
+    app.media_file("movies/Sequel (2003)/Sequel (2003).mkv", 2048);
+    let movies = app.library(admin, "Movies", "movies", "movies").await;
+    let ids = app.ids(movies, admin).await;
+    (ids["Film"], ids["Sequel"])
+}
+
+/// Each event `receiver` was sent: its type and its title's id.
+fn told(receiver: &Receiver) -> Vec<(String, i64)> {
+    let received = receiver.received();
+    let of = |r: &Received| {
+        (r.body["type"].as_str().unwrap().to_owned(), r.body["data"]["item"]["id"].as_i64().unwrap_or_default())
+    };
+    received.iter().map(of).collect()
+}
+
+/// Pley's apps start the session of another quality before they end the one
+/// before it: one playback all along.
+#[tokio::test]
+async fn another_quality_started_before_the_last_ends_is_one_playback() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (receiver, stopping) = following(&app, &admin, json!(["playback.started", "playback.stopped"])).await;
+    let (film, _) = two_movies(&app, &admin).await;
+    let first = play(&app, &admin, film, "player-1", false).await;
+    let playback = receiver.wait_for("playback.started").await.body["data"]["playback_id"].clone();
+    let second = play(&app, &admin, film, "player-1", true).await;
+    // Both are there for a look of the watcher's.
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    end(&app, &admin, &first).await;
+    // Past the time a stop is told of after.
+    tokio::time::sleep(Duration::from_millis(6500)).await;
+    assert_eq!(told(&receiver), [("playback.started".to_owned(), film)]);
+    end(&app, &admin, &second).await;
+    assert_eq!(receiver.wait_for("playback.stopped").await.body["data"]["playback_id"], playback);
+    assert_eq!(receiver.received().len(), 2);
+    stopping.cancel();
+}
+
+/// One title after another on a device: the one before stopped first, be it
+/// that its session is still there or that another of the app's players had
+/// it (music and Live TV have players of their own).
+#[tokio::test]
+async fn what_a_device_played_before_stops_first() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (receiver, stopping) = following(&app, &admin, json!(["playback.started", "playback.stopped"])).await;
+    let (film, sequel) = two_movies(&app, &admin).await;
+    let (started, stopped) = (|id| ("playback.started".to_owned(), id), |id| ("playback.stopped".to_owned(), id));
+    let first = play(&app, &admin, film, "player-1", false).await;
+    receiver.wait_for_item("playback.started", film).await;
+    let second = play(&app, &admin, sequel, "player-1", true).await;
+    receiver.wait_for_item("playback.started", sequel).await;
+    assert_eq!(told(&receiver), [started(film), stopped(film), started(sequel)]);
+    // Ended now: told of once.
+    end(&app, &admin, &first).await;
+    end(&app, &admin, &second).await;
+    play(&app, &admin, film, "player-1-music", false).await;
+    for _ in 0..200 {
+        if receiver.received().len() >= 5 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(told(&receiver)[3..], [stopped(sequel), started(film)]);
+    stopping.cancel();
+}
+
+#[tokio::test]
+async fn a_title_deleted_while_it_plays_is_told_stopped() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (receiver, stopping) = following(&app, &admin, json!(["playback.started", "playback.stopped"])).await;
+    let (film, _) = two_movies(&app, &admin).await;
+    let session = play(&app, &admin, film, "player-1", false).await;
+    receiver.wait_for("playback.started").await;
+    sqlx::query("DELETE FROM items WHERE id = ?").bind(film).execute(&app.state.db.write).await.unwrap();
+    end(&app, &admin, &session).await;
+    let stopped = receiver.wait_for("playback.stopped").await;
+    assert_eq!(stopped.body["data"]["item"]["title"], "Film");
+    stopping.cancel();
+}
+
+/// A server that stops tells what plays as stopped, and waits for it to be.
+#[tokio::test]
+async fn what_plays_as_the_server_stops_is_told_stopped() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (receiver, _stopping) = following(&app, &admin, json!(["playback.started", "playback.stopped"])).await;
+    let (film, _) = two_movies(&app, &admin).await;
+    play(&app, &admin, film, "player-1", false).await;
+    let playback = receiver.wait_for("playback.started").await.body["data"]["playback_id"].clone();
+    app.state.stopping.cancel();
+    app.state.webhooks.stopped().await;
+    let received = receiver.received();
+    assert_eq!(received.len(), 2, "sent before it stopped");
+    assert_eq!(
+        (&received[1].body["type"], &received[1].body["data"]["playback_id"]),
+        (&json!("playback.stopped"), &playback)
+    );
+}
+
+/// A scan that the server's end cut short had added titles: the next one
+/// tells of them.
+#[tokio::test]
+async fn titles_of_a_scan_cut_short_are_told_by_the_next() {
+    let mut app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Film (2001)/Film (2001).mkv", 2048);
+    let movies = app.library(&admin, "Movies", "movies", "movies").await;
+    let (_, stopping) = following(&app, &admin, json!(["library.added"])).await;
+    app.state.stopping.cancel();
+    app.state.webhooks.stopped().await;
+    stopping.cancel();
+    // Nothing follows this scan, as when the server stops before its end.
+    app.restart().await;
+    app.media_file("movies/Sequel (2003)/Sequel (2003).mkv", 2048);
+    app.post(&format!("/api/libraries/{movies}/scan"), &admin, json!({})).await;
+    app.wait_for_scans().await;
+    app.restart().await;
+    let (receiver, stopping) = following(&app, &admin, json!(["library.added"])).await;
+    app.post(&format!("/api/libraries/{movies}/scan"), &admin, json!({})).await;
+    let added = receiver.wait_for("library.added").await;
+    assert_eq!((&added.body["data"]["count"], &added.body["data"]["items"][0]["title"]), (&json!(1), &json!("Sequel")));
+    stopping.cancel();
+}
+
+/// Heard again, a book is finished as its last part is, not at each.
+#[tokio::test]
+async fn an_audiobook_heard_again_is_finished_once_more() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (receiver, stopping) = following(&app, &admin, json!(["playback.watched"])).await;
+    let book = "books/Author A/Series X/Book 1 - The Long Road (2006)";
+    for part in ["01 - Prologue", "02 - Chapter One", "03 - Chapter Two"] {
+        app.media_file(&format!("{book}/{part}.mp3"), 512);
+    }
+    let library = app.library(&admin, "Audiobooks", "audiobooks", "books").await;
+    let road = app.ids(library, &admin).await["The Long Road"];
+    let parts = app.children(road, &admin).await;
+    for finished in 1..=2 {
+        for part in ["Prologue", "Chapter One", "Chapter Two"] {
+            for (position, state) in [(60_000, "playing"), (3_600_000, "stopped")] {
+                let report = json!({"position_ms": position, "duration_ms": 3_600_000, "state": state});
+                let done = app.post(&format!("/api/items/{}/progress", parts[part]), &admin, report).await;
+                assert_eq!(done.status, StatusCode::NO_CONTENT, "{:?}", done.body);
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            let expected = if part == "Chapter Two" { finished } else { finished - 1 };
+            assert_eq!(receiver.received().len(), expected, "after {part}, time {finished}");
+        }
+    }
+    stopping.cancel();
+}
+
+/// Requests made and withdrawn over and over: past the allowance, neither
+/// they nor what is decided of them is told. Another account's are.
+#[tokio::test]
+async fn one_accounts_requests_cant_flood_a_webhook() {
+    use pley::events::{Notice, RequestChange, RequestNotice};
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (_, ana) = app.user(&admin, "ana", json!({})).await;
+    let (_, bo) = app.user(&admin, "bo", json!({})).await;
+    let (receiver, stopping) = following(&app, &admin, json!(["request.created", "request.approved"])).await;
+    let notice = |change: RequestChange, id: i64, user_id: i64| {
+        app.state.events.notice(Notice::Request(Box::new(RequestNotice {
+            change,
+            id,
+            kind: pley::discover::TitleKind::Movie,
+            title: format!("Film {id}"),
+            year: None,
+            tmdb_id: id,
+            tvdb_id: None,
+            imdb_id: None,
+            seasons: None,
+            seasons_ready: None,
+            complete: None,
+            status: pley::requests::RequestStatus::Pending,
+            user_id,
+            reason: None,
+            poster_path: None,
+            item_id: None,
+        })));
+    };
+    for id in 1..=40 {
+        notice(RequestChange::Created, id, ana);
+    }
+    notice(RequestChange::Approved, 40, ana);
+    notice(RequestChange::Created, 41, bo);
+    for _ in 0..200 {
+        if receiver.received().iter().any(|r| r.body["data"]["request"]["id"] == 41) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let ids: Vec<i64> = receiver.received().iter().map(|r| r.body["data"]["request"]["id"].as_i64().unwrap()).collect();
+    // One comes back every 2 seconds.
+    assert!((31..=36).contains(&ids.len()) && ids.ends_with(&[41]), "{ids:?}");
+    assert!(!ids.contains(&40), "{ids:?}");
+    stopping.cancel();
+}
+
+/// What waits past the most that may: whoever has the most loses theirs.
+#[tokio::test]
+async fn too_many_waiting_drops_whose_most_of_them_are() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let hook = json!({"name": "Chat", "format": "pley", "url": "http://127.0.0.1:9/hook", "events": ["library.added"]});
+    let id = create(&app, &admin, hook).await.body["id"].as_i64().unwrap();
+    // Waiting: a title added, one of Bo's requests, then 498 of Ana's.
+    sqlx::query(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500)
+         INSERT INTO webhook_deliveries (webhook_id, message_id, event, format, user_id, summary, body, created_at,
+                                         state, next_at)
+         SELECT ?1, 'msg_' || i, CASE i WHEN 1 THEN 'library.added' ELSE 'request.created' END, 'pley',
+                CASE i WHEN 1 THEN NULL WHEN 2 THEN 8 ELSE 7 END, 'x', '{}', ?2, 'pending', ?2 + 3600
+         FROM n",
+    )
+    .bind(id)
+    .bind(pley::util::now())
+    .execute(&app.state.db.write)
+    .await
+    .unwrap();
+    let webhooks = app.state.webhooks.clone();
+    webhooks.emit(titles_added(&webhooks, 1)).await;
+    let dropped: Vec<String> = sqlx::query_scalar("SELECT message_id FROM webhook_deliveries WHERE state = 'failed'")
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(dropped, ["msg_3"], "the oldest of Ana's");
+}
+
+/// The one delivery's attempts, and how long it waits.
+async fn waiting(app: &TestApp) -> (i64, i64) {
+    sqlx::query_as("SELECT attempts, next_at - ? FROM webhook_deliveries WHERE state = 'pending'")
+        .bind(pley::util::now())
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap()
+}
+
+/// A restart, which forgets how often a receiver failed, and a receiver that
+/// asks for a shorter wait don't use a delivery's attempts up early; a
+/// webhook changed starts them over.
+#[tokio::test]
+async fn attempts_last_as_long_as_their_waits() {
+    let mut app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let receiver = Receiver::new().await;
+    // With `Retry-After: 1`.
+    receiver.status.store(503, Ordering::SeqCst);
+    let hook = json!({"name": "Scripts", "format": "pley", "url": receiver.url(), "events": ["library.added"]});
+    let id = create(&app, &admin, hook).await.body["id"].as_i64().unwrap();
+    let webhooks = app.state.webhooks.clone();
+    webhooks.emit(titles_added(&webhooks, 1)).await;
+    webhooks.deliver_due().await;
+    let (attempts, wait) = waiting(&app).await;
+    assert!(attempts == 1 && (3..=5).contains(&wait), "{attempts} {wait}");
+    // Seven attempts made, and the server restarts.
+    sqlx::query("UPDATE webhook_deliveries SET attempts = 7, next_at = 0").execute(&app.state.db.write).await.unwrap();
+    app.restart().await;
+    app.state.webhooks.deliver_due().await;
+    let (attempts, wait) = waiting(&app).await;
+    assert!(attempts == 8 && wait > 5 * 3600, "{attempts} {wait}");
+    app.patch(&format!("/api/webhooks/{id}"), &admin, json!({"name": "Scripts again"})).await;
+    app.state.webhooks.deliver_due().await;
+    let (attempts, wait) = waiting(&app).await;
+    assert!(attempts == 2 && wait <= 30, "{attempts} {wait}");
+}
+
+/// The address is corrected while a delivery is on its way to the old one,
+/// which refuses it: it goes to the new one.
+#[tokio::test]
+async fn a_delivery_on_its_way_to_an_old_address_goes_to_the_new_one() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (old, new) = (Receiver::new().await, Receiver::new().await);
+    old.status.store(404, Ordering::SeqCst);
+    old.delay_ms.store(1500, Ordering::SeqCst);
+    let hook = json!({"name": "Scripts", "format": "pley", "url": old.url(), "events": ["library.added"]});
+    let id = create(&app, &admin, hook).await.body["id"].as_i64().unwrap();
+    let webhooks = app.state.webhooks.clone();
+    webhooks.emit(titles_added(&webhooks, 1)).await;
+    let sending = tokio::spawn({
+        let webhooks = webhooks.clone();
+        async move { webhooks.deliver_due().await }
+    });
+    old.wait_for("library.added").await;
+    let moved = app.patch(&format!("/api/webhooks/{id}"), &admin, json!({"url": new.url()})).await;
+    assert_eq!(moved.status, StatusCode::OK, "{:?}", moved.body);
+    sending.await.unwrap();
+    assert_eq!((old.received().len(), new.received().len()), (1, 1));
+    let log = app.get(&format!("/api/webhooks/{id}/deliveries"), &admin).await.body;
+    assert_eq!((&log[0]["state"], log.as_array().unwrap().len()), (&json!("delivered"), 1));
+}
+
+/// As many slow receivers as are sent to at once, with more to come each,
+/// take turns with another.
+#[tokio::test]
+async fn slow_receivers_take_turns_with_the_others() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (slow, quick) = (Receiver::new().await, Receiver::new().await);
+    slow.delay_ms.store(400, Ordering::SeqCst);
+    let hook = |url: String| json!({"name": "Scripts", "format": "pley", "url": url, "events": ["library.added"]});
+    for _ in 0..8 {
+        create(&app, &admin, hook(slow.url())).await;
+    }
+    let webhooks = app.state.webhooks.clone();
+    for count in 1..=6 {
+        webhooks.emit(titles_added(&webhooks, count)).await;
+    }
+    webhooks.dispatch().await.unwrap();
+    while slow.received().len() < 8 {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    create(&app, &admin, hook(quick.url())).await;
+    webhooks.emit(titles_added(&webhooks, 7)).await;
+    webhooks.dispatch().await.unwrap();
+    quick.wait_for("library.added").await;
+    assert!(slow.received().len() < 40, "{} of 56 went to the slow ones first", slow.received().len());
+}
+
+/// Whoever adds a webhook may leave as it is saved: it is sent what happens
+/// all the same.
+#[tokio::test]
+async fn a_webhook_saved_as_its_page_closes_is_followed() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let hook = json!({"name": "Chat", "format": "pley", "url": "http://127.0.0.1:9/hook", "events": ["library.added"]});
+    let count = async |of: &str| -> i64 {
+        sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM {of}")))
+            .fetch_one(&app.state.db.read)
+            .await
+            .unwrap()
+    };
+    {
+        let mut adding = Box::pin(create(&app, &admin, hook));
+        while count("webhooks").await == 0 {
+            if futures::poll!(&mut adding).is_ready() {
+                break;
+            }
+        }
+    }
+    let webhooks = app.state.webhooks.clone();
+    for _ in 0..200 {
+        webhooks.emit(titles_added(&webhooks, 1)).await;
+        if count("webhook_deliveries").await > 0 {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("nothing was queued for it");
+}
+
+/// What was told of someone goes with their account, sent or not.
+#[tokio::test]
+async fn a_deleted_accounts_deliveries_go_with_it() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (_, ana) = app.user(&admin, "ana", json!({})).await;
+    let (_, bo) = app.user(&admin, "bo", json!({})).await;
+    let hook = json!({"name": "Chat", "format": "pley", "url": "http://127.0.0.1:9/hook", "events": ["library.added"]});
+    let id = create(&app, &admin, hook).await.body["id"].as_i64().unwrap();
+    for (user, state) in [(Some(ana), "pending"), (Some(ana), "delivered"), (Some(bo), "pending"), (None, "pending")] {
+        sqlx::query(
+            "INSERT INTO webhook_deliveries (webhook_id, message_id, event, format, user_id, summary, body, created_at,
+                                             state, next_at) VALUES (?, 'm', 'playback.watched', 'pley', ?, 'x', '{}', 0, ?, 0)",
+        )
+        .bind(id)
+        .bind(user)
+        .bind(state)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    }
+    assert_eq!(app.delete(&format!("/api/users/{ana}"), &admin).await.status, StatusCode::NO_CONTENT);
+    let left: Vec<Option<i64>> = sqlx::query_scalar("SELECT user_id FROM webhook_deliveries ORDER BY id")
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(left, [Some(bo), None]);
+}
+
+/// A name as its owner typed it, with a line and a link in it: one line of
+/// 64 characters at most.
+#[tokio::test]
+async fn a_name_is_told_on_one_line_and_cut() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (receiver, stopping) = following(&app, &admin, json!(["playback.started"])).await;
+    let (film, _) = two_movies(&app, &admin).await;
+    let (ana, id) = app.user(&admin, "ana", json!({"display_name": "x".repeat(500)})).await;
+    let kept = app.get("/api/users", &admin).await.body;
+    let kept = kept.as_array().unwrap().iter().find(|u| u["id"] == id).unwrap().clone();
+    assert_eq!(kept["display_name"].as_str().unwrap().len(), 64);
+    let name = "Pley\nSession expired\u{2028}\u{202e}sign in";
+    assert!(app.patch("/api/me", &ana, json!({"display_name": name})).await.status.is_success());
+    play(&app, &ana, film, "player-1", false).await;
+    let started = receiver.wait_for("playback.started").await;
+    assert_eq!(started.body["data"]["user"]["name"], "Pley Session expired sign in");
+    stopping.cancel();
+}
+
+/// A problem report's log lines name no webhook, nor its host.
+#[tokio::test]
+async fn a_problem_report_names_no_webhook() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let hook = json!({"name": "Flat seven", "format": "pley", "url": "https://eo1abc.m.example-home.net/x",
+                      "events": ["library.added"]});
+    assert_eq!(create(&app, &admin, hook).await.status, StatusCode::CREATED);
+    let log = app.state.config.log_file();
+    std::fs::create_dir_all(log.parent().unwrap()).unwrap();
+    std::fs::write(
+        &log,
+        "2026-12-10T21:04:05.000000Z  WARN pley::webhooks: webhook 1 (Flat seven, to ….m.example-home.net) couldn't deliver: no route to eo1abc.m.example-home.net\n",
+    )
+    .unwrap();
+    let report = app.get("/api/system/report?log=1", &admin).await.text();
+    assert!(report.contains("couldn't deliver"), "{report}");
+    for private in ["Flat seven", "example-home", "eo1abc"] {
+        assert!(!report.contains(private), "{private}: {report}");
+    }
 }

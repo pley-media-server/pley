@@ -16,8 +16,8 @@ pub enum Notice {
     /// A request was made, decided, became available or couldn't be sent.
     Request(Box<RequestNotice>),
     /// Account `user_id` watched title `item_id`: a play counted in its
-    /// history.
-    Watched { user_id: i64, item_id: i64 },
+    /// history. `again`: it had been watched before.
+    Watched { user_id: i64, item_id: i64, again: bool },
 }
 
 /// What happened to a request.

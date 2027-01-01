@@ -28,7 +28,9 @@ says how addresses and secrets are kept and where webhooks may go.
 The messages are in the server's language (**Settings → Server**). What
 titles and names say is escaped for each service, so a title can't
 mention `@everyone` on Discord, `<!channel>` on Slack or `@channel` on
-Mattermost, nor hide a link.
+Mattermost, nor hide a link. An address in one isn't made a link either
+(on Slack, Mattermost, Telegram, ntfy and Gotify, by a zero-width space in
+it): people choose their own names and their devices'.
 
 A webhook can be limited to some libraries, which leaves Live TV and requests
 as they are, and to some accounts, which leaves titles added as they are. It
@@ -43,8 +45,8 @@ can send up to 8 headers of its own, but not `Content-Type`, `Host` or the
 | `playback.paused` | They pause it |
 | `playback.resumed` | They play it again after a pause |
 | `playback.stopped` | They stop it, or their player goes away: told 5 seconds after |
-| `playback.watched` | Pley counts a title as watched: a movie or an episode just before its credits, an audiobook in parts once every part is. Marking a title watched by hand isn't told, unless it was left near its end |
-| `library.added` | A scan added titles to a library: movies, episodes, albums and audiobooks, one event for the scan. A file renamed or moved isn't one added |
+| `playback.watched` | Pley counts a title as watched: a movie or an episode just before its credits, an audiobook in parts once every part is, and heard again, once its last part is. Marking a title watched by hand isn't told, unless it was left near its end |
+| `library.added` | A scan added titles to a library: movies, episodes, albums and audiobooks, one event for the scan. Those of a scan that the server's end cut short come with the next. A file renamed or moved isn't one added |
 | `request.created` | Someone asks for a movie or a show. An account whose requests are approved as it asks makes them approved already (`status` is `approved`), and no `request.approved` follows |
 | `request.approved` | A request is approved: one waiting for a decision, one declined, or one that couldn't be sent, approved again |
 | `request.declined` | A request is declined |
@@ -52,16 +54,21 @@ can send up to 8 headers of its own, but not `Content-Type`, `Host` or the
 | `request.failed` | A request couldn't be sent to Radarr or Sonarr |
 | `webhook.test` | **Send test** |
 
-A quality or audio switch ends a player's session and starts another: the
-same title on the same device, taken up within those 5 seconds, plays on as
-the same playback, with no `stopped` and `started` between. Another title or
-channel on the same device (the next episode) tells the one before
-`stopped` at once, then its own `started`.
+A quality or audio switch starts a session and ends the one before it: the
+same title on the same device, started before the other ends or within
+those 5 seconds, plays on as the same playback, with no `stopped` and
+`started` between. Another title or channel on the same device (the next
+episode) tells the one before `stopped` at once, then its own `started`.
+
+When the server stops, what plays is told `stopped`. A player that goes on
+once it runs again is a new playback.
 
 Each account's playbacks send 30 playback events at once, and one more
-every 2 seconds after: someone starting and stopping titles over and over
-can't flood a chat. A playback that starts past that isn't told of, its
-stop included; a pause or a resume past it isn't either.
+every 2 seconds after, a playback's stop not counted: someone starting and
+stopping titles over and over can't flood a chat. A playback that starts past that isn't told of, its
+stop included; a pause or a resume past it isn't either. As many requests
+made are told of; past that, neither they nor what is decided of them is,
+only that they can be watched.
 
 ## Deliveries
 
@@ -74,21 +81,23 @@ so a restart loses nothing, and sent from there:
   seconds, a `5xx`, a `408`, `425` or `429`) is tried again after 5
   seconds, then 30 seconds, 2, 10 and 30 minutes, 1, 3 and 6 hours: nine
   attempts in about 11 hours. A `429 Too Many Requests` or `503` with
-  `Retry-After` waits as long as it asks, up to an hour. The waits are the
-  webhook's: the deliveries after one that waits wait too, so a service
+  `Retry-After` waits as long as it asks where that is longer, up to an
+  hour. The waits are the webhook's: the deliveries after one that waits wait too, so a service
   that is down is asked once at each step, not once for each event, and
   a restart keeps the wait. Changing the webhook, or a test that gets
-  through, sends what waits at once.
+  through, sends what waits at once, with its attempts ahead of it again.
 - A service's error that another attempt won't change (most `4xx`, a
   redirect) isn't tried again.
 - Playback events (`started`, `paused`, `resumed`, `stopped`) not sent
   within 5 minutes of happening are given up: lights dimmed for a movie
   long over would be wrong. Others are given up after a day.
 - At most 500 deliveries wait for one webhook; past that, playback events
-  are dropped first, then the oldest.
+  are dropped first, then those of the account with the most, the oldest
+  first.
 - Turned off, a webhook's waiting deliveries aren't sent. Changed, those
   it no longer takes aren't: made for another format, or of events,
-  libraries or users it isn't sent now.
+  libraries or users it isn't sent now. An account deleted takes its
+  deliveries with it.
 
 Each webhook keeps its last 50 deliveries, besides those waiting:
 **Deliveries** lists them, and of those waiting the one being tried and
@@ -132,8 +141,8 @@ Each delivery is a `POST` of JSON:
 `data` holds, by event:
 
 - **Playback** (`playback.*`): `user` (their id, and their display name or
-  username), `device` (its `name`, its `kind`: `tv`, `phone`, `tablet`,
-  `computer`, `browser` or `other`, and `player`: `pley`, `plex` or
+  username, which they choose: a receiver goes by the id), `device` (its
+  `name`, its `kind`: `tv`, `phone`, `tablet`, `computer`, `browser` or `other`, and `player`: `pley`, `plex` or
   `jellyfin` for the API it plays through, `cast` (Google Cast) or `airplay` for a
   device Pley casts to), `playback_id` (the same for each event of one
   playback, and through a quality or audio switch; it says nothing else),
@@ -209,4 +218,4 @@ def verify(secret: str, headers: dict, body: bytes) -> bool:
 ```
 
 Home Assistant checks no signature: its webhook id is the key, so Pley
-shows no secret for it.
+shows no secret as one is added. Edited, it is a **Custom** webhook.

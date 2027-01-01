@@ -1532,6 +1532,13 @@ pub async fn record_progress(
         .bind(item_id)
         .fetch_one(&mut *tx)
         .await?;
+        let again: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM user_item_state WHERE user_id = ? AND item_id = ? AND watched = 1)",
+        )
+        .bind(user_id)
+        .bind(item_id)
+        .fetch_one(&mut *tx)
+        .await?;
         sqlx::query(
             "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
              VALUES (?, ?, 0, 1, 1, ?, ?)
@@ -1565,7 +1572,7 @@ pub async fn record_progress(
             .rows_affected();
         tx.commit().await?;
         if !counted {
-            events.notice(crate::events::Notice::Watched { user_id, item_id });
+            events.notice(crate::events::Notice::Watched { user_id, item_id, again });
         }
         // Watched, or a rewatch's resume point cleared; the reports that
         // follow during the credits change nothing.
@@ -1809,7 +1816,8 @@ pub async fn set_watched(
         .await?;
         tx.commit().await?;
         for item_id in played {
-            events.notice(crate::events::Notice::Watched { user_id, item_id });
+            // `again` is for audiobooks' parts, which are never among these.
+            events.notice(crate::events::Notice::Watched { user_id, item_id, again: false });
         }
     } else {
         sqlx::query(sqlx::AssertSqlSafe(format!(

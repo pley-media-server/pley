@@ -8,9 +8,9 @@
 //! * The address, the signing secret and extra headers are sealed in the
 //!   database with a key derived from `secret.key`, as two-step sign-in's
 //!   secrets are (services put their key in the address, some in its host
-//!   name). The list shows an address's host alone, the log a host without
-//!   its first label, the secret is shown once, and a header's value never;
-//!   saved values go to the saved address only.
+//!   name). Administrators read a saved address back in the web app; the log
+//!   has its host alone, without its first label; the secret is shown once,
+//!   and a header's value never; saved values go to the saved address only.
 //! * Where they may go is checked as they are saved and at each connection
 //!   ([`address`]); redirects aren't followed, and answers are read within
 //!   bounds ([`deliver`]).
@@ -66,7 +66,7 @@ const MAX_USERS: usize = 500;
 /// Deliveries a webhook keeps for the settings, those waiting aside.
 pub const KEPT_DELIVERIES: usize = 50;
 /// Deliveries that may wait for one webhook: past it, playback events go
-/// first (they go stale in minutes), then the oldest.
+/// first (they go stale in minutes), then those of whoever has the most.
 const MAX_PENDING: usize = 500;
 /// Deliveries waiting that the settings list, the newest: besides those
 /// done, and the one being tried.
@@ -82,7 +82,7 @@ pub const ROTATION_GRACE_SECS: i64 = 24 * 3600;
 /// Waits between attempts, from the first; the last attempt follows the
 /// last wait. About 11 hours in all, within a day.
 const RETRY_AFTER_SECS: [i64; 8] = [5, 30, 120, 600, 1800, 3600, 3 * 3600, 6 * 3600];
-/// Webhooks sent to at once.
+/// Deliveries sent at once, of a webhook each.
 const AT_ONCE: usize = 8;
 
 /// The webhooks, what waits to be sent to them, and their logs.
@@ -108,6 +108,8 @@ pub struct Webhooks {
     /// Webhooks whose last attempt failed, said once in the log.
     failing: Mutex<HashSet<i64>>,
     slots: Semaphore,
+    /// What follows the server for the webhooks ([`watch`]).
+    watching: Mutex<Option<tokio::task::JoinHandle<()>>>,
     /// Held while the enabled webhooks are read again: the last to read
     /// stores what it read last, after every change before it.
     reloading: tokio::sync::Mutex<()>,
@@ -250,6 +252,12 @@ pub struct DeliveryView {
     pub error: Option<Failure>,
     pub duration_ms: Option<i64>,
     pub done_at: Option<i64>,
+}
+
+/// A webhook's name and its address, which problem reports leave out.
+pub struct Private {
+    pub name: String,
+    pub address: Option<Url>,
 }
 
 /// A delivery waiting, as an attempt reads it.
@@ -408,6 +416,12 @@ struct Row {
 }
 
 impl Row {
+    /// Whether what is sent goes where, and as, it does by `other`.
+    fn sent_as(&self, other: &Row) -> bool {
+        (&self.url, &self.headers, &self.secret, &self.format)
+            == (&other.url, &other.headers, &other.secret, &other.format)
+    }
+
     fn format(&self) -> Format {
         Format::parse(&self.format).unwrap_or(Format::Pley)
     }
@@ -667,6 +681,7 @@ impl Webhooks {
             resting: Mutex::new(HashMap::new()),
             failing: Mutex::new(HashSet::new()),
             slots: Semaphore::new(AT_ONCE),
+            watching: Mutex::default(),
             reloading: tokio::sync::Mutex::new(()),
             stale: AtomicBool::new(false),
         }
@@ -826,6 +841,15 @@ impl Webhooks {
             pending,
             retrying: retrying.and_then(|e| serde_json::from_str(&e).ok()),
         })
+    }
+
+    /// What is private about each webhook.
+    pub async fn private(&self) -> sqlx::Result<Vec<Private>> {
+        let rows: Vec<Row> = sqlx::query_as("SELECT * FROM webhooks").fetch_all(&self.db.read).await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| Private { address: self.open(&row).map(|opened| opened.url), name: row.name })
+            .collect())
     }
 
     /// Every webhook, oldest first.
@@ -1059,11 +1083,13 @@ impl Webhooks {
     }
 
     /// Webhook `id` may take deliveries again (it was changed, or a test
-    /// got through): it rests no more, and what waits for it goes.
+    /// got through): it rests no more, and what waits for it goes, with its
+    /// attempts ahead of it again.
     async fn ready_again(&self, id: i64) -> sqlx::Result<()> {
         self.resting.lock().remove(&id);
         sqlx::query(
-            "UPDATE webhook_deliveries SET next_at = ?1 WHERE webhook_id = ?2 AND state = 'pending' AND next_at > ?1",
+            "UPDATE webhook_deliveries SET next_at = MIN(next_at, ?1), attempts = MIN(attempts, 1)
+             WHERE webhook_id = ?2 AND state = 'pending'",
         )
         .bind(now())
         .bind(id)
@@ -1308,15 +1334,19 @@ impl Webhooks {
     }
 
     /// Drops what waits for webhook `id` past [`MAX_PENDING`]: playback
-    /// events first, which go stale in minutes anyway, then the oldest. So
-    /// someone starting and stopping a film over and over can't push a
-    /// request or the titles added out.
+    /// events first, which go stale in minutes anyway, then those of the
+    /// account with the most, the oldest first. So no one can push out what
+    /// others did, or the titles added, by starting and stopping a film or
+    /// asking for titles over and over.
     async fn cap_pending(&self, id: i64) -> sqlx::Result<()> {
         let dropped = sqlx::query(sqlx::AssertSqlSafe(format!(
             "UPDATE webhook_deliveries SET state = 'failed', next_at = NULL, error = ?1, done_at = ?2
              WHERE id IN (
-                 SELECT id FROM webhook_deliveries WHERE webhook_id = ?3 AND state = 'pending'
-                 ORDER BY event IN {SHORT_LIVED} DESC, id
+                 SELECT id FROM (
+                     SELECT id, event,
+                            CASE WHEN user_id IS NULL THEN 0 ELSE COUNT(*) OVER (PARTITION BY user_id) END AS theirs
+                     FROM webhook_deliveries WHERE webhook_id = ?3 AND state = 'pending')
+                 ORDER BY event IN {SHORT_LIVED} DESC, theirs DESC, id
                  LIMIT MAX(0, (SELECT COUNT(*) FROM webhook_deliveries WHERE webhook_id = ?3 AND state = 'pending') - ?4))"
         )))
         .bind(serde_json::to_string(&Failure::Dropped).unwrap_or_default())
@@ -1350,7 +1380,8 @@ impl Webhooks {
     /// Sends what is due until the server stops, and follows what happens
     /// on it for the webhooks ([`watch`]), from before this returns.
     pub async fn start(self: &Arc<Self>, state: &crate::state::AppState, stopping: CancellationToken) {
-        watch::start(state).await;
+        let watching = watch::start(state).await;
+        *self.watching.lock() = Some(watching);
         let this = self.clone();
         tokio::spawn(async move {
             loop {
@@ -1369,6 +1400,26 @@ impl Webhooks {
                 }
             }
         });
+    }
+
+    /// Waits, as the server stops, until what stopped with it was told of.
+    pub async fn stopped(&self) {
+        let watching = self.watching.lock().take();
+        if let Some(watching) = watching {
+            let _ = watching.await;
+        }
+    }
+
+    /// Sends what is due, for `within` at most.
+    async fn send_now(self: &Arc<Self>, within: Duration) {
+        let sending = async {
+            // Again while something is on its way: what a webhook was sent
+            // meanwhile may have come just after its worker looked.
+            while self.dispatch().await.is_ok() && !self.working.lock().is_empty() {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        };
+        let _ = tokio::time::timeout(within, sending).await;
     }
 
     /// Starts a worker for each webhook whose oldest waiting delivery is due,
@@ -1402,9 +1453,9 @@ impl Webhooks {
     /// Sends webhook `webhook_id`'s deliveries in the order they came, one at
     /// a time, while the oldest is due and the webhook doesn't rest. One to
     /// be tried again later holds back those after it: they arrive in order,
-    /// and its wait, kept in the database, outlasts a restart.
+    /// and its wait, kept in the database, outlasts a restart. A slot is
+    /// taken for each, so slow receivers take turns with the others.
     async fn work(self: Arc<Self>, webhook_id: i64) {
-        let _slot = self.slots.acquire().await;
         loop {
             if self.resting.lock().get(&webhook_id).is_some_and(|rest| rest.until > now()) {
                 break;
@@ -1418,6 +1469,7 @@ impl Webhooks {
             .await
             .unwrap_or_default();
             let Some(delivery) = oldest.filter(|(_, next_at)| *next_at <= now()).map(|(id, _)| id) else { break };
+            let _slot = self.slots.acquire().await;
             if let Err(err) = self.attempt(delivery).await {
                 tracing::warn!("webhook {webhook_id}: sending delivery {delivery} failed: {err}");
                 self.resting.lock().entry(webhook_id).or_default().until = now() + REST_AFTER_ERROR;
@@ -1485,16 +1537,28 @@ impl Webhooks {
         .await;
         let tries = attempts + 1;
         let (status, ms) = (attempt.status, attempt.ms);
+        // Where and how it was sent was changed meanwhile, to fix it, say:
+        // what the old address answered doesn't count, and it goes again.
+        if attempt.outcome != Outcome::Delivered {
+            match self.row(webhook_id).await {
+                Ok(now) if now.sent_as(&row) => {}
+                Ok(_) | Err(AppError::NotFound(_)) => return Ok(()),
+                Err(err) => return Err(err),
+            }
+        }
         match attempt.outcome {
             Outcome::Delivered => {
                 self.resting.lock().remove(&webhook_id);
                 if self.failing.lock().remove(&webhook_id) {
                     tracing::info!("webhook {webhook_id} ({}) delivers again", row.name);
                 }
+                // Also when the webhook was turned off or changed, or too many
+                // waited, while it was on its way: it got there.
                 sqlx::query(
                     "UPDATE webhook_deliveries SET state = 'delivered', attempts = ?, next_at = NULL, status = ?,
                                                    error = NULL, duration_ms = ?, done_at = ?
-                     WHERE id = ? AND state = 'pending'",
+                     WHERE id = ? AND (state = 'pending'
+                                       OR json_extract(error, '$.code') IN ('dropped', 'disabled', 'changed'))",
                 )
                 .bind(tries)
                 .bind(status)
@@ -1508,13 +1572,17 @@ impl Webhooks {
             Outcome::Retry { failure, after } => {
                 self.say_failing(&row, &host, &failure);
                 // The webhook rests, longer at each failure in a row,
-                // whichever delivery failed: the receiver is what's down.
+                // whichever delivery failed: the receiver is what's down. A
+                // restart forgets how many, but not this one's attempts. A
+                // receiver may ask for a longer wait, never a shorter one,
+                // which would use the attempts up before it is back.
                 let next = {
                     let mut resting = self.resting.lock();
                     let rest = resting.entry(webhook_id).or_default();
                     rest.in_a_row += 1;
-                    let step = RETRY_AFTER_SECS[(rest.in_a_row - 1).min(RETRY_AFTER_SECS.len() - 1)];
-                    rest.until = now() + after.map_or(step, |a| a.as_secs() as i64).max(1);
+                    let failed = rest.in_a_row.max(tries as usize);
+                    let step = RETRY_AFTER_SECS[(failed - 1).min(RETRY_AFTER_SECS.len() - 1)];
+                    rest.until = now() + after.map_or(step, |a| step.max(a.as_secs() as i64));
                     rest.until
                 };
                 if tries >= MAX_ATTEMPTS || next - created_at > kind.max_age_secs() {

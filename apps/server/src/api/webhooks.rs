@@ -7,7 +7,7 @@ use axum::http::StatusCode;
 use serde::Serialize;
 
 use crate::auth::AdminUser;
-use crate::error::ApiResult;
+use crate::error::{ApiResult, AppError};
 use crate::state::AppState;
 use crate::webhooks::{
     Created, DeliveryView, Draft, Example, ExampleRequest, MAX_WEBHOOKS, Patch, TestRequest, TestResult, Updated,
@@ -17,6 +17,14 @@ use crate::webhooks::{
 /// The largest body these routes take: a webhook's fields, its headers and
 /// limits included.
 pub const BODY_MAX: usize = 64 * 1024;
+
+/// Does `change` to its end even when whoever asked for it leaves: what is
+/// sent to webhooks follows each change once it is saved.
+async fn to_its_end<T: Send + 'static>(
+    change: impl Future<Output = Result<T, AppError>> + Send + 'static,
+) -> ApiResult<T> {
+    tokio::spawn(change).await.map_err(|err| AppError::Internal(err.into()))?
+}
 
 #[derive(Serialize)]
 pub struct Listed {
@@ -41,7 +49,8 @@ pub async fn create(
     AdminUser(admin): AdminUser,
     Json(draft): Json<Draft>,
 ) -> ApiResult<(StatusCode, Json<Created>)> {
-    Ok((StatusCode::CREATED, Json(state.webhooks.create(draft, &admin.username).await?)))
+    let created = to_its_end(async move { state.webhooks.create(draft, &admin.username).await }).await?;
+    Ok((StatusCode::CREATED, Json(created)))
 }
 
 /// `PATCH /api/webhooks/{id}`: with a new `secret`, this once, when the
@@ -52,7 +61,7 @@ pub async fn update(
     Path(id): Path<i64>,
     Json(patch): Json<Patch>,
 ) -> ApiResult<Json<Updated>> {
-    Ok(Json(state.webhooks.update(id, patch, &admin.username).await?))
+    Ok(Json(to_its_end(async move { state.webhooks.update(id, patch, &admin.username).await }).await?))
 }
 
 /// `DELETE /api/webhooks/{id}`.
@@ -61,7 +70,7 @@ pub async fn delete(
     AdminUser(admin): AdminUser,
     Path(id): Path<i64>,
 ) -> ApiResult<StatusCode> {
-    state.webhooks.delete(id, &admin.username).await?;
+    to_its_end(async move { state.webhooks.delete(id, &admin.username).await }).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

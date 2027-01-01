@@ -126,13 +126,17 @@ pub struct Message<'a> {
 }
 
 /// The client webhooks are sent with: no redirect followed, names resolved
-/// to the addresses webhooks may go to ([`address::Resolver`]), and time
-/// limits.
+/// to the addresses webhooks may go to ([`address::Resolver`]), no proxy of
+/// the system's, and time limits.
 pub fn client() -> reqwest::Client {
     reqwest::Client::builder()
         .user_agent(concat!("pley/", env!("CARGO_PKG_VERSION")))
         .timeout(TIMEOUT)
         .connect_timeout(CONNECT_TIMEOUT)
+        // A proxy would resolve names itself, around the resolver's check.
+        .no_proxy()
+        // Nothing to decompress, so no compression bombs.
+        .no_gzip()
         .redirect(reqwest::redirect::Policy::none())
         .dns_resolver(std::sync::Arc::new(address::Resolver))
         .pool_idle_timeout(Duration::from_secs(30))
@@ -241,9 +245,10 @@ fn message_of(text: &str) -> Option<String> {
     (!text.is_empty() && text.len() <= 100 && text.chars().all(word)).then(|| text.to_owned())
 }
 
-/// `text` without the address's path, query and user's details, nor the
-/// headers' values: an answer may quote what it was sent, and the settings
-/// show only an address's host. Parts shorter than 4 characters (8 for the
+/// `text` without the address's path, query and user's details, its host's
+/// first label, nor the headers' values: an answer may quote what it was
+/// sent, a certificate's error names the host, and the log and the
+/// deliveries keep what is said here. Parts shorter than 4 characters (8 for the
 /// path's, whose short ones are words such as `hooks`) stay: taking those
 /// out would garble the text and keep nothing a guess wouldn't find.
 fn redact(text: &str, target: &Target) -> String {
@@ -262,10 +267,25 @@ fn redact(text: &str, target: &Target) -> String {
         secrets.extend(segment.strip_prefix("bot").filter(|token| token.len() >= 8).map(str::to_owned));
     }
     secrets.extend(url.query().filter(|q| q.len() >= 4).map(str::to_owned));
-    secrets.extend(url.query_pairs().map(|(_, v)| v.into_owned()).filter(|v| v.len() >= 4));
-    secrets.extend(
-        [url.username(), url.password().unwrap_or_default()].map(str::to_owned).into_iter().filter(|s| s.len() >= 4),
-    );
+    secrets.extend(url.query_pairs().map(|(_, v)| v.into_owned()));
+    // As written in the address, too.
+    secrets
+        .extend(url.query().into_iter().flat_map(|q| q.split('&')).filter_map(|p| Some(p.split_once('=')?.1.into())));
+    let (user, password) = (url.username(), url.password().unwrap_or_default());
+    if !(user.is_empty() && password.is_empty()) {
+        // `+` is itself there, unlike in a query.
+        let plain = |text: &str| decoded(&text.replace('+', "%2B")).unwrap_or_default();
+        secrets.extend([user, password].map(str::to_owned));
+        secrets.extend([user, password].map(plain));
+        // And as the `Authorization` they are sent in.
+        let basic = format!("{}:{}", plain(user), plain(password));
+        secrets.push(base64::engine::general_purpose::STANDARD.encode(basic));
+    }
+    // Where some services put their key: the host as the log names it.
+    let named = address::host_for_log(url);
+    let host = url.host_str().filter(|host| *host != named).unwrap_or_default();
+    secrets.push(host.to_owned());
+    secrets.extend(host.split('.').next().filter(|label| label.len() >= 8).map(str::to_owned));
     for value in target.headers.iter().filter_map(|(_, v)| v.to_str().ok()) {
         secrets.push(value.to_owned());
         // A scheme and its credentials (`Bearer …`, `Basic …`, `Bot …`):
@@ -281,7 +301,7 @@ fn redact(text: &str, target: &Target) -> String {
     secrets.sort_by_key(|s| std::cmp::Reverse(s.len()));
     let mut text = text.to_owned();
     for secret in secrets {
-        text = text.replace(&secret, "…");
+        text = text.replace(&secret, if secret == host { &named } else { "…" });
     }
     text
 }
@@ -396,6 +416,23 @@ mod tests {
         // Short words of an address aren't taken out of what is said.
         let hooks = target("https://example.com/hooks/abcdefghijkl");
         assert_eq!(redact("no such hooks: abcdefghijkl", &hooks), "no such hooks: …");
+    }
+
+    #[test]
+    fn quotes_leave_out_a_key_in_the_host_and_who_signs_in() {
+        let to = target("https://eo1abc234.m.pipedream.net/");
+        assert_eq!(
+            redact("certificate not valid for name \"eo1abc234.m.pipedream.net\"", &to),
+            "certificate not valid for name \"….m.pipedream.net\""
+        );
+        assert_eq!(redact("no endpoint eo1abc234", &to), "no endpoint …");
+        let to = target("https://ana:p%40ss+w0rd@hooks.example.com/in?key=a%2Fb%2Fc");
+        for said in ["p%40ss+w0rd", "p@ss+w0rd", "Basic YW5hOnBAc3MrdzByZA==", "a%2Fb%2Fc", "a/b/c"] {
+            let quoted = redact(&format!("refused: {said}"), &to);
+            assert!(quoted.ends_with('…') && !quoted.contains(said.trim_start_matches("Basic ")), "{said}: {quoted}");
+        }
+        // A name of two labels is the service's own.
+        assert_eq!(redact("discord.com is busy", &target("https://discord.com/api")), "discord.com is busy");
     }
 
     #[test]

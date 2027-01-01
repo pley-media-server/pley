@@ -144,6 +144,14 @@ async fn known(state: &AppState, settings: &Settings) -> anyhow::Result<Known> {
         known.address(&url);
         known.address(&guide_url);
     }
+    for webhook in state.webhooks.private().await? {
+        known.names.push(webhook.name);
+        if let Some(address) = webhook.address {
+            known.address(address.as_str());
+            // As the log names it.
+            known.hosts.push(crate::webhooks::address::host_for_log(&address).trim_start_matches("….").to_owned());
+        }
+    }
     let codes: Vec<String> = sqlx::query_scalar("SELECT code FROM invites").fetch_all(db).await?;
     known.secrets.extend(codes);
     let accounts: Vec<(String, Option<String>)> =

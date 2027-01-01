@@ -382,6 +382,8 @@ impl AppState {
 
     pub async fn shutdown(&self) {
         self.stopping.cancel();
+        // Webhooks hear that what plays stopped.
+        self.webhooks.stopped().await;
         // Recordings close their files before the database does.
         self.live.stop_recordings().await;
         // External transcoders keep running: delete our jobs there. A managed

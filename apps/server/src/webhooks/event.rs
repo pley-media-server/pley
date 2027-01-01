@@ -415,7 +415,7 @@ pub async fn item(db: &Db, id: i64) -> sqlx::Result<Option<Item>> {
 }
 
 /// The ids of the newest title and the newest file, which only grow.
-#[derive(Debug, Clone, Copy, sqlx::FromRow)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::FromRow)]
 pub struct Newest {
     pub item: i64,
     pub file: i64,
@@ -458,13 +458,17 @@ pub async fn library(db: &Db, id: i64) -> sqlx::Result<Option<Library>> {
     Ok(row.map(|row| Library { id: row.id, mixed: row.is_mixed(), name: row.name, kind: row.kind }))
 }
 
-/// Account `id`, as webhooks name it; one deleted since is named by its id.
+/// Account `id`, as webhooks name it: on one line and 64 characters at most,
+/// as its owner chose it and others read it in a message from Pley. One
+/// deleted since is named by its id.
 pub async fn person(db: &Db, id: i64) -> sqlx::Result<Person> {
-    let name: Option<String> =
-        sqlx::query_scalar("SELECT COALESCE(NULLIF(TRIM(display_name), ''), username) FROM users WHERE id = ?")
+    let names: Option<(Option<String>, String)> =
+        sqlx::query_as("SELECT display_name, username FROM users WHERE id = ?")
             .bind(id)
             .fetch_optional(&db.read)
             .await?;
+    let clean = crate::oauth::clients::clean_name;
+    let name = names.and_then(|(shown, username)| shown.as_deref().and_then(clean).or_else(|| clean(&username)));
     Ok(Person { id, name: name.unwrap_or_else(|| format!("#{id}")) })
 }
 

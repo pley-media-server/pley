@@ -136,7 +136,7 @@ upgrade ([how](guide/install/updating.md#go-back-to-an-older-version)).
 folder. Without `secret.key`, people with two-step sign-in must use a
 recovery code and set it up again (or an administrator turns it off for
 them), Automatic quality forgets the networks it measured, AirPlay devices
-must be paired again, and each webhook's address must be typed again. Without
+must be paired again, and each webhook's address and headers must be typed again. Without
 `secret.key` or `server-id`, apps no longer recognize the server
 ([API.md](API.md#telling-servers-apart)): they say another device answers at
 its address until they sign in again, and the desktop app until the server is

@@ -63,5 +63,13 @@ CREATE TABLE webhook_deliveries (
     duration_ms INTEGER,
     done_at     INTEGER
 );
+-- How far each library's titles were told of: the last ids given to items and
+-- files then. Titles a scan had added when the server stopped are told of by
+-- the next one.
+CREATE TABLE webhook_marks (
+    library_id INTEGER PRIMARY KEY REFERENCES libraries(id) ON DELETE CASCADE,
+    item       INTEGER NOT NULL,
+    file       INTEGER NOT NULL
+);
 CREATE INDEX webhook_deliveries_due ON webhook_deliveries(next_at) WHERE state = 'pending';
 CREATE INDEX webhook_deliveries_of ON webhook_deliveries(webhook_id, id);

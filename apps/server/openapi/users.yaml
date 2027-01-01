@@ -319,7 +319,7 @@ paths:
                 password: {$ref: '#/components/schemas/NewPassword'}
                 display_name:
                   type: [string, "null"]
-                  description: The name to show. Without it, the username.
+                  description: The name to show, cut to 64 characters. Without it, the username.
       responses:
         '200':
           description: The account, signed in.
@@ -383,7 +383,7 @@ components:
             - type: "null"
         display_name:
           type: [string, "null"]
-          description: The name to show. Without it, the username.
+          description: The name to show, cut to 64 characters. Without it, the username.
         is_admin: {type: boolean, default: false}
         managed:
           type: boolean
@@ -451,7 +451,7 @@ components:
             apps. A managed profile that gets one becomes an account that signs in.
         display_name:
           type: [string, "null"]
-          description: "The name to show. `null`: the username."
+          description: "The name to show, cut to 64 characters. `null`: the username."
         is_admin: {type: boolean}
         home: {type: boolean, description: "It is in the household."}
         disabled:

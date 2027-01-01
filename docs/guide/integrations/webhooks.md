@@ -104,5 +104,5 @@ the signature.
 | **Couldn't connect** | Check the address. If Pley runs in Docker, type the computer's address instead of `localhost` |
 | **HTTP 401**, **403** or **404** | The service no longer knows the address or its key. Make a new one there |
 | **It redirects** | Type the address it leads to, often the same one with `https://` |
-| **Its address can't be read** | Pley was moved without its `secret.key`. Edit the webhook and enter the address again |
+| **Its address can't be read** | Pley was moved without its `secret.key`. Edit the webhook and enter the address again, and its headers if it had any |
 | A movie isn't announced | A file renamed or moved isn't a new title |

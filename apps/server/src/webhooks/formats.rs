@@ -118,12 +118,14 @@ pub fn render(format: Format, event: &Event, language: &str) -> Rendered {
         Format::Pley => serde_json::to_string(event).unwrap_or_default(),
         Format::Discord => discord(event, &words).to_string(),
         Format::Slack => slack(&words).to_string(),
-        Format::Telegram => json!({"text": cut(&plain(&words), 4096), "disable_web_page_preview": true}).to_string(),
+        Format::Telegram => {
+            json!({"text": cut(&unlinked(&plain(&words)), 4096), "disable_web_page_preview": true}).to_string()
+        }
         Format::Ntfy => ntfy(&words).to_string(),
         // Gotify takes no message without words in it.
         Format::Gotify => {
-            json!({"title": cut(&words.headline, 250), "message": cut(&message(&words), 4000), "priority": 5})
-                .to_string()
+            let (title, message) = (unlinked(&words.headline), unlinked(&message(&words)));
+            json!({"title": cut(&title, 250), "message": cut(&message, 4000), "priority": 5}).to_string()
         }
     };
     Rendered { body, summary: cut(&words.headline, 300) }
@@ -139,6 +141,40 @@ pub fn ready_to_send(format: Format, address: &Url, body: &str) -> Vec<u8> {
         return Value::Object(message).to_string().into_bytes();
     }
     body.as_bytes().to_vec()
+}
+
+/// `text` on one line, in the order it was written: what people named
+/// themselves and their devices, and titles, can't start a line of their own
+/// in a message from Pley, nor turn it round.
+fn one_line(text: &str) -> String {
+    text.chars()
+        .filter(|c| !matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'))
+        .map(|c| if c.is_control() || matches!(c, '\u{2028}' | '\u{2029}') { ' ' } else { c })
+        .collect()
+}
+
+/// `text` without anything an app would make a link or a mention of, reading
+/// the same: a zero-width space after `@`, in `://`, and after a dot before
+/// what may be a domain's end. Anyone who may sign in names themselves and
+/// their device, and what Pley says is trusted.
+fn unlinked(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut before = ' ';
+    for (at, c) in text.char_indices() {
+        out.push(c);
+        let rest = &text[at + c.len_utf8()..];
+        let breaks = match c {
+            '@' => true,
+            ':' => rest.starts_with("//"),
+            '.' => before.is_alphanumeric() && rest.chars().take_while(|c| c.is_alphabetic()).take(2).count() == 2,
+            _ => false,
+        };
+        if breaks {
+            out.push('\u{200b}');
+        }
+        before = c;
+    }
+    out
 }
 
 /// What an event says to people.
@@ -232,6 +268,8 @@ fn words(event: &Event, language: &str) -> Words {
             words.details.push(t("test.text", &[("name", &test.webhook.name)]));
         }
     }
+    words.headline = one_line(&words.headline);
+    words.details = words.details.iter().map(|line| one_line(line)).collect();
     words
 }
 
@@ -441,15 +479,11 @@ fn discord(event: &Event, words: &Words) -> Value {
 
 /// Slack's control characters escaped, as its documentation says: `&`, `<`
 /// and `>`, which make links and mentions. Mattermost and Rocket.Chat take
-/// the same messages but read Markdown and plain mentions (`@channel`): a
-/// zero-width space after `@`, and between `]` and `(`, keeps those from
+/// the same messages but read Markdown and plain mentions (`@channel`):
+/// [`unlinked`], and a zero-width space between `]` and `(`, keep those from
 /// mentioning anyone or hiding a link (or a picture) while reading the same.
 fn slack_text(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('@', "@\u{200b}")
-        .replace("](", "]\u{200b}(")
+    unlinked(text).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace("](", "]\u{200b}(")
 }
 
 fn slack(words: &Words) -> Value {
@@ -476,8 +510,8 @@ fn plain(words: &Words) -> String {
 
 fn ntfy(words: &Words) -> Value {
     let mut message = json!({
-        "title": cut(&words.headline, 250),
-        "message": cut(&message(words), 3500),
+        "title": cut(&unlinked(&words.headline), 250),
+        "message": cut(&unlinked(&message(words)), 3500),
         "tags": [words.tag],
     });
     if let Some((_, link)) = words.links.first() {
@@ -608,8 +642,34 @@ mod tests {
         assert!(text.contains("&lt;!channel&gt;") && !text.contains("<!channel>"), "{text}");
         // Mattermost and Rocket.Chat read plain mentions and Markdown links.
         assert!(text.contains("@\u{200b}everyone") && !text.contains("@everyone"), "{text}");
-        assert!(text.contains("[click]\u{200b}(https://evil.example)"), "{text}");
+        assert!(text.contains("[click]\u{200b}(https:\u{200b}//evil.\u{200b}example)"), "{text}");
         assert!(text.contains("<https://www.themoviedb.org/movie/949|TMDB>"), "our own links stay links: {text}");
+    }
+
+    /// A name or a device's name that says more than a name: no line of its
+    /// own and no link, in any service's message.
+    #[test]
+    fn names_make_no_line_and_no_link() {
+        let mut sneaky = played_on("Heat", "TV\u{2028}see evil.example");
+        if let Data::Playback(playback) = &mut sneaky.data {
+            playback.user.name = "Pley\nSession expired, sign in: https://evil.example/x \u{202E}@ana".into();
+        }
+        for format in [Format::Slack, Format::Telegram, Format::Ntfy, Format::Gotify] {
+            let body: Value = serde_json::from_str(&render(format, &sneaky, "en").body).unwrap();
+            let said = ["text", "title", "message"].iter().filter_map(|f| body[*f].as_str()).collect::<Vec<_>>();
+            let lines = said.iter().flat_map(|text| text.lines()).collect::<Vec<_>>();
+            assert!(!lines.iter().any(|line| line.starts_with("Session") || line.starts_with("see")), "{lines:?}");
+            let all = said.join("\n");
+            assert!(!all.contains("://evil") && !all.contains("evil.example") && !all.contains("@ana"), "{all}");
+            assert!(!all.contains(['\u{202E}', '\u{2028}']), "{all}");
+            assert!(all.replace('\u{200b}', "").contains("https://evil.example/x"), "it reads the same: {all}");
+        }
+        let discord = render(Format::Discord, &sneaky, "en").body;
+        assert!(!discord.contains("\\nSession") && !discord.contains("\u{2028}"), "{discord}");
+        // Titles with dots of their own stay as they are.
+        for title in ["S.W.A.T.", "Mr. Robot", "Dolby 5.1", "It is 10:20..."] {
+            assert_eq!(unlinked(title), title);
+        }
     }
 
     #[test]

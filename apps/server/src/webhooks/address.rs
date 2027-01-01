@@ -81,16 +81,17 @@ pub fn host_for_log(url: &Url) -> String {
 ///
 /// - link-local addresses (169.254.0.0/16, fe80::/10), where clouds answer
 ///   for the machine itself (169.254.169.254) with its credentials, and the
-///   other addresses of clouds' metadata services (AWS's fd00:ec2::254,
+///   other addresses of clouds' metadata services (AWS's in fd00:ec2::/32,
 ///   Google's fd20:ce::254, Oracle's fd00:c1::a9fe:a9fe and 192.0.0.192 in
-///   the IETF's 192.0.0.0/24, Azure's 168.63.129.16, Alibaba's
-///   100.100.100.200);
+///   the IETF's 192.0.0.0/24, Scaleway's fd00:42::42, Azure's 168.63.129.16,
+///   Alibaba's 100.100.100.200);
 /// - addresses that aren't a host's: unspecified (0.0.0.0/8, which reaches
 ///   this computer on Linux, and `::`), multicast, broadcast and the
 ///   reserved 240.0.0.0/4;
 /// - IPv6 addresses that carry one of those (IPv4-mapped, -compatible and
 ///   -translated, NAT64's 64:ff9b::/96 and 64:ff9b:1::/48, and 6to4's
-///   2002::/16).
+///   2002::/16), and Teredo's 2001::/32, which carries two and which no
+///   service listens on.
 ///
 /// The home network and this computer are allowed: that is where Home
 /// Assistant and scripts are, and administrators reach them anyway.
@@ -113,11 +114,13 @@ fn forbidden_v4(ip: Ipv4Addr) -> bool {
 }
 
 fn forbidden_v6(ip: Ipv6Addr) -> bool {
-    let first = ip.segments()[0];
+    let [first, second, ..] = ip.segments();
     ip.is_unspecified()
         || ip.is_multicast()
         || (first & 0xffc0) == 0xfe80
-        || ip == Ipv6Addr::new(0xfd00, 0xec2, 0, 0, 0, 0, 0, 0x254)
+        || (first, second) == (0xfd00, 0xec2)
+        || (first, second) == (0x2001, 0)
+        || ip == Ipv6Addr::new(0xfd00, 0x42, 0, 0, 0, 0, 0, 0x42)
         || ip == Ipv6Addr::new(0xfd20, 0xce, 0, 0, 0, 0, 0, 0x254)
         || ip == Ipv6Addr::new(0xfd00, 0xc1, 0, 0, 0, 0, 0xa9fe, 0xa9fe)
         || carried_v4(ip).is_some_and(forbidden_v4)
@@ -205,6 +208,9 @@ mod tests {
             "240.0.0.1",
             "fe80::1",
             "fd00:ec2::254",
+            "fd00:ec2::23",
+            "fd00:42::42",
+            "2001:0:4136:e378:8000:63bf:3fff:fdd2",
             "fd20:ce::254",
             "fd00:c1::a9fe:a9fe",
             "168.63.129.16",
