@@ -212,7 +212,7 @@
     "signInToDecide": "Accedi di nuovo per approvare e rifiutare qui.",
     "hint": "Premi * su una richiesta per vedere cosa puoi farne.",
     "tabs": {
-      "attention": "Da controllare",
+      "attention": "Da gestire",
       "all": "Tutte",
       "pending": "In attesa",
       "approved": "Approvate",

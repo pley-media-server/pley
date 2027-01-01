@@ -144,8 +144,8 @@
     "olderMessage": "Questo server non può inviare canali in diretta al player della TV. Aggiorna Pley sul server, poi riprova.",
     "channelStopped": "{{channel}} si è interrotto",
     "playerSaid": "Il player della TV ha detto: {{detail}}",
-    "startedLate": "non si è avviata in tempo",
+    "startedLate": "la riproduzione non è partita in tempo",
     "streamEnded": "il flusso è terminato",
-    "stalled": "si è bloccata"
+    "stalled": "la riproduzione si è bloccata"
   }
 }

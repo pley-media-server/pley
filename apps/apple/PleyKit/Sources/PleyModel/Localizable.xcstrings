@@ -935,7 +935,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Associazione di %@ non riuscita."
+            "value" : "Abbinamento di %@ non riuscita."
           }
         },
         "ja" : {
@@ -16198,7 +16198,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Associa"
+            "value" : "Abbina"
           }
         },
         "ja" : {
@@ -24936,7 +24936,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puoi richiedere al massimo %@ ogni 7 giorni: scegline meno."
+            "value" : "Puoi richiedere al massimo %@ ogni 7 giorni: scegline di meno."
           }
         },
         "ja" : {

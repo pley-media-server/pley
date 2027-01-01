@@ -81,6 +81,6 @@
     <string name="play_on_show_code_again">Non vedi il codice? Mostralo di nuovo</string>
     <string name="play_on_wrong_code">Non è il codice mostrato su %1$s.</string>
     <string name="play_on_pairing_wait">%1$s non accetta ancora un altro tentativo: aspetta un momento.</string>
-    <string name="play_on_pairing_failed">Associazione di %1$s non riuscita.</string>
-    <string name="play_on_pair_first">Prima serve l’associazione di %1$s: fai di nuovo la scelta in Riproduci su…</string>
+    <string name="play_on_pairing_failed">Abbinamento di %1$s non riuscita.</string>
+    <string name="play_on_pair_first">Prima serve l’abbinamento di %1$s: fai di nuovo la scelta in Riproduci su…</string>
 </resources>

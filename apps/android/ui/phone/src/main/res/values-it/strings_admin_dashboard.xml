@@ -171,7 +171,7 @@
     <string name="admin_dashboard_storage">Archiviazione</string>
     <string name="admin_dashboard_clean_up">Pulisci</string>
     <string name="admin_dashboard_clean_up_title">Liberare spazio?</string>
-    <string name="admin_dashboard_clean_up_body">Le immagini e le anteprime di scorrimento non più usate e i vecchi file della cache vengono eliminati.</string>
+    <string name="admin_dashboard_clean_up_body">Le immagini e le anteprime di navigazione non più usate e i vecchi file della cache vengono eliminati.</string>
     <plurals name="admin_dashboard_removed">
         <item quantity="one">Rimosso %1$s file inutilizzato (%2$s)</item>
         <item quantity="many">Rimossi %1$s di file inutilizzati (%2$s)</item>

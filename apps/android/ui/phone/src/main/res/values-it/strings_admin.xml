@@ -2,7 +2,7 @@
 <resources>
     <string name="admin_title">Gestisci il server</string>
     <string name="admin_me_group">Server</string>
-    <string name="admin_me_value">Librerie, account e pannello</string>
+    <string name="admin_me_value">Librerie, account e dashboard</string>
     <string name="admin_me_sign_in">Accedi di nuovo per gestirlo da questo telefono</string>
     <string name="admin_section_dashboard">Dashboard</string>
     <string name="admin_section_dashboard_value">Cosa è in riproduzione, carico del server e archiviazione</string>

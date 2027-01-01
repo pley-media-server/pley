@@ -37,4 +37,4 @@ Pley è software libero con licenza GNU AGPL. Il codice sorgente è su GitHub, i
 2. La libreria Film
 3. La pagina di un film
 4. Gli episodi di una stagione
-5. Il lettore
+5. Il player

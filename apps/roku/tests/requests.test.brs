@@ -980,7 +980,7 @@ sub test_requests_words_in_italian()
     for each tab in reqTabs(true)
         labels.Push(tab.label)
     end for
-    tkEqual(labels, ["Da controllare", "Tutte", "In attesa", "Approvate", "Disponibili", "Rifiutate", "Non riuscite", "Le tue"])
+    tkEqual(labels, ["Da gestire", "Tutte", "In attesa", "Approvate", "Disponibili", "Rifiutate", "Non riuscite", "Le tue"])
     both = reqAllowance({ moviesLeft: 2, seasonsLeft: 5, moviesLimit: 3, seasonsLimit: 10, moviesNextAt: 0, seasonsNextAt: 0 }, now)
     tkEqual(both.text, "Puoi richiedere ancora 2 film e ancora 5 stagioni.")
     tkEqual(both.limits, "Limiti: 3 film e 10 stagioni ogni 7 giorni.")

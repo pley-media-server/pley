@@ -231,7 +231,7 @@
   "page": {
     "loadFailed": "Impossibile caricare le richieste",
     "all": "Tutte",
-    "attention": "Da controllare",
+    "attention": "Da gestire",
     "statuses": {
       "pending": "In attesa",
       "approved": "Approvate",

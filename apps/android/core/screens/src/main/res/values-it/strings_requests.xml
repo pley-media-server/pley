@@ -147,7 +147,7 @@
     </plurals>
     <string name="requests_ask_again_at">Potrai richiederlo di nuovo %1$s</string>
     <string name="requests_ask_more_at">Potrai richiedere altro %1$s</string>
-    <string name="requests_at_most_seasons">Puoi richiedere al massimo %1$s ogni 7 giorni: scegline meno.</string>
+    <string name="requests_at_most_seasons">Puoi richiedere al massimo %1$s ogni 7 giorni: scegline di meno.</string>
     <string name="requests_at_most_movies">Puoi richiedere al massimo %1$s ogni 7 giorni.</string>
 
     <string name="requests_withdraw">Ritira</string>

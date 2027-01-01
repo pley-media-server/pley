@@ -40,8 +40,8 @@
   "upNext": {
     "title": "A seguire",
     "episode": "A seguire · {{episode}}",
-    "playNow": "Guarda ora",
-    "playNowIn": "Guarda ora ({{seconds}})",
+    "playNow": "Riproduci adesso",
+    "playNowIn": "Riproduci adesso ({{seconds}})",
     "cancel": "Annulla",
     "nextIn": "Successivo tra {{seconds}}"
   },

@@ -24263,7 +24263,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Librerie, account e pannello"
+            "value" : "Librerie, account e dashboard"
           }
         },
         "ja" : {
@@ -32713,7 +32713,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le immagini e le anteprime di scorrimento non più usate e i vecchi file della cache vengono eliminati."
+            "value" : "Le immagini e le anteprime di navigazione non più usate e i vecchi file della cache vengono eliminati."
           }
         },
         "ja" : {
@@ -41242,7 +41242,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sistema usa il tuo stile dei sottotitoli da Impostazioni → Accessibilità → Sottotitoli e CC."
+            "value" : "Sistema usa il tuo stile dei sottotitoli da Impostazioni → Accessibilità → Sottotitoli per non udenti."
           }
         },
         "ja" : {

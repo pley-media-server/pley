@@ -123,7 +123,7 @@ msgstr "A seguire: %s"
 
 msgctxt "#30063"
 msgid "Play now (%d)"
-msgstr "Guarda ora (%d)"
+msgstr "Riproduci adesso (%d)"
 
 msgctxt "#30064"
 msgid "Cancel"
@@ -1203,7 +1203,7 @@ msgstr "Potrai richiedere altro %s."
 
 msgctxt "#30525"
 msgid "You can ask for at most %s per 7 days: pick fewer."
-msgstr "Puoi richiedere al massimo %s ogni 7 giorni: scegline meno."
+msgstr "Puoi richiedere al massimo %s ogni 7 giorni: scegline di meno."
 
 msgctxt "#30526"
 msgid "Sign in again to ask for movies and shows"
@@ -1223,7 +1223,7 @@ msgstr "Nessuna corrispondenza nelle tue librerie"
 
 msgctxt "#30533"
 msgid "Needs attention"
-msgstr "Da controllare"
+msgstr "Da gestire"
 
 msgctxt "#30534"
 msgid "Pending"
@@ -2318,7 +2318,7 @@ msgstr "%s stelle"
 #. Counted, one: 1 in English, Spanish and Polish, 0 and 1 in French
 msgctxt "#30396"
 msgid "%s of %s episode in library"
-msgstr "%s di %s episodio nella libreria"
+msgstr "%s di %s episodio in libreria"
 
 #. Counted, few: in Polish, a whole number ending in 2 to 4 but not 12 to 14 (2 filmy, 24 filmy); English, French and Spanish write it as other
 msgctxt "#30397"
@@ -2328,7 +2328,7 @@ msgstr "%s di %s episodi in libreria"
 #. Counted, many: a whole number of millions in French and Spanish (1 000 000 de films), every other whole number in Polish (5 filmów, 12 filmów); English writes it as other
 msgctxt "#30398"
 msgid "%s of %s episodes in library"
-msgstr "%s di %s di episodi nella libreria"
+msgstr "%s di %s di episodi in libreria"
 
 #. Counted, other: in Polish, a number with a fraction (1,5 filmu)
 msgctxt "#30399"

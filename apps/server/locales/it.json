@@ -54,7 +54,7 @@
       "noShow": "non ha trovato alcuna serie con l’id TheTVDB {{tvdb}}",
       "noTvdbId": "TMDB non conosce alcun id TheTVDB per questa serie, e a Sonarr serve: aggiungila a Sonarr a mano",
       "qualityProfile": "scegli il profilo di qualità di {{service}} in Impostazioni → Richieste",
-      "rootFolder": "scegli la cartella principale di {{service}} in Impostazioni → Richieste"
+      "rootFolder": "scegli la cartella radice di {{service}} in Impostazioni → Richieste"
     },
     "told": {
       "refused": "{{service}} ha rifiutato la richiesta",

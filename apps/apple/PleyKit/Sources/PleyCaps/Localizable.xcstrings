@@ -1353,7 +1353,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schermo: %@, %@ Hz, Abbina contenuto attivato"
+            "value" : "Schermo: %@, %@ Hz, Adatta ai contenuti attivato"
           }
         },
         "ja" : {

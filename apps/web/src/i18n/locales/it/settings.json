@@ -1007,7 +1007,7 @@
       "libraries": {
         "ok": "Le ultime scansioni non hanno avuto problemi.",
         "looked": "Pley può aprire tutte le cartelle delle librerie.",
-        "unseen": "Non tutte le librerie sono state scansionate dall’avvio di Pley. “Verifica di nuovo” controlla le loro cartelle.",
+        "unseen": "Non tutte le librerie sono state scansionate dall’avvio di Pley. “Controlla di nuovo” guarda nelle loro cartelle.",
         "none": "Non ce ne sono ancora.",
         "unlisted": "Impossibile leggerle dal database.",
         "scan_failed": "{{library}}: l’ultima scansione non è riuscita ({{when}}).",
@@ -1043,7 +1043,7 @@
         "not_listening": "Pley non può mettersi in ascolto su {{address}}.",
         "this_computer_only": "Solo questo computer può raggiungere Pley.",
         "container_network": "Pley è sulla rete interna di Docker: i dispositivi della tua rete hanno bisogno del suo indirizzo per trovarlo.",
-        "port_left_out": "Un proxy inverso omette la porta dall’indirizzo di Pley, quindi le app non possono accedere con questo indirizzo."
+        "port_left_out": "Un reverse proxy omette la porta dall’indirizzo di Pley, quindi le app non possono accedere con questo indirizzo."
       },
       "memory": {
         "ok": "{{percent}} in uso.",
