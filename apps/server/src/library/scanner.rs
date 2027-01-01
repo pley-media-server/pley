@@ -1194,8 +1194,8 @@ impl Scanner {
         let mut totals = Totals { removed: removed.len() as u64, ..Default::default() };
         let total = to_process.len() as u64;
         self.set_status(lib, ScanPhase::Probing, 0, total);
-        // Probes and writes take turns: the time spent writing is taken out
-        // of the probing time.
+        // Probes go on during the writes: the probing time is what they take
+        // beyond those.
         phase = Instant::now();
         let mut writing = Duration::ZERO;
         // (Not for `.strm` files, which a scan doesn't probe, nor for files
@@ -1276,27 +1276,42 @@ impl Scanner {
             }))
             .buffer_unordered(PROBE_CONCURRENCY);
 
-            while let Some(result) = results.next().await {
-                batch.push(result);
-                processed += 1;
-                if batch.len() >= WRITE_BATCH || last_flush.elapsed() > Duration::from_millis(750) {
-                    let flushing = Instant::now();
-                    self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
-                    if last_statistics.elapsed() > STATISTICS_EVERY {
-                        self.db.optimize().await;
-                        last_statistics = Instant::now();
+            // The next files are read while those read are written: at most
+            // another batch waits for the database.
+            let (read, mut to_write) = mpsc::channel(WRITE_BATCH);
+            let reading = async move {
+                while let Some(result) = results.next().await {
+                    if read.send(result).await.is_err() {
+                        break;
                     }
-                    writing += flushing.elapsed();
-                    last_flush = Instant::now();
                 }
-                if last_emit.elapsed() > Duration::from_millis(400) {
-                    self.set_status(lib, ScanPhase::Probing, processed, total);
-                    last_emit = Instant::now();
+                anyhow::Ok(())
+            };
+            let writes = async {
+                while let Some(result) = to_write.recv().await {
+                    batch.push(result);
+                    processed += 1;
+                    if batch.len() >= WRITE_BATCH || last_flush.elapsed() > Duration::from_millis(750) {
+                        let flushing = Instant::now();
+                        self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
+                        if last_statistics.elapsed() > STATISTICS_EVERY {
+                            self.db.optimize().await;
+                            last_statistics = Instant::now();
+                        }
+                        writing += flushing.elapsed();
+                        last_flush = Instant::now();
+                    }
+                    if last_emit.elapsed() > Duration::from_millis(400) {
+                        self.set_status(lib, ScanPhase::Probing, processed, total);
+                        last_emit = Instant::now();
+                    }
                 }
-            }
-            let flushing = Instant::now();
-            self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
-            writing += flushing.elapsed();
+                let flushing = Instant::now();
+                self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
+                writing += flushing.elapsed();
+                anyhow::Ok(())
+            };
+            tokio::try_join!(reading, writes)?;
         }
         self.set_status(lib, ScanPhase::Probing, processed, total);
         phases.probe = phase.elapsed().saturating_sub(writing);
