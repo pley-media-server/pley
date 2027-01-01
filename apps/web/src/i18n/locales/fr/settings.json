@@ -12,6 +12,7 @@
       "metadata": "Métadonnées",
       "transcoder": "Transcodeur",
       "network": "Réseau",
+      "webhooks": "Webhooks",
       "troubleshooting": "Dépannage"
     }
   },
@@ -1389,5 +1390,239 @@
     "paired": "Associé le {{date}}",
     "forget": "Oublier {{device}}",
     "forgotten": "{{device}} oublié"
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "beta": "Bêta",
+    "description": "Prévenez d’autres services quand un titre est lu, ajouté ou demandé.",
+    "add": "Ajouter un webhook",
+    "couldntLoad": "Impossible de charger les webhooks",
+    "unavailable": "Les webhooks ont besoin du secret.key du serveur, qu’il ne peut pas utiliser. Son journal dit pourquoi.",
+    "atMost": "Un serveur peut avoir jusqu’à {{max}} webhooks.",
+    "empty": {
+      "title": "Aucun webhook pour l’instant",
+      "description": "Choisissez un service pour commencer."
+    },
+    "formats": {
+      "discord": {
+        "name": "Discord",
+        "hint": "Publie dans un salon"
+      },
+      "slack": {
+        "name": "Slack ou Mattermost",
+        "hint": "Publie dans un canal"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "hint": "Messages de votre bot"
+      },
+      "ntfy": {
+        "name": "ntfy",
+        "hint": "Notifications push"
+      },
+      "gotify": {
+        "name": "Gotify",
+        "hint": "Notifications push"
+      },
+      "homeassistant": {
+        "name": "Home Assistant",
+        "hint": "Lance des automatisations"
+      },
+      "pley": {
+        "name": "Personnalisé",
+        "hint": "JSON signé pour n8n, Node-RED ou des scripts"
+      }
+    },
+    "addressHelp": {
+      "discord": "Paramètres du salon → Intégrations → Webhooks → Nouveau webhook → Copier l’URL du webhook.",
+      "slack": "Slack : votre application → Incoming Webhooks → Add New Webhook to Workspace. Mattermost : Intégrations → Webhooks entrants.",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>. @BotFather vous donne le jeton.",
+      "ntfy": "L’adresse de votre sujet, comme https://ntfy.sh/<topic>. S’il est protégé, ajoutez un en-tête Authorization plus bas.",
+      "gotify": "L’adresse /message de votre serveur avec le jeton d’une application : https://gotify.example.com/message?token=<token>.",
+      "homeassistant": "Ajoutez un déclencheur Webhook à une automatisation. Son adresse est http://<home assistant>:8123/api/webhook/<webhook id>.",
+      "pley": "Où envoyer le JSON."
+    },
+    "groups": {
+      "playback": "Lecture",
+      "library": "Bibliothèque",
+      "requests": "Demandes"
+    },
+    "events": {
+      "playback": {
+        "started": {
+          "label": "La lecture commence",
+          "short": "Commencée"
+        },
+        "paused": {
+          "label": "La lecture est mise en pause",
+          "short": "En pause"
+        },
+        "resumed": {
+          "label": "La lecture reprend",
+          "short": "Reprise"
+        },
+        "stopped": {
+          "label": "La lecture s’arrête",
+          "short": "Arrêtée"
+        },
+        "watched": {
+          "label": "Un titre est vu",
+          "short": "Titre vu"
+        }
+      },
+      "library": {
+        "added": {
+          "label": "Des titres sont ajoutés",
+          "short": "Titres ajoutés"
+        }
+      },
+      "request": {
+        "created": {
+          "label": "Quelqu’un demande un titre",
+          "short": "Demande reçue"
+        },
+        "approved": {
+          "label": "Une demande est approuvée",
+          "short": "Approuvée"
+        },
+        "declined": {
+          "label": "Une demande est refusée",
+          "short": "Refusée"
+        },
+        "available": {
+          "label": "Une demande est prête à être regardée",
+          "short": "Prête à regarder"
+        },
+        "failed": {
+          "label": "Une demande ne peut pas être envoyée à Radarr ou Sonarr",
+          "short": "Demande échouée"
+        }
+      },
+      "webhook": {
+        "test": {
+          "label": "Test",
+          "short": "Test"
+        }
+      }
+    },
+    "form": {
+      "newTitle": "Ajouter un webhook",
+      "editTitle": "Modifier le webhook",
+      "createdTitle": "{{name}} est prêt",
+      "newSecretTitle": "{{name}} a un nouveau secret de signature",
+      "sendTo": "Service",
+      "address": "Adresse",
+      "addressUnreadable": "L’adresse et les en-têtes enregistrés ne peuvent pas être lus. Saisissez-les à nouveau.",
+      "needAddress": "Saisissez une adresse.",
+      "plainHttp": "http n’est pas chiffré. Utilisez https:// pour une adresse sur Internet.",
+      "name": "Nom",
+      "needName": "Saisissez un nom.",
+      "events": "Événements",
+      "noEvents": "Choisissez au moins un événement.",
+      "limits": "Filtrer par bibliothèques ou utilisateurs",
+      "libraries": "Bibliothèques",
+      "allLibraries": "Toutes les bibliothèques",
+      "librariesHint": "La TV en direct et les demandes sont toujours envoyées.",
+      "people": "Utilisateurs",
+      "everyone": "Tous les utilisateurs",
+      "peopleHint": "Les personnes dont les lectures et les demandes sont envoyées.",
+      "pickOne": "Choisissez au moins une bibliothèque et un utilisateur.",
+      "headers": "En-têtes",
+      "headersHint": "Pour les services qui demandent une clé dans un en-tête. Les valeurs enregistrées ne sont plus affichées.",
+      "addHeader": "Ajouter un en-tête",
+      "preview": "Aperçu",
+      "previewEvent": "Événement de l’aperçu",
+      "previewHint": "Les titres et les noms sont inventés.",
+      "headerName": "Nom de l’en-tête",
+      "headerValue": "Valeur",
+      "headerSaved": "Valeur enregistrée",
+      "removeHeader": "Retirer {{name}}",
+      "needHeaderName": "Saisissez un nom pour chaque en-tête.",
+      "needValue": "Saisissez une valeur pour chaque en-tête.",
+      "retypeHeaders": "Saisissez à nouveau les valeurs des en-têtes pour la nouvelle adresse.",
+      "secret": "Secret de signature",
+      "secretHint": "Permet à votre service de vérifier qu’un envoi vient de Pley.",
+      "previousUntil": "L’ancien cesse de fonctionner {{when}}.",
+      "newSecret": "Nouveau secret",
+      "rotateTitle": "Créer un nouveau secret de signature ?",
+      "rotateMessage": "L’actuel fonctionne encore 24 heures, le temps de faire le changement.",
+      "test": "Envoyer un test",
+      "testUnsigned": "Les tests ne sont pas signés tant que le webhook n’est pas enregistré.",
+      "save": "Enregistrer",
+      "create": "Ajouter le webhook",
+      "saved": "Webhook enregistré",
+      "created": "{{name}} ajouté"
+    },
+    "secretShown": {
+      "title": "Copiez le secret de signature",
+      "text": "Il ne sera plus affiché. Votre service s’en sert pour vérifier l’en-tête webhook-signature de chaque envoi :",
+      "notCopied": "Copie impossible : sélectionnez le secret et copiez-le vous-même."
+    },
+    "result": {
+      "delivered": "Livré",
+      "failed": "Non livré",
+      "ms": "{{ms}} ms"
+    },
+    "failure": {
+      "unreachable": "Connexion impossible : {{why}}",
+      "timeout": "Pas de réponse en 10 secondes",
+      "forbidden": "Pley n’envoie pas de webhooks à cette adresse",
+      "refused": "HTTP {{status}}",
+      "refusedSaid": "HTTP {{status}} : {{message}}",
+      "redirected": "HTTP {{status}} : elle redirige. Utilisez l’adresse vers laquelle elle mène.",
+      "sealed": "Son adresse ne peut pas être lue. Saisissez-la à nouveau",
+      "expired": "Trop tard pour l’envoyer",
+      "dropped": "Abandonné : trop d’envois attendaient",
+      "disabled": "Pas envoyé : le webhook a été désactivé",
+      "changed": "Pas envoyé : le webhook ne le prend plus"
+    },
+    "list": {
+      "off": "Désactivé",
+      "delivered": "Livré {{when}}",
+      "nothingYet": "Rien d’envoyé pour l’instant",
+      "failedInARow_one": "{{count}} échec",
+      "failedInARow_many": "{{count}} échecs d’affilée",
+      "failedInARow_other": "{{count}} échecs d’affilée",
+      "waiting_one": "{{count}} en attente d’envoi",
+      "waiting_many": "{{count}} en attente d’envoi",
+      "waiting_other": "{{count}} en attente d’envoi",
+      "unreadable": "Son adresse ne peut pas être lue. Modifiez le webhook et saisissez-la à nouveau.",
+      "more": "+{{count}}",
+      "librariesGone_one": "{{count}} bibliothèque supprimée",
+      "librariesGone_many": "{{count}} de bibliothèques supprimées",
+      "librariesGone_other": "{{count}} bibliothèques supprimées",
+      "usersGone_one": "{{count}} utilisateur supprimé",
+      "usersGone_many": "{{count}} d’utilisateurs supprimés",
+      "usersGone_other": "{{count}} utilisateurs supprimés",
+      "turnOn": "Activer {{name}}",
+      "turnOff": "Désactiver {{name}}",
+      "test": "Envoyer un test à {{name}}",
+      "deliveries": "Envois de {{name}}",
+      "deliveriesTip": "Envois",
+      "edit": "Modifier {{name}}",
+      "remove": "Retirer {{name}}",
+      "removeTitle": "Retirer {{name}} ?",
+      "removeMessage": "Il ne reçoit plus d’événements, et ses envois sont supprimés.",
+      "removed": "{{name}} retiré"
+    },
+    "log": {
+      "title": "Envois · {{name}}",
+      "subtitle": "Les 50 derniers envois à {{origin}}, du plus récent au plus ancien.",
+      "couldntLoad": "Impossible de charger les envois",
+      "empty": "Rien d’envoyé pour l’instant",
+      "emptyHint": "Envoyez un test pour en voir un ici.",
+      "delivered": "Livré",
+      "failed": "Échoué",
+      "pending": "En attente",
+      "test": "Test",
+      "attempts_one": "{{count}} tentative",
+      "attempts_many": "{{count}} tentatives",
+      "attempts_other": "{{count}} tentatives",
+      "nextTry": "prochain essai {{when}}",
+      "sendAgain": "Renvoyer",
+      "sentAgain": "Prêt à être renvoyé",
+      "show": "Voir ce qui a été envoyé",
+      "hide": "Masquer ce qui a été envoyé"
+    }
   }
 }

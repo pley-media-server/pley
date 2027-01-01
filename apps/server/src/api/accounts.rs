@@ -222,7 +222,7 @@ pub async fn create_user(
     )
     .bind(&username)
     .bind(password_hash)
-    .bind(body.display_name.map(|n| n.trim().to_owned()).filter(|n| !n.is_empty()))
+    .bind(shown_name(body.display_name))
     .bind(body.is_admin)
     .bind(body.managed)
     .bind(body.home)
@@ -412,7 +412,7 @@ pub async fn update_user(
         crate::auth::compatibility::delete_for_within(&mut tx, id).await?;
     }
     if let Some(name) = body.display_name {
-        let name = name.map(|n| n.trim().to_owned()).filter(|n| !n.is_empty());
+        let name = shown_name(name);
         sqlx::query("UPDATE users SET display_name = ? WHERE id = ?").bind(name).bind(id).execute(&mut *tx).await?;
     }
     // From an app, only `false` on an account that isn't an administrator's
@@ -490,6 +490,12 @@ pub async fn update_user(
     Ok(Json(admin_view(&state, id).await?))
 }
 
+/// A display name as it is kept: trimmed, 64 characters at most, and none
+/// when nothing is left.
+fn shown_name(name: Option<String>) -> Option<String> {
+    name.map(|name| name.trim().chars().take(64).collect::<String>()).filter(|name| !name.is_empty())
+}
+
 pub async fn delete_user(
     State(state): State<AppState>,
     AdminUser(admin): AdminUser,
@@ -507,6 +513,8 @@ pub async fn delete_user(
     not_the_last_administrator(&mut tx, id).await?;
     // Requests others follow stay, with a new maker.
     let told = requests::hand_down(&mut tx, id).await?;
+    // What webhooks were told of them, and what waits to be.
+    sqlx::query("DELETE FROM webhook_deliveries WHERE user_id = ?").bind(id).execute(&mut *tx).await?;
     let result = sqlx::query("DELETE FROM users WHERE id = ?").bind(id).execute(&mut *tx).await?;
     if result.rows_affected() == 0 {
         return Err(AppError::not_found("user not found"));
@@ -712,7 +720,7 @@ pub async fn update_me(
     Json(body): Json<ProfilePatch>,
 ) -> ApiResult<Json<UserDto>> {
     if let Some(name) = body.display_name {
-        let name = name.map(|n| n.trim().chars().take(64).collect::<String>()).filter(|n| !n.is_empty());
+        let name = shown_name(name);
         sqlx::query("UPDATE users SET display_name = ? WHERE id = ?")
             .bind(name)
             .bind(user.id)
@@ -1146,7 +1154,7 @@ pub async fn accept_invite(
     )
     .bind(&username)
     .bind(hash)
-    .bind(body.display_name.map(|n| n.trim().to_owned()).filter(|n| !n.is_empty()))
+    .bind(shown_name(body.display_name))
     .bind(invite.all_libraries)
     .bind(invite.max_age)
     .bind(&invite.max_age_system)

@@ -12,6 +12,7 @@
       "metadata": "元数据",
       "transcoder": "转码器",
       "network": "网络",
+      "webhooks": "Webhook",
       "troubleshooting": "故障排查"
     }
   },
@@ -1295,5 +1296,229 @@
     "paired": "配对于 {{date}}",
     "forget": "忘记 {{device}}",
     "forgotten": "已忘记 {{device}}"
+  },
+  "webhooks": {
+    "title": "Webhook",
+    "beta": "测试版",
+    "description": "有内容播放、添加或被请求时，通知其他服务。",
+    "add": "添加 Webhook",
+    "couldntLoad": "无法加载 Webhook",
+    "unavailable": "Webhook 需要服务器的 secret.key，但服务器无法使用它。原因见服务器日志。",
+    "atMost": "一台服务器最多可有 {{max}} 个 Webhook。",
+    "empty": {
+      "title": "还没有 Webhook",
+      "description": "选择一个服务开始。"
+    },
+    "formats": {
+      "discord": {
+        "name": "Discord",
+        "hint": "在频道中发消息"
+      },
+      "slack": {
+        "name": "Slack 或 Mattermost",
+        "hint": "在频道中发消息"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "hint": "来自你的机器人的消息"
+      },
+      "ntfy": {
+        "name": "ntfy",
+        "hint": "推送通知"
+      },
+      "gotify": {
+        "name": "Gotify",
+        "hint": "推送通知"
+      },
+      "homeassistant": {
+        "name": "Home Assistant",
+        "hint": "启动自动化"
+      },
+      "pley": {
+        "name": "自定义",
+        "hint": "用于 n8n、Node-RED 或脚本的签名 JSON"
+      }
+    },
+    "addressHelp": {
+      "discord": "频道设置 → 整合 → Webhook → 新 Webhook → 复制 Webhook URL。",
+      "slack": "Slack：你的应用 → Incoming Webhooks → Add New Webhook to Workspace。Mattermost：集成 → 传入 Webhook。",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>。token 由 @BotFather 提供。",
+      "ntfy": "你的主题地址，例如 https://ntfy.sh/<topic>。如果主题受保护，请在下方添加 Authorization 请求头。",
+      "gotify": "你的服务器的 /message 地址，加上一个应用的令牌：https://gotify.example.com/message?token=<token>。",
+      "homeassistant": "为自动化添加 Webhook 触发器。它的地址是 http://<home assistant>:8123/api/webhook/<webhook id>。",
+      "pley": "JSON 的发送地址。"
+    },
+    "groups": {
+      "playback": "播放",
+      "library": "媒体库",
+      "requests": "请求"
+    },
+    "events": {
+      "playback": {
+        "started": {
+          "label": "开始播放",
+          "short": "开始"
+        },
+        "paused": {
+          "label": "暂停播放",
+          "short": "暂停"
+        },
+        "resumed": {
+          "label": "继续播放",
+          "short": "继续"
+        },
+        "stopped": {
+          "label": "停止播放",
+          "short": "停止"
+        },
+        "watched": {
+          "label": "一部作品已看完",
+          "short": "已看完"
+        }
+      },
+      "library": {
+        "added": {
+          "label": "添加了新作品",
+          "short": "新作品"
+        }
+      },
+      "request": {
+        "created": {
+          "label": "有人请求作品",
+          "short": "已请求"
+        },
+        "approved": {
+          "label": "请求获得批准",
+          "short": "已批准"
+        },
+        "declined": {
+          "label": "请求被拒绝",
+          "short": "已拒绝"
+        },
+        "available": {
+          "label": "请求的内容可以观看了",
+          "short": "可观看"
+        },
+        "failed": {
+          "label": "请求无法发送到 Radarr 或 Sonarr",
+          "short": "请求失败"
+        }
+      },
+      "webhook": {
+        "test": {
+          "label": "测试",
+          "short": "测试"
+        }
+      }
+    },
+    "form": {
+      "newTitle": "添加 Webhook",
+      "editTitle": "编辑 Webhook",
+      "createdTitle": "{{name}} 已就绪",
+      "newSecretTitle": "{{name}} 有了新的签名密钥",
+      "sendTo": "服务",
+      "address": "地址",
+      "addressUnreadable": "无法读取已保存的地址和请求头。请重新输入。",
+      "needAddress": "请输入地址。",
+      "plainHttp": "http 未加密。互联网上的地址请使用 https://。",
+      "name": "名称",
+      "needName": "请输入名称。",
+      "events": "事件",
+      "noEvents": "请至少选择一个事件。",
+      "limits": "按媒体库或用户筛选",
+      "libraries": "媒体库",
+      "allLibraries": "所有媒体库",
+      "librariesHint": "直播电视和请求始终会发送。",
+      "people": "用户",
+      "everyone": "所有用户",
+      "peopleHint": "发送谁的播放和请求。",
+      "pickOne": "请至少选择一个媒体库和一个用户。",
+      "headers": "请求头",
+      "headersHint": "用于需要在请求头中提供密钥的服务。保存的值不再显示。",
+      "addHeader": "添加请求头",
+      "preview": "预览",
+      "previewEvent": "预览的事件",
+      "previewHint": "标题和名称均为虚构。",
+      "headerName": "请求头名称",
+      "headerValue": "值",
+      "headerSaved": "已保存的值",
+      "removeHeader": "移除 {{name}}",
+      "needHeaderName": "请为每个请求头输入名称。",
+      "needValue": "请为每个请求头输入值。",
+      "retypeHeaders": "请为新地址重新输入请求头的值。",
+      "secret": "签名密钥",
+      "secretHint": "你的服务可用它确认投递来自 Pley。",
+      "previousUntil": "旧密钥将在{{when}}失效。",
+      "newSecret": "新密钥",
+      "rotateTitle": "生成新的签名密钥？",
+      "rotateMessage": "当前密钥还能使用 24 小时，方便你更换。",
+      "test": "发送测试",
+      "testUnsigned": "Webhook 保存之前，测试不会签名。",
+      "save": "保存",
+      "create": "添加 Webhook",
+      "saved": "Webhook 已保存",
+      "created": "已添加 {{name}}"
+    },
+    "secretShown": {
+      "title": "复制签名密钥",
+      "text": "它不会再次显示。你的服务用它验证每次投递的 webhook-signature 请求头：",
+      "notCopied": "无法复制：请选中密钥后自行复制。"
+    },
+    "result": {
+      "delivered": "已送达",
+      "failed": "未送达",
+      "ms": "{{ms}} 毫秒"
+    },
+    "failure": {
+      "unreachable": "无法连接：{{why}}",
+      "timeout": "10 秒内没有响应",
+      "forbidden": "Pley 不会向此地址发送 Webhook",
+      "refused": "HTTP {{status}}",
+      "refusedSaid": "HTTP {{status}}：{{message}}",
+      "redirected": "HTTP {{status}}：该地址会重定向。请使用它指向的地址。",
+      "sealed": "无法读取它的地址。请重新输入",
+      "expired": "已过时，未发送",
+      "dropped": "已丢弃：等待的投递过多",
+      "disabled": "未发送：Webhook 已关闭",
+      "changed": "未发送：Webhook 已不再接收它"
+    },
+    "list": {
+      "off": "已关闭",
+      "delivered": "{{when}}已送达",
+      "nothingYet": "尚未发送任何内容",
+      "failedInARow_other": "连续 {{count}} 次失败",
+      "waiting_other": "{{count}} 个等待发送",
+      "unreadable": "无法读取它的地址。请编辑 Webhook 并重新输入。",
+      "more": "+{{count}}",
+      "librariesGone_other": "{{count}} 个已删除的媒体库",
+      "usersGone_other": "{{count}} 个已删除的用户",
+      "turnOn": "开启 {{name}}",
+      "turnOff": "关闭 {{name}}",
+      "test": "向 {{name}} 发送测试",
+      "deliveries": "{{name}} 的投递记录",
+      "deliveriesTip": "投递记录",
+      "edit": "编辑 {{name}}",
+      "remove": "移除 {{name}}",
+      "removeTitle": "移除 {{name}}？",
+      "removeMessage": "它将不再收到事件，投递记录也会被删除。",
+      "removed": "已移除 {{name}}"
+    },
+    "log": {
+      "title": "投递记录 · {{name}}",
+      "subtitle": "最近发送到 {{origin}} 的 50 条，最新的在前。",
+      "couldntLoad": "无法加载投递记录",
+      "empty": "尚未发送任何内容",
+      "emptyHint": "发送一次测试即可在这里看到。",
+      "delivered": "已送达",
+      "failed": "失败",
+      "pending": "等待中",
+      "test": "测试",
+      "attempts_other": "尝试 {{count}} 次",
+      "nextTry": "下次尝试：{{when}}",
+      "sendAgain": "重新发送",
+      "sentAgain": "已加入重新发送队列",
+      "show": "查看发送内容",
+      "hide": "隐藏发送内容"
+    }
   }
 }

@@ -20,6 +20,9 @@ apps](apps/jellyfin-apps.md) work.
 | [CrossWatch](integrations/crosswatch.md) | Jellyfin | No token: a Pley username and password |
 | [Home Assistant](integrations/home-assistant.md) | Pley | No token: a code |
 
+To have Pley tell Discord, Telegram, ntfy or a script what happens, add a
+[webhook](integrations/webhooks.md). It needs no token.
+
 Tools that sign in at plex.tv can't connect. Overseerr, Ombi, PlexTraktSync and
 Plex Auto Languages are among them. Jellyseerr and Seerr can't either. For
 requests, use [Pley's own](watch/requests.md).

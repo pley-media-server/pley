@@ -55,6 +55,51 @@
       "noTvdbId": "TMDB에 이 프로그램의 TheTVDB id가 없습니다. Sonarr에는 이 id가 필요하니 Sonarr에서 직접 추가하세요",
       "qualityProfile": "설정 → 요청에서 {{service}}의 품질 프로필을 선택하세요",
       "rootFolder": "설정 → 요청에서 {{service}}의 루트 폴더를 선택하세요"
+    },
+    "told": {
+      "refused": "요청이 거부되었습니다: {{service}}",
+      "unexpected": "예상하지 못한 응답을 받았습니다: {{service}}",
+      "unsaved": "전송 결과를 저장하지 못했습니다"
+    }
+  },
+  "webhooks": {
+    "playback": {
+      "started": "{{user}} 님이 재생 시작: {{title}}",
+      "paused": "{{user}} 님이 일시정지: {{title}}",
+      "resumed": "{{user}} 님이 다시 재생: {{title}}",
+      "stopped": "{{user}} 님이 재생 중지: {{title}}",
+      "watched": "{{user}} 님이 끝까지 시청: {{title}}",
+      "on": "기기: {{device}}",
+      "at": "{{percent}}% 지점"
+    },
+    "episode": "S{{season}} · E{{episode}}",
+    "episodeOnly": "E{{episode}}",
+    "added": {
+      "one": "{{library}}에 추가됨: {{title}}",
+      "many_one": "{{library}}: 새 작품 {{count}}개",
+      "many_other": "{{library}}: 새 작품 {{count}}개",
+      "episodes_one": "{{show}}: 새 에피소드 {{count}}개",
+      "episodes_other": "{{show}}: 새 에피소드 {{count}}개",
+      "more_one": "외 {{count}}개",
+      "more_other": "외 {{count}}개"
+    },
+    "request": {
+      "created": "{{user}} 님이 요청: {{title}}",
+      "approvedAsAsked": "요청 즉시 승인됨",
+      "approved": "승인됨: {{title}}",
+      "declined": "거절됨: {{title}}",
+      "available": "이제 볼 수 있습니다: {{title}}",
+      "availableMore": "더 볼 수 있습니다: {{title}}",
+      "failed": "다운로드하도록 보내지 못했습니다: {{title}}",
+      "askedBy": "요청한 사용자: {{user}}",
+      "reason": "이유: {{reason}}",
+      "seasons_one": "시즌 {{seasons}}",
+      "seasons_other": "시즌 {{seasons}}",
+      "allSeasons": "모든 시즌"
+    },
+    "test": {
+      "title": "Pley 테스트",
+      "text": "이 메시지가 보이면 웹훅이 작동하는 것입니다: {{name}}."
     }
   },
   "live": {

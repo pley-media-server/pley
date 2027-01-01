@@ -2,8 +2,15 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 
-/** Where a tip opens: beside its trigger (the narrow sidebar's icons) or under it (the top bar's). */
-export type TooltipSide = "right" | "bottom";
+/** Where a tip opens: beside its trigger (the narrow sidebar's icons), under it (the top bar's) or above it. */
+export type TooltipSide = "right" | "bottom" | "top";
+
+/** By side: the nudge a tip fades in from and out to, and where its point is. */
+const FADES: Record<TooltipSide, { from: string; to: string; arrow: string }> = {
+  right: { from: "starting:-translate-x-1", to: "-translate-x-1", arrow: "-left-1 top-1/2 -mt-1 border-b border-l" },
+  bottom: { from: "starting:-translate-y-1", to: "-translate-y-1", arrow: "-top-1 -ml-1 border-l border-t" },
+  top: { from: "starting:translate-y-1", to: "translate-y-1", arrow: "-bottom-1 -ml-1 border-b border-r" },
+};
 
 /** What the trigger takes to show and hide its tip. */
 export interface TooltipTrigger {
@@ -134,7 +141,7 @@ export function useTooltip(
       const centre = anchor.left + anchor.width / 2;
       const left = Math.max(EDGE_PX, Math.min(centre - tip.offsetWidth / 2, window.innerWidth - EDGE_PX - tip.offsetWidth));
       tip.style.left = `${left}px`;
-      tip.style.top = `${anchor.bottom + GAP_PX}px`;
+      tip.style.top = side === "top" ? `${anchor.top - GAP_PX - tip.offsetHeight}px` : `${anchor.bottom + GAP_PX}px`;
       arrow.style.left = `${centre - left}px`;
     }
   }, [anchor, side, text]);
@@ -169,19 +176,16 @@ export function useTooltip(
               data-open={open || undefined}
               className={cn(
                 "pointer-events-none fixed left-0 top-0 z-[70] whitespace-nowrap rounded-md border border-border bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-fg shadow-lg shadow-shade/40 transition-[opacity,translate] duration-150 ease-out motion-reduce:transition-none",
-                side === "right" ? "starting:-translate-x-1" : "starting:-translate-y-1",
+                FADES[side].from,
                 "starting:opacity-0",
-                open ? "opacity-100" : side === "right" ? "-translate-x-1 opacity-0" : "-translate-y-1 opacity-0",
+                open ? "opacity-100" : cn(FADES[side].to, "opacity-0"),
               )}
             >
               {text}
               {/* The point towards the trigger, its two outer edges bordered like the tip. */}
               <span
                 ref={arrowRef}
-                className={cn(
-                  "absolute size-2 rotate-45 border-border bg-surface-2",
-                  side === "right" ? "-left-1 top-1/2 -mt-1 border-b border-l" : "-top-1 -ml-1 border-l border-t",
-                )}
+                className={cn("absolute size-2 rotate-45 border-border bg-surface-2", FADES[side].arrow)}
               />
             </div>,
             document.body,

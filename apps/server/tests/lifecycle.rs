@@ -5,6 +5,8 @@
 
 mod common;
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use axum::body::Body;
@@ -381,4 +383,61 @@ async fn sqlite_counts_no_memory() {
     let _app = TestApp::new().await;
     // SAFETY: it only reads the count.
     assert_eq!(unsafe { libsqlite3_sys::sqlite3_memory_used() }, 0);
+}
+
+/// Webhooks go to their address themselves, whatever proxy the system names:
+/// a proxy would resolve names itself, around the check of where webhooks may
+/// go. In a process of its own, as the proxy is the environment's.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn webhooks_take_no_proxy() {
+    let data = common::tempdir();
+    let made =
+        pley_exe().args(["reset-password", "admin", "test-pass-1", "--admin", "--data-dir"]).arg(data.path()).output();
+    assert!(tokio::time::timeout(Duration::from_secs(60), made).await.unwrap().unwrap().status.success());
+    // Each answers 204 to what it is sent, and counts it.
+    async fn answering() -> (std::net::SocketAddr, Arc<AtomicUsize>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let (addr, count) = (listener.local_addr().unwrap(), Arc::<AtomicUsize>::default());
+        let counted = Arc::clone(&count);
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                counted.fetch_add(1, Ordering::SeqCst);
+                let _ = socket.read(&mut vec![0; 16 * 1024]).await;
+                let _ = socket.write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n").await;
+            }
+        });
+        (addr, count)
+    }
+    let ((receiver, received), (proxy, proxied)) = (answering().await, answering().await);
+    let bind = format!("127.0.0.1:{}", free_port());
+    let mut command = pley_exe();
+    for name in ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"] {
+        command.env_remove(name).env_remove(name.to_ascii_lowercase());
+    }
+    let _server = command
+        .env("ALL_PROXY", format!("http://{proxy}"))
+        .args(["serve", "--no-discovery", "--no-bonjour", "--no-tray", "--plex-bind", "off", "--jellyfin-bind", "off"])
+        .args(["--bind", &bind, "--data-dir"])
+        .arg(data.path())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let http = reqwest::Client::builder().no_proxy().timeout(Duration::from_secs(15)).build().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while !http.get(format!("http://{bind}/api/health")).send().await.is_ok_and(|r| r.status().is_success()) {
+        assert!(Instant::now() < deadline, "pley never listened on {bind}");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let post = |path: &str, token: String, body: serde_json::Value| {
+        let sent = http.post(format!("http://{bind}{path}")).bearer_auth(token).json(&body).send();
+        async move { sent.await.unwrap().json::<serde_json::Value>().await.unwrap() }
+    };
+    let login = post("/api/auth/login", String::new(), json!({"username": "admin", "password": "test-pass-1"})).await;
+    let token = login["token"].as_str().unwrap().to_owned();
+    let hook = json!({"name": "Test", "format": "pley", "url": format!("http://{receiver}/hook")});
+    let tested = post("/api/webhooks/test", token, hook).await;
+    assert_eq!(tested["ok"], true, "{tested}");
+    let count = |of: &AtomicUsize| of.load(Ordering::SeqCst);
+    assert_eq!((count(&received), count(&proxied)), (1, 0), "sent, and never through the proxy");
 }

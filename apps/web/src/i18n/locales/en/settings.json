@@ -12,6 +12,7 @@
       "metadata": "Metadata",
       "transcoder": "Transcoder",
       "network": "Network",
+      "webhooks": "Webhooks",
       "troubleshooting": "Troubleshooting"
     }
   },
@@ -1342,5 +1343,234 @@
     "paired": "Paired on {{date}}",
     "forget": "Forget {{device}}",
     "forgotten": "{{device}} forgotten"
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "beta": "Beta",
+    "description": "Tell other services when something plays, is added or is requested.",
+    "add": "Add webhook",
+    "couldntLoad": "Couldn't load the webhooks",
+    "unavailable": "Webhooks need the server's secret.key, which it can't use. The server's log says why.",
+    "atMost": "A server can have up to {{max}} webhooks.",
+    "empty": {
+      "title": "No webhooks yet",
+      "description": "Pick a service to start."
+    },
+    "formats": {
+      "discord": {
+        "name": "Discord",
+        "hint": "Posts in a channel"
+      },
+      "slack": {
+        "name": "Slack or Mattermost",
+        "hint": "Posts in a channel"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "hint": "Messages from your bot"
+      },
+      "ntfy": {
+        "name": "ntfy",
+        "hint": "Push notifications"
+      },
+      "gotify": {
+        "name": "Gotify",
+        "hint": "Push notifications"
+      },
+      "homeassistant": {
+        "name": "Home Assistant",
+        "hint": "Starts automations"
+      },
+      "pley": {
+        "name": "Custom",
+        "hint": "Signed JSON for n8n, Node-RED or scripts"
+      }
+    },
+    "addressHelp": {
+      "discord": "Channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL.",
+      "slack": "Slack: your app → Incoming Webhooks → Add New Webhook to Workspace. Mattermost: Integrations → Incoming Webhooks.",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>. @BotFather gives you the token.",
+      "ntfy": "Your topic's address, like https://ntfy.sh/<topic>. If it's protected, add an Authorization header below.",
+      "gotify": "Your server's /message address with an application's token: https://gotify.example.com/message?token=<token>.",
+      "homeassistant": "Add a Webhook trigger to an automation. Its address is http://<home assistant>:8123/api/webhook/<webhook id>.",
+      "pley": "Where to send the JSON."
+    },
+    "groups": {
+      "playback": "Playback",
+      "library": "Library",
+      "requests": "Requests"
+    },
+    "events": {
+      "playback": {
+        "started": {
+          "label": "Playback starts",
+          "short": "Started"
+        },
+        "paused": {
+          "label": "Playback pauses",
+          "short": "Paused"
+        },
+        "resumed": {
+          "label": "Playback resumes",
+          "short": "Resumed"
+        },
+        "stopped": {
+          "label": "Playback stops",
+          "short": "Stopped"
+        },
+        "watched": {
+          "label": "A title is watched",
+          "short": "Watched"
+        }
+      },
+      "library": {
+        "added": {
+          "label": "Titles are added",
+          "short": "Titles added"
+        }
+      },
+      "request": {
+        "created": {
+          "label": "Someone asks for a title",
+          "short": "Requested"
+        },
+        "approved": {
+          "label": "A request is approved",
+          "short": "Approved"
+        },
+        "declined": {
+          "label": "A request is declined",
+          "short": "Declined"
+        },
+        "available": {
+          "label": "A request is ready to watch",
+          "short": "Ready to watch"
+        },
+        "failed": {
+          "label": "A request can't be sent to Radarr or Sonarr",
+          "short": "Request failed"
+        }
+      },
+      "webhook": {
+        "test": {
+          "label": "Test",
+          "short": "Test"
+        }
+      }
+    },
+    "form": {
+      "newTitle": "Add Webhook",
+      "editTitle": "Edit Webhook",
+      "createdTitle": "{{name}} is ready",
+      "newSecretTitle": "{{name}} has a new signing secret",
+      "sendTo": "Service",
+      "address": "Address",
+      "addressUnreadable": "The saved address and headers can't be read. Enter them again.",
+      "needAddress": "Enter an address.",
+      "plainHttp": "http isn't encrypted. Use https:// for an address on the internet.",
+      "name": "Name",
+      "needName": "Enter a name.",
+      "events": "Events",
+      "noEvents": "Choose at least one event.",
+      "limits": "Filter by libraries or users",
+      "libraries": "Libraries",
+      "allLibraries": "All libraries",
+      "librariesHint": "Live TV and requests are always sent.",
+      "people": "Users",
+      "everyone": "All users",
+      "peopleHint": "Whose playback and requests are sent.",
+      "pickOne": "Choose at least one library and one user.",
+      "headers": "Headers",
+      "headersHint": "For services that need a key in a header. Saved values aren't shown again.",
+      "addHeader": "Add header",
+      "preview": "Preview",
+      "previewEvent": "Event to preview",
+      "previewHint": "The titles and names are made up.",
+      "headerName": "Header name",
+      "headerValue": "Value",
+      "headerSaved": "Saved value",
+      "removeHeader": "Remove {{name}}",
+      "needHeaderName": "Enter a name for each header.",
+      "needValue": "Enter a value for each header.",
+      "retypeHeaders": "Enter the header values again for the new address.",
+      "secret": "Signing secret",
+      "secretHint": "Lets your service check that a delivery came from Pley.",
+      "previousUntil": "The old one stops working {{when}}.",
+      "newSecret": "New secret",
+      "rotateTitle": "Make a new signing secret?",
+      "rotateMessage": "The current one keeps working for 24 hours, so you have time to switch.",
+      "test": "Send test",
+      "testUnsigned": "Tests aren't signed until the webhook is saved.",
+      "save": "Save",
+      "create": "Add webhook",
+      "saved": "Webhook saved",
+      "created": "{{name}} added"
+    },
+    "secretShown": {
+      "title": "Copy the signing secret",
+      "text": "It isn't shown again. Your service uses it to check each delivery's webhook-signature header:",
+      "notCopied": "Couldn't copy: select the secret and copy it yourself."
+    },
+    "result": {
+      "delivered": "Delivered",
+      "failed": "Not delivered",
+      "ms": "{{ms}} ms"
+    },
+    "failure": {
+      "unreachable": "Couldn't connect: {{why}}",
+      "timeout": "No answer within 10 seconds",
+      "forbidden": "Pley doesn't send webhooks to this address",
+      "refused": "HTTP {{status}}",
+      "refusedSaid": "HTTP {{status}}: {{message}}",
+      "redirected": "HTTP {{status}}: it redirects. Use the address it leads to.",
+      "sealed": "Its address can't be read. Enter it again",
+      "expired": "Too late to send",
+      "dropped": "Dropped: too many deliveries waited",
+      "disabled": "Not sent: the webhook was turned off",
+      "changed": "Not sent: the webhook no longer takes it"
+    },
+    "list": {
+      "off": "Off",
+      "delivered": "Delivered {{when}}",
+      "nothingYet": "Nothing sent yet",
+      "failedInARow_one": "{{count}} failed",
+      "failedInARow_other": "{{count}} failed in a row",
+      "waiting_one": "{{count}} waiting to be sent",
+      "waiting_other": "{{count}} waiting to be sent",
+      "unreadable": "Its address can't be read. Edit the webhook and enter it again.",
+      "more": "+{{count}}",
+      "librariesGone_one": "{{count}} removed library",
+      "librariesGone_other": "{{count}} removed libraries",
+      "usersGone_one": "{{count}} removed user",
+      "usersGone_other": "{{count}} removed users",
+      "turnOn": "Turn {{name}} on",
+      "turnOff": "Turn {{name}} off",
+      "test": "Send a test to {{name}}",
+      "deliveries": "Deliveries of {{name}}",
+      "deliveriesTip": "Deliveries",
+      "edit": "Edit {{name}}",
+      "remove": "Remove {{name}}",
+      "removeTitle": "Remove {{name}}?",
+      "removeMessage": "It stops getting events, and its deliveries are deleted.",
+      "removed": "{{name}} removed"
+    },
+    "log": {
+      "title": "Deliveries · {{name}}",
+      "subtitle": "The last 50 sent to {{origin}}, newest first.",
+      "couldntLoad": "Couldn't load the deliveries",
+      "empty": "Nothing sent yet",
+      "emptyHint": "Send a test to see one here.",
+      "delivered": "Delivered",
+      "failed": "Failed",
+      "pending": "Waiting",
+      "test": "Test",
+      "attempts_one": "{{count}} attempt",
+      "attempts_other": "{{count}} attempts",
+      "nextTry": "next try {{when}}",
+      "sendAgain": "Send again",
+      "sentAgain": "Queued to send again",
+      "show": "Show what was sent",
+      "hide": "Hide what was sent"
+    }
   }
 }

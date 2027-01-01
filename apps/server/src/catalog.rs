@@ -1532,6 +1532,13 @@ pub async fn record_progress(
         .bind(item_id)
         .fetch_one(&mut *tx)
         .await?;
+        let again: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM user_item_state WHERE user_id = ? AND item_id = ? AND watched = 1)",
+        )
+        .bind(user_id)
+        .bind(item_id)
+        .fetch_one(&mut *tx)
+        .await?;
         sqlx::query(
             "INSERT INTO user_item_state (user_id, item_id, position_ms, watched, play_count, last_played_at, updated_at)
              VALUES (?, ?, 0, 1, 1, ?, ?)
@@ -1564,6 +1571,9 @@ pub async fn record_progress(
             .await?
             .rows_affected();
         tx.commit().await?;
+        if !counted {
+            events.notice(crate::events::Notice::Watched { user_id, item_id, again });
+        }
         // Watched, or a rewatch's resume point cleared; the reports that
         // follow during the credits change nothing.
         if !counted || back {
@@ -1767,16 +1777,17 @@ pub async fn set_watched(
                 FROM items i WHERE i.id = user_item_state.item_id AND i.kind IN ('movie', 'episode'))"
         );
         let mut tx = db.write.begin().await?;
-        sqlx::query(sqlx::AssertSqlSafe(format!(
+        let played: Vec<i64> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
             "INSERT INTO play_history (user_id, item_id, viewed_at, device)
              SELECT user_id, item_id, COALESCE(?2, last_played_at, updated_at), ?4 FROM user_item_state
-             WHERE user_id = ?1 AND item_id IN ({leaves}) AND {ended}"
+             WHERE user_id = ?1 AND item_id IN ({leaves}) AND {ended}
+             RETURNING item_id"
         )))
         .bind(user_id)
         .bind(at)
         .bind(item_id)
         .bind(device)
-        .execute(&mut *tx)
+        .fetch_all(&mut *tx)
         .await?;
         // `marked`: the date is no play's, unless it was given, or the title
         // was part way through (apps mark what they played at its end) or
@@ -1804,6 +1815,10 @@ pub async fn set_watched(
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;
+        for item_id in played {
+            // `again` is for audiobooks' parts, which are never among these.
+            events.notice(crate::events::Notice::Watched { user_id, item_id, again: false });
+        }
     } else {
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "UPDATE user_item_state SET watched = 0, position_ms = 0, updated_at = ?2

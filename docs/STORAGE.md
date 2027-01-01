@@ -21,8 +21,9 @@ library: they show in Live TV alone.
   pley.toml             the config file (unless --config names another)
   pley.db               the database (SQLite, WAL: also pley.db-wal, -shm)
   pley.lock             held while Pley runs: one server per data folder
-  secret.key            encrypts authenticator secrets, keys hashes and proofs,
-                        and is the key AirPlay devices are paired with
+  secret.key            encrypts authenticator secrets and webhooks' addresses,
+                        secrets and headers, keys hashes and proofs, and is the
+                        key AirPlay devices are paired with
   server-id             the server's id (discovery, apps); older versions'
                         plex-machine-id is renamed to it
   metadata/blobs/       pictures that are metadata, named by their SHA-256
@@ -134,11 +135,12 @@ upgrade ([how](guide/install/updating.md#go-back-to-an-older-version)).
 ([step by step](guide/server/move.md)): stop it and copy the whole data
 folder. Without `secret.key`, people with two-step sign-in must use a
 recovery code and set it up again (or an administrator turns it off for
-them), Automatic quality forgets the networks it measured, and AirPlay
-devices must be paired again. Without `secret.key` or `server-id`, apps no
-longer recognize the server ([API.md](API.md#telling-servers-apart)): they
-say another device answers at its address until they sign in again, and the
-desktop app until the server is forgotten and connected again.
+them), Automatic quality forgets the networks it measured, AirPlay devices
+must be paired again, and each webhook's address and headers must be typed again. Without
+`secret.key` or `server-id`, apps no longer recognize the server
+([API.md](API.md#telling-servers-apart)): they say another device answers at
+its address until they sign in again, and the desktop app until the server is
+forgotten and connected again.
 
 ## Clean-up
 

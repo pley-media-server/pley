@@ -51,6 +51,8 @@
   [Kometa](docs/guide/integrations/kometa.md),
   [Tautulli](docs/guide/integrations/tautulli.md) and
   [apps made for Jellyfin](docs/guide/apps/jellyfin-apps.md)
+- [Webhooks](docs/guide/integrations/webhooks.md) for Discord, Slack, Telegram,
+  ntfy, Gotify and your own services
 - No Pley account, no analytics, and it plays at home without the internet
 
 ## Apps
@@ -93,6 +95,7 @@ on your TV. Each system also has a page of its own:
 - [Releasing](docs/RELEASING.md)
 - [API](docs/API.md)
 - [Compatibility APIs](docs/COMPATIBILITY.md)
+- [Webhooks](docs/WEBHOOKS.md)
 - [Transcoder](docs/TRANSCODER.md)
 - [Quality](docs/QUALITY.md)
 - [Storage](docs/STORAGE.md)
