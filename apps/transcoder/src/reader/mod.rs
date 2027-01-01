@@ -12,17 +12,22 @@
 //! ffprobe then answers, as it does for every other file. Being unsure is
 //! always right, and only costs time.
 //!
-//! A container's reader ([`mkv`]) finds the tracks and their packets; what a
+//! A container's reader ([`mkv`], [`mp4`]) finds the tracks and their packets; what a
 //! codec's own data says is read apart from that, for every container.
 
 mod aac;
 mod ac3;
 mod bits;
+mod dts;
+mod flac;
 mod h264;
 mod hevc;
 mod layout;
 mod mkv;
+mod mp4;
 mod nal;
+mod opus;
+mod truehd;
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -43,6 +48,20 @@ use nal::{Colors, Messages, UNSPECIFIED};
 /// version (`9.1-pley`) say the same as FFmpeg's.
 const KNOWN_VERSIONS: [&str; 1] = ["9.1"];
 
+/// Most read of a file for each question: its headers and first packets,
+/// what its first frames carry, its last packets.
+const MOST_READ: u64 = 64 * 1024 * 1024;
+
+/// How far FFmpeg reads for what a file's tracks are, if it has to: 5 MB of
+/// packets, or 5 s of a track's. It has surely read what comes well before
+/// that (if it is what it waits for), and surely not what is far past it.
+const SURELY_READ: (u64, i64) = (4_000_000, 4_000);
+const SURELY_UNREAD: (u64, i64) = (7_000_000, 8_000);
+/// It stops before that once it knows every track: after this many packets
+/// of each at the most, where none is a kind it waits longer for.
+const ENOUGH_VIDEO: usize = 24;
+const ENOUGH_SOUND: usize = 4;
+
 /// Why a file is left to ffprobe.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Unsure(pub &'static str);
@@ -57,7 +76,13 @@ pub fn follows(caps: &Capabilities) -> bool {
 
 /// A file that is read here.
 pub struct Reader {
-    file: mkv::Mkv,
+    file: Container,
+}
+
+/// A file, by its kind.
+enum Container {
+    Mkv(mkv::Mkv),
+    Mp4(mp4::Mp4),
 }
 
 impl Reader {
@@ -68,22 +93,33 @@ impl Reader {
             return Err(Unsure("an address"));
         }
         let source = Source::open(path).map_err(|_| Unsure("it doesn't open"))?;
-        let window = Window::new(source, mkv::MOST_READ).ok_or(Unsure("it has no length"))?;
+        let mut window = Window::new(source, MOST_READ).ok_or(Unsure("it has no length"))?;
+        if window.up_to(0, 8).is_some_and(crate::mp4::sniff) {
+            let mut file = mp4::Mp4::open(window);
+            let said = file.streams()?;
+            return Ok((Self { file: Container::Mp4(file) }, said));
+        }
         let mut file = mkv::Mkv::open(window)?;
         let said = file.streams()?;
-        Ok((Self { file }, said))
+        Ok((Self { file: Container::Mkv(file) }, said))
     }
 
     /// What its first video frames carry, as ffprobe shows it
     /// (`FRAME_ENTRIES`).
     pub fn first_frames(&mut self) -> Sure<String> {
-        self.file.first_frames()
+        match &mut self.file {
+            Container::Mkv(file) => file.first_frames(),
+            Container::Mp4(file) => file.first_frames(),
+        }
     }
 
     /// When the last packet of each stream ends, as
     /// [`crate::probe::Prober`] has it.
     pub fn last_packets(&mut self, start: i64, from: i64, part: bool) -> Sure<HashMap<i64, i64>> {
-        self.file.last_packets(start, from, part)
+        match &mut self.file {
+            Container::Mkv(file) => file.last_packets(start, from, part),
+            Container::Mp4(file) => file.last_packets(start, from, part),
+        }
     }
 }
 
@@ -224,7 +260,8 @@ impl Video {
     /// What one of H.264's packets says that matters before it is decoded:
     /// whether nothing before it is needed, and whether any of it is shown
     /// before pictures it follows. Unsure where its parameters aren't the
-    /// private data's. (Of HEVC, FFmpeg only asks its private data.)
+    /// private data's, or where it isn't a whole frame. (Of HEVC, FFmpeg only
+    /// asks its private data.)
     fn picture(&self, window: &mut Window, packet: (u64, u64)) -> Sure<h264::Picture> {
         let mut whole = h264::Picture { key: true, both_ways: false };
         let Video::H264(config) = self else { return Ok(whole) };
@@ -236,6 +273,15 @@ impl Video {
                     any = true;
                     whole.key &= part.key;
                     whole.both_ways |= part.both_ways;
+                }
+                h264::Unit::Messages if config.sequence.timed.is_some() => {
+                    if size > MOST_MESSAGE as u64 {
+                        return Err(Unsure("a long message"));
+                    }
+                    let unit = window.bytes(at, size as usize).ok_or(Unsure("a unit that isn't there"))?;
+                    if !config.sequence.whole_frame(&unit[1..]) {
+                        return Err(Unsure("H.264 that isn't whole frames, shown once"));
+                    }
                 }
                 h264::Unit::Messages | h264::Unit::Nothing => {}
             }
@@ -269,6 +315,9 @@ impl Video {
                         hevc::Unit::DolbyVision | hevc::Unit::Nothing => (false, None),
                     },
                 };
+                if let (Video::Hevc(config), None, Some(_), None) = (self, &first, its_picture, picture) {
+                    config.starts(head).ok_or(Unsure("a first picture that may not be decoded"))?;
+                }
                 picture = picture.or(its_picture);
                 if is_message {
                     if size > MOST_MESSAGE as u64 {
@@ -376,14 +425,44 @@ impl Messages {
 enum Audio {
     Aac(aac::Config),
     Ac3(ac3::Packet),
+    Dts(dts::Packet),
+    TrueHd(truehd::Config),
+    /// And how many samples its first packet is, here and below.
+    Flac(flac::Config, u64),
+    Opus(opus::Config, u64),
+    Pcm(Pcm, u64),
 }
 
-/// Longest packet of sound that is looked at.
-const MOST_SOUND: u64 = 16 * 1024;
+/// Sound as it is, of which only its container says anything.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Pcm {
+    codec: &'static str,
+    rate: u64,
+    channels: u64,
+    /// A sample's.
+    bits: u64,
+}
+
+/// Longest packet of sound that is looked at, and most samples in one.
+const MOST_SOUND: u64 = 64 * 1024;
+const MOST_SAMPLES: u64 = 1 << 17;
 
 impl Audio {
-    /// Reads a track of `codec` from its private data and its `first` packet.
-    fn read(codec: &str, private: &[u8], first: &[u8]) -> Sure<Self> {
+    /// How much of a packet of `codec` is looked at, its `first` one or
+    /// another, if not all of it.
+    fn head(codec: &str, first: bool) -> Option<u64> {
+        match codec {
+            "flac" => Some(flac::HEAD),
+            "dts" if !first => Some(dts::HEAD),
+            "truehd" => Some(truehd::HEAD),
+            codec if codec.starts_with("pcm_") => Some(0),
+            _ => None,
+        }
+    }
+
+    /// Reads a track of `codec` from its private data and the start of its
+    /// `first` packet, which is `size` bytes in all.
+    fn read(codec: &str, private: &[u8], first: &[u8], size: u64) -> Sure<Self> {
         match codec {
             "aac" => {
                 let config = aac::Config::read(private).ok_or(Unsure("AAC other than LC"))?;
@@ -399,29 +478,81 @@ impl Audio {
                 }
                 Ok(Audio::Ac3(packet))
             }
+            "dts" => dts::Packet::read(first).map(Audio::Dts).ok_or(Unsure("DTS other than a core or lossless sound")),
+            "truehd" => truehd::Config::read(first, size).map(Audio::TrueHd).ok_or(Unsure("TrueHD's first unit")),
+            "flac" => {
+                let config = flac::Config::read(private).ok_or(Unsure("FLAC's private data"))?;
+                let samples = config.samples(first).ok_or(Unsure("FLAC's first frame"))?;
+                Ok(Audio::Flac(config, samples))
+            }
+            "opus" => {
+                let config = opus::Config::read(private).ok_or(Unsure("Opus's private data"))?;
+                let samples = config.samples(first).ok_or(Unsure("Opus's first packet"))?;
+                Ok(Audio::Opus(config, samples))
+            }
             _ => Err(Unsure("a sound codec that isn't read")),
         }
     }
 
-    /// Whether every packet says what it is, and may say it differently.
+    /// Whether every packet says what it is, and may say it differently or
+    /// not be one.
     fn says_in_packets(&self) -> bool {
-        matches!(self, Audio::Ac3(_))
+        matches!(self, Audio::Ac3(_) | Audio::TrueHd(_) | Audio::Opus(..))
     }
 
-    /// Whether `packet`, a later one, says the same.
-    fn goes_on(&self, packet: &[u8]) -> bool {
+    /// Whether a later packet of `size` bytes that starts with `packet` says
+    /// the same.
+    fn goes_on(&self, packet: &[u8], size: u64) -> bool {
         match self {
-            Audio::Aac(_) => true,
+            Audio::TrueHd(config) => config.goes_on(packet, size),
+            Audio::Aac(_) | Audio::Dts(_) | Audio::Flac(..) | Audio::Pcm(..) => true,
             Audio::Ac3(first) => ac3::Packet::read(packet).as_ref() == Some(first),
+            Audio::Opus(config, _) => config.samples(packet).is_some(),
         }
     }
 
-    /// Samples in a packet, and how many of them are a second.
+    /// Samples in a packet (the first one's, where [they vary](Self::varies)),
+    /// and how many of them are a second.
     fn samples(&self) -> (u64, u64) {
         match self {
             Audio::Aac(config) => (aac::SAMPLES, config.rate),
             Audio::Ac3(packet) => (packet.samples, packet.rate),
+            Audio::Dts(packet) => (packet.samples, packet.rate),
+            Audio::TrueHd(config) => (config.samples, config.rate),
+            Audio::Flac(config, samples) => (*samples, config.rate),
+            Audio::Opus(_, samples) => (*samples, opus::RATE),
+            Audio::Pcm(pcm, samples) => (*samples, pcm.rate),
         }
+    }
+
+    /// How long that is, in ticks of so many seconds.
+    fn ticks(&self, (num, den): (u64, u64)) -> u64 {
+        let (samples, rate) = self.samples();
+        samples * den / (rate * num)
+    }
+
+    /// Whether a packet may be another number of samples than the one before.
+    fn varies(&self) -> bool {
+        matches!(self, Audio::Dts(_) | Audio::Flac(..) | Audio::Opus(..) | Audio::Pcm(..))
+    }
+
+    /// Whether FFmpeg takes the packets apart and puts them together again,
+    /// from the first on that can start a stream. What the container says of
+    /// how long they last is lost then.
+    fn put_together(&self) -> bool {
+        matches!(self, Audio::TrueHd(_))
+    }
+
+    /// Samples in a later packet of `size` bytes that starts with `packet`.
+    fn samples_of(&self, packet: &[u8], size: u64) -> Option<u64> {
+        match self {
+            Audio::Dts(first) => first.samples(packet),
+            Audio::Flac(config, _) => config.samples(packet),
+            Audio::Opus(config, _) => config.samples(packet),
+            Audio::Pcm(pcm, _) => Some(pcm.samples(size)),
+            _ => Some(self.samples().0),
+        }
+        .filter(|samples| *samples <= MOST_SAMPLES)
     }
 
     fn rate(&self) -> u64 {
@@ -432,37 +563,58 @@ impl Audio {
     /// instead of everything the container says of that, its being the
     /// default one included.
     fn has_purpose(&self) -> bool {
-        match self {
-            Audio::Aac(_) => false,
-            // Effects, for the blind, for the deaf, comments and karaoke.
-            Audio::Ac3(packet) => match packet.service {
-                1 | 2 | 3 | 5 => true,
-                7 => packet.speakers.count_ones() > 1,
-                _ => false,
-            },
+        let Audio::Ac3(packet) = self else { return false };
+        // Effects, for the blind, for the deaf, comments and karaoke.
+        match packet.service {
+            1 | 2 | 3 | 5 => true,
+            7 => packet.speakers.count_ones() > 1,
+            _ => false,
         }
     }
 
     /// The stream as ffprobe prints it, all but what the container says of it.
     fn stream(&self) -> Sure<RawStream> {
-        let (codec, profile, rate, speakers, bit_rate) = match self {
-            Audio::Aac(config) => ("aac", Some("LC"), config.rate, config.speakers, None),
+        let (codec, profile, speakers, bit_rate) = match self {
+            Audio::Aac(config) => ("aac", Some("LC"), config.speakers, None),
             Audio::Ac3(packet) => {
                 let codec = if packet.enhanced { "eac3" } else { "ac3" };
                 let profile = packet.atmos.then_some("Dolby Digital Plus + Dolby Atmos");
-                (codec, profile, packet.rate, packet.speakers, Some(packet.bit_rate))
+                (codec, profile, packet.speakers, Some(packet.bit_rate))
+            }
+            Audio::Dts(packet) => ("dts", Some(packet.profile), packet.speakers, packet.bit_rate),
+            Audio::TrueHd(config) => {
+                let profile = config.atmos.then_some("Dolby TrueHD + Dolby Atmos");
+                ("truehd", profile, config.speakers, config.bit_rate)
+            }
+            Audio::Flac(config, _) => ("flac", None, config.speakers, None),
+            Audio::Opus(config, _) => ("opus", None, config.speakers, None),
+            // (Whose speakers nothing says.)
+            Audio::Pcm(pcm, _) => (pcm.codec, None, 0, Some(pcm.rate * pcm.channels * pcm.bits)),
+        };
+        let (channels, layout) = match self {
+            Audio::Pcm(pcm, _) => (pcm.channels, None),
+            _ => {
+                let name = layout::name(speakers).ok_or(Unsure("speakers without a name"))?;
+                (u64::from(speakers.count_ones()), Some(name))
             }
         };
         Ok(RawStream {
             codec_type: Some("audio".into()),
             codec_name: Some(codec.into()),
             profile: profile.map(str::to_owned),
-            channels: Some(i64::from(speakers.count_ones())),
-            channel_layout: Some(layout::name(speakers).ok_or(Unsure("speakers without a name"))?),
-            sample_rate: Some(rate.to_string()),
+            channels: Some(channels as i64),
+            channel_layout: layout,
+            sample_rate: Some(self.rate().to_string()),
             bit_rate: bit_rate.map(|rate| rate.to_string()),
             ..Default::default()
         })
+    }
+}
+
+impl Pcm {
+    /// Samples in a packet of `size` bytes.
+    fn samples(&self, size: u64) -> u64 {
+        size * 8 / (self.bits * self.channels)
     }
 }
 
@@ -514,6 +666,46 @@ fn rescale(a: i64, b: u64, c: u64) -> Sure<i64> {
 /// A time as ffprobe prints it: `ticks` of `num / den` seconds.
 fn seconds(ticks: i64, (num, den): (u64, u64)) -> String {
     format!("{:.6}", num as f64 / den as f64 * ticks as f64)
+}
+
+/// A time in ms, as it comes out of ffprobe's seconds.
+fn milliseconds(ticks: i64, tick: (u64, u64)) -> Sure<i64> {
+    if tick == (1, 1000) {
+        return Ok(ticks);
+    }
+    let seconds: f64 = seconds(ticks, tick).parse().map_err(|_| Unsure("a time past all times"))?;
+    Ok((seconds * 1000.0).round() as i64)
+}
+
+/// A text, which ends with a zero or what holds it.
+fn text(value: &[u8]) -> Sure<String> {
+    let value = value.split(|byte| *byte == 0).next().unwrap_or_default();
+    let text = std::str::from_utf8(value).map_err(|_| Unsure("a text that isn't UTF-8"))?;
+    // (ffprobe replaces what it takes for no characters.)
+    if text.chars().any(|c| (c < ' ' && !matches!(c, '\t' | '\n' | '\r')) || matches!(c, '\u{FFFE}' | '\u{FFFF}')) {
+        return Err(Unsure("a text with odd characters"));
+    }
+    Ok(text.to_owned())
+}
+
+/// A date, in µs from 1970 on, as FFmpeg writes it.
+fn written(time: i64) -> Sure<String> {
+    if !(0..250_000_000_000_000_000).contains(&time) {
+        return Err(Unsure("a date out of reach"));
+    }
+    let (seconds, rest) = (time / 1_000_000, time % 1_000_000);
+    let (days, second) = (seconds / 86_400, seconds % 86_400);
+    // Years that start in March, whose leap day is their last.
+    let days = days + 719_468;
+    let (era, day) = (days / 146_097, days % 146_097);
+    let year = (day - day / 1460 + day / 36_524 - day / 146_096) / 365;
+    let day = day - (365 * year + year / 4 - year / 100);
+    let month = (5 * day + 2) / 153;
+    let day = day - (153 * month + 2) / 5 + 1;
+    let (month, next) = if month < 10 { (month + 3, 0) } else { (month - 9, 1) };
+    let year = era * 400 + year + next;
+    let (hour, minute, second) = (second / 3600, second / 60 % 60, second % 60);
+    Ok(format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{rest:06}Z"))
 }
 
 /// Tags as FFmpeg keeps them: one of each name, whatever its case.
@@ -596,6 +788,23 @@ mod tests {
         };
         assert!(follows(Some("9.1")) && follows(Some("9.1-pley")));
         assert!(!follows(None) && !follows(Some("9.1.1")) && !follows(Some("8.0")) && !follows(Some("N-1-g9.1")));
+    }
+
+    #[test]
+    fn a_film_marked_for_a_televisions_fields_isnt_followed() {
+        let video = Video::read("h264", h264::tests::MARKED).unwrap();
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("packet");
+        let picture = |message: &[u8]| {
+            let picture = b"\x65\x88\x84\x03\xFF\xD1\xB7\x6D\x62\x78\xAD\x40".as_slice();
+            let units = [message, picture].map(|unit| [&(unit.len() as u32).to_be_bytes(), unit].concat());
+            std::fs::write(&path, units.concat()).unwrap();
+            let mut window = Window::new(Source::open(&path).unwrap(), 1 << 20).unwrap();
+            video.picture(&mut window, (0, units.concat().len() as u64)).map(|picture| picture.key)
+        };
+        assert_eq!(picture(b"\x06\x01\x01\x04\x80"), Ok(true));
+        let why = Err(Unsure("H.264 that isn't whole frames, shown once"));
+        assert_eq!((picture(b"\x06\x01\x01\x51\x80"), picture(b"\x06")), (why, why));
     }
 
     #[test]

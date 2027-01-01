@@ -12,8 +12,12 @@ const MOST_READ: usize = 256 * 1024;
 /// Most that one header may ask for.
 const MOST_ASKED: usize = 16 * 1024 * 1024;
 
+/// Most reads for a question: each may take a while where the file is on
+/// another computer.
+const MOST_READS: usize = 1024;
+
 /// A file, with the last stretch read of it. Its reading stops for good once
-/// it took more than it may.
+/// it took more than it may, or too many reads.
 pub struct Window {
     source: Source,
     len: u64,
@@ -22,14 +26,15 @@ pub struct Window {
     at: u64,
     /// How much the next read takes, if it goes on from this one.
     step: usize,
-    /// What may still be read.
+    /// What may still be read, and in how many reads.
     left: u64,
+    reads: usize,
 }
 
 impl Window {
     pub fn new(source: Source, most: u64) -> Option<Self> {
         let len = source.len().ok()?;
-        Some(Self { source, len, buf: Vec::new(), at: 0, step: 4 * LEAST_READ, left: most })
+        Some(Self { source, len, buf: Vec::new(), at: 0, step: 4 * LEAST_READ, left: most, reads: MOST_READS })
     }
 
     pub fn len(&self) -> u64 {
@@ -39,6 +44,7 @@ impl Window {
     /// Lets `more` be read, for another question of the same file.
     pub fn allow(&mut self, more: u64) {
         self.left = more;
+        self.reads = MOST_READS;
     }
 
     /// The `n` bytes from `at` on.
@@ -74,6 +80,7 @@ impl Window {
         let most = usize::try_from(self.len - at).unwrap_or(usize::MAX);
         let n = n.max(self.step).min(most);
         self.left = self.left.checked_sub(n as u64)?;
+        self.reads = self.reads.checked_sub(1)?;
         self.source.seek(SeekFrom::Start(at)).ok()?;
         self.buf.resize(n, 0);
         self.at = at;
@@ -151,8 +158,16 @@ impl<'a> Bits<'a> {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
+
+    /// `fields`, each a number and how many bits it takes, and zeros up to a
+    /// whole byte.
+    pub fn written(fields: &[(u64, u32)]) -> Vec<u8> {
+        let bits: Vec<bool> =
+            fields.iter().flat_map(|(value, size)| (0..*size).rev().map(move |bit| value >> bit & 1 == 1)).collect();
+        bits.chunks(8).map(|byte| (0..).zip(byte).fold(0, |all, (at, bit)| all | u8::from(*bit) << (7 - at))).collect()
+    }
 
     #[test]
     fn bits_are_read_to_the_last_and_no_further() {
@@ -172,6 +187,19 @@ mod tests {
         assert_eq!(bits.se(), Some(-2));
         assert_eq!(Bits::new(&[0; 40]).ue(), None);
         assert_eq!(Bits::new(&[]).ue(), None);
+    }
+
+    #[test]
+    fn a_window_reads_so_often_and_no_more() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("file");
+        std::fs::write(&path, vec![0; 200_000]).unwrap();
+        let mut window = Window::new(Source::open(&path).unwrap(), u64::MAX).unwrap();
+        // Each a jump ahead or back.
+        let reads = (0..2 * MOST_READS).take_while(|nth| window.bytes(*nth as u64 % 2 * 100_000, 1).is_some()).count();
+        assert_eq!(reads, MOST_READS);
+        window.allow(u64::MAX);
+        assert!(window.bytes(0, 1).is_some());
     }
 
     #[test]

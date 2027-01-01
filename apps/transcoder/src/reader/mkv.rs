@@ -8,20 +8,30 @@ use std::collections::{HashMap, VecDeque};
 use super::bits::Window;
 use super::nal::{Colors, UNSPECIFIED, matrix_name, primaries_name, transfer_name};
 use super::{
-    Audio, FIRST_PACKETS, MOST_SOUND, Shown, Sure, Tags, Unsure, Video, all_differ, once, reduce, rescale, seconds,
+    Audio, ENOUGH_SOUND, ENOUGH_VIDEO, FIRST_PACKETS, MOST_READ, MOST_SAMPLES, MOST_SOUND, Pcm, SURELY_READ,
+    SURELY_UNREAD, Shown, Sure, Tags, Unsure, Video, all_differ, milliseconds, once, reduce, rescale, seconds, text,
+    truehd, written,
 };
 use crate::matroska::*;
+use crate::plan::MAX_DURATION_MS;
 use crate::probe::{RawChapter, RawFormat, RawOutput, RawStream};
 
-/// Most read of a file for each question: its headers and first packets,
-/// what its first frames carry, its last packets.
-pub const MOST_READ: u64 = 64 * 1024 * 1024;
 /// Longest list of elements read at once (the tags, the chapters, the cues).
 const MOST_LIST: u64 = 8 * 1024 * 1024;
 /// Longest stretch at the file's end, from its last list on, that is looked
 /// through where something follows the segment.
 const MOST_TAIL: u64 = 1024 * 1024;
 const MOST_TRACKS: usize = 100;
+/// Most files attached to one (fonts, as a rule), chapters, and tags.
+const MOST_ATTACHED: usize = 500;
+const MOST_CHAPTERS: usize = 1000;
+const MOST_TAGS: usize = 4000;
+/// Longest list of tags or chapters.
+const MOST_SAID: u64 = 1024 * 1024;
+/// Longest packet, or file attached: FFmpeg gives up a longer one.
+const MOST_DATA: u64 = 256 * 1024 * 1024;
+/// Longest delay a sound starts with (ns).
+const MOST_DELAY: u64 = 10_000_000_000;
 /// Most elements looked at in a row without an answer.
 const MOST_STEPS: usize = 1_000_000;
 
@@ -29,18 +39,11 @@ const CRC_32: u32 = 0xBF;
 const VOID: u32 = 0xEC;
 const CHAPTERS: u32 = 0x1043_A770;
 
-/// How far FFmpeg reads for what a file's tracks are, if it has to: 5 MB of
-/// packets, or 5 s of a track's. It has surely read what comes well before
-/// that (if it is what it waits for), and surely not what is far past it.
-const SURELY_READ: (u64, i64) = (4_000_000, 4_000);
-const SURELY_UNREAD: (u64, i64) = (7_000_000, 8_000);
-/// It stops before that once it knows every track: after this many packets
-/// of each at the most, where none is a kind it waits longer for.
-const ENOUGH_VIDEO: usize = 24;
-const ENOUGH_SOUND: usize = 4;
 /// Video of which no frame is shown before those it follows has this many
 /// packets looked at for one that is.
 const LOOKS_FOR_REORDER: u64 = 7;
+/// Most packets of a sound that are looked at again after the last one.
+const MOST_KEPT: usize = 1 << 18;
 /// FFmpeg thins out an index longer than this.
 const MOST_INDEXED: usize = 40_000;
 
@@ -67,8 +70,7 @@ struct Entry {
     lasts: Option<u64>,
     delay: Option<u64>,
     video: Option<Shown>,
-    /// The sample rate its container gives it.
-    rate: Option<f64>,
+    sound: Option<Sound>,
     encoding: Option<Encoding>,
     dovi: Option<[u8; 3]>,
 }
@@ -115,6 +117,15 @@ struct Packet {
     cluster: u64,
 }
 
+/// A key frame that the cues list, and where its cluster is.
+#[derive(Clone, Copy)]
+struct Cue {
+    /// The track's number.
+    track: u64,
+    time: i64,
+    cluster: u64,
+}
+
 /// Where a walk through the clusters is.
 struct Walk {
     at: u64,
@@ -148,9 +159,9 @@ pub struct Mkv {
     /// Which of the files attached to it are pictures, each a stream with one
     /// packet.
     pictures: Vec<usize>,
-    /// The key frames its cues list, by track, and their clusters: none where
-    /// FFmpeg takes no notice of them.
-    cues: Vec<(u64, i64, u64)>,
+    /// The key frames its cues list: none where FFmpeg takes no notice of
+    /// them.
+    cues: Vec<Cue>,
     /// The first packets of its video, and the first track's key frames seen
     /// with them.
     first: Vec<(u64, u64)>,
@@ -183,7 +194,7 @@ impl Mkv {
                 (0x42F2, value) if uint(value)? == 4 => {}
                 (0x42F3, value) if uint(value)? == 8 => {}
                 (0x4285, value) if (1..=2).contains(&uint(value)?) => {}
-                (0x4286 | 0x4287, _) => {}
+                (0x4286 | 0x4287, value) => passed(value)?,
                 _ => return Err(Unsure("an unusual EBML header")),
             }
         }
@@ -228,6 +239,9 @@ impl Mkv {
             if id == ATTACHMENTS {
                 self.attachments(at, size)?;
                 continue;
+            }
+            if size > MOST_SAID && matches!(id, TAGS | CHAPTERS) {
+                return Err(Unsure("a long list"));
             }
             let list = body(&mut self.window, at, size)?;
             match id {
@@ -306,7 +320,7 @@ impl Mkv {
                 format_name: Some("matroska,webm".into()),
                 duration: Some(seconds(duration, (1, 1_000_000))),
                 start_time: Some(seconds(self.begins, (1, 1_000_000))),
-                bit_rate: Some(bit_rate.to_string()),
+                bit_rate: (bit_rate > 0).then(|| bit_rate.to_string()),
                 size: Some(self.window.len().to_string()),
                 tags: tags.into_map(),
             }),
@@ -407,9 +421,10 @@ impl Mkv {
                 match id {
                     FILE_NAME => once(&mut name, size)?,
                     FILE_MIME_TYPE => once(&mut kind, text(&body(&mut self.window, data, size)?)?)?,
-                    FILE_DATA => once(&mut there, size > 0)?,
-                    // Its description and its id.
-                    0x467E | 0x46AE | VOID | CRC_32 => {}
+                    FILE_DATA if size <= MOST_DATA => once(&mut there, size > 0)?,
+                    // Its id and its description.
+                    0x46AE => number_of(size)?,
+                    0x467E | VOID | CRC_32 => {}
                     _ => return Err(Unsure("an attachment's element that isn't known")),
                 }
             }
@@ -421,6 +436,9 @@ impl Mkv {
                 self.pictures.push(count);
             }
             count += 1;
+            if count > MOST_ATTACHED {
+                return Err(Unsure("too many files attached"));
+            }
         }
         Ok(())
     }
@@ -465,25 +483,30 @@ impl Mkv {
         let needs: Vec<usize> = self.tracks.iter().map(Track::needs).collect::<Sure<_>>()?;
         // It waits for a picture of these subtitles, which may not come.
         let waits = !self.pictures.is_empty() || self.tracks.iter().any(|t| t.codec == "hdmv_pgs_subtitle");
-        let (mut bytes, mut latest) = (0, 0);
+        let (mut bytes, mut latest, mut surely) = (0, 0, 0);
         let mut began = None;
+        // How long each track's packets last, as they say, in ticks.
+        let mut lasted = vec![0u64; self.tracks.len()];
         while let Some(packet) = self.next(&mut walk)? {
-            let time = rescale(packet.time, 1000 * self.tick.0, self.tick.1)?;
+            let ms = |ticks: i64| rescale(ticks, 1000 * self.tick.0, self.tick.1);
             let track = &mut self.tracks[packet.stream];
             let nth = seen[packet.stream];
             seen[packet.stream] += 1;
+            // FFmpeg counts a track's time by how long its packets say they
+            // last, which may be another than what they span.
+            let start = *starts[packet.stream].get_or_insert(packet.time);
+            let (its, all) = (ms(packet.time - start)?, ms(packet.time - *began.get_or_insert(packet.time))?);
+            latest = latest.max(all).max(ms(lasted[packet.stream] as i64)?);
+            // (Pictures by the rate that the container says too.)
+            if let (Kind::Video, Some(each)) = (track.kind, track.entry.lasts) {
+                latest = latest.max(i64::try_from(each / 1_000_000).unwrap_or(i64::MAX).saturating_mul(nth as i64 + 1));
+            }
             if track.kind == Kind::Subtitle {
-                starts[packet.stream] = starts[packet.stream].or(Some(packet.time));
                 bytes += packet.size;
                 continue;
             }
-            let began = *began.get_or_insert(time);
-            latest = latest.max(time - began);
             if nth < needs[packet.stream] && (bytes >= SURELY_READ.0 || latest >= SURELY_READ.1) {
                 return Err(Unsure("a track that starts late"));
-            }
-            if nth == 0 {
-                starts[packet.stream] = Some(packet.time);
             }
             let place = (packet.at, packet.size);
             match track.kind {
@@ -505,13 +528,19 @@ impl Mkv {
                 }
                 _ => track.hear(&mut self.window, place, nth == 0)?,
             }
+            let unsaid = track.audio.as_ref().map(|audio| audio.ticks(self.tick));
+            lasted[packet.stream] += if packet.lasts > 0 { packet.lasts } else { unsaid.unwrap_or(0) };
+            surely = surely.max(match lasted[packet.stream] {
+                0 => its,
+                lasted => its.min(ms(lasted as i64)?),
+            });
             bytes += packet.size;
             let enough = self.tracks.iter().zip(&seen).all(|(track, seen)| match track.kind {
                 Kind::Video => *seen >= ENOUGH_VIDEO,
                 Kind::Audio => *seen >= ENOUGH_SOUND,
                 Kind::Subtitle => true,
             });
-            if (enough && !waits) || bytes > SURELY_UNREAD.0 || latest > SURELY_UNREAD.1 {
+            if (enough && !waits) || bytes > SURELY_UNREAD.0 || surely > SURELY_UNREAD.1 {
                 break;
             }
         }
@@ -533,8 +562,8 @@ impl Mkv {
         }
         self.begins = begins;
         for track in &mut self.tracks {
-            if let Some((samples, rate)) = track.audio.as_ref().map(Audio::samples) {
-                track.unsaid = samples * self.tick.1 / (rate * self.tick.0);
+            if let Some(audio) = track.audio.as_ref().filter(|a| !a.varies()) {
+                track.unsaid = audio.ticks(self.tick);
             }
         }
         Ok(())
@@ -559,6 +588,11 @@ impl Mkv {
         let parsed = matches!(self.tracks[video].video, Some(Video::H264(_)));
         let mut ends: HashMap<i64, i64> = HashMap::new();
         let mut sounds: Vec<Option<(u64, u64)>> = vec![None; self.tracks.len()];
+        // Packets whose own data says how long they last.
+        let mut unsaid: Vec<Vec<(i64, u64, u64)>> = vec![Vec::new(); self.tracks.len()];
+        // Packets that are put together again, from one that can start a
+        // stream on.
+        let mut units: Vec<Vec<(u64, u64)>> = vec![Vec::new(); self.tracks.len()];
         // FFmpeg stops at the first packet from here on. That may be a
         // picture's, which has the key frame's time.
         let until = target.saturating_add(crate::probe::length_read(part) * 1000);
@@ -570,7 +604,7 @@ impl Mkv {
         }
         let (mut skips, mut waits) = (true, !parsed);
         let mut walk = Walk::from(cluster);
-        while let Some(packet) = self.next(&mut walk)? {
+        while let Some(mut packet) = self.next(&mut walk)? {
             let track = &self.tracks[packet.stream];
             if skips && track.kind != Kind::Subtitle {
                 if packet.block < key {
@@ -588,24 +622,62 @@ impl Mkv {
                     continue;
                 }
             }
+            if track.audio.as_ref().is_some_and(Audio::put_together) {
+                let place = (packet.at, packet.size);
+                let units = &mut units[packet.stream];
+                if units.is_empty() && !truehd::starts(&track.sound(&mut self.window, place, false)?.0) {
+                    continue;
+                }
+                units.push(place);
+                packet.lasts = 0;
+            }
             if rescale(packet.time, self.tick.0 * 1_000_000, self.tick.1)? >= until {
                 break;
             }
             if track.audio.as_ref().is_some_and(Audio::says_in_packets) {
                 sounds[packet.stream] = Some((packet.at, packet.size));
             }
+            if packet.lasts == 0 && track.audio.as_ref().is_some_and(Audio::varies) {
+                unsaid[packet.stream].push((packet.time, packet.at, packet.size));
+            }
+            if unsaid[packet.stream].len() + units[packet.stream].len() > MOST_KEPT {
+                return Err(Unsure("too many packets"));
+            }
             let lasts = if packet.lasts > 0 { packet.lasts } else { track.unsaid };
-            let end = milliseconds(packet.time, self.tick)?
-                .saturating_add(milliseconds(lasts.min(i64::MAX as u64) as i64, self.tick)?)
-                .saturating_sub(start)
-                .clamp(-crate::plan::MAX_DURATION_MS, crate::plan::MAX_DURATION_MS);
+            let end = end_of(packet.time, lasts, self.tick, start)?;
             ends.entry(packet.stream as i64).and_modify(|last| *last = end.max(*last)).or_insert(end);
+        }
+        for (stream, mut packets) in unsaid.into_iter().enumerate() {
+            let track = &self.tracks[stream];
+            let (Some(audio), Some(last)) = (&track.audio, ends.get_mut(&(stream as i64))) else { continue };
+            let most = MOST_SAMPLES * self.tick.1 / (audio.rate() * self.tick.0);
+            packets.sort_unstable();
+            for (time, at, size) in packets.into_iter().rev() {
+                if milliseconds(time.saturating_add(most as i64), self.tick)? + 1 < *last + start {
+                    break;
+                }
+                let (packet, size) = track.sound(&mut self.window, (at, size), false)?;
+                let samples = audio.samples_of(&packet, size).ok_or(Unsure("sound that changes"))?;
+                let lasts = samples * self.tick.1 / (audio.rate() * self.tick.0);
+                *last = end_of(time, lasts, self.tick, start)?.max(*last);
+            }
+        }
+        for (track, units) in self.tracks.iter().zip(units) {
+            for unit in units.into_iter().rev() {
+                let (packet, size) = track.sound(&mut self.window, unit, false)?;
+                if !track.audio.as_ref().is_some_and(|audio| audio.goes_on(&packet, size)) {
+                    return Err(Unsure("sound that changes"));
+                }
+                if truehd::starts(&packet) {
+                    break;
+                }
+            }
         }
         // A sound whose packets say how long they last still says the same.
         for (track, last) in self.tracks.iter().zip(sounds) {
-            if let (Some((at, size)), Some(audio)) = (last, &track.audio) {
-                let packet = track.sound(&mut self.window, at, size)?;
-                if !audio.goes_on(&packet) {
+            if let (Some(last), Some(audio)) = (last, &track.audio) {
+                let (packet, size) = track.sound(&mut self.window, last, false)?;
+                if !audio.goes_on(&packet, size) {
                     return Err(Unsure("sound that changes"));
                 }
             }
@@ -677,8 +749,8 @@ impl Mkv {
     /// clusters, in order.
     fn cue_points(&self, stream: usize) -> Sure<Vec<(i64, u64)>> {
         let number = self.tracks[stream].number;
-        let its = self.cues.iter().filter(|(track, ..)| *track == number);
-        let points: Vec<(i64, u64)> = its.map(|(_, time, cluster)| (*time, *cluster)).collect();
+        let its = self.cues.iter().filter(|cue| cue.track == number);
+        let points: Vec<(i64, u64)> = its.map(|cue| (cue.time, cue.cluster)).collect();
         // Of two at one time, the last is kept.
         if points.len() > MOST_INDEXED || !points.is_sorted_by(|a, b| a.0 < b.0) {
             return Err(Unsure("cues out of order, or too many"));
@@ -688,7 +760,7 @@ impl Mkv {
 
     /// Every cue, and the time of the second point among them (0 where there
     /// is none).
-    fn read_cues(&self, list: &[u8]) -> Sure<(Vec<(u64, i64, u64)>, u64)> {
+    fn read_cues(&self, list: &[u8]) -> Sure<(Vec<Cue>, u64)> {
         let (mut cues, mut count, mut second) = (Vec::new(), 0, 0);
         for element in Elements::of(list) {
             let (CUE_POINT, point) = element? else { return Err(Unsure("more than points among the cues")) };
@@ -704,19 +776,20 @@ impl Mkv {
                             match element? {
                                 (CUE_TRACK, value) => once(&mut track, uint(value)?)?,
                                 (CUE_CLUSTER_POSITION, value) => once(&mut cluster, uint(value)?)?,
-                                (CUE_RELATIVE_POSITION | CUE_DURATION | 0x5378 | 0xEA | 0xDB, _) => {}
+                                (CUE_RELATIVE_POSITION | CUE_DURATION | 0x5378 | 0xEA, value) => passed(value)?,
                                 _ => return Err(Unsure("a cue's element that isn't known")),
                             }
                         }
                         let cluster = cluster.and_then(|at| self.start.checked_add(at)).filter(|at| *at < self.end);
                         let cluster = cluster.ok_or(Unsure("a cue that points past the file"))?;
-                        cues.push((track.ok_or(Unsure("a cue without a track"))?, 0, cluster));
+                        let track = track.ok_or(Unsure("a cue without a track"))?;
+                        cues.push(Cue { track, time: 0, cluster });
                     }
                     _ => return Err(Unsure("a cue's element that isn't known")),
                 }
             }
             let time = time.filter(|t| *t < 1 << 62).ok_or(Unsure("a cue without a time"))?;
-            cues[before..].iter_mut().for_each(|(_, at, _)| *at = time as i64);
+            cues[before..].iter_mut().for_each(|cue| cue.time = time as i64);
             if count == 2 {
                 second = time;
             }
@@ -763,6 +836,9 @@ impl Mkv {
             match id {
                 CLUSTER_TIMESTAMP => {
                     let time = uint(&body(&mut self.window, data, size)?)?;
+                    if time >= 1 << 62 {
+                        return Err(Unsure("a time past all times"));
+                    }
                     let cluster = walk.cluster.as_mut().ok_or(Unsure("no cluster"))?;
                     once(&mut cluster.time, time)?;
                 }
@@ -784,9 +860,11 @@ impl Mkv {
                             REFERENCE_BLOCK => alone = false,
                             // What else is to be decoded with it.
                             0x75A1 => more = true,
-                            // How much of a sound to drop, a reference's
-                            // priority and a codec's state.
-                            0x75A2 | 0xFA | 0xA4 | VOID | CRC_32 => {}
+                            // How much of a sound to drop, and a reference's
+                            // priority.
+                            0x75A2 | 0xFA => number_of(its)?,
+                            // A codec's state.
+                            0xA4 | VOID | CRC_32 => {}
                             _ => return Err(Unsure("a block's element that isn't known")),
                         }
                     }
@@ -796,9 +874,10 @@ impl Mkv {
                         return Err(Unsure("a block with more to decode"));
                     }
                 }
-                // The cluster's place, the size of the one before it, and
-                // tracks that are silent in it.
-                0xA7 | 0xAB | 0x5854 | VOID | CRC_32 => {}
+                // The cluster's place, and the size of the one before it.
+                0xA7 | 0xAB => number_of(size)?,
+                // Tracks that are silent in it.
+                0x5854 | VOID | CRC_32 => {}
                 _ => return Err(Unsure("a cluster's element that isn't known")),
             }
         }
@@ -833,6 +912,9 @@ impl Mkv {
         lasts: u64,
     ) -> Sure<()> {
         let short = Unsure("a block that ends early");
+        if size > MOST_DATA {
+            return Err(Unsure("a block that is too long"));
+        }
         let data = self.window.up_to(at, size.min(4096) as usize).ok_or(short)?;
         let (number, length) = number(data).ok_or(short)?;
         let rest = data.get(length..).ok_or(short)?;
@@ -933,13 +1015,10 @@ fn lace_sizes(data: &[u8], size: u64, lacing: u8) -> Option<Vec<u64>> {
     Some(sizes)
 }
 
-/// A time in ms, as it comes out of ffprobe's seconds.
-fn milliseconds(ticks: i64, tick: (u64, u64)) -> Sure<i64> {
-    if tick == (1, 1000) {
-        return Ok(ticks);
-    }
-    let seconds: f64 = seconds(ticks, tick).parse().map_err(|_| Unsure("a time past all times"))?;
-    Ok((seconds * 1000.0).round() as i64)
+/// When a packet that `lasts` so long ends, in ms from `start`.
+fn end_of(time: i64, lasts: u64, tick: (u64, u64), start: i64) -> Sure<i64> {
+    let end = milliseconds(time, tick)?.saturating_add(milliseconds(lasts.min(1 << 62) as i64, tick)?);
+    Ok(end.saturating_sub(start).clamp(-MAX_DURATION_MS, MAX_DURATION_MS))
 }
 
 impl Track {
@@ -955,6 +1034,11 @@ impl Track {
                 "A_AAC" => "aac",
                 "A_AC3" => "ac3",
                 "A_EAC3" => "eac3",
+                "A_DTS" => "dts",
+                "A_TRUEHD" => "truehd",
+                "A_FLAC" => "flac",
+                "A_OPUS" => "opus",
+                codec if codec.starts_with("A_PCM/") => pcm(codec, entry.sound).ok_or(Unsure("PCM that isn't read"))?,
                 _ => return Err(Unsure("a sound codec that isn't read")),
             },
             Kind::Subtitle => {
@@ -984,7 +1068,7 @@ impl Track {
         }
         // (It doesn't believe it of AC-3 at this rate, which is the one it
         // takes for a sound that says none.)
-        if kind == Kind::Audio && entry.rate.is_none_or(|rate| rate == 8000.0) {
+        if kind == Kind::Audio && entry.sound.is_none_or(|sound| sound.rate == 8000.0) {
             return Err(Unsure("a sound at 8 kHz"));
         }
         let private = entry.private.as_deref().unwrap_or_default();
@@ -1021,24 +1105,39 @@ impl Track {
         })
     }
 
-    /// The packet of a sound at `at`, with what it starts with.
-    fn sound(&self, window: &mut Window, at: u64, size: u64) -> Sure<Vec<u8>> {
+    /// The packet of a sound at `at`, with what it starts with, as much of it
+    /// as is looked at.
+    fn sound(&self, window: &mut Window, (at, size): (u64, u64), first: bool) -> Sure<(Vec<u8>, u64)> {
+        let whole = self.stripped.len() as u64 + size;
+        let size = Audio::head(self.codec, first).map_or(size, |head| head.min(size));
         if size > MOST_SOUND || self.stripped.len() > 64 {
             return Err(Unsure("a long packet of sound"));
         }
         let data = window.bytes(at, size as usize).ok_or(Unsure("a packet that isn't there"))?;
-        Ok([&self.stripped, data].concat())
+        Ok(([&self.stripped, data].concat(), whole))
     }
 
     /// Takes what a packet of a sound says: what it is, from its `first`,
     /// and from the others that it stays so.
     fn hear(&mut self, window: &mut Window, (at, size): (u64, u64), first: bool) -> Sure<()> {
-        if first {
-            let packet = self.sound(window, at, size)?;
-            self.audio = Some(Audio::read(self.codec, self.entry.private.as_deref().unwrap_or_default(), &packet)?);
+        let sound = self.entry.sound.ok_or(Unsure("no sound"))?;
+        if first && self.codec.starts_with("pcm_") {
+            let fits = (1..=8).contains(&sound.channels) && sound.rate.fract() == 0.0;
+            let pcm = Pcm { codec: self.codec, rate: sound.rate as u64, channels: sound.channels, bits: sound.depth };
+            if !fits || !self.stripped.is_empty() {
+                return Err(Unsure("PCM that isn't read"));
+            }
+            self.audio = Some(Audio::Pcm(pcm, pcm.samples(size)));
+        } else if first {
+            let (packet, size) = self.sound(window, (at, size), true)?;
+            let audio = Audio::read(self.codec, self.entry.private.as_deref().unwrap_or_default(), &packet, size)?;
+            if matches!(self.codec, "flac" | "opus") && sound.rate != audio.rate() as f64 {
+                return Err(Unsure("a sound at another rate than the container's"));
+            }
+            self.audio = Some(audio);
         } else if self.audio.as_ref().is_some_and(Audio::says_in_packets) {
-            let packet = self.sound(window, at, size)?;
-            if !self.audio.as_ref().is_some_and(|audio| audio.goes_on(&packet)) {
+            let (packet, size) = self.sound(window, (at, size), false)?;
+            if !self.audio.as_ref().is_some_and(|audio| audio.goes_on(&packet, size)) {
                 return Err(Unsure("sound that changes"));
             }
         }
@@ -1049,8 +1148,11 @@ impl Track {
     fn skipped(&self, tick: (u64, u64)) -> Sure<i64> {
         let delay = self.entry.delay.unwrap_or(0);
         let Some(audio) = self.audio.as_ref().filter(|_| delay > 0) else { return Ok(0) };
-        if self.entry.rate != Some(audio.rate() as f64) {
+        if self.entry.sound.is_none_or(|sound| sound.rate != audio.rate() as f64) {
             return Err(Unsure("a delay at another rate"));
+        }
+        if delay > MOST_DELAY {
+            return Err(Unsure("a long delay"));
         }
         let samples = rescale(delay as i64, audio.rate(), 1_000_000_000)?;
         rescale(samples, tick.1, audio.rate() * tick.0)
@@ -1175,10 +1277,19 @@ fn body(window: &mut Window, at: u64, size: u64) -> Sure<Vec<u8>> {
     Ok(window.bytes(at, size as usize).ok_or(Unsure("the file ends early, or is too much to read"))?.to_vec())
 }
 
+/// Makes sure that a number of `size` bytes is one. FFmpeg gives up the list
+/// one is in that is longer, and looks for the next.
+fn number_of(size: u64) -> Sure<()> {
+    if (1..=8).contains(&size) { Ok(()) } else { Err(Unsure("a number of an odd length")) }
+}
+
+/// Goes past a number that nothing is asked of.
+fn passed(value: &[u8]) -> Sure<()> {
+    number_of(value.len() as u64)
+}
+
 fn uint(value: &[u8]) -> Sure<u64> {
-    if !(1..=8).contains(&value.len()) {
-        return Err(Unsure("a number of an odd length"));
-    }
+    number_of(value.len() as u64)?;
     Ok(value.iter().fold(0, |n, byte| n << 8 | u64::from(*byte)))
 }
 
@@ -1189,17 +1300,6 @@ fn float(value: &[u8]) -> Sure<f64> {
         _ => return Err(Unsure("a number of an odd length")),
     };
     if number.is_finite() { Ok(number) } else { Err(Unsure("a number that isn't one")) }
-}
-
-/// A text, which ends with a zero or its element.
-fn text(value: &[u8]) -> Sure<String> {
-    let value = value.split(|byte| *byte == 0).next().unwrap_or_default();
-    let text = std::str::from_utf8(value).map_err(|_| Unsure("a text that isn't UTF-8"))?;
-    // (ffprobe replaces what it takes for no characters.)
-    if text.chars().any(|c| (c < ' ' && !matches!(c, '\t' | '\n' | '\r')) || matches!(c, '\u{FFFE}' | '\u{FFFF}')) {
-        return Err(Unsure("a text with odd characters"));
-    }
-    Ok(text.to_owned())
 }
 
 /// What a seek head names, and where in the segment that is.
@@ -1253,23 +1353,7 @@ impl Info {
 /// A date, which is in ns from 2001 on, as FFmpeg writes it.
 fn date(value: &[u8]) -> Sure<String> {
     let value = <[u8; 8]>::try_from(value).map_err(|_| Unsure("a date of an odd length"))?;
-    let time = i64::from_be_bytes(value) / 1000 + 978_307_200_000_000;
-    if !(0..250_000_000_000_000_000).contains(&time) {
-        return Err(Unsure("a date out of reach"));
-    }
-    let (seconds, rest) = (time / 1_000_000, time % 1_000_000);
-    let (days, second) = (seconds / 86_400, seconds % 86_400);
-    // Years that start in March, whose leap day is their last.
-    let days = days + 719_468;
-    let (era, day) = (days / 146_097, days % 146_097);
-    let year = (day - day / 1460 + day / 36_524 - day / 146_096) / 365;
-    let day = day - (365 * year + year / 4 - year / 100);
-    let month = (5 * day + 2) / 153;
-    let day = day - (153 * month + 2) / 5 + 1;
-    let (month, next) = if month < 10 { (month + 3, 0) } else { (month - 9, 1) };
-    let year = era * 400 + year + next;
-    let (hour, minute, second) = (second / 3600, second / 60 % 60, second % 60);
-    Ok(format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{rest:06}Z"))
+    written(i64::from_be_bytes(value) / 1000 + 978_307_200_000_000)
 }
 
 impl Entry {
@@ -1290,7 +1374,7 @@ impl Entry {
                 (0x88, value) => once(&mut entry.default, uint(value)?)?,
                 (0x55AA, value) => once(&mut entry.forced, uint(value)?)?,
                 (0xE0, value) => once(&mut entry.video, read_video(value)?)?,
-                (0xE1, value) => once(&mut entry.rate, read_sound(value)?)?,
+                (0xE1, value) => once(&mut entry.sound, read_sound(value)?)?,
                 (CONTENT_ENCODINGS, value) => once(&mut entry.encoding, read_encoding(value)?)?,
                 (TRACK_TIMESTAMP_SCALE, value) if float(value)? == 1.0 => {}
                 (0x41E4, value) => {
@@ -1299,8 +1383,7 @@ impl Entry {
                     }
                 }
                 // Whether it is used and laced, caches, how long a field
-                // lasts, how many additions a block has, the language once
-                // more, the codec's name and where to get it, an attachment,
+                // lasts, how many additions a block has, an attachment,
                 // overlays, how much to decode before a seek's place, what
                 // the track is for.
                 (
@@ -1310,20 +1393,17 @@ impl Entry {
                     | 0x6DF8
                     | 0x23_4E7A
                     | 0x55EE
-                    | 0x22_B59D
-                    | 0x25_8688
                     | 0x7446
-                    | 0x3A_9697
-                    | 0x3B_4040
-                    | 0x26_B240
                     | 0xAA
                     | 0x6FAB
                     | 0x56BB
-                    | 0x6624
                     | 0x537F
                     | 0x55AB..=0x55AF,
-                    _,
-                ) => {}
+                    value,
+                ) => passed(value)?,
+                // The language once more, the codec's name, its settings and
+                // where to get it, and how others number the track.
+                (0x22_B59D | 0x25_8688 | 0x3A_9697 | 0x3B_4040 | 0x26_B240 | 0x6624, _) => {}
                 _ => return Err(Unsure("a track's element that isn't known")),
             }
         }
@@ -1351,7 +1431,9 @@ fn read_video(list: &[u8]) -> Sure<Shown> {
             (0x54AA | 0x54BB | 0x54CC | 0x54DD | 0x53B8 | 0x53C0, value) if uint(value)? == 0 => {}
             // How its shape may be changed, its gamma, and its pixels'
             // format, where that isn't the codec's.
-            (0x54B3 | 0x2F_B523 | 0x2E_B524, _) => {}
+            (0x54B3, value) => passed(value)?,
+            (0x2F_B523, value) => _ = float(value)?,
+            (0x2E_B524, _) => {}
             _ => return Err(Unsure("a video's element that isn't known")),
         }
     }
@@ -1419,7 +1501,7 @@ impl Color {
                 (0x55BD, value) => once(&mut color.average, level(value)?)?,
                 (0x55D0, value) => color.mastering = mastering(value)?,
                 // The depth, and how and where the chroma is sampled.
-                (0x55B2..=0x55B8, _) => {}
+                (0x55B2..=0x55B8, value) => passed(value)?,
                 _ => return Err(Unsure("a color's element that isn't known")),
             }
         }
@@ -1464,15 +1546,26 @@ fn mastering(list: &[u8]) -> Sure<Option<Option<u32>>> {
     Ok((placed || peak.is_some()).then_some(peak.map(|peak| peak as u32)))
 }
 
-/// A sound's sample rate.
-fn read_sound(list: &[u8]) -> Sure<f64> {
-    let (mut rate, mut output) = (None, None);
+/// What a container says of a sound.
+#[derive(Clone, Copy, Debug)]
+struct Sound {
+    rate: f64,
+    channels: u64,
+    /// A sample's bits.
+    depth: u64,
+}
+
+fn read_sound(list: &[u8]) -> Sure<Sound> {
+    let (mut rate, mut output, mut channels, mut depth) = (None, None, None, None);
     for element in Elements::of(list) {
         match element? {
             (0xB5, value) => once(&mut rate, float(value)?)?,
             (0x78B5, value) => once(&mut output, float(value)?)?,
-            // Its channels, and the depth and the emphasis of its samples.
-            (0x9F | 0x6264 | 0x7D7B | 0x52F1, _) => {}
+            (0x9F, value) => once(&mut channels, uint(value)?)?,
+            (0x6264, value) => once(&mut depth, uint(value)?)?,
+            // How its channels are placed, and its samples' emphasis.
+            (0x7D7B, _) => {}
+            (0x52F1, value) => passed(value)?,
             _ => return Err(Unsure("a sound's element that isn't known")),
         }
     }
@@ -1480,7 +1573,26 @@ fn read_sound(list: &[u8]) -> Sure<f64> {
     if rate == 8000.0 || !(1000.0..=400_000.0).contains(&rate) {
         return Err(Unsure("an unusual sample rate"));
     }
-    Ok(output.filter(|rate| *rate != 0.0).unwrap_or(rate))
+    let rate = output.filter(|rate| *rate != 0.0).unwrap_or(rate);
+    let sound = Sound { rate, channels: channels.unwrap_or(1), depth: depth.unwrap_or(0) };
+    if !(1..=64).contains(&sound.channels) || sound.depth > 64 {
+        return Err(Unsure("an unusual sound"));
+    }
+    Ok(sound)
+}
+
+/// Which PCM the track `codec` is.
+fn pcm(codec: &str, sound: Option<Sound>) -> Option<&'static str> {
+    Some(match (codec, sound?.depth) {
+        ("A_PCM/INT/LIT", 16) => "pcm_s16le",
+        ("A_PCM/INT/LIT", 24) => "pcm_s24le",
+        ("A_PCM/INT/LIT", 32) => "pcm_s32le",
+        ("A_PCM/INT/BIG", 16) => "pcm_s16be",
+        ("A_PCM/INT/BIG", 24) => "pcm_s24be",
+        ("A_PCM/INT/BIG", 32) => "pcm_s32be",
+        ("A_PCM/FLOAT/IEEE", 32) => "pcm_f32le",
+        _ => return None,
+    })
 }
 
 /// How a track's packets are packed, in one way or none.
@@ -1496,7 +1608,7 @@ fn read_encoding(list: &[u8]) -> Sure<Encoding> {
     for element in Elements::of(encoding) {
         match element? {
             // Its order, and that it is of the packets, and compression.
-            (0x5031, _) => {}
+            (0x5031, value) => passed(value)?,
             (CONTENT_ENCODING_SCOPE, value) if uint(value)? == 1 => {}
             (CONTENT_ENCODING_TYPE, value) if uint(value)? == 0 => {}
             (CONTENT_COMPRESSION, value) => {
@@ -1526,7 +1638,8 @@ fn read_mapping(list: &[u8]) -> Sure<Option<[u8; 3]>> {
         match element? {
             (0x41E7, value) => once(&mut kind, uint(value)?)?,
             (0x41ED, value) => once(&mut data, value)?,
-            (0x41F0 | 0x41A4, _) => {}
+            (0x41F0, value) => passed(value)?,
+            (0x41A4, _) => {}
             _ => return Err(Unsure("a mapping's element that isn't known")),
         }
     }
@@ -1559,10 +1672,14 @@ fn read_chapters(list: &[u8]) -> Sure<Vec<Chapter>> {
             match element? {
                 (0xB6, chapter) => chapters.extend(read_chapter(chapter)?),
                 // Its id, its flags and its names.
-                (0x45BC | 0x45BD | 0x45DB | 0x45DD | 0x4520, _) => {}
+                (0x45BC | 0x45BD | 0x45DB | 0x45DD, value) => passed(value)?,
+                (0x4520, _) => {}
                 _ => return Err(Unsure("an edition's element that isn't known")),
             }
         }
+    }
+    if chapters.len() > MOST_CHAPTERS {
+        return Err(Unsure("too many chapters"));
     }
     // FFmpeg takes those that start after the one before.
     let mut latest = 0;
@@ -1600,9 +1717,11 @@ fn read_chapter(list: &[u8]) -> Sure<Option<Chapter>> {
                     }
                 }
             }
-            // Its flags, its id as a text, what it is on a disc, its tracks,
-            // what it does, and the chapters within it.
-            (0x98 | 0x4598 | 0x5654 | 0x63C3 | 0x8F | 0x6944 | 0xB6 | 0x6E67 | 0x6EBC | 0x4588, _) => {}
+            // Its flags, what it is on a disc, and another file's edition.
+            (0x98 | 0x4598 | 0x63C3 | 0x6EBC | 0x4588, value) => passed(value)?,
+            // Its id as a text, its tracks, what it does, the chapters within
+            // it, and another file it is.
+            (0x5654 | 0x8F | 0x6944 | 0xB6 | 0x6E67, _) => {}
             _ => return Err(Unsure("a chapter's element that isn't known")),
         }
     }
@@ -1667,9 +1786,20 @@ fn read_tags(list: &[u8], tagged: &mut Vec<Tagged>) -> Sure<()> {
             }
         }
         let (of, level) = targets.unwrap_or((Of::File, None));
+        if tagged.len() == MOST_TAGS {
+            return Err(Unsure("too many tags"));
+        }
         tagged.push(Tagged { of, level, values });
     }
+    if tagged.iter().map(|tag| count(&tag.values)).sum::<usize>() > MOST_TAGS {
+        return Err(Unsure("too many tags"));
+    }
     Ok(())
+}
+
+/// How many tags these are, with those in them.
+fn count(values: &[Value]) -> usize {
+    values.iter().map(|value| 1 + count(&value.more)).sum()
 }
 
 fn read_targets(list: &[u8]) -> Sure<(Of, Option<String>)> {
@@ -1681,7 +1811,7 @@ fn read_targets(list: &[u8]) -> Sure<(Of, Option<String>)> {
             (0x63C4, value) => once(&mut chapter, uint(value)?)?,
             (0x63C6, value) => once(&mut attachment, uint(value)?)?,
             // Its level's number, and an edition's id.
-            (0x68CA | 0x63C9, _) => {}
+            (0x68CA | 0x63C9, value) => passed(value)?,
             _ => return Err(Unsure("a tag's target that isn't known")),
         }
     }
@@ -1696,7 +1826,7 @@ fn read_targets(list: &[u8]) -> Sure<(Of, Option<String>)> {
 }
 
 fn read_value(list: &[u8], depth: usize) -> Sure<Option<Value>> {
-    if depth > 8 {
+    if depth > 3 {
         return Err(Unsure("tags in tags in tags"));
     }
     let (mut name, mut value, mut language, mut default) = (None, None, None, None);
@@ -1765,7 +1895,7 @@ fn add_values(values: &[Value], tags: &mut Tags, prefix: Option<&str>) -> Sure<(
 mod tests {
     use super::*;
     use crate::fuzz::{self, Bytes, Rng};
-    use crate::reader::{ac3, h264};
+    use crate::reader::{ac3, dts, flac, h264, opus, truehd};
     use crate::source::Source;
 
     fn el(id: u32, parts: &[&[u8]]) -> Vec<u8> {
@@ -1783,7 +1913,7 @@ mod tests {
         el(SIMPLE_BLOCK, &[&[0x80 | track], &time.to_be_bytes(), &[flags], data])
     }
 
-    const KEY: &[u8] = b"\0\0\0\x04\x65\x88\x80\x01";
+    const KEY: &[u8] = b"\0\0\0\x0B\x65\x88\x84\0\x47\x0D\x64\x09\xD5\xE4\x01";
     const OTHER: &[u8] = b"\0\0\0\x03\x41\x9A\x01";
 
     /// What a film in H.264 and AC-3 is made of: 20 s, a cluster a second.
@@ -1791,11 +1921,18 @@ mod tests {
         info: Vec<u8>,
         video: Vec<u8>,
         sound: Vec<u8>,
+        /// Its sound's codec, how many channels it has, and its packets,
+        /// which are repeated.
+        codec: &'static str,
+        channels: u64,
+        heard: Vec<Vec<u8>>,
         /// More lists, before the clusters and after them.
         before: Vec<u8>,
         after: Vec<u8>,
         /// When its sound starts, in s.
         sound_from: i64,
+        /// How long each picture says it lasts, in ms.
+        picture: Option<u64>,
         /// Whether the cues list its key frames.
         cues: bool,
     }
@@ -1812,9 +1949,13 @@ mod tests {
                 ]
                 .concat(),
                 sound: [n(0x88, 0), el(0x22_B59C, &[b"fre"])].concat(),
+                codec: "A_AC3",
+                channels: 6,
+                heard: vec![ac3::tests::frame(ac3::tests::FILM, 896)],
                 before: Vec::new(),
                 after: Vec::new(),
                 sound_from: 0,
+                picture: None,
                 cues: true,
             }
         }
@@ -1823,8 +1964,9 @@ mod tests {
     impl Film {
         fn file(&self) -> Vec<u8> {
             let video = [n(TRACK_NUMBER, 1), n(TRACK_UID, 11), n(TRACK_TYPE, 1), el(CODEC_ID, &[b"V_MPEG4/ISO/AVC"])];
-            let sound = [n(TRACK_NUMBER, 2), n(TRACK_UID, 12), n(TRACK_TYPE, 2), el(CODEC_ID, &[b"A_AC3"])];
-            let rate = el(0xE1, &[&el(0xB5, &[&48_000f64.to_be_bytes()]), &n(0x9F, 6)]);
+            let sound =
+                [n(TRACK_NUMBER, 2), n(TRACK_UID, 12), n(TRACK_TYPE, 2), el(CODEC_ID, &[self.codec.as_bytes()])];
+            let rate = el(0xE1, &[&el(0xB5, &[&48_000f64.to_be_bytes()]), &n(0x9F, self.channels), &n(0x6264, 16)]);
             let tracks = el(
                 TRACKS,
                 &[
@@ -1832,13 +1974,16 @@ mod tests {
                     &el(TRACK_ENTRY, &[&sound.concat(), &rate, &self.sound]),
                 ],
             );
-            let heard = ac3::tests::frame(ac3::tests::FILM, 896);
+            let mut heard = self.heard.iter().cycle();
             let (mut clusters, mut cues) = (Vec::new(), Vec::new());
             let front = [el(INFO, &[&self.info]), tracks, self.before.clone()].concat();
             // The seek head, which is as long whatever it says.
             let seek = |cues: u64, after: u64| {
                 let entry = |id: u32, at: u64| el(SEEK, &[&el(SEEK_ID, &[&id.to_be_bytes()]), &n(SEEK_POSITION, at)]);
-                let after = if self.after.is_empty() { Vec::new() } else { entry(TAGS, after) };
+                let after = match self.after.first_chunk().map(|id| u32::from_be_bytes(*id)) {
+                    None | Some(CLUSTER) => Vec::new(),
+                    Some(id) => entry(id, after),
+                };
                 let cues = if self.cues { entry(CUES, cues) } else { Vec::new() };
                 el(SEEK_HEAD, &[&cues, &after])
             };
@@ -1848,9 +1993,18 @@ mod tests {
                 let mut blocks = n(CLUSTER_TIMESTAMP, second as u64 * 1000);
                 for nth in 0..25 {
                     let (data, key) = if nth == 0 && second % 5 == 0 { (KEY, KEYFRAME) } else { (OTHER, 0) };
-                    blocks.extend(block(1, nth * 40, key, data));
+                    let picture = block(1, nth * 40, key, data);
+                    blocks.extend(match self.picture {
+                        None => picture,
+                        Some(lasts) => {
+                            let others = if key == 0 { n(REFERENCE_BLOCK, 1) } else { Vec::new() };
+                            // (Without the element's head, and its flag.)
+                            let data = [&picture[6..9], &[0], data].concat();
+                            el(BLOCK_GROUP, &[&el(BLOCK, &[&data]), &n(BLOCK_DURATION, lasts), &others])
+                        }
+                    });
                     if second >= self.sound_from {
-                        blocks.extend(block(2, nth * 40, KEYFRAME, &heard));
+                        blocks.extend(block(2, nth * 40, KEYFRAME, heard.next().unwrap()));
                     }
                 }
                 clusters.extend(el(CLUSTER, &[&blocks]));
@@ -1916,11 +2070,39 @@ mod tests {
         let time = |time: &str| Some(time.to_owned());
         assert_eq!(chapters, [(time("0.000000"), time("8.000000")), (time("8.000000"), time("20.040000"))]);
         assert_eq!(file.last_packets(0, 19_000, false).unwrap(), HashMap::from([(0, 20_000), (1, 19_992)]));
-        // A part ends 11 s after its first packet, the key frame before it.
-        assert_eq!(file.last_packets(0, 1_000, true).unwrap(), HashMap::from([(0, 11_000), (1, 10_992)]));
+        // A part ends 11 s past where it is looked for.
+        assert_eq!(file.last_packets(0, 1_000, true).unwrap(), HashMap::from([(0, 12_000), (1, 11_992)]));
         // Without cues the key frames are looked for.
         let (mut file, _) = open(&Film { cues: false, ..Default::default() }.file()).unwrap();
         assert_eq!(file.last_packets(0, 19_000, false).unwrap(), HashMap::from([(0, 20_000), (1, 19_992)]));
+    }
+
+    #[test]
+    fn a_films_sound_is_read() {
+        let read = |codec: &'static str, channels: u64, private: &[u8], heard: Vec<Vec<u8>>| {
+            let sound = if private.is_empty() { Vec::new() } else { el(CODEC_PRIVATE, &[private]) };
+            let (mut file, said) = open(&Film { codec, channels, sound, heard, ..Default::default() }.file())?;
+            let sound = said.streams.into_iter().nth(1).unwrap();
+            let name = [sound.codec_name, sound.profile, sound.channel_layout].map(Option::unwrap_or_default).join(" ");
+            Ok((name, sound.bit_rate, file.last_packets(0, 19_000, false)?[&1]))
+        };
+        let said =
+            |name: &str, bit_rate: Option<&str>, end: i64| Ok((name.to_owned(), bit_rate.map(str::to_owned), end));
+        let (core, flac) = (dts::tests::core(1024), flac::tests::frame);
+        assert_eq!(read("A_DTS", 6, &[], vec![core.clone()]), said("dts DTS 5.1(side)", Some("768000"), 19_970));
+        assert_eq!(read("A_TRUEHD", 6, &[], truehd::tests::units().into()), said("truehd  5.1(side)", None, 19_960));
+        // How long the last packet is, the 500th.
+        let frames = vec![flac(0), flac(0), flac(0), flac(96)];
+        assert_eq!(read("A_FLAC", 2, &flac::tests::PRIVATE, frames), said("flac  stereo", None, 19_962));
+        let packets = vec![vec![0xFC, 1, 2], vec![0xFD, 1, 2]];
+        assert_eq!(read("A_OPUS", 2, &opus::tests::PRIVATE, packets), said("opus  stereo", None, 20_000));
+        let samples = vec![vec![0; 4800], vec![0; 9600]];
+        assert_eq!(read("A_PCM/INT/LIT", 2, &[], samples), said("pcm_s16le  ", Some("1536000"), 20_010));
+        // One that turns into something else.
+        assert_eq!(
+            read("A_DTS", 6, &[], vec![core, vec![0; 99]]).err().map(|Unsure(why)| why),
+            Some("sound that changes")
+        );
     }
 
     #[test]
@@ -1929,6 +2111,11 @@ mod tests {
         assert_eq!(why_not(film()), "it's certain");
         assert_eq!(why_not(Film { sound_from: 3, ..film() }), "it's certain");
         assert_eq!(why_not(Film { sound_from: 7, ..film() }), "a track that starts late");
+        // Pictures that say they last twice as long as they do.
+        let pictures =
+            [n(DEFAULT_DURATION, 80_000_000), film().video[n(DEFAULT_DURATION, 0).len()..].to_vec()].concat();
+        assert_eq!(why_not(Film { sound_from: 3, video: pictures, ..film() }), "a track that starts late");
+        let after = |element: Vec<u8>| Film { after: element, ..film() };
         assert_eq!(why_not(Film { sound_from: 20, ..film() }), "a track without packets");
         assert_eq!(why_not(Film { info: n(TIMESTAMP_SCALE, 1_000_000), ..film() }), "no duration");
         assert_eq!(why_not(Film { before: el(0xFD, &[]), ..film() }), "an element that isn't known");
@@ -1936,6 +2123,17 @@ mod tests {
         assert_eq!(why_not(more(n(0xFD, 1))), "a track's element that isn't known");
         assert_eq!(why_not(more([n(0x88, 1), n(0x88, 0)].concat())), "an element that is there twice");
         assert_eq!(why_not(more(el(0x536E, &[b"\xFF"]))), "a text that isn't UTF-8");
+        assert_eq!(why_not(more(n(0x56AA, 20_000_000_000))), "a long delay");
+        // Too many of what each takes memory, and a name that FFmpeg cuts.
+        let attached =
+            el(ATTACHED_FILE, &[&el(FILE_NAME, &[]), &el(FILE_MIME_TYPE, &[b"image/png"]), &n(FILE_DATA, 1)]);
+        assert_eq!(why_not(after(el(ATTACHMENTS, &[&attached.repeat(501)]))), "too many files attached");
+        let tag = |name: &[u8]| el(TAG, &[&el(SIMPLE_TAG, &[&el(TAG_NAME, &[name]), &el(TAG_STRING, &[b"1"])])]);
+        assert_eq!(why_not(after(el(TAGS, &[&tag(b"A").repeat(4001)]))), "too many tags");
+        assert_eq!(why_not(after(el(TAGS, &[&tag(&[b'A'; 101])]))), "a long name of a tag");
+        let chapter = el(0xB6, &[&n(0x73C4, 1), &n(0x91, 0)]);
+        let chapters = el(CHAPTERS, &[&el(0x45B9, &[&chapter.repeat(1001)])]);
+        assert_eq!(why_not(Film { before: chapters, ..film() }), "too many chapters");
         let packed = |how: u64, with: &[u8]| {
             let how = el(CONTENT_COMPRESSION, &[&n(CONTENT_COMP_ALGO, how), with]);
             more(el(CONTENT_ENCODINGS, &[&el(CONTENT_ENCODING, &[&how])]))
@@ -1945,6 +2143,61 @@ mod tests {
         let mut short = film().file();
         short.pop();
         assert_eq!(open(&short).err().map(|Unsure(why)| why), Some("a segment that isn't whole"));
+    }
+
+    /// FFmpeg gives up the list that a number of over 8 bytes is in, and what
+    /// it says, even where nothing is asked of the number.
+    #[test]
+    fn a_number_that_is_too_long_is_found_wherever_it_is() {
+        let film = Film::default;
+        let long = |id: u32| el(id, &[&[0; 9]]);
+        let track = |element: Vec<u8>| Film { sound: element, ..film() };
+        let after = |list: u32, element: Vec<u8>| Film { after: el(list, &[&element]), ..film() };
+        let within =
+            |ids: &[u32]| ids.iter().rev().skip(1).fold(long(ids[ids.len() - 1]), |inner, id| el(*id, &[&inner]));
+        for film in [
+            Film { info: [film().info, long(0x2A_D7B1)].concat(), ..film() },
+            track(long(0x55EE)),
+            track(long(0x55AE)),
+            track(within(&[CONTENT_ENCODINGS, CONTENT_ENCODING, 0x5031])),
+            Film { video: [film().video, within(&[0x41E4, 0x41F0])].concat(), ..film() },
+            after(TAGS, within(&[TAG, TARGETS, 0x68CA])),
+            after(CHAPTERS, within(&[0x45B9, 0x45BD])),
+            after(CHAPTERS, within(&[0x45B9, 0xB6, 0x98])),
+            after(ATTACHMENTS, within(&[ATTACHED_FILE, 0x46AE])),
+            Film { cues: false, ..after(CUES, within(&[CUE_POINT, CUE_TRACK_POSITIONS, 0xB2])) },
+        ] {
+            assert_eq!(why_not(film), "a number of an odd length");
+        }
+        // And one that is long enough, but can't be.
+        assert_eq!(why_not(Film { channels: 65, ..film() }), "an unusual sound");
+        assert_eq!(why_not(Film { channels: 1 << 31, ..film() }), "an unusual sound");
+    }
+
+    /// FFmpeg also counts pictures by the rate the container says, where they
+    /// say how long each lasts.
+    #[test]
+    fn a_wrong_rate_hides_a_sound_that_starts_late() {
+        let why = |each: u64| {
+            let rest = Film::default().video[n(DEFAULT_DURATION, 0).len()..].to_vec();
+            let video = [n(DEFAULT_DURATION, each), rest].concat();
+            why_not(Film { sound_from: 3, video, picture: Some(40), ..Default::default() })
+        };
+        assert_eq!((why(40_000_000), why(80_000_000)), ("it's certain", "a track that starts late"));
+    }
+
+    #[test]
+    fn a_time_past_all_times_is_refused() {
+        let late = el(CLUSTER, &[&n(CLUSTER_TIMESTAMP, 1 << 62), &block(1, 0, KEYFRAME, KEY)]);
+        let (mut file, _) = open(&Film { after: late, ..Default::default() }.file()).unwrap();
+        assert_eq!(file.last_packets(0, 19_000, false), Err(Unsure("a time past all times")));
+    }
+
+    #[test]
+    fn a_film_that_says_it_lasts_for_ages_has_no_bit_rate() {
+        let long = [n(TIMESTAMP_SCALE, 1_000_000), el(0x4489, &[&1e10f64.to_be_bytes()])].concat();
+        let (_, said) = open(&Film { info: long, ..Default::default() }.file()).unwrap();
+        assert_eq!(said.format.unwrap().bit_rate, None);
     }
 
     #[test]

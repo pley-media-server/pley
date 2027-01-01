@@ -56,8 +56,9 @@ const FRAME_ENTRIES: &str = "frame=key_frame:frame_side_data=side_data_type,max_
     coef_data_type,coef_log2_denom:\
     frame_side_data_component=nlq_offset,vdr_in_max,linear_deadzone_slope,linear_deadzone_threshold";
 
-/// A file that is read here, for more than one question of it.
-type SharedReader = Arc<Mutex<Reader>>;
+/// A file that is read here, for more than one question of it: until one it
+/// can't answer, from which ffprobe answers them all.
+type HeldReader = Mutex<Option<Reader>>;
 
 pub struct Prober {
     ff: Arc<Ffmpeg>,
@@ -68,11 +69,19 @@ pub struct Prober {
     urgent: Semaphore,
     /// Looks at files ffprobe failed on ([`Self::failure`]).
     looks: Arc<Semaphore>,
+    /// Files that are read here ([`Self::blocking`]).
+    reads: Arc<Semaphore>,
     cache: Mutex<ProbeCache>,
 }
 
 /// Probes a playback waits for, read at the same time beside the others.
 const URGENT_PROBES: usize = 2;
+
+/// Files read here at once: one on a share that stopped answering holds its
+/// thread until the share does, and the threads are also others'.
+const READS_AT_ONCE: usize = 64;
+/// How long a file's first probe may take.
+const PROBE_WAIT: Duration = Duration::from_secs(120);
 
 #[derive(Default)]
 struct ProbeCache {
@@ -88,6 +97,7 @@ impl Prober {
             limiter: Semaphore::new(concurrency.max(1)),
             urgent: Semaphore::new(URGENT_PROBES),
             looks: Arc::new(Semaphore::new(LOOKS_AT_ONCE)),
+            reads: Arc::new(Semaphore::new(READS_AT_ONCE)),
             cache: Mutex::default(),
         }
     }
@@ -211,8 +221,9 @@ impl Prober {
         if !self.ff.caps.ffprobe_available {
             bail!("ffprobe is not available");
         }
-        let (mut info, frames_read, reader) = match self.read_here(path).await {
-            Some((reader, info, frames_read)) => (info, frames_read, Some(Arc::new(Mutex::new(reader)))),
+        let read = tokio::time::timeout(PROBE_WAIT, self.read_here(path)).await;
+        let (mut info, frames_read, reader) = match read.context("reading the file timed out")? {
+            Some((reader, info, frames_read)) => (info, frames_read, Some(Mutex::new(Some(reader)))),
             None => (self.run_ffprobe(path).await?, false, None),
         };
         if !frames_read {
@@ -235,13 +246,25 @@ impl Prober {
             return None;
         }
         let file = path.to_owned();
-        match tokio::task::spawn_blocking(move || crate::reader::read(&file)).await.ok()? {
+        match self.blocking(move || crate::reader::read(&file)).await? {
             Ok(read) => Some(read),
             Err(Unsure(why)) => {
                 tracing::debug!("{}: left to ffprobe: {why}", path.display());
                 None
             }
         }
+    }
+
+    /// What `read`, which waits for a disk, gives. `None` where it failed, or
+    /// too many others still wait for theirs.
+    async fn blocking<T: Send + 'static>(&self, read: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+        // (Held by the reading, which goes on when nobody waits for it.)
+        let permit = self.reads.clone().try_acquire_owned().ok()?;
+        let read = move || {
+            let _permit = permit;
+            read()
+        };
+        tokio::task::spawn_blocking(read).await.ok()
     }
 
     /// What ffprobe says of `path`'s streams, its format and its chapters.
@@ -259,9 +282,8 @@ impl Prober {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         let child = cmd.spawn().context("spawning ffprobe")?;
-        let output = tokio::time::timeout(Duration::from_secs(120), child.wait_with_output())
-            .await
-            .context("ffprobe timed out")??;
+        let output =
+            tokio::time::timeout(PROBE_WAIT, child.wait_with_output()).await.context("ffprobe timed out")??;
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
             return Err(Rejected(format!("ffprobe failed: {}", stderr.trim())).into());
@@ -287,7 +309,7 @@ impl Prober {
     /// there, from what the file says, if that is before them, or else by
     /// looking for its last. The container says only how long its longest
     /// track is, and players ask for all of that.
-    async fn read_ends(&self, path: &Path, info: &mut MediaInfo, reader: Option<&SharedReader>) {
+    async fn read_ends(&self, path: &Path, info: &mut MediaInfo, reader: Option<&HeldReader>) {
         let said: Vec<Option<i64>> = info.streams.iter_mut().map(|s| s.ends_ms.take()).collect();
         let Some(duration) = info.duration_ms.filter(|d| *d > 0) else { return };
         // Whoever relays an address may not have its end.
@@ -311,7 +333,7 @@ impl Prober {
     /// just before, and none past it. A track that starts late doesn't, where
     /// that is how long it lasts (mkvmerge's tag), or how long the file is
     /// (what ffprobe says of one it hasn't come to).
-    async fn ends_near(&self, path: &Path, reader: Option<&SharedReader>, start: i64, said: i64, stream: i64) -> bool {
+    async fn ends_near(&self, path: &Path, reader: Option<&HeldReader>, start: i64, said: i64, stream: i64) -> bool {
         let Some(last) = self.last_packets(path, reader, start, (said - TAIL_MS).max(0), true).await else {
             return true;
         };
@@ -325,7 +347,7 @@ impl Prober {
     async fn end_of(
         &self,
         path: &Path,
-        reader: Option<&SharedReader>,
+        reader: Option<&HeldReader>,
         start: i64,
         until: i64,
         stream: i64,
@@ -358,16 +380,23 @@ impl Prober {
     async fn last_packets(
         &self,
         path: &Path,
-        reader: Option<&SharedReader>,
+        reader: Option<&HeldReader>,
         start: i64,
         from: i64,
         part: bool,
     ) -> Option<HashMap<i64, i64>> {
-        if let Some(reader) = reader.cloned() {
-            let read = move || reader.lock().last_packets(start, from, part);
-            match tokio::task::spawn_blocking(read).await.ok()? {
-                Ok(ends) => return Some(ends),
-                Err(Unsure(why)) => tracing::debug!("{}: its last packets are left to ffprobe: {why}", path.display()),
+        let taken = reader.and_then(|reader| reader.lock().take());
+        if let (Some(held), Some(mut taken)) = (reader, taken) {
+            let read = self.blocking(move || (taken.last_packets(start, from, part), taken)).await;
+            match read {
+                Some((Ok(ends), taken)) => {
+                    *held.lock() = Some(taken);
+                    return Some(ends);
+                }
+                Some((Err(Unsure(why)), _)) => {
+                    tracing::debug!("{}: its last packets are left to ffprobe: {why}", path.display());
+                }
+                None => tracing::debug!("{}: its last packets are left to ffprobe", path.display()),
             }
         }
         let mut cmd = self.ff.probe_command();
@@ -1327,9 +1356,10 @@ mod tests {
             };
             let (mut ours, mut theirs) = (says(here, file, name).await, says(ffprobes, file, name).await);
             // The packets at other places too, where a track may end.
-            let (start, reader) = (info.start_ms.unwrap_or(0), Arc::new(Mutex::new(reader)));
+            let (start, reader) = (info.start_ms.unwrap_or(0), Mutex::new(Some(reader)));
             for (place, part) in [(0, true), (tail / 3, true), (tail / 2, false), (tail, false)] {
-                if info.video().is_none() || reader.lock().last_packets(start, place, part).is_err() {
+                let read = reader.lock().as_mut().map(|reader| reader.last_packets(start, place, part));
+                if info.video().is_none() || !read.is_some_and(|read| read.is_ok()) {
                     continue;
                 }
                 for (prober, reader, said) in [(here, Some(&reader), &mut ours), (ffprobes, None, &mut theirs)] {
@@ -1344,6 +1374,50 @@ mod tests {
         let said: Vec<(String, bool)> = said.buffered(8).collect().await;
         said.iter().for_each(|(line, _)| println!("{line}"));
         assert_eq!(said.iter().filter(|(_, same)| !same).count(), 0, "files that differ");
+    }
+
+    /// A file on a share that stopped answering takes as long as it did with
+    /// ffprobe, and holds only so many threads, which a panic gives back.
+    #[cfg(unix)]
+    #[tokio::test(start_paused = true)]
+    async fn a_file_that_cant_be_read_is_given_up_on() {
+        let dir = tempfile::tempdir().unwrap();
+        // A pipe opens once it has someone at its other end.
+        let pipe = dir.path().join("film.mkv");
+        assert!(std::process::Command::new("mkfifo").arg(&pipe).status().unwrap().success());
+        let ff = Ffmpeg {
+            ffmpeg: "no-ffmpeg".into(),
+            ffprobe: "no-ffprobe".into(),
+            caps: pley_transcoder_api::Capabilities {
+                ffprobe_available: true,
+                ffprobe_version: Some("9.1".into()),
+                ..Default::default()
+            },
+            segment_times_relative: true,
+        };
+        let prober = Prober::new(Arc::new(ff), Arc::new(Metrics::default()), 1);
+        let started = tokio::time::Instant::now();
+        let waits = async {
+            tokio::task::yield_now().await;
+            tokio::time::advance(PROBE_WAIT).await;
+        };
+        let (probed, ()) = tokio::join!(prober.probe(&pipe), waits);
+        assert_eq!(format!("{:#}", probed.unwrap_err()), "reading the file timed out: deadline has elapsed");
+        assert!(started.elapsed() < 2 * PROBE_WAIT);
+        assert_eq!(prober.reads.available_permits(), READS_AT_ONCE - 1);
+
+        let others = prober.reads.clone().try_acquire_many_owned(READS_AT_ONCE as u32 - 1).unwrap();
+        assert_eq!(prober.blocking(|| 1).await, None, "ffprobe's turn");
+        drop(others);
+        assert_eq!(prober.blocking(|| 1).await, Some(1));
+        assert_eq!(prober.blocking(|| -> u8 { panic!("a file read wrong") }).await, None);
+        assert_eq!(prober.reads.available_permits(), READS_AT_ONCE - 1);
+
+        // Lets the thread go, which the test would wait for.
+        std::fs::OpenOptions::new().write(true).open(&pipe).unwrap();
+        while prober.reads.available_permits() < READS_AT_ONCE {
+            tokio::task::yield_now().await;
+        }
     }
 
     #[tokio::test]

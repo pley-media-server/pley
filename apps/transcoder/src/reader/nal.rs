@@ -6,8 +6,9 @@
 use super::bits::Bits;
 
 /// `data` without the bytes that keep a start code from appearing in it
-/// (0x000003), as the bits after the unit's header are read.
-pub fn unescape(data: &[u8]) -> Vec<u8> {
+/// (0x000003), as the bits after the unit's header are read. `None` where one
+/// does, at which FFmpeg takes the unit to end.
+pub fn unescape(data: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity(data.len());
     let mut zeros = 0;
     for &byte in data {
@@ -15,10 +16,13 @@ pub fn unescape(data: &[u8]) -> Vec<u8> {
             zeros = 0;
             continue;
         }
+        if zeros >= 2 && (1..=2).contains(&byte) {
+            return None;
+        }
         zeros = if byte == 0 { zeros + 1 } else { 0 };
         out.push(byte);
     }
-    out
+    Some(out)
 }
 
 /// Whether only the end of a unit is left: a one, and zeros to its last bit.
@@ -31,6 +35,12 @@ pub fn ends(mut bits: Bits) -> bool {
         }
         rest == 0
     }
+}
+
+/// Whether a picture's head, read up to `bits`, has any of the picture after
+/// it: FFmpeg refuses one that only zeros follow.
+pub fn goes_on(mut bits: Bits) -> bool {
+    bits.skip(bits.left() % 8).is_some() && std::iter::from_fn(|| bits.bits(8)).any(|byte| byte != 0)
 }
 
 /// Colors by their numbers in H.273: primaries, transfer and matrix.
@@ -223,24 +233,11 @@ impl Messages {
     /// header, escaped as in the file). `None` where FFmpeg may read it
     /// another way.
     pub fn take(&mut self, body: &[u8], format: Format) -> Option<()> {
-        let body = unescape(body);
-        let last = body.iter().rposition(|byte| *byte != 0)?;
-        // The last one is the unit's end.
-        let whole = (last * 8 + 7 - body[last].trailing_zeros() as usize) / 8;
-        let mut rest = &body[..whole];
+        let body = messages(body)?;
+        let mut rest = &body[..];
         // Whether FFmpeg may have given up on the unit by now.
         let mut shaky = false;
-        loop {
-            let more = match format {
-                Format::H264 => rest.len() > 2 && rest[..2] != [0, 0],
-                Format::Hevc => !rest.is_empty(),
-            };
-            if !more {
-                return Some(());
-            }
-            let (Some(kind), Some(size)) = (number(&mut rest), number(&mut rest)) else { return Some(()) };
-            let Some((message, after)) = rest.split_at_checked(size) else { return Some(()) };
-            rest = after;
+        while let Some((kind, message)) = next_message(&mut rest, format) {
             match kind {
                 4 => match registered(message)? {
                     Registered::Bad => return Some(()),
@@ -270,7 +267,32 @@ impl Messages {
                 _ => shaky = true,
             }
         }
+        Some(())
     }
+}
+
+/// The messages in the `body` of a unit, without its end.
+pub fn messages(body: &[u8]) -> Option<Vec<u8>> {
+    let mut body = unescape(body)?;
+    let last = body.iter().rposition(|byte| *byte != 0)?;
+    // The last one is the unit's end.
+    body.truncate((last * 8 + 7 - body[last].trailing_zeros() as usize) / 8);
+    Some(body)
+}
+
+/// The type of the next of the messages, and what it says.
+pub fn next_message<'a>(rest: &mut &'a [u8], format: Format) -> Option<(usize, &'a [u8])> {
+    let more = match format {
+        Format::H264 => rest.len() > 2 && rest[..2] != [0, 0],
+        Format::Hevc => !rest.is_empty(),
+    };
+    if !more {
+        return None;
+    }
+    let (kind, size) = (number(rest)?, number(rest)?);
+    let (message, after) = rest.split_at_checked(size)?;
+    *rest = after;
+    Some((kind, message))
 }
 
 /// Whether FFmpeg goes on past a message of H.264's own: a buffering period,
@@ -396,6 +418,13 @@ mod tests {
         assert!(!ends(Bits::new(&[0x81])));
         assert!(!ends(Bits::new(&[0])));
         assert!(!ends(Bits::new(&[])));
+    }
+
+    #[test]
+    fn a_unit_with_another_start_in_it_isnt_read() {
+        assert_eq!(unescape(&[1, 0, 0, 3, 1, 0, 0, 3, 3]).as_deref(), Some(&[1, 0, 0, 1, 0, 0, 3][..]));
+        assert_eq!(unescape(&[0, 0, 0, 3]).as_deref(), Some(&[0; 3][..]));
+        assert_eq!((unescape(&[1, 0, 0, 1, 7]), unescape(&[0, 0, 0, 2])), (None, None));
     }
 
     /// A unit's body of `messages`.

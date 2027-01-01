@@ -3,7 +3,7 @@
 //! what ffprobe does of a stream (ITU-T H.264).
 
 use super::bits::Bits;
-use super::nal::{Colors, Usability, ends, matrix_name, unescape};
+use super::nal::{Colors, Format, Usability, ends, goes_on, matrix_name, messages, next_message, unescape};
 
 const PICTURE: u8 = 1;
 const KEY_PICTURE: u8 = 5;
@@ -24,6 +24,16 @@ pub struct Sequence {
     cut_before: bool,
     chroma: u64,
     depth: u64,
+    /// How many bits a picture's number has, and what its place is said with.
+    number_bits: usize,
+    order: Order,
+    /// How much later its second field is shown than its first, as far as the
+    /// pictures don't say it.
+    apart: i64,
+    blocks: u64,
+    /// Where its pictures' messages may say how each is shown, and after how
+    /// many bits.
+    pub timed: Option<usize>,
     /// Whether every picture is a whole frame of whole macroblocks.
     pub progressive: bool,
     pub usability: Usability,
@@ -32,13 +42,42 @@ pub struct Sequence {
     pub reorder: Option<u64>,
 }
 
+/// How pictures say where in the order shown they are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Order {
+    /// In so many bits.
+    Bits(usize),
+    /// By how far they are from where they would be.
+    Differences,
+    Nothing,
+}
+
+/// A picture parameter set.
+#[derive(Clone, Copy, Debug)]
+struct Parameters {
+    id: u64,
+    /// Whether a picture's place has a second part, its first quantizer,
+    /// whether it says how its blocks' edges are smoothed, and whether it may
+    /// be there twice.
+    two_orders: bool,
+    quantizer: i64,
+    smooths: bool,
+    repeats: bool,
+    /// What only pictures that need others have: whether they are coded with
+    /// probabilities and say how to weigh the others, and how many of those
+    /// there are unless they say it.
+    cabac: bool,
+    weighted: bool,
+    others: u64,
+}
+
 /// Everything a stream's private data says.
 #[derive(Clone, Debug)]
 pub struct Config {
     pub sequence: Sequence,
-    /// The parameter sets as they are written, and the pictures' by number.
+    /// The parameter sets as they are written, and the pictures'.
     written: Vec<Vec<u8>>,
-    pictures: Vec<u64>,
+    pictures: Vec<Parameters>,
     pub length_size: usize,
 }
 
@@ -70,15 +109,18 @@ impl Config {
         let length_size = usize::from(head[4] & 3) + 1;
         let set = take_set(&mut rest)?;
         let (header, body) = set.split_first()?;
-        let sequence = Sequence::read(&unescape(body)).filter(|_| header & 0x9F == SEQUENCE)?;
+        let sequence = Sequence::read(&unescape(body)?).filter(|_| header & 0x9F == SEQUENCE)?;
         let mut config = Config { sequence, written: vec![set.to_vec()], pictures: Vec::new(), length_size };
         let (count, after) = rest.split_first()?;
         rest = after;
         for _ in 0..*count {
             let set = take_set(&mut rest)?;
             let (header, body) = set.split_first()?;
-            let id = picture_set(&unescape(body), config.sequence.id).filter(|_| header & 0x9F == PARAMETERS)?;
-            config.pictures.push(id);
+            let parameters = Parameters::read(&unescape(body)?, config.sequence.id)?;
+            if header & 0x9F != PARAMETERS || config.pictures.iter().any(|known| known.id == parameters.id) {
+                return None;
+            }
+            config.pictures.push(parameters);
             config.written.push(set.to_vec());
         }
         Some(config).filter(|c| !c.pictures.is_empty())
@@ -92,18 +134,24 @@ impl Config {
         }
         Some(match header & 0x1F {
             kind @ (PICTURE | KEY_PICTURE) => {
-                let body = unescape(body);
+                let body = unescape(body)?;
                 let mut bits = Bits::new(&body);
-                bits.ue()?;
+                let block = bits.ue()?;
                 let shape = bits.ue_to(9)? % 5;
-                let parameters = bits.ue()?;
+                let id = bits.ue()?;
+                let parameters = self.pictures.iter().find(|set| set.id == id)?;
                 // Extended's kinds of picture aren't decoded.
-                if !self.pictures.contains(&parameters) || shape > 2 {
+                if block >= self.sequence.blocks || shape > 2 {
                     return None;
                 }
                 let key = kind == KEY_PICTURE;
-                if key && shape != 2 {
+                if key && (shape != 2 || header & 0x60 == 0) {
                     return None;
+                }
+                // FFmpeg has to decode several pictures to know when a video
+                // that shows them in their own order starts.
+                if key || (shape != 1 && self.sequence.reorder == Some(0)) {
+                    self.head(&mut bits, parameters, *header, shape == 0)?;
                 }
                 Unit::Picture(Picture { key, both_ways: shape == 1 })
             }
@@ -120,6 +168,103 @@ impl Config {
             9..=12 => Unit::Nothing,
             _ => return None,
         })
+    }
+
+    /// Reads the rest of a picture's head, where FFmpeg turns down what is out
+    /// of reach: of a key picture's, or one that `needs` only those before it.
+    fn head(&self, bits: &mut Bits, parameters: &Parameters, header: u8, needs: bool) -> Option<()> {
+        let sequence = &self.sequence;
+        bits.skip(sequence.number_bits)?;
+        // (A field's head has more, but isn't read.)
+        if !sequence.progressive {
+            return Some(());
+        }
+        let key = header & 0x1F == KEY_PICTURE;
+        if key {
+            bits.ue_to(65_535)?;
+        }
+        let second = match sequence.order {
+            Order::Bits(size) => bits.skip(size).map(|()| parameters.two_orders)?,
+            Order::Differences => bits.se().map(|_| parameters.two_orders)?,
+            Order::Nothing => false,
+        };
+        // FFmpeg takes one for interlaced whose fields are shown apart.
+        if sequence.apart + if second { bits.se()? } else { 0 } != 0 {
+            return None;
+        }
+        if parameters.repeats {
+            bits.ue_to(0)?;
+        }
+        if needs {
+            let others = if bits.bit()? { bits.ue()? + 1 } else { parameters.others };
+            if others > 16 {
+                return None;
+            }
+            self.others(bits, others, parameters.weighted)?;
+        }
+        if key {
+            // Whether the pictures before it are shown, and how long it is
+            // kept.
+            bits.skip(2)?;
+        } else if header & 0x60 != 0 && bits.bit()? {
+            // Which others aren't kept any longer, or for long.
+            let mut steps = 0;
+            loop {
+                match bits.ue_to(6)? {
+                    0 => break,
+                    3 => bits.ue().and_then(|_| bits.ue_to(15))?,
+                    1 => bits.ue()?,
+                    2 | 6 => bits.ue_to(15)?,
+                    4 => bits.ue_to(16)?,
+                    _ => 0,
+                };
+                steps += 1;
+                if steps > 64 {
+                    return None;
+                }
+            }
+        }
+        if needs && parameters.cabac {
+            bits.ue_to(2)?;
+        }
+        let deeper = 6 * (sequence.depth as i64 - 8);
+        if !(-deeper..=51).contains(&(parameters.quantizer + bits.se()?)) {
+            return None;
+        }
+        if parameters.smooths && bits.ue_to(2)? != 1 {
+            bits.se().filter(|offset| (-6..=6).contains(offset))?;
+            bits.se().filter(|offset| (-6..=6).contains(offset))?;
+        }
+        goes_on(bits.clone()).then_some(())
+    }
+
+    /// Reads which others a picture needs, in another order than usual, and how
+    /// to weigh them.
+    fn others(&self, bits: &mut Bits, count: u64, weighted: bool) -> Option<()> {
+        if bits.bit()? {
+            for nth in 0.. {
+                if bits.ue_to(3)? == 3 {
+                    break;
+                }
+                bits.ue().filter(|_| nth < count)?;
+            }
+        }
+        if weighted {
+            // (None of the videos that are read is without color.)
+            bits.ue_to(7)?;
+            bits.ue_to(7)?;
+            let weight = |bits: &mut Bits| bits.se().filter(|weight| (-128..=127).contains(weight)).map(|_| ());
+            for _ in 0..count {
+                for weights in [2, 4] {
+                    if bits.bit()? {
+                        for _ in 0..weights {
+                            weight(bits)?;
+                        }
+                    }
+                }
+            }
+        }
+        Some(())
     }
 
     /// The size ffprobe gives: the container's where that only cuts off the
@@ -192,21 +337,21 @@ impl Sequence {
                 scaling_lists(&mut bits, 8)?;
             }
         }
-        bits.ue_to(12)?;
-        match bits.ue_to(2)? {
-            0 => {
-                bits.ue_to(12)?;
-            }
+        let number_bits = bits.ue_to(12)? as usize + 4;
+        let mut apart = 0;
+        let order = match bits.ue_to(2)? {
+            0 => Order::Bits(bits.ue_to(12)? as usize + 4),
             1 => {
-                bits.skip(1)?;
+                let always_as_said = bits.bit()?;
                 bits.se()?;
-                bits.se()?;
+                apart = bits.se()?;
                 for _ in 0..bits.ue_to(254)? {
                     bits.se()?;
                 }
+                if always_as_said { Order::Nothing } else { Order::Differences }
             }
-            _ => {}
-        }
+            _ => Order::Nothing,
+        };
         let references = bits.ue_to(16)?;
         bits.skip(1)?;
         let across = bits.ue_to(1023)? + 1;
@@ -235,6 +380,11 @@ impl Sequence {
             cut_before: left > 0 || top > 0,
             chroma,
             depth,
+            number_bits,
+            order,
+            apart,
+            timed: None,
+            blocks: across * down * if progressive { 1 } else { 2 },
             progressive,
             usability: Usability::NONE,
             reorder: None,
@@ -249,16 +399,33 @@ impl Sequence {
         (sound && named && ends(bits)).then_some(sequence)
     }
 
+    /// Whether the `body` of a unit of messages says of its picture that it is a
+    /// whole frame, shown once, or nothing. FFmpeg takes a video for interlaced
+    /// by it, such as a film marked for the fields of a television, even where
+    /// every picture is coded whole.
+    pub fn whole_frame(&self, body: &[u8]) -> bool {
+        const TIMING: usize = 1;
+        let Some(delays) = self.timed else { return true };
+        let Some(body) = messages(body) else { return false };
+        let mut rest = &body[..];
+        while let Some((kind, message)) = next_message(&mut rest, Format::H264) {
+            let mut bits = Bits::new(message);
+            if kind == TIMING && bits.skip(delays).and_then(|()| bits.bits(4)) != Some(0) {
+                return false;
+            }
+        }
+        true
+    }
+
     fn usability(&mut self, bits: &mut Bits) -> Option<()> {
         self.usability = Usability::read(bits)?;
         // How long a tick is.
         if bits.bit()? {
             bits.skip(65)?;
         }
-        let mut buffers = false;
+        let mut delays = None;
         for _ in 0..2 {
             if bits.bit()? {
-                buffers = true;
                 let count = bits.ue_to(31)? + 1;
                 bits.skip(8)?;
                 for _ in 0..count {
@@ -266,13 +433,16 @@ impl Sequence {
                     bits.ue()?;
                     bits.skip(1)?;
                 }
-                bits.skip(20)?;
+                bits.skip(5)?;
+                // (FFmpeg goes by the last that are said.)
+                delays = Some((bits.bits(5)? + bits.bits(5)?) as usize + 2);
+                bits.skip(5)?;
             }
         }
-        if buffers {
+        if delays.is_some() {
             bits.skip(1)?;
         }
-        bits.skip(1)?;
+        self.timed = bits.bit()?.then_some(delays.unwrap_or(0));
         if bits.bit()? {
             bits.skip(1)?;
             for _ in 0..4 {
@@ -304,32 +474,36 @@ fn scaling_lists(bits: &mut Bits, lists: usize) -> Option<()> {
     Some(())
 }
 
-/// The number of a picture parameter set of the sequence `sequence`, read to
-/// its end.
-fn picture_set(body: &[u8], sequence: u64) -> Option<u64> {
-    let mut bits = Bits::new(body);
-    let id = bits.ue_to(255)?;
-    if bits.ue()? != sequence {
-        return None;
-    }
-    bits.skip(2)?;
-    // More than one group of slices (FMO) isn't decoded.
-    bits.ue_to(0)?;
-    bits.ue_to(31)?;
-    bits.ue_to(31)?;
-    bits.skip(3)?;
-    bits.se()?;
-    bits.se()?;
-    bits.se().filter(|offset| (-12..=12).contains(offset))?;
-    bits.skip(3)?;
-    if !ends(bits.clone()) {
-        let large = bits.bit()?;
-        if bits.bit()? {
-            scaling_lists(&mut bits, if large { 8 } else { 6 })?;
+impl Parameters {
+    /// Reads the picture parameter set `body`, which is of the `sequence`.
+    fn read(body: &[u8], sequence: u64) -> Option<Self> {
+        let mut bits = Bits::new(body);
+        let id = bits.ue_to(255)?;
+        if bits.ue()? != sequence {
+            return None;
         }
+        let (cabac, two_orders) = (bits.bit()?, bits.bit()?);
+        // More than one group of slices (FMO) isn't decoded.
+        bits.ue_to(0)?;
+        let others = bits.ue_to(31)? + 1;
+        bits.ue_to(31)?;
+        let weighted = bits.bit()?;
+        bits.skip(2)?;
+        let quantizer = bits.se()? + 26;
+        bits.se()?;
         bits.se().filter(|offset| (-12..=12).contains(offset))?;
+        let smooths = bits.bit()?;
+        bits.skip(1)?;
+        let repeats = bits.bit()?;
+        if !ends(bits.clone()) {
+            let large = bits.bit()?;
+            if bits.bit()? {
+                scaling_lists(&mut bits, if large { 8 } else { 6 })?;
+            }
+            bits.se().filter(|offset| (-12..=12).contains(offset))?;
+        }
+        ends(bits).then_some(Self { id, two_orders, quantizer, smooths, repeats, cabac, weighted, others })
     }
-    ends(bits).then_some(id)
 }
 
 #[cfg(test)]
@@ -347,6 +521,9 @@ pub mod tests {
         b"\x01\x64\x00\x15\xff\xe1\x00\x19\x67\x64\x00\x15\xac\xd9\x41\x43\x3f\x26\x02\x20\x00\x00\
         \x03\x00\x20\x00\x00\x06\x43\xe2\x85\x32\xc0\x01\x00\x05\x68\xfe\x82\x5c\xb0\xfd\xf8\xf8\
         \x00";
+
+    /// The start of its first picture.
+    const PICTURE: &[u8] = b"\x65\x88\x84\x00\x47\x0D\x64\x09\xD5\xE4";
 
     #[test]
     fn private_data_is_read() {
@@ -369,9 +546,16 @@ pub mod tests {
             Some(Unit::Picture(Picture { key, both_ways })) => Some((key, both_ways)),
             _ => None,
         };
-        assert_eq!(picture(b"\x65\x88\x80\x00"), Some((true, false)));
+        assert_eq!(picture(PICTURE), Some((true, false)));
         assert_eq!(picture(b"\x41\x9A\x00"), Some((false, false)));
         assert_eq!(picture(b"\x01\x9E\x00"), Some((false, true)));
+        // A quantizer, and a way to smooth edges, that are out of reach.
+        assert_eq!(picture(b"\x65\x88\x80\x00\x47\x0D\x64\x09\xD5\xE4"), None);
+        assert_eq!(picture(b"\x65\x88\x84\x02\x47\x0D\x64\x09\xD5\xE4"), None);
+        // A head without a picture after it.
+        let end = (2..PICTURE.len()).find(|end| picture(&PICTURE[..=*end]).is_some()).unwrap();
+        assert!(picture(&[&PICTURE[..end], &[0, 1]].concat()).is_some());
+        assert_eq!(picture(&[&PICTURE[..end], &[0; 2]].concat()), None);
         // A key picture that needs others, parameters that aren't there.
         assert_eq!(picture(b"\x65\x9A\x00"), None);
         assert_eq!(picture(b"\x41\x99\x00"), None);
@@ -379,6 +563,70 @@ pub mod tests {
         assert!(matches!(config.unit(sequence, true), Some(Unit::Nothing)));
         assert!(config.unit(sequence, false).is_none() && config.unit(other, true).is_none());
         assert!(config.unit(&[], true).is_none());
+    }
+
+    /// Films that x264 marks for a television's fields, each picture of which
+    /// is a whole frame (`--pulldown 32`, and with `--nal-hrd vbr` as well).
+    pub const MARKED: &[u8; 45] =
+        b"\x01\x64\x00\x0C\xFF\xE1\x00\x18\x67\x64\x00\x0C\xAC\xD9\x41\x41\x9F\x9F\x01\x10\x00\x00\
+        \x3E\x90\x00\x0E\xA6\x09\xF1\x42\x99\x60\x01\x00\x06\x68\xEB\xE3\xCB\x22\xC0\xFD\xF8\xF8\x00";
+    const BUFFERED: &[u8; 54] =
+        b"\x01\x64\x00\x0D\xFF\xE1\x00\x21\x67\x64\x00\x0D\xAC\xD9\x41\x41\x9F\x9F\x01\x10\x00\x00\
+        \x3E\x90\x00\x0E\xA6\x0E\x48\x00\x30\xD4\x00\x61\xAA\x4C\x30\x0F\x8A\x14\xCB\x01\x00\x06\x68\xEB\
+        \xE3\xCB\x22\xC0\xFD\xF8\xF8\x00";
+
+    #[test]
+    fn pictures_marked_as_fields_are_told_from_whole_frames() {
+        let whole = |private: &[u8], body: &[u8]| Config::read(private).unwrap().sequence.whole_frame(body);
+        assert!(whole(MARKED, b"\x01\x01\x04\x80") && !whole(MARKED, b"\x01\x01\x51\x80"));
+        // After how long the decoder's buffer keeps it.
+        assert!(whole(BUFFERED, b"\x01\x04\x00\x00\x40\x40\x80") && !whole(BUFFERED, b"\x01\x04\x00\x00\x45\x10\x80"));
+        // After another message, and one that is cut short.
+        assert!(!whole(MARKED, b"\x05\x01\x07\x01\x01\x30\x80") && !whole(BUFFERED, b"\x01\x02\x00\x00\x80"));
+        // Where the sets don't say that there is such a word, it isn't one.
+        assert!(whole(PRIVATE, b"\x01\x01\x51\x80"));
+    }
+
+    /// FFmpeg takes a picture for two fields by when each of them is shown,
+    /// even where it is coded whole.
+    #[test]
+    fn a_picture_whose_fields_are_shown_apart_isnt_taken() {
+        let mut private = *PRIVATE;
+        assert_eq!(private[35..37], [0x68, 0xEF]);
+        // Its pictures say how far apart they are.
+        private[36] = 0xFF;
+        let mut config = Config::read(&private).unwrap();
+        let Order::Bits(order) = config.sequence.order else { panic!("{:?}", config.sequence.order) };
+        let bits: String = PICTURE[1..].iter().map(|byte| format!("{byte:08b}")).collect();
+        let (before, after) = bits.split_at(1 + 7 + 1 + config.sequence.number_bits + 1 + order);
+        let picture = |apart: &str| {
+            let bits = format!("{before}{apart}{after}");
+            let bytes = (0..bits.len() / 8).map(|at| u8::from_str_radix(&bits[at * 8..][..8], 2).unwrap());
+            [0x65].into_iter().chain(bytes).collect::<Vec<u8>>()
+        };
+        let (together, later, sooner) = (picture("1"), picture("010"), picture("011"));
+        let takes = |config: &Config, unit: &[u8]| config.unit(unit, false).is_some();
+        assert!(takes(&config, &together) && !takes(&config, &later) && !takes(&config, &sooner));
+        config.sequence.apart = -1;
+        assert!(!takes(&config, &together) && takes(&config, &later) && !takes(&config, &sooner));
+    }
+
+    /// A video that shows its pictures in their own order, whose start FFmpeg
+    /// knows once it decoded seven.
+    #[test]
+    fn parameters_that_no_picture_is_written_with_arent_taken() {
+        let private = b"\x01\x64\x00\x0C\xFF\xE1\x00\x18\x67\x64\x00\x0C\xAC\xB4\x0A\x0C\xFC\xF8\x08\x80\x00\x00\
+            \x03\x00\x80\x00\x00\x19\x07\x8A\x15\x50\x01\x00\x05\x68\xEF\x02\x5C\xB0\xFD\xF8\xF8\x00";
+        let second = b"\x41\x9A\x26\x22\x3F\xE1\x6D\x5E\xCA\xF1\x50\x9C\xCD\x87\x71";
+        let reads = |with: u8| {
+            let mut private = *private;
+            assert_eq!(private[36], 0xEF);
+            private[36] ^= with;
+            Config::read(&private).unwrap().unit(second, false).is_some()
+        };
+        assert!(reads(0));
+        // Coded without probabilities, with other pictures, or not weighed.
+        assert!(!reads(0x20) && !reads(0x02) && !reads(0x01));
     }
 
     #[test]

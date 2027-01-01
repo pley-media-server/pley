@@ -222,7 +222,7 @@ fn chunks<R: Read + Seek>(inner: R, len: u64) -> Result<ContainerIndex> {
 }
 
 /// The chunk offsets of an `stco` or `co64` box.
-fn chunk_offsets<R: Read + Seek>(r: &mut Reader<R>, h: BoxHead, budget: &mut u64) -> Result<Vec<u64>> {
+pub(crate) fn chunk_offsets<R: Read + Seek>(r: &mut Reader<R>, h: BoxHead, budget: &mut u64) -> Result<Vec<u64>> {
     let data = table(r, &h, budget)?;
     let mut f = Fields::new(&data);
     f.skip(4)?;
@@ -237,18 +237,18 @@ fn chunk_offsets<R: Read + Seek>(r: &mut Reader<R>, h: BoxHead, budget: &mut u64
 
 /// Sample sizes (`stsz` or `stz2`); 0 for those not known.
 #[derive(Default)]
-struct SampleSizes {
+pub(crate) struct SampleSizes {
     all: u32,
     each: Vec<u32>,
 }
 
 impl SampleSizes {
-    fn get(&self, n: usize) -> u64 {
+    pub(crate) fn get(&self, n: usize) -> u64 {
         u64::from(if self.all > 0 { self.all } else { self.each.get(n).copied().unwrap_or(0) })
     }
 }
 
-fn sample_sizes<R: Read + Seek>(r: &mut Reader<R>, h: BoxHead, budget: &mut u64) -> Result<SampleSizes> {
+pub(crate) fn sample_sizes<R: Read + Seek>(r: &mut Reader<R>, h: BoxHead, budget: &mut u64) -> Result<SampleSizes> {
     let data = table(r, &h, budget)?;
     let mut f = Fields::new(&data);
     f.skip(4)?;
@@ -292,19 +292,19 @@ fn narrow(ticks: i128) -> Result<i64> {
 
 // ---------------------------------------------------------------- reading
 
-struct Reader<R> {
-    inner: R,
+pub(crate) struct Reader<R> {
+    pub(crate) inner: R,
     /// Where `inner` is (tracked here so nearby reads stay in the buffer).
-    pos: u64,
+    pub(crate) pos: u64,
 }
 
 #[derive(Debug, Clone, Copy)]
-struct BoxHead {
-    kind: [u8; 4],
+pub(crate) struct BoxHead {
+    pub(crate) kind: [u8; 4],
     /// Offset of the payload.
-    body: u64,
+    pub(crate) body: u64,
     /// Offset just past the box.
-    end: u64,
+    pub(crate) end: u64,
 }
 
 impl BoxHead {
@@ -368,7 +368,7 @@ impl<R: Read + Seek> Reader<R> {
         Ok(Some(BoxHead { kind, body: pos + header, end: box_end }))
     }
 
-    fn children(&mut self, parent: &BoxHead) -> Result<Vec<BoxHead>> {
+    pub(crate) fn children(&mut self, parent: &BoxHead) -> Result<Vec<BoxHead>> {
         let mut out = Vec::new();
         let mut pos = parent.body;
         while let Some(h) = self.head(pos, parent.end, false)? {
@@ -504,13 +504,13 @@ struct Track {
 }
 
 #[derive(Debug, Clone, Copy)]
-struct Edit {
+pub(crate) struct Edit {
     /// In the movie timescale.
-    duration: u64,
+    pub(crate) duration: u64,
     /// In the media timescale; -1 for an empty edit.
-    media_time: i64,
+    pub(crate) media_time: i64,
     /// 16.16 fixed point.
-    rate: i32,
+    pub(crate) rate: i32,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -597,7 +597,7 @@ fn read_track<R: Read + Seek>(r: &mut Reader<R>, trak: &BoxHead) -> Result<Optio
     Ok(Some(Track { id, timescale: scale, edits, tables: read_tables(r, &tables)? }))
 }
 
-fn parse_elst(data: &[u8]) -> Result<Vec<Edit>> {
+pub(crate) fn parse_elst(data: &[u8]) -> Result<Vec<Edit>> {
     let mut f = Fields::new(data);
     let version = f.take::<4>()?[0];
     let n = f.count(if version == 1 { 20 } else { 12 })?;
@@ -615,25 +615,25 @@ fn parse_elst(data: &[u8]) -> Result<Vec<Edit>> {
 
 /// The video track's sample tables, as FFmpeg's demuxer indexes them.
 #[derive(Debug, Default)]
-struct Tables {
+pub(crate) struct Tables {
     /// Samples in the movie box.
-    count: u64,
+    pub(crate) count: u64,
     /// (sample count, decode duration).
-    stts: Vec<(u32, u32)>,
+    pub(crate) stts: Vec<(u32, u32)>,
     /// (sample count, composition offset).
-    ctts: Vec<(u32, i32)>,
+    pub(crate) ctts: Vec<(u32, i32)>,
     /// Sync sample numbers (from 1); `None`: every sample is one.
     sync: Option<Vec<u32>>,
     /// Partial sync samples (QuickTime `stps`), also keyframes to FFmpeg.
     partial_sync: Vec<u32>,
     /// How much FFmpeg shifts decode times for negative composition offsets.
-    dts_shift: i64,
+    pub(crate) dts_shift: i64,
     /// (first chunk, samples per chunk, description) runs (`stsc`).
-    stsc: Vec<(u32, u32, u32)>,
+    pub(crate) stsc: Vec<(u32, u32, u32)>,
     /// The chunk offsets (`stco` or `co64`) and sample sizes (`stsz` or
     /// `stz2`), not read here.
-    chunk_table: Option<BoxHead>,
-    size_table: Option<BoxHead>,
+    pub(crate) chunk_table: Option<BoxHead>,
+    pub(crate) size_table: Option<BoxHead>,
 }
 
 /// A sample table's payload, charged to what the track's tables may take.
@@ -645,7 +645,7 @@ fn table<R: Read + Seek>(r: &mut Reader<R>, h: &BoxHead, budget: &mut u64) -> Re
     r.body(h, u64::MAX)
 }
 
-fn read_tables<R: Read + Seek>(r: &mut Reader<R>, boxes: &[BoxHead]) -> Result<Tables> {
+pub(crate) fn read_tables<R: Read + Seek>(r: &mut Reader<R>, boxes: &[BoxHead]) -> Result<Tables> {
     let mut t = Tables::default();
     let mut budget = TABLE_BUDGET;
     let mut sizes = None;
@@ -760,7 +760,7 @@ fn sample_numbers(data: &[u8]) -> Result<Vec<u32>> {
 
 /// Samples in `chunks` chunks laid out by `stsc` runs, the way FFmpeg counts
 /// them: the first run starts at chunk 1 whatever it says.
-fn samples_in_chunks(stsc: &[(u32, u32, u32)], chunks: u64) -> Result<u64> {
+pub(crate) fn samples_in_chunks(stsc: &[(u32, u32, u32)], chunks: u64) -> Result<u64> {
     if stsc.iter().any(|&(first, per_chunk, description)| first == 0 || per_chunk == 0 || description == 0)
         || stsc.windows(2).any(|w| w[0].0 >= w[1].0)
     {
@@ -778,10 +778,10 @@ fn samples_in_chunks(stsc: &[(u32, u32, u32)], chunks: u64) -> Result<u64> {
 // ---------------------------------------------------------------- samples
 
 #[derive(Debug, Clone, Copy)]
-struct Sample {
-    dts: i128,
-    cts: i128,
-    key: bool,
+pub(crate) struct Sample {
+    pub(crate) dts: i128,
+    pub(crate) cts: i128,
+    pub(crate) key: bool,
 }
 
 /// Run-length table cursor.
@@ -811,7 +811,7 @@ impl<'a, T: Copy> Runs<'a, T> {
 
 /// The movie box's samples in decode order (tables already checked to cover
 /// every sample).
-struct Samples<'a> {
+pub(crate) struct Samples<'a> {
     t: &'a Tables,
     /// Next sample number, from 1.
     number: u64,
@@ -823,7 +823,7 @@ struct Samples<'a> {
 }
 
 impl<'a> Samples<'a> {
-    fn new(t: &'a Tables) -> Self {
+    pub(crate) fn new(t: &'a Tables) -> Self {
         Self { t, number: 1, dts: 0, stts: Runs::new(&t.stts), ctts: Runs::new(&t.ctts), sync: 0, partial: 0 }
     }
 }

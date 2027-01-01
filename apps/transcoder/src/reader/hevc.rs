@@ -4,7 +4,9 @@
 
 use super::bits::Bits;
 use super::h264::take_set;
-use super::nal::{Colors, Format, Messages, UNSPECIFIED, Usability, ends, matrix_name, transfer_name, unescape};
+use super::nal::{
+    Colors, Format, Messages, UNSPECIFIED, Usability, ends, goes_on, matrix_name, transfer_name, unescape,
+};
 
 const VIDEO: u8 = 32;
 const SEQUENCE: u8 = 33;
@@ -26,6 +28,45 @@ pub struct Sequence {
     pub pixels: &'static str,
     pub usability: Usability,
     pub reorder: u64,
+    /// How many times its largest blocks may be halved, and how many of those
+    /// there are across and down.
+    steps: u64,
+    blocks: (u64, u64),
+    /// What a picture's head has because of it: how far its quantizer may go
+    /// below 0, how many bits the picture's place has, how many pictures each
+    /// set of those near it has, and whether others are named, motion is taken
+    /// from another, and edges are corrected.
+    deeper: i64,
+    order_bits: usize,
+    sets: Vec<u64>,
+    far: bool,
+    motion: bool,
+    corrects: bool,
+}
+
+/// A picture parameter set: what a picture's head has because of it.
+#[derive(Clone, Copy, Debug)]
+struct Parameters {
+    id: u64,
+    /// The quantizer a picture starts with, before what its head adds.
+    quantizer: i64,
+    output: bool,
+    spare_bits: usize,
+    chroma_offsets: bool,
+    smoothing: Option<Smoothing>,
+    /// Edges between slices are smoothed.
+    across: bool,
+    /// Its parts start at places that the head lists.
+    parts: bool,
+    extended: bool,
+}
+
+/// How the edges of blocks are smoothed: whether a picture may say it
+/// otherwise, and whether they aren't.
+#[derive(Clone, Copy, Debug)]
+struct Smoothing {
+    overridden: bool,
+    off: bool,
 }
 
 /// Everything a stream's private data says.
@@ -33,6 +74,7 @@ pub struct Sequence {
 pub struct Config {
     pub sequence: Sequence,
     written: Vec<Vec<u8>>,
+    pictures: Vec<Parameters>,
     pub length_size: usize,
     /// What its own messages say.
     pub messages: Messages,
@@ -64,7 +106,7 @@ impl Config {
         }
         let length_size = usize::from(head[21] & 3) + 1;
         let mut sequence = None;
-        let (mut video, mut pictures) = (None, false);
+        let (mut video, mut pictures) = (None, Vec::new());
         let mut written = Vec::new();
         let mut messages = Messages::default();
         for _ in 0..head[22] {
@@ -82,16 +124,14 @@ impl Config {
                     return None;
                 }
                 match kind {
-                    VIDEO if video.is_none() => video = Some(layers(&unescape(body))?),
-                    SEQUENCE if sequence.is_none() => sequence = Some(Sequence::read(&unescape(body), video?)?),
+                    VIDEO if video.is_none() => video = Some(layers(&unescape(body)?)?),
+                    SEQUENCE if sequence.is_none() => sequence = Some(Sequence::read(&unescape(body)?, video?)?),
                     PARAMETERS => {
-                        let body = unescape(body);
-                        let mut bits = Bits::new(&body);
-                        bits.ue_to(63)?;
-                        if bits.ue()? != sequence.as_ref().map(|s: &Sequence| s.id)? {
+                        let parameters = Parameters::read(&unescape(body)?, sequence.as_ref()?)?;
+                        if pictures.iter().any(|known: &Parameters| known.id == parameters.id) {
                             return None;
                         }
-                        pictures = true;
+                        pictures.push(parameters);
                     }
                     MESSAGES => messages.take(body, Format::Hevc)?,
                     _ => return None,
@@ -99,8 +139,8 @@ impl Config {
                 written.push(set.to_vec());
             }
         }
-        let sequence = sequence.filter(|_| pictures && rest.is_empty())?;
-        Some(Config { sequence, written, length_size, messages })
+        let sequence = sequence.filter(|_| !pictures.is_empty() && rest.is_empty())?;
+        Some(Config { sequence, written, pictures, length_size, messages })
     }
 
     /// What a unit is, from its first bytes (`whole`: all of it is there).
@@ -124,13 +164,98 @@ impl Config {
                 }
                 Unit::Nothing
             }
-            MESSAGES | MESSAGES_AFTER => Unit::Messages,
+            MESSAGES => Unit::Messages,
+            // FFmpeg takes only a picture's hash from those after it, and
+            // others may not pass over what belongs before it.
+            MESSAGES_AFTER if whole => {
+                let mut messages = Messages::default();
+                messages.take(&unit[2..], Format::Hevc)?;
+                if messages != Messages::default() {
+                    return None;
+                }
+                Unit::Nothing
+            }
             DOLBY_VISION => Unit::DolbyVision,
             ENHANCEMENT => Unit::Nothing,
             // A picture's delimiter, and filling.
             35 | 38 => Unit::Nothing,
             _ => return None,
         })
+    }
+
+    /// Whether FFmpeg decodes the picture that starts a video, by the head of
+    /// its first unit: it turns one down that says what can't be.
+    pub fn starts(&self, unit: &[u8]) -> Option<()> {
+        let sequence = &self.sequence;
+        let (header, body) = unit.split_first_chunk::<2>()?;
+        let body = unescape(body)?;
+        let mut bits = Bits::new(&body);
+        // It is the first of its picture's, and says whether those before it
+        // are shown.
+        bits.bit().filter(|first| *first)?;
+        bits.skip(1)?;
+        let id = bits.ue()?;
+        let parameters = self.pictures.iter().find(|set| set.id == id)?;
+        bits.skip(parameters.spare_bits)?;
+        // It needs no other picture.
+        bits.ue().filter(|kind| *kind == 2)?;
+        bits.skip(usize::from(parameters.output))?;
+        if !matches!(header[0] >> 1, 19 | 20) {
+            bits.skip(sequence.order_bits)?;
+            let sets = &sequence.sets;
+            if !bits.bit()? {
+                reference_set(&mut bits, sets, true)?;
+            } else {
+                let count = sets.len().checked_sub(1)?;
+                bits.skip((usize::BITS - count.leading_zeros()) as usize)?;
+            }
+            if sequence.far {
+                return None;
+            }
+            bits.skip(usize::from(sequence.motion))?;
+        }
+        let mut corrected = false;
+        if sequence.corrects {
+            corrected = bits.bit()?;
+            corrected |= bits.bit()?;
+        }
+        let near = |bits: &mut Bits, most: i64| bits.se().filter(|offset| (-most..=most).contains(offset)).map(|_| ());
+        if !(-sequence.deeper..=51).contains(&(parameters.quantizer + bits.se()?)) {
+            return None;
+        }
+        if parameters.chroma_offsets {
+            near(&mut bits, 12)?;
+            near(&mut bits, 12)?;
+        }
+        let mut smooth = true;
+        if let Some(Smoothing { overridden, off }) = parameters.smoothing {
+            smooth = !off;
+            if overridden && bits.bit()? {
+                smooth = !bits.bit()?;
+                if smooth {
+                    near(&mut bits, 6)?;
+                    near(&mut bits, 6)?;
+                }
+            }
+        }
+        bits.skip(usize::from(parameters.across && (smooth || corrected)))?;
+        if parameters.parts {
+            let count = bits.ue_to(4096)? as usize;
+            if count > 0 {
+                let size = bits.ue_to(31)? as usize + 1;
+                bits.skip(count * size)?;
+            }
+        }
+        if parameters.extended {
+            let size = bits.ue_to(256)? as usize;
+            bits.skip(size * 8)?;
+        }
+        // Then a one, and zeros to the next byte.
+        bits.bit().filter(|one| *one)?;
+        while !bits.left().is_multiple_of(8) {
+            bits.bit().filter(|one| !*one)?;
+        }
+        goes_on(bits).then_some(())
     }
 
     pub fn colors(&self) -> Colors {
@@ -143,11 +268,77 @@ impl Config {
     }
 }
 
-/// How many layers in time a video parameter set allows, of one with a single
-/// layer otherwise, read to its end.
-fn layers(body: &[u8]) -> Option<u64> {
+impl Parameters {
+    /// Reads the picture parameter set `body`, which is of the `sequence`.
+    fn read(body: &[u8], sequence: &Sequence) -> Option<Self> {
+        let mut bits = Bits::new(body);
+        let id = bits.ue_to(63)?;
+        if bits.ue()? != sequence.id {
+            return None;
+        }
+        // (Parts that need others aren't asked about: only a picture's first
+        // is read.)
+        bits.skip(1)?;
+        let output = bits.bit()?;
+        let spare_bits = bits.bits(3)? as usize;
+        bits.skip(2)?;
+        bits.ue_to(14)?;
+        bits.ue_to(14)?;
+        let quantizer = bits.se()? + 26;
+        bits.skip(2)?;
+        if bits.bit()? {
+            bits.ue_to(sequence.steps)?;
+        }
+        let near = |bits: &mut Bits, most: i64| bits.se().filter(|offset| (-most..=most).contains(offset)).map(|_| ());
+        near(&mut bits, 12)?;
+        near(&mut bits, 12)?;
+        let chroma_offsets = bits.bit()?;
+        bits.skip(3)?;
+        let (tiles, rows) = (bits.bit()?, bits.bit()?);
+        if tiles {
+            let (across, down) = sequence.blocks;
+            let parts = [(bits.ue_to(across - 1)?, across), (bits.ue_to(down - 1)?, down)];
+            if !bits.bit()? {
+                for (count, blocks) in parts {
+                    let mut taken = 0;
+                    for _ in 0..count {
+                        taken += bits.ue()? + 1;
+                    }
+                    if taken >= blocks {
+                        return None;
+                    }
+                }
+            }
+            bits.skip(1)?;
+        }
+        let across = bits.bit()?;
+        let mut smoothing = None;
+        if bits.bit()? {
+            let (overridden, off) = (bits.bit()?, bits.bit()?);
+            if !off {
+                near(&mut bits, 6)?;
+                near(&mut bits, 6)?;
+            }
+            smoothing = Some(Smoothing { overridden, off });
+        }
+        if bits.bit()? {
+            scaling_lists(&mut bits)?;
+        }
+        bits.skip(1)?;
+        bits.ue_to(4)?;
+        let extended = bits.bit()?;
+        // (Its own extensions are for what few videos use.)
+        let parts = tiles || rows;
+        let read = Self { id, quantizer, output, spare_bits, chroma_offsets, smoothing, across, parts, extended };
+        (!bits.bit()? && ends(bits)).then_some(read)
+    }
+}
+
+/// The number of a video parameter set, and how many layers in time it
+/// allows, of one with a single layer otherwise, read to its end.
+fn layers(body: &[u8]) -> Option<(u64, u64)> {
     let mut bits = Bits::new(body);
-    bits.skip(4)?;
+    let id = bits.bits(4)?;
     // Its base layer is there, and no other.
     (bits.bits(8)? == 0b1100_0000).then_some(())?;
     let layers = bits.bits(3).filter(|n| *n < 7)? + 1;
@@ -175,7 +366,7 @@ fn layers(body: &[u8]) -> Option<u64> {
         }
     }
     // (An extension is for more layers.)
-    (!bits.bit()? && ends(bits)).then_some(layers)
+    (!bits.bit()? && ends(bits)).then_some((id, layers))
 }
 
 /// The profile and the level of a stream with so many `layers`, each of which
@@ -217,9 +408,13 @@ fn profile(bits: &mut Bits) -> Option<u64> {
 }
 
 impl Sequence {
-    fn read(body: &[u8], most_layers: u64) -> Option<Self> {
+    /// Reads the sequence parameter set `body`, which is of the `video` and
+    /// has no more layers.
+    fn read(body: &[u8], (video, most_layers): (u64, u64)) -> Option<Self> {
         let mut bits = Bits::new(body);
-        bits.skip(4)?;
+        if bits.bits(4)? != video {
+            return None;
+        }
         let layers = bits.bits(3)? + 1;
         if layers > most_layers {
             return None;
@@ -248,7 +443,7 @@ impl Sequence {
         if bits.ue()? + 8 != depth {
             return None;
         }
-        let order_bits = bits.ue_to(12)? + 4;
+        let order_bits = bits.ue_to(12)? as usize + 4;
         let mut reorder = 0;
         let all = bits.bit()?;
         for _ in if all { 0 } else { layers - 1 }..layers {
@@ -275,7 +470,8 @@ impl Sequence {
         if bits.bit()? && bits.bit()? {
             scaling_lists(&mut bits)?;
         }
-        bits.skip(2)?;
+        bits.skip(1)?;
+        let corrects = bits.bit()?;
         if bits.bit()? {
             if bits.bits(4)? + 1 > depth || bits.bits(4)? + 1 > depth {
                 return None;
@@ -284,13 +480,18 @@ impl Sequence {
             bits.ue_to(2)?;
             bits.skip(1)?;
         }
-        reference_sets(&mut bits)?;
-        if bits.bit()? {
+        let mut sets = Vec::new();
+        for _ in 0..bits.ue_to(64)? {
+            sets.push(reference_set(&mut bits, &sets, false)?);
+        }
+        let far = bits.bit()?;
+        if far {
             for _ in 0..bits.ue_to(32)? {
-                bits.skip(order_bits as usize + 1)?;
+                bits.skip(order_bits + 1)?;
             }
         }
-        bits.skip(2)?;
+        let motion = bits.bit()?;
+        bits.skip(1)?;
         let usability = if bits.bit()? { Self::usability(&mut bits, layers)? } else { Usability::NONE };
         if usability.colors.is_some_and(|c| matrix_name(c.matrix) == Some("gbr")) {
             return None;
@@ -337,6 +538,14 @@ impl Sequence {
             pixels,
             usability,
             reorder,
+            steps: block - smallest_block,
+            blocks: (width.div_ceil(1 << block), height.div_ceil(1 << block)),
+            deeper: 6 * (depth as i64 - 8),
+            order_bits,
+            sets,
+            far,
+            motion,
+            corrects,
         })
     }
 
@@ -434,35 +643,30 @@ fn scaling_lists(bits: &mut Bits) -> Option<()> {
     Some(())
 }
 
-/// Reads past the sets of pictures near one that it may refer to.
-fn reference_sets(bits: &mut Bits) -> Option<()> {
-    let count = bits.ue_to(64)?;
-    // How many pictures the last set has.
-    let mut pictures = 0;
-    for set in 0..count {
-        if set > 0 && bits.bit()? {
-            bits.skip(1)?;
+/// Reads past a set of pictures near one that it may refer to, which comes
+/// after `sets` or is in a picture's `head`, and gives how many it has: as
+/// many as `sets` has of each.
+fn reference_set(bits: &mut Bits, sets: &[u64], head: bool) -> Option<u64> {
+    let pictures = if !sets.is_empty() && bits.bit()? {
+        let back = if head { bits.ue_to(sets.len() as u64 - 1)? as usize } else { 0 };
+        bits.skip(1)?;
+        bits.ue_to(32_767)?;
+        let mut kept = 0;
+        for _ in 0..=sets[sets.len() - 1 - back] {
+            if bits.bit()? || bits.bit()? {
+                kept += 1;
+            }
+        }
+        kept
+    } else {
+        let (before, after) = (bits.ue_to(16)?, bits.ue_to(16)?);
+        for _ in 0..before + after {
             bits.ue_to(32_767)?;
-            let mut kept = 0;
-            for _ in 0..=pictures {
-                if bits.bit()? || bits.bit()? {
-                    kept += 1;
-                }
-            }
-            pictures = kept;
-        } else {
-            let (before, after) = (bits.ue_to(16)?, bits.ue_to(16)?);
-            pictures = before + after;
-            for _ in 0..pictures {
-                bits.ue_to(32_767)?;
-                bits.skip(1)?;
-            }
+            bits.skip(1)?;
         }
-        if pictures > 16 {
-            return None;
-        }
-    }
-    Some(())
+        before + after
+    };
+    (pictures <= 16).then_some(pictures)
 }
 
 #[cfg(test)]
@@ -480,6 +684,9 @@ mod tests {
         \x27\x00\x02\x00\x09\x4e\x01\x90\x04\x03\xe8\x01\x90\x80\
         \x00\x1e\x4e\x01\x89\x18\x33\xc2\x86\xc4\x1d\x4c\x0b\xb8\x84\xd0\x3e\x80\x3d\x13\x40\x42\x00\x98\x96\x80\x00\x00\x03\x00\x32\x80";
 
+    /// The start of x265's first picture of them.
+    const PICTURE: &[u8] = b"\x28\x01\xAC\x11\x4C\x2A\x84\x62\x10\x43\x40\xCD\x80\xB7";
+
     #[test]
     fn private_data_is_read() {
         let config = Config::read(PRIVATE).unwrap();
@@ -492,6 +699,35 @@ mod tests {
         for length in 0..PRIVATE.len() {
             assert!(Config::read(&PRIVATE[..length]).is_none(), "{length} bytes");
         }
+    }
+
+    #[test]
+    fn a_sequence_of_another_video_isnt_read() {
+        let mut private = PRIVATE.to_vec();
+        assert_eq!(private[30], 0x0C);
+        private[30] = 0x1C;
+        assert!(Config::read(&private).is_none());
+    }
+
+    #[test]
+    fn a_first_picture_that_cant_be_decoded_isnt_taken_for_one_that_can() {
+        let config = Config::read(PRIVATE).unwrap();
+        let starts = |at: usize, byte: u8| {
+            let mut picture = PICTURE.to_vec();
+            picture[at] = byte;
+            config.starts(&picture).is_some()
+        };
+        assert!(starts(2, PICTURE[2]));
+        // A unit that isn't its picture's first, parameters that aren't there,
+        // one that needs other pictures, and one without a whole head.
+        assert!(!starts(2, 0x2C) && !starts(2, 0x90) && !starts(2, 0xA8));
+        assert!(config.starts(&PICTURE[..5]).is_none());
+        // And one without a picture after its head.
+        let end = (2..PICTURE.len()).find(|end| config.starts(&PICTURE[..=*end]).is_some()).unwrap();
+        assert!(config.starts(&[&PICTURE[..end], &[0, 1]].concat()).is_some());
+        assert!(config.starts(&[&PICTURE[..end], &[0; 2]].concat()).is_none());
+        // A quantizer out of reach, and bits that fill a byte but aren't 0.
+        assert!(!starts(3, 0x00) && !starts(4, PICTURE[4] ^ 0x10));
     }
 
     #[test]
@@ -509,6 +745,19 @@ mod tests {
     }
 
     #[test]
+    fn what_comes_after_a_picture_says_nothing_of_it() {
+        let config = Config::read(PRIVATE).unwrap();
+        let (hash, levels) = (b"\x50\x01\x84\x05\x01\x12\x34\x56\x78\x80", b"\x90\x04\x03\xE8\x01\x90\x80");
+        let before = [b"\x4E\x01", &levels[..]].concat();
+        let after = [b"\x50\x01", &levels[..]].concat();
+        assert!(matches!(config.unit(hash, true), Some(Unit::Nothing)));
+        assert!(matches!(config.unit(&before, true), Some(Unit::Messages)));
+        // How bright it gets, which belongs before the picture, and a unit
+        // that isn't all there.
+        assert!(config.unit(&after, true).is_none() && config.unit(hash, false).is_none());
+    }
+
+    #[test]
     fn hostile_private_data_is_refused_or_read() {
         fuzz::check(
             "HEVC's private data",
@@ -517,7 +766,7 @@ mod tests {
             |_| 1 << 20,
             |data| {
                 if let Some(config) = Config::read(&data.0) {
-                    let _ = (config.colors(), config.unit(&data.0, true));
+                    let _ = (config.colors(), config.unit(&data.0, true), config.starts(&data.0));
                 }
             },
         );
