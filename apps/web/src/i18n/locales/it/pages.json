@@ -481,7 +481,8 @@
       "mixed": "Titoli",
       "recommended": "Consigliati",
       "library": "Libreria",
-      "collections": "Collezioni"
+      "collections": "Collezioni",
+      "playlists": "Playlist"
     },
     "listing": {
       "label": "Mostra",

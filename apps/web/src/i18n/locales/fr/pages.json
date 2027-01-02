@@ -481,7 +481,8 @@
       "mixed": "Titres",
       "recommended": "Recommandations",
       "library": "Bibliothèque",
-      "collections": "Collections"
+      "collections": "Collections",
+      "playlists": "Playlists"
     },
     "listing": {
       "label": "Afficher",

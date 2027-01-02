@@ -14,7 +14,8 @@ Pley takes a movie off the list once you've watched it. A show stays until you c
 
 ## Make a playlist
 
-1. Open **Playlists** and choose **New playlist**.
+1. Open **Playlists** and choose **New playlist**. In the web and desktop apps, a
+   music library also has a **Playlists** tab, with your music playlists.
 2. Type a **Title** and choose **Movies & TV** or **Music**.
 3. Choose **Create**.
 4. In the menu of anything you want in it, choose **Add to playlist**.

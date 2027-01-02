@@ -479,7 +479,8 @@
       "mixed": "Titel",
       "recommended": "Empfohlen",
       "library": "Mediathek",
-      "collections": "Sammlungen"
+      "collections": "Sammlungen",
+      "playlists": "Playlists"
     },
     "listing": {
       "label": "Anzeigen",

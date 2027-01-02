@@ -13,12 +13,15 @@ export function PlaylistFormModal({
   open,
   onClose,
   playlist,
+  kind: only,
   onCreated,
 }: {
   open: boolean;
   onClose: () => void;
   /** The playlist to rename; a new one is created without it. */
   playlist?: Playlist;
+  /** What the new one is for, where that's known; asked without it. */
+  kind?: PlaylistKind;
   onCreated?: (created: PlaylistDetail) => void;
 }) {
   const { t } = useTranslation(["item", "common"]);
@@ -26,7 +29,7 @@ export function PlaylistFormModal({
   const rename = useRenamePlaylist();
   const toast = useToast();
   const [title, setTitle] = useState(playlist?.title ?? "");
-  const [kind, setKind] = useState<PlaylistKind>("video");
+  const [kind, setKind] = useState<PlaylistKind>(only ?? "video");
   const busy = create.isPending || rename.isPending;
 
   const onSubmit = (e: FormEvent) => {
@@ -72,7 +75,7 @@ export function PlaylistFormModal({
         <Field label={t("playlistForm.title")} htmlFor="playlist-title">
           <TextInput id="playlist-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
         </Field>
-        {playlist ? null : (
+        {playlist || only ? null : (
           <div className="space-y-1.5">
             <span className="block text-sm font-medium text-fg">{t("playlistForm.for")}</span>
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("playlistForm.kind")}>

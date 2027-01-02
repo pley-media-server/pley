@@ -483,7 +483,8 @@
       "mixed": "Tytuły",
       "recommended": "Polecane",
       "library": "Biblioteka",
-      "collections": "Kolekcje"
+      "collections": "Kolekcje",
+      "playlists": "Playlisty"
     },
     "listing": {
       "label": "Pokaż",

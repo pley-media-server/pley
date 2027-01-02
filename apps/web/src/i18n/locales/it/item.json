@@ -432,7 +432,8 @@
     "title": "Playlist",
     "loadError": "Impossibile caricare le tue playlist",
     "empty": "Ancora nessuna playlist",
-    "emptyHint": "Creane una qui, oppure usa “Aggiungi a una playlist” su un film, una serie, un album o un episodio (anche con un clic destro su una locandina)."
+    "emptyHint": "Creane una qui, oppure usa “Aggiungi a una playlist” su un film, una serie, un album o un episodio (anche con un clic destro su una locandina).",
+    "emptyMusicHint": "Creane una qui, oppure usa “Aggiungi a una playlist” su un artista, un album o un brano."
   },
   "book": {
     "kind": "Audiolibro",

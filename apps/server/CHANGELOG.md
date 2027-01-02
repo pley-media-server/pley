@@ -13,6 +13,7 @@ describes how they are made.
 
 - A music library's Recommended tab goes by what you play, with new picks each
   day: Jump Back In, Rediscover, Because You Played and Not Played Yet.
+- A music library has a Playlists tab in the web app, with your music playlists.
 
 ## [0.2.3] - 2027-01-02
 

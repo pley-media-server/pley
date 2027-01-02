@@ -447,7 +447,8 @@
     "title": "Playlisty",
     "loadError": "Nie udało się wczytać playlist",
     "empty": "Nie ma jeszcze playlist",
-    "emptyHint": "Utwórz ją tutaj albo użyj opcji „Dodaj do playlisty” przy filmie, serialu, albumie lub odcinku (także po kliknięciu plakatu prawym przyciskiem myszy)."
+    "emptyHint": "Utwórz ją tutaj albo użyj opcji „Dodaj do playlisty” przy filmie, serialu, albumie lub odcinku (także po kliknięciu plakatu prawym przyciskiem myszy).",
+    "emptyMusicHint": "Utwórz ją tutaj albo użyj opcji „Dodaj do playlisty” przy wykonawcy, albumie lub utworze."
   },
   "book": {
     "kind": "Audiobook",

@@ -479,7 +479,8 @@
       "mixed": "İçerikler",
       "recommended": "Önerilenler",
       "library": "Kütüphane",
-      "collections": "Koleksiyonlar"
+      "collections": "Koleksiyonlar",
+      "playlists": "Çalma listeleri"
     },
     "listing": {
       "label": "Göster",

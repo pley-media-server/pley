@@ -1,23 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
-import { ListMusic, ListPlus, Plus } from "lucide-react";
-import { errorMessage } from "@/api/client";
-import { usePlaylists, type Playlist } from "@/api/lists";
-import { PlaylistArt } from "@/components/lists/PlaylistArt";
-import { CardSkeleton } from "@/components/cards";
-import { Button, EmptyState } from "@/components/ui";
-import { t as translate } from "@/i18n";
-import { formatDuration } from "@/lib/format";
-import { useDocumentTitle, useElementWidth } from "@/lib/hooks";
+import { useNavigate } from "react-router";
+import { ListMusic, Plus } from "lucide-react";
+import { usePlaylists } from "@/api/lists";
+import { Button } from "@/components/ui";
+import { useDocumentTitle } from "@/lib/hooks";
 import { PlaylistFormModal } from "./PlaylistFormModal";
+import { PlaylistGrid } from "./PlaylistGrid";
 import { playlistUrl } from "@/lib/urls";
-
-const CARD_WIDTH = 180;
-
-export function playlistMeta(p: Pick<Playlist, "item_count" | "duration_ms">): string {
-  return [translate("counts.items", { ns: "item", count: p.item_count }), formatDuration(p.duration_ms)].filter(Boolean).join(" · ");
-}
 
 export function PlaylistsPage() {
   const { t } = useTranslation(["item", "common"]);
@@ -25,10 +15,6 @@ export function PlaylistsPage() {
   const navigate = useNavigate();
   const playlists = usePlaylists();
   const [creating, setCreating] = useState(false);
-  const [ref, width] = useElementWidth<HTMLDivElement>();
-  const gap = width > 0 && width < 640 ? 12 : 18;
-  const cols = width > 0 ? Math.max(2, Math.floor((width + gap) / (CARD_WIDTH + gap))) : 6;
-  const colWidth = width > 0 ? (width - gap * (cols - 1)) / cols : CARD_WIDTH;
   const list = playlists.data ?? [];
 
   return (
@@ -47,56 +33,7 @@ export function PlaylistsPage() {
         ) : null}
       </div>
 
-      <div ref={ref}>
-        {playlists.isPending ? (
-          <div
-            className="grid"
-            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, columnGap: gap, rowGap: gap < 18 ? 18 : 26 }}
-          >
-            {Array.from({ length: cols }, (_, i) => (
-              <CardSkeleton key={i} aspect="square" />
-            ))}
-          </div>
-        ) : playlists.isError ? (
-          <EmptyState
-            title={t("playlists.loadError")}
-            description={errorMessage(playlists.error)}
-            action={<Button onClick={() => void playlists.refetch()}>{t("common:actions.retry")}</Button>}
-          />
-        ) : list.length === 0 ? (
-          <EmptyState
-            icon={<ListPlus />}
-            title={t("playlists.empty")}
-            description={t("playlists.emptyHint")}
-            action={
-              <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
-                {t("playlistForm.new")}
-              </Button>
-            }
-          />
-        ) : (
-          <div
-            className="grid"
-            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, columnGap: gap, rowGap: gap < 18 ? 18 : 26 }}
-          >
-            {list.map((p) => (
-              <Link key={p.id} to={playlistUrl(p.id)} className="group/card min-w-0 outline-none">
-                <PlaylistArt
-                  playlist={p}
-                  width={colWidth}
-                  className="w-full transition duration-200 group-hover/card:ring-2 group-hover/card:ring-accent group-focus-visible/card:ring-2 group-focus-visible/card:ring-accent"
-                />
-                <div className="mt-2 px-0.5">
-                  <div className="truncate text-sm font-medium text-fg transition-colors group-hover/card:text-accent" title={p.title}>
-                    {p.title}
-                  </div>
-                  <div className="truncate text-xs text-muted">{playlistMeta(p)}</div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
+      <PlaylistGrid query={playlists} list={list} emptyHint={t("playlists.emptyHint")} onCreate={() => setCreating(true)} />
 
       <PlaylistFormModal
         key={creating ? "open" : "closed"}

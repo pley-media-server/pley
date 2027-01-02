@@ -477,7 +477,8 @@
       "mixed": "作品",
       "recommended": "おすすめ",
       "library": "ライブラリ",
-      "collections": "コレクション"
+      "collections": "コレクション",
+      "playlists": "プレイリスト"
     },
     "listing": {
       "label": "表示",

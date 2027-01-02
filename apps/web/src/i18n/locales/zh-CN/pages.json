@@ -477,7 +477,8 @@
       "mixed": "影片",
       "recommended": "推荐",
       "library": "媒体库",
-      "collections": "合集"
+      "collections": "合集",
+      "playlists": "播放列表"
     },
     "listing": {
       "label": "显示",

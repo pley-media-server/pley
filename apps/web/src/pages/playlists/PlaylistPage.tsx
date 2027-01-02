@@ -23,7 +23,7 @@ import { NotFoundPage } from "../NotFoundPage";
 import { describeSmartFilter } from "@/lib/smartFilter";
 import { MetaLine } from "../item/shared";
 import { PlaylistFormModal } from "./PlaylistFormModal";
-import { playlistMeta } from "./PlaylistsPage";
+import { playlistMeta } from "./PlaylistGrid";
 import { itemUrl, playlistUrl } from "@/lib/urls";
 import { idParam } from "@/lib/ids";
 

@@ -477,7 +477,8 @@
       "mixed": "작품",
       "recommended": "추천",
       "library": "라이브러리",
-      "collections": "컬렉션"
+      "collections": "컬렉션",
+      "playlists": "재생목록"
     },
     "listing": {
       "label": "보기",
