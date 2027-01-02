@@ -12,54 +12,42 @@ describes how they are made.
 ### Added
 
 - Live TV plays HLS channels encrypted with AES-128.
-- The log says when a Plex or Jellyfin tool is refused: what it asked for, its
-  address and its token's name.
-- Italian (`it`) for the server's own words and the web app: hub titles, why
-  a request couldn't be sent, and every page. Pick it on your Account page or
-  in Settings → General, or let Pley follow your device's language.
-- DTS and Dolby TrueHD sound in movies and episodes plays without being
-  converted in browsers that can play it.
+- Italian, on the web and in the server's own words.
+- DTS and Dolby TrueHD sound plays without being converted in browsers that can
+  play it.
+- The log says when a Plex or Jellyfin tool is refused, and what it asked for.
 
 ### Changed
 
-- First scans of more MP4 films, and of MKV films with HE-AAC sound, are faster.
-- When several libraries are scanned, the files of the next are read while the
-  details of the one before are still being fetched.
+- First scans are faster with several libraries, more MP4 films, and MKV films
+  with HE-AAC sound.
 - Details that a scan had yet to fetch when the server stopped are fetched when
-  it starts again, rather than by the next scan.
+  it starts again.
 - The Blacklight theme is now called Eclipse.
 
 ### Fixed
 
 - A show whose folders have different names, such as `Show (2022)` and `Show`,
-  is listed once when both are matched to the same title. A folder whose name
-  doesn't fit that title, such as `Show (2003)` for a show from 1978 or
-  `Show Shorts`, stays a show of its own until its name fits or has the show's id.
+  is listed once. A folder that doesn't fit the title, such as `Show (UK)` or
+  `Show Shorts`, stays a show of its own.
 - On Linux and NAS systems, Pley no longer watches folders that scans skip, such
-  as Synology's `@eaDir` and recycle bins, so large libraries are less likely to
-  reach the system's limit on watched folders.
-- Changes in those folders, such as a NAS making thumbnails, no longer delay
-  finding new files.
-- Editing a library no longer warns that the limit on watched folders is reached
-  when it isn't.
-- Without FFmpeg, or once it is uninstalled, the log says so once instead of
-  repeating "spawning ffprobe" for every file of each scan, and
-  Settings → Troubleshooting shows that it is missing.
-- Tools that read a Jellyfin server's libraries, such as Reviewarr, find
-  Pley's with a token that may see everyone's activity.
-- Albums and audiobooks without a cover show the one inside their files, even
-  when it couldn't be read at first or was added later.
-- Skipping or resuming far into some MP4 movies no longer stops playback on
-  iPhone, iPad, Mac and Apple TV, and in some Jellyfin apps.
+  as recycle bins, so large libraries reach the system's limit less often and
+  new files are found sooner.
+- Editing a library no longer warns of that limit when it isn't reached.
+- Without FFmpeg, the log says so once, and Settings → Troubleshooting shows
+  that it is missing.
+- Tools for Jellyfin, such as Reviewarr, find Pley's libraries with a token that
+  may see everyone's activity.
+- Albums and audiobooks without a cover show the one inside their files, and
+  covers that failed to download come with a later scan.
+- Skipping far into some MP4 movies no longer stops playback on Apple devices
+  and in some Jellyfin apps.
 - Subtitles, NFO files and pictures with accents in their names are found beside
   videos copied from a Mac.
 - Skipping to the last seconds of a converted MPEG-TS recording shows its
-  picture: it could play only the sound.
-- Album and audiobook covers found online no longer go missing at random. An
-  album or book left without one gets it at a later scan, without a Refresh.
-- On the web, a video whose picture the browser can't decode no longer freezes
-  while only its sound is converted: Pley converts the picture too, or says that
-  it can't play.
+  picture.
+- On the web, a video whose picture the browser can't decode is converted, or
+  Pley says that it can't play, instead of freezing.
 
 ## [0.2.2] - 2027-01-01
 
