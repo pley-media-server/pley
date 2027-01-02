@@ -24,9 +24,10 @@ use pley_transcoder_api::{
 use crate::devices::{qsv_device, vaapi_device};
 use crate::ffmpeg::Ffmpeg;
 use crate::fmp4::DoviConfig;
+use crate::probe::CLOCK_JUMPS_MS;
 use crate::share::Share;
 use crate::tsedit::Edits;
-use crate::util::{MEDIA_INPUT_OPTIONS, input_arg, input_options, secs};
+use crate::util::{MEDIA_INPUT_OPTIONS, input_arg, input_options, secs, signed_secs};
 
 pub const DEFAULT_SEGMENT_SECONDS: f64 = 4.0;
 /// Most segments a job may have. Its layout, segment states and playlist grow
@@ -1113,6 +1114,9 @@ pub struct Plan {
     /// Whether a seek in the file goes by its picture's times alone, as it
     /// has no index: past the picture's end it lands anywhere.
     pub seeks_by_picture: bool,
+    /// A process near the file's end reads from before where it starts, as
+    /// the picture has no keyframe soon after that ([`Self::near_the_end`]).
+    pub reads_back: bool,
 }
 
 /// Where a film ends. The container says how long the longest of its tracks
@@ -2038,6 +2042,7 @@ impl Plan {
             still: None,
             decode_delay_ms: 0,
             seeks_by_picture: timestamps_jump(media),
+            reads_back: false,
             audio,
         };
         if let Some(end) = held {
@@ -2141,6 +2146,24 @@ impl Plan {
     /// end: its last stays.
     pub fn holds(&self, start: u32) -> bool {
         self.held_from.is_some_and(|from| start >= from)
+    }
+
+    /// How much earlier a process that converts the video from `start` on
+    /// reads a file without an index, which a seek lands anywhere in. There,
+    /// the picture starts at the next keyframe, and there may be none left
+    /// near its end: nothing would be decoded.
+    fn back_to_a_keyframe_ms(&self, start: u32) -> i64 {
+        let near = self.near_the_end(start).filter(|_| self.reads_back);
+        near.map_or(0, |(apart_ms, _)| apart_ms.min(self.boundaries[start as usize]))
+    }
+
+    /// Where the picture may have no keyframe left to start at from `start`
+    /// on: how far apart they may be, and when it ends (ms).
+    pub fn near_the_end(&self, start: u32) -> Option<(i64, i64)> {
+        let converts = |v: &&VideoOut| !v.copy && self.seeks_by_picture && start > 0 && !self.holds(start);
+        let apart_ms = keyframes_apart_ms(self.video.as_ref().filter(converts)?);
+        let ends_ms = *self.held_from.map_or(self.boundaries.last(), |from| self.boundaries.get(from as usize))?;
+        (ends_ms - self.boundaries[start as usize] < apart_ms).then_some((apart_ms, ends_ms))
     }
 
     /// Whether a process that starts at segment `n` makes silence, as its
@@ -3066,7 +3089,14 @@ impl Plan {
         } else {
             throttle(&mut a);
         }
-        if seek_ms > 0 && read_on.is_none() {
+        let back_ms = self.back_to_a_keyframe_ms(start);
+        if back_ms > 0 {
+            // FFmpeg leaves out what comes before 0, picture and sound, and
+            // mustn't take that for a jump of the file's times.
+            let jump = ((back_ms + CLOCK_JUMPS_MS) / 1000).to_string();
+            a.push_all(["-dts_delta_threshold", &jump, "-max_error_rate", "1"]);
+            a.push_all(["-ss", &secs(seek_ms - back_ms), "-itsoffset", &signed_secs(-back_ms)]);
+        } else if seek_ms > 0 && read_on.is_none() {
             // Converted audio starts at the keyframe like the copied video,
             // instead of at the seek point: no hole where an older process's
             // segment plays into this one's first.
@@ -3185,11 +3215,7 @@ impl Plan {
             let all = stills.a_segment() * i64::from(end - start);
             stays = Some(format!("{times},noise=drop=gte(n\\,{all})"));
         } else if let Some((ends_ms, v)) = picture_ends_ms.zip(self.video.as_ref()) {
-            let before_ms = if self.seeks_by_picture {
-                ((KEYFRAME_FRAMES * 1000.0 / v.frame_rate) as i64).max(LAST_FRAME_UNINDEXED_MS)
-            } else {
-                LAST_FRAME_MS
-            };
+            let before_ms = if self.seeks_by_picture { keyframes_apart_ms(v) } else { LAST_FRAME_MS };
             let from_ms = (ends_ms - before_ms).max(0);
             a.0.extend(decoding);
             if from_ms > 0 {
@@ -3897,11 +3923,6 @@ pub fn sample_aspect_at(num: i64, den: i64) -> Option<(i64, i64)> {
     (n != d).then_some((n, d))
 }
 
-/// [`secs`] of a time that may be before zero.
-fn signed_secs(ms: i64) -> String {
-    if ms < 0 { format!("-{}", secs(-ms)) } else { secs(ms) }
-}
-
 /// Whether FFmpeg sets jumps in this file's timestamps right as it reads
 /// it: it does for the formats that say theirs may jump (MPEG-TS, MPEG-PS
 /// and Ogg, of those Pley reads), recordings and joined files above all.
@@ -3915,6 +3936,11 @@ fn timestamps_jump(media: &MediaInfo) -> bool {
 /// A video stream's frames a second: 24 where it doesn't say, 120 at most.
 fn frame_rate(src: &MediaStream) -> f64 {
     src.frame_rate.filter(|f| f.is_finite() && *f > 0.0).unwrap_or(24.0).min(120.0)
+}
+
+/// Longest from one of a video's keyframes to the next, and some more (ms).
+fn keyframes_apart_ms(v: &VideoOut) -> i64 {
+    ((KEYFRAME_FRAMES * 1000.0 / v.frame_rate) as i64).max(LAST_FRAME_UNINDEXED_MS)
 }
 
 /// How long the encoder holds a frame back between coding and showing it
@@ -4710,6 +4736,43 @@ mod tests {
         assert!(args.contains("libx264") && args.contains("-ss 11.917 -itsoffset -0.083 "), "{args}");
     }
 
+    /// In a file without an index, a seek near the end lands past its last
+    /// keyframe: the file is read from before that on. Further from it, there
+    /// is another to start at.
+    #[test]
+    fn a_seek_near_the_end_of_a_file_without_an_index_goes_back_to_a_keyframe() {
+        let ff = ffmpeg_with(vec![x264()], vec![]);
+        let mut recording = media(DynamicRange::Sdr, None);
+        let film = recording.clone();
+        recording.format_name = Some("mpegts".into());
+        let mut plan = Plan::build(&request(), &recording, &ff, None).unwrap();
+        plan.video.as_mut().unwrap().frame_rate = 25.0;
+        plan.reads_back = true;
+        let back = "-dts_delta_threshold 22 -max_error_rate 1 -ss";
+        for (start, seek) in [(13, "40.000"), (14, "44.000")] {
+            let args = args_string(&plan, start, 15);
+            assert!(args.contains(&format!("{back} {seek} -itsoffset -12.000 ")), "{args}");
+        }
+        let args = args_string(&plan, 12, 15);
+        assert!(args.contains("-ss 48.000") && !args.contains("-itsoffset"), "{args}");
+        assert_eq!((plan.near_the_end(12), plan.near_the_end(13)), (None, Some((12_000, 60_000))));
+        // A picture that ends before the sound: near its own end.
+        let short = Plan { held_from: Some(13), ..plan.clone() };
+        assert_eq!([9, 10, 12, 13].map(|n| short.near_the_end(n)), [None, None, Some((12_000, 52_000)), None]);
+        // One with a keyframe soon after where it starts.
+        let near = Plan { reads_back: false, ..plan.clone() };
+        let args = args_string(&near, 14, 15);
+        assert!(args.contains("-ss 56.000") && !args.contains("-itsoffset"), "{args}");
+        // Keyframes are further apart where there are fewer frames a second.
+        plan.video.as_mut().unwrap().frame_rate = 10.0;
+        let args = args_string(&plan, 12, 15);
+        assert!(args.contains("-dts_delta_threshold 40 -max_error_rate 1 -ss 18.000 -itsoffset -30.000 "), "{args}");
+
+        let plan = Plan { reads_back: true, ..Plan::build(&request(), &film, &ff, None).unwrap() };
+        let args = args_string(&plan, 14, 15);
+        assert!(!args.contains("-itsoffset -12.000"), "{args}");
+    }
+
     /// The sound is read with the video, as it was, where reading the input
     /// twice wouldn't do: an address is asked once at a time, and FFmpeg sets
     /// a jump in an MPEG-TS file's timestamps right for each reading by
@@ -5069,6 +5132,7 @@ mod tests {
             still: None,
             decode_delay_ms: 0,
             seeks_by_picture: false,
+            reads_back: false,
         };
         assert_eq!(plan.segment_for(0), 0);
         assert_eq!(plan.segment_for(3_999), 0);

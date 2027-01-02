@@ -14,7 +14,7 @@ use pley_transcoder_api::{
     Chapter, DolbyVisionLayer, DynamicRange, MediaInfo, MediaStream, StreamKind, is_text_subtitle_codec,
 };
 use serde::Deserialize;
-use tokio::io::AsyncReadExt;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::Semaphore;
 
 use crate::error::ApiError;
@@ -24,7 +24,7 @@ use crate::opening::{FIRST_PACKETS, FirstFrames, Opening, Said};
 use crate::plan::MAX_DURATION_MS;
 use crate::readable::{LOOKS_AT_ONCE, says_unread, why_unread};
 use crate::reader::{Reader, Unsure, follows};
-use crate::util::{file_key, input_arg, input_options, secs};
+use crate::util::{file_key, input_arg, input_options, secs, signed_secs};
 
 const CACHE_ENTRIES: usize = 4096;
 /// Packets read from the start of an MP4 or MOV file with its streams, for
@@ -326,12 +326,93 @@ impl Prober {
         }
         let file = path.to_owned();
         match self.blocking(move || crate::reader::read(&file)).await? {
-            Ok(read) => Some(read),
+            Ok(mut read) => {
+                let unheard = read.0.unheard();
+                // (One run of ffprobe for each takes as long as the file's.)
+                if unheard.len() > MOST_UNHEARD {
+                    tracing::debug!("{}: left to ffprobe: several sounds in HE-AAC", path.display());
+                    return None;
+                }
+                for frame in unheard {
+                    if !self.is_he_aac(&frame).await {
+                        tracing::debug!("{}: left to ffprobe: HE-AAC that it may not call that", path.display());
+                        return None;
+                    }
+                }
+                Some(read)
+            }
             Err(Unsure(why)) => {
                 tracing::debug!("{}: left to ffprobe: {why}", path.display());
                 None
             }
         }
+    }
+
+    /// Whether ffprobe calls `frame`, a file of one frame of AAC, HE-AAC. Not
+    /// of one that it decodes with errors: it then says less of the sound's
+    /// length as well.
+    async fn is_he_aac(&self, frame: &[u8]) -> bool {
+        let mut cmd = self.ff.probe_command();
+        cmd.args(["-v", "error", "-f", "aac", "-show_entries", "stream=profile", "-of", "csv=p=0", "pipe:0"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let said = async {
+            let mut child = cmd.spawn().ok()?;
+            child.stdin.take()?.write_all(frame).await.ok()?;
+            child.wait_with_output().await.ok()
+        };
+        said.await.is_some_and(|output| {
+            output.status.success() && output.stderr.is_empty() && output.stdout.trim_ascii() == b"HE-AAC"
+        })
+    }
+
+    /// Whether the picture `video` of `path`, a file without an index, has a keyframe
+    /// within [`KEYFRAME_SOON_MS`] of where a seek to `from_ms` lands. `None`
+    /// where that couldn't be read.
+    pub async fn keyframe_soon(&self, path: &Path, media: &MediaInfo, video: i64, from_ms: i64) -> Option<bool> {
+        let from = media.start_ms.unwrap_or(0) + from_ms;
+        let part = format!("{}%{}", signed_secs(from), signed_secs(from + KEYFRAME_SOON_MS));
+        let said =
+            self.packets_near_the_end(path, &["-select_streams", &video.to_string()], "packet=flags", &part).await?;
+        Some(said.lines().any(|flags| flags.starts_with('K')))
+    }
+
+    /// Whether the times of `path`, a file without an index, go on without a
+    /// jump ahead that FFmpeg would set right ([`CLOCK_JUMPS_MS`]) in a `part` of it (ms).
+    /// A look at a few packets every [`CLOCK_LOOK_MS`]: in a jump, those found
+    /// are from well before or after what was asked for.
+    pub async fn clock_is_steady(&self, path: &Path, media: &MediaInfo, (from_ms, until_ms): (i64, i64)) -> bool {
+        let start = media.start_ms.unwrap_or(0);
+        let looks: Vec<i64> =
+            (from_ms..until_ms - LAST_LOOK_MS).step_by(CLOCK_LOOK_MS as usize).map(|at| start + at).collect();
+        let intervals: Vec<String> = looks.iter().map(|&at| format!("{}%+#8", signed_secs(at))).collect();
+        let said = self.packets_near_the_end(path, &[], "packet=pts_time", &intervals.join(",")).await;
+        let said = said.unwrap_or_default();
+        let found: Vec<f64> = said.lines().filter_map(|l| l.trim_end_matches(',').parse().ok()).collect();
+        let near = |at: i64| found.iter().any(|t| (t * 1000.0 - at as f64).abs() < (CLOCK_JUMPS_MS / 4) as f64);
+        let steady = !looks.is_empty() && looks.iter().all(|&at| near(at));
+        if !steady {
+            tracing::debug!("{}: its times jump near its end, or couldn't be read", path.display());
+        }
+        steady
+    }
+
+    /// What ffprobe says of the packets in `intervals` of `path`, a look a
+    /// player waits for. `None` where it fails, or takes too long.
+    async fn packets_near_the_end(&self, path: &Path, of: &[&str], show: &str, intervals: &str) -> Option<String> {
+        let mut cmd = self.ff.probe_command();
+        // (Its streams are known: little is read to find them.)
+        cmd.args(["-v", "error", "-probesize", "1000000"])
+            .args(of)
+            .args(["-show_entries", show, "-of", "csv=p=0", "-read_intervals", intervals])
+            .args(input_options(path))
+            .arg(input_arg(path))
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        let output = tokio::time::timeout(LOOK_WAIT, cmd.spawn().ok()?.wait_with_output()).await.ok()?.ok()?;
+        output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
     }
 
     /// What `read`, which waits for a disk, gives. `None` where it failed, or
@@ -811,6 +892,26 @@ fn packets_from(from: i64, part: bool) -> String {
 pub(crate) fn length_read(part: bool) -> i64 {
     if part { TRACK_LOOK_MS + TAIL_MS } else { MAX_DURATION_MS }
 }
+
+/// Most sounds in HE-AAC of a file that isn't left to ffprobe.
+const MOST_UNHEARD: usize = 1;
+
+/// How far apart two times of a file are a jump for FFmpeg (ms).
+pub(crate) const CLOCK_JUMPS_MS: i64 = 10_000;
+
+/// How far apart a file's times are looked at for a jump (ms): one has two
+/// looks in it at least, and one of them is a quarter of it from both ends.
+const CLOCK_LOOK_MS: i64 = 4_000;
+
+/// How close to the file's end its times aren't looked at (ms).
+const LAST_LOOK_MS: i64 = 500;
+
+/// How soon a keyframe after a seek is soon enough to start there (ms).
+const KEYFRAME_SOON_MS: i64 = 2_000;
+
+/// Longest a look at packets near a file's end may take: a player waits for
+/// it. (Not a test, whose machine may stand still for longer.)
+const LOOK_WAIT: Duration = Duration::from_secs(if cfg!(test) { 60 } else { 3 });
 
 /// A file's last packets: where they were looked for, as ffprobe was told,
 /// and when each stream's last ends, as [`Prober::last_packets`] gives it.
@@ -1790,6 +1891,109 @@ mod tests {
             let read = crate::reader::read(&file).map(|(_, info, frames)| frames || info.video().is_none());
             assert_eq!(read.map_err(|Unsure(why)| why), Ok(true), "{name} is left to ffprobe");
             assert_eq!(says(&here, &file, name).await, says(&ffprobes, &file, name).await, "{name}");
+        }
+    }
+
+    /// A file's times are steady near its end where FFmpeg finds no jump to
+    /// set right.
+    #[tokio::test]
+    async fn a_jump_near_a_files_end_is_seen() {
+        let dir = crate::testing::tempdir();
+        if !crate::testing::has_encoder("mpeg2video") {
+            return;
+        }
+        let part = |name: &str, lasts: u32, from: u32| {
+            let path = dir.path().join(name);
+            let made = std::process::Command::new("ffmpeg")
+                .args(["-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=128x72:r=25", "-t"])
+                .args([&lasts.to_string(), "-c:v", "mpeg2video", "-output_ts_offset", &from.to_string()])
+                .args(["-f", "mpegts"])
+                .arg(&path)
+                .status();
+            assert!(made.unwrap().success());
+            std::fs::read(path).unwrap()
+        };
+        let prober = prober_here(false);
+        let first = part("first.ts", 30, 500);
+        for (jump, steady) in [(0, true), (5, true), (11, false), (18, false), (100, false), (7_200, false)] {
+            let film = dir.path().join(format!("jump{jump}.ts"));
+            std::fs::write(&film, [first.clone(), part("then.ts", 8, 530 + jump)].concat()).unwrap();
+            let media = prober.probe(&film).await.unwrap();
+            let ends = media.duration_ms.unwrap();
+            for from in [ends - 24_000, ends - 22_700, ends - 21_100] {
+                let said = prober.clock_is_steady(&film, &media, (from, ends)).await;
+                assert_eq!(said, steady, "a jump of {jump} s, looked for from {from} ms");
+            }
+        }
+        // An MPEG-TS clock starts over after 26.5 hours (95443.7 s).
+        let film = dir.path().join("first.ts");
+        let keyframes = async |media: &MediaInfo| prober.keyframe_soon(&film, media, 0, 22_000).await;
+        part("first.ts", 30, 95_430);
+        let media = prober.probe(&film).await.unwrap();
+        assert!(media.start_ms.unwrap() < 0, "{:?}", media.start_ms);
+        assert!(prober.clock_is_steady(&film, &media, (6_000, 30_000)).await);
+        // (This encoder's are half a second apart.)
+        assert_eq!(keyframes(&media).await, Some(true));
+
+        let media = MediaInfo::default();
+        assert!(!prober.clock_is_steady(&dir.path().join("gone.ts"), &media, (0, 24_000)).await);
+    }
+
+    /// A sound that says it is HE-AAC is only read here where ffprobe hears so
+    /// in its first frame: it names one without SBR, or with damage before it,
+    /// LC.
+    #[tokio::test]
+    async fn he_aac_is_what_ffprobe_hears() {
+        let (here, ffprobes) = (prober_here(true), prober_here(false));
+        if !crate::testing::has_encoder("libx264") || !follows(&here.ff.caps) {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        let film = dir.path().join("film.mkv");
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=128x72:r=24:d=4"])
+            .args(["-f", "lavfi", "-i", "anoisesrc=r=24000:d=4:a=0.1", "-c:v", "libx264", "-pix_fmt", "yuv420p"])
+            .args(["-c:a", "aac", "-ac", "2", "-b:a", "64k"])
+            .arg(&film)
+            .status();
+        assert!(made.unwrap().success());
+        let first = std::process::Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-i"])
+            .arg(&film)
+            .args(["-map", "0:a", "-c", "copy", "-frames:a", "1", "-f", "data", "-"])
+            .output();
+        let first = first.unwrap().stdout;
+        let mut file = std::fs::read(&film).unwrap();
+        let place = |file: &[u8], of: &[u8]| file.windows(of.len()).position(|bytes| bytes == of).unwrap();
+        // The encoder says that there is no SBR: here, that there is.
+        let word = place(&file, b"\x13\x10\x56\xE5\x00") + 4;
+        file[word] = 0x98;
+        // (Its delay is in the other rate: nothing is there instead.)
+        let delay = place(&file, b"\x56\xAA");
+        let size = file[delay + 2];
+        file[delay..delay + 2].copy_from_slice(&[0xEC, size + 1]);
+        // Two silent channels with so many bands, and SBR up to the frame's end.
+        let silence = |bands: u64| {
+            let channel = format!("10000000 0 00 0 {bands:06b} 0 0 0 0");
+            let count = first.len() - 9;
+            assert!((15..=269).contains(&count), "{count}");
+            let sbr = format!("110 1111 {:08b} 1101 {}", count - 14, "0".repeat(count * 8 - 4));
+            let bits = format!("001 0000 0 {channel} {channel} {sbr} 111").replace(' ', "");
+            let byte = |bits: &[u8]| (0..8).fold(0, |byte, n| byte << 1 | u8::from(bits.get(n) == Some(&b'1')));
+            bits.as_bytes().chunks(8).map(byte).collect::<Vec<u8>>()
+        };
+        let at = place(&file, &first);
+        for (frame, name, left) in
+            [(first.clone(), "LC", true), (silence(0), "HE-AAC", false), (silence(63), "LC", true)]
+        {
+            assert_eq!(frame.len(), first.len());
+            file[at..at + frame.len()].copy_from_slice(&frame);
+            let film = dir.path().join(format!("{name}-{left}.mkv"));
+            std::fs::write(&film, &file).unwrap();
+            assert_eq!(here.read_here(&film).await.is_none(), left, "{film:?}");
+            let said = says(&here, &film, name).await;
+            assert_eq!(said, says(&ffprobes, &film, name).await, "{film:?}");
+            assert_eq!(said["info"]["streams"][1]["profile"], name, "{film:?}");
         }
     }
 
