@@ -1140,6 +1140,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       destroyHls();
       // That resets the element, whose own "pause" never comes then.
       setPlaying(false);
+      report("paused");
       recoverFromMediaError(s, code, message, at);
       return;
     }

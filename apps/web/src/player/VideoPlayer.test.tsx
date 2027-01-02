@@ -698,13 +698,14 @@ describe("VideoPlayer with a picture the browser can't decode, copied by the ser
     };
     const fatal = (i: number) => act(() => void hlsInstances[i]?.emit("hlsError", { fatal: true, type: "mediaError", details: "bufferAppendError" }));
     const starts = () => requests.filter((r) => r.method === "POST" && r.path === "/api/playback").map((r) => r.body as { mode: string; start_ms: number });
-    return { fail, fatal, starts };
+    const lastReport = () => requests.filter((r) => r.path === "/api/items/7/progress").at(-1)?.body;
+    return { fail, fatal, starts, lastReport };
   }
   const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
   const cantPlay = "This video can't be played in your browser.";
 
   it("has the picture converted from there, once, then says that it can't play", async () => {
-    const { fail, starts } = await remux({}, [session("t2")]);
+    const { fail, starts, lastReport } = await remux({}, [session("t2")]);
     fail(3);
     // Let go of before it resets the element, or reports the same failure.
     expect(hlsInstances[0]?.calls.at(-1)).toBe("destroy");
@@ -722,6 +723,7 @@ describe("VideoPlayer with a picture the browser can't decode, copied by the ser
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pause" })).not.toBeInTheDocument();
     await settle();
+    expect(lastReport()).toMatchObject({ session_id: "t2", state: "paused" });
     expect(starts()).toHaveLength(2);
   });
 
