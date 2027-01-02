@@ -37,6 +37,12 @@ describes how they are made.
 - Without FFmpeg, or once it is uninstalled, the log says so once instead of
   repeating "spawning ffprobe" for every file of each scan, and
   Settings → Troubleshooting shows that it is missing.
+- Bonus videos in an episode's own folder, such as `Making Of.mkv`, are no longer
+  listed as versions of the episode, nor those in a folder of three episodes,
+  such as `S01E01-02-03`, as versions of the first. The next scan corrects those
+  already in the library.
+- A `season` line in a `.plexmatch` file in an episode's own folder counts again
+  when the folder's name has the episode's number.
 - Tools that read a Jellyfin server's libraries, such as Reviewarr, find
   Pley's with a token that may see everyone's activity.
 - Skipping or resuming far into some MP4 movies no longer stops playback on

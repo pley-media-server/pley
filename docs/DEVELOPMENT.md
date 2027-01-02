@@ -186,7 +186,9 @@ and mixed libraries, whether NFO files are read or not:
   library's folder isn't read. In a mixed library, a folder with such a file is
   a show's, but for a season's folder, which its name says.
 - **What wins**: Fix Match and edits, then `.plexmatch`, then an NFO file's
-  ids, then names. `season` leaves alone a file whose name gives one (`S01E02`).
+  ids, then names. `season` leaves alone a file whose name gives one
+  (`S01E02`). In an episode's own folder, it wins over the one in the folder's
+  name.
 - **Drives**: a show's folders with the same name stay one show when only one
   of them has a file. The folder the show was first found in names it.
 - **Changes** apply at the next scan, to the episodes already there too. What

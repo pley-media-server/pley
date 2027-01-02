@@ -2212,7 +2212,10 @@ impl<'a> Writer<'a> {
             // No number in the name: the title tells the episode apart, so
             // a season's unnumbered episodes never merge into one. Metadata
             // may number it by its title (see `metadata`).
-            None => format!("episode:{season_id}:title:{}", normalize_key(&title)),
+            None => {
+                let of = name.bonus_of.map(|number| format!(":of:{number}")).unwrap_or_default();
+                format!("episode:{season_id}:title:{}{of}", normalize_key(&title))
+            }
         };
         let mut episode = NewItem::new("episode", key, title);
         episode.parent_id = Some(season_id);

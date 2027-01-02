@@ -310,6 +310,68 @@ async fn episodes_their_folders_number_now_keep_their_state() {
     assert_eq!(marked, 0);
 }
 
+/// Bonus material listed as a version of the episode whose folder it is in
+/// (migration 0113) is on its own at the next scan, apart from another
+/// episode's of the same name, and the episode keeps what was watched of it and
+/// has its own file's length again.
+#[tokio::test]
+async fn bonus_material_leaves_the_episode_of_its_folder() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    for (n, size) in [(8, 4096), (9, 5120)] {
+        let folder = format!("tv/Quillon Street/Quillon.Street.S04E0{n}.720p-GRP");
+        file_of_its_own(&app, &format!("{folder}/quillon.40{n}.mkv"), n, size);
+        file_of_its_own(&app, &format!("{folder}/Making Of.mkv"), n + 10, size);
+    }
+    let tv = library(&app, &admin, "TV", "shows", "tv").await;
+    let listed = async || -> Vec<(i64, Option<i64>, String, i64)> {
+        sqlx::query_as(
+            "SELECT s.idx, e.idx, e.title, (SELECT COUNT(*) FROM media_files WHERE item_id = e.id)
+             FROM items e JOIN items s ON s.id = e.parent_id WHERE e.kind = 'episode' ORDER BY e.idx IS NULL, e.idx",
+        )
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap()
+    };
+    let apart = [
+        (4, Some(8), "Episode 8".to_owned(), 1),
+        (4, Some(9), "Episode 9".to_owned(), 1),
+        (4, None, "Making Of".to_owned(), 1),
+        (4, None, "Making Of".to_owned(), 1),
+    ];
+    assert_eq!(listed().await, apart);
+
+    // As a scan before made them: each a version of its episode, which has the
+    // length of the file written last.
+    let id: i64 = sqlx::query_scalar("SELECT id FROM items WHERE kind = 'episode' AND idx = 8")
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    for sql in [
+        "UPDATE media_files SET probed = 1, duration_ms = CASE WHEN path LIKE '%Making Of%' THEN 600000 ELSE 2600000 END",
+        "UPDATE media_files SET item_id = (SELECT id FROM items WHERE kind = 'episode'
+         AND idx = CASE WHEN path LIKE '%S04E08%' THEN 8 ELSE 9 END)",
+        "DELETE FROM items WHERE kind = 'episode' AND idx IS NULL",
+        "UPDATE items SET duration_ms = 600000 WHERE kind = 'episode'",
+    ] {
+        sqlx::query(sql).execute(&app.state.db.write).await.unwrap();
+    }
+    progress(&app, &admin, id, 40_000).await;
+    let migration = include_str!("../migrations/0113_bonus_in_episodes_folders.sql");
+    let marked = sqlx::query(migration).execute(&app.state.db.write).await.unwrap();
+    assert_eq!(marked.rows_affected(), 4);
+    rescan(&app, &admin, tv).await;
+
+    assert_eq!(listed().await, apart);
+    assert_eq!(watched(&app, &admin, id).await, (json!(40_000), json!(false), Value::Null));
+    let length: i64 = sqlx::query_scalar("SELECT duration_ms FROM items WHERE id = ?")
+        .bind(id)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(length, 2_600_000);
+}
+
 #[tokio::test]
 async fn a_title_replaced_or_added_again_gets_back_what_was_watched_of_it() {
     let app = TestApp::new().await;

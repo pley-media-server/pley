@@ -745,6 +745,16 @@ mod tests {
     }
 
     #[test]
+    fn a_season_beats_the_folder_that_numbers_a_short_file_name() {
+        let hints = files(&[("/tv/Show", "season: 4"), ("/tv/Show/Show.S01E02.720p-GRP", "season: 2")]);
+        assert_eq!(numbered(&hints, "/tv/Show/Show.S01E02.720p-GRP/grp-102.mkv"), (2, Some(2), None));
+        assert_eq!(numbered(&hints, "/tv/Show/Show.S01E02.720p-GRP/Show E02.mkv"), (2, Some(2), None));
+        // The file's own season, and that of a folder nearer than the line's.
+        assert_eq!(numbered(&hints, "/tv/Show/Show.S01E02.720p-GRP/Show.S03E02.mkv"), (3, Some(2), None));
+        assert_eq!(numbered(&hints, "/tv/Show/Show.S01E03.720p-GRP/grp-103.mkv"), (1, Some(3), None));
+    }
+
+    #[test]
     fn an_episodes_line_beats_its_name_and_the_nearest_file_counts() {
         let hints = files(&[
             ("/tv/Show", "ep: S02E07: Season 1/Pilot.mkv\nep: SP01: Season 1/S01E05.mkv\nep: 9: Season 1/b.mkv"),
