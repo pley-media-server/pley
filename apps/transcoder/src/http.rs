@@ -777,7 +777,7 @@ mod tests {
         std::fs::write(&input, b"x").unwrap();
         let body = serde_json::json!({"input": input}).to_string();
         let answer = request(addr, "POST", "/v1/conversions", None, Some(body)).await;
-        assert_eq!((answer.status, answer.code()), (500, "ffmpeg_failed".to_owned()), "{}", answer.body);
+        assert_eq!((answer.status, answer.code()), (500, "no_ffmpeg".to_owned()), "{}", answer.body);
     }
 
     #[tokio::test]
@@ -946,6 +946,34 @@ mod tests {
         }
     }
 
+    /// FFmpeg uninstalled while the transcoder runs, or never there: no file
+    /// is at fault, and each request says what is missing, not where.
+    #[tokio::test]
+    async fn without_ffmpeg_a_probe_says_it_is_missing() {
+        let dir = crate::testing::tempdir();
+        let film = dir.path().join("film.avi");
+        std::fs::write(&film, b"film").unwrap();
+        let asked = serde_json::json!({ "path": film }).to_string();
+        for there_at_start in [true, false] {
+            let ff = Ffmpeg {
+                ffmpeg: dir.path().join("no-ffmpeg"),
+                ffprobe: dir.path().join("no-ffprobe"),
+                caps: Capabilities {
+                    ffmpeg_available: there_at_start,
+                    ffprobe_available: there_at_start,
+                    ..Default::default()
+                },
+                segment_times_relative: true,
+            };
+            let addr = serve_with(dir.path(), None, ff).await;
+            for _ in 0..2 {
+                let answer = request(addr, "POST", "/v1/probe", None, Some(asked.clone())).await;
+                assert_eq!((answer.status, answer.code()), (500, "no_ffmpeg".to_owned()), "{}", answer.body);
+                assert!(!answer.body.contains(&*dir.path().file_name().unwrap().to_string_lossy()), "{}", answer.body);
+            }
+        }
+    }
+
     #[tokio::test]
     async fn preview_sheets_go_once_all_have_been_fetched() {
         let dir = crate::testing::tempdir();
@@ -1019,7 +1047,7 @@ mod tests {
         std::fs::write(&input, b"not really a movie").unwrap();
         let job = serde_json::json!({"input": input, "video": {}, "audio": {}}).to_string();
         let answer = request(addr, "POST", "/v1/jobs", None, Some(job)).await;
-        assert_eq!((answer.status, answer.code()), (500, "ffmpeg_failed".to_owned()));
+        assert_eq!((answer.status, answer.code()), (500, "no_ffmpeg".to_owned()));
         let jobs = request(addr, "GET", "/v1/jobs", None, None).await;
         assert_eq!(jobs.body, "[]", "nothing was left behind");
     }

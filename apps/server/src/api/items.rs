@@ -749,14 +749,15 @@ async fn find_cover(state: &AppState, album_id: i64, lock: OwnedMutexGuard<()>) 
     // otherwise never be kept.
     let state = state.clone();
     tokio::spawn(async move {
-        let kept = match read_cover(&state, &files).await {
-            Some((bytes, ext)) => keep_cover(&state, album_id, poster, &bytes, ext).await.map(Some),
-            None => Ok(None),
+        let (kept, tried) = match read_cover(&state, &files).await {
+            Ok(Some((bytes, ext))) => (keep_cover(&state, album_id, poster, &bytes, ext).await.map(Some), true),
+            Ok(None) => (Ok(None), true),
+            Err(NoFfmpeg) => (Ok(None), false),
         };
         if let Err(err) = &kept {
             tracing::warn!("could not keep the cover of album {album_id}: {err}");
         }
-        if !matches!(kept, Ok(Some(_))) && state.transcoder.is_available() {
+        if tried && !matches!(kept, Ok(Some(_))) && state.transcoder.is_available() {
             state.images.cover_failed(album_id, version, tries);
         }
         drop((lock, turn));
@@ -791,29 +792,35 @@ async fn keep_cover(
     state.store.path(&blob).ok_or_else(|| AppError::not_found("no artwork"))
 }
 
+/// Covers can't be read for want of FFmpeg, which says nothing of the files:
+/// they are read as soon as it is installed.
+struct NoFfmpeg;
+
 /// The first cover that can be read from `files`, and its extension.
-async fn read_cover(state: &AppState, files: &[String]) -> Option<(Bytes, &'static str)> {
+async fn read_cover(state: &AppState, files: &[String]) -> Result<Option<(Bytes, &'static str)>, NoFfmpeg> {
     /// More than the transcoder takes to answer: a share that hangs may hold
     /// up the look at the file before it is asked.
     const MOST: Duration = Duration::from_secs(75);
     for path in files {
         let Ok(answer) = tokio::time::timeout(MOST, state.transcoder.cover(path)).await else {
             tracing::warn!("could not read the cover in {path}: its disk doesn't answer");
-            return None;
+            return Ok(None);
         };
         match answer {
             Ok((bytes, _)) => match crate::store::picture_ext(&bytes) {
-                Some(ext) => return Some((bytes, ext)),
+                Some(ext) => return Ok(Some((bytes, ext))),
                 None => tracing::warn!("the cover in {path} is in a format Pley doesn't show"),
             },
+            // (The transcoder has said so in the log, once.)
+            Err(err) if err.is_no_ffmpeg() => return Err(NoFfmpeg),
             Err(err) => {
                 tracing::warn!("could not read the cover in {path}: {err}");
                 // The others are on the same disk, and would take as long.
                 if err.is_timeout() || !state.transcoder.is_available() {
-                    return None;
+                    return Ok(None);
                 }
             }
         }
     }
-    None
+    Ok(None)
 }

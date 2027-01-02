@@ -89,6 +89,13 @@ impl TranscoderError {
             TranscoderError::Unavailable(_) => false,
         }
     }
+
+    /// FFmpeg isn't on the transcoder's computer, which the transcoder says
+    /// once in the log: nothing that asks for one file after another is to
+    /// say it again for each.
+    pub fn is_no_ffmpeg(&self) -> bool {
+        matches!(self, TranscoderError::Api { code, .. } if code == "no_ffmpeg")
+    }
 }
 
 /// Refuses `path`, a file the transcoder is to read, when it is a link that
@@ -144,6 +151,7 @@ impl From<TranscoderError> for AppError {
             TranscoderError::Unavailable(_) => {
                 AppError::Unavailable("the transcoder isn't running: try again in a moment".into())
             }
+            TranscoderError::Api { code, message, .. } if code == "no_ffmpeg" => AppError::NoFfmpeg(message),
             TranscoderError::Api { status: 404, message, .. } => AppError::NotFound(message),
             TranscoderError::Api { status: 400, message, .. } => AppError::BadRequest(message),
             TranscoderError::Api { status: 503, message, .. } => AppError::Unavailable(message),
@@ -1121,6 +1129,11 @@ mod tests {
             AppError::BadRequest(m) => assert!(m.contains("damaged") && !m.contains("/films"), "{m}"),
             other => panic!("{other:?}"),
         }
+        // FFmpeg missing is nothing to log for each file asked for, and isn't
+        // "try again in a moment", which a player would.
+        let missing = failed("no_ffmpeg");
+        assert!(matches!(missing, AppError::NoFfmpeg(_)));
+        assert_eq!(axum::response::IntoResponse::into_response(missing).status(), 500);
         // One that can't be read just now, or an FFmpeg that failed, is the server's.
         for code in ["internal", "ffmpeg_failed"] {
             assert!(matches!(failed(code), AppError::Internal(_)), "{code}");

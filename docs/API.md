@@ -211,6 +211,7 @@ Go by the status and the `code`: `message` is for people, and its words change.
 | `session_stopped` | `410` | the playback session was [stopped from elsewhere](#stopping-a-stream); the body also has `"error": "session_stopped"`, and `message` is what the person who stopped it wrote, or `null` |
 | `too_many_requests` | `429` | attempt limits, below |
 | `internal` | `500` | |
+| `no_ffmpeg` | `500` | what was asked for needs FFmpeg, which is missing; files that play as they are still do |
 | `not_implemented` | `501` | |
 | `unavailable` | `503` | |
 

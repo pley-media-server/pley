@@ -34,10 +34,17 @@ describes how they are made.
   finding new files.
 - Editing a library no longer warns that the limit on watched folders is reached
   when it isn't.
+- Without FFmpeg, or once it is uninstalled, the log says so once instead of
+  repeating "spawning ffprobe" for every file of each scan, and
+  Settings → Troubleshooting shows that it is missing.
 - Tools that read a Jellyfin server's libraries, such as Reviewarr, find
   Pley's with a token that may see everyone's activity.
 - Albums and audiobooks without a cover show the one inside their files, even
   when it couldn't be read at first or was added later.
+- Skipping or resuming far into some MP4 movies no longer stops playback on
+  iPhone, iPad, Mac and Apple TV, and in some Jellyfin apps.
+- Subtitles, NFO files and pictures with accents in their names are found beside
+  videos copied from a Mac.
 - Skipping to the last seconds of a converted MPEG-TS recording shows its
   picture: it could play only the sound.
 - Album and audiobook covers found online no longer go missing at random.

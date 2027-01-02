@@ -130,7 +130,8 @@ Errors are `{"code": "...", "message": "..."}`:
 | 404 | `not_found` | unknown file, or segment out of range |
 | 500 | `ffmpeg_failed` | FFmpeg or FFprobe could not process the file. A probe answers it only for a file that reads: one that can't be read just now is `internal`, and worth another try |
 | 500 | `unreadable_file` | a new job's file reads, but FFprobe makes nothing of it: it is damaged, or holds no media |
-| 500 | `internal` | anything else (FFprobe could not be started, say) |
+| 500 | `no_ffmpeg` | FFmpeg or FFprobe isn't installed, or was uninstalled since the transcoder started. The log says so once, not for each request |
+| 500 | `internal` | anything else (a file that can't be read just now, say) |
 | 503 | `busy` | every transcode slot is in use, or the transcoder is shutting down |
 | 504 | `timeout` | the operation took too long (a segment not ready in 45 s, say) |
 
@@ -228,6 +229,7 @@ before using what it names:
 | `amf_upload` | FFmpeg uploads AMF's frames to the AMD GPU ([AMF on Windows](#amf-on-windows)) |
 | `h264_metadata` | FFmpeg has the `h264_metadata` bitstream filter, which writes the color primaries `h264_amf` and the sample aspect ratio `h264_rkmpp` leave out |
 | `hevc_metadata` | FFmpeg has the `hevc_metadata` bitstream filter, which writes the sample aspect ratio `hevc_rkmpp` leaves out |
+| `movie_timescale` | FFmpeg's MP4 muxer takes `-movie_timescale` (FFmpeg 5 and later): every process of an fMP4 job writes the same init with it, however late it starts ([fMP4 segments](#fmp4-segments)) |
 | `keyframes_alone` | FFmpeg shows every keyframe of H.264 and HEVC when it decodes only those, an open GOP's too (pley-ffmpeg 9.1, patch 1012), as a start-up test found: seek previews need it to read an open-GOP Matroska film through its Cues ([Media](#media)) |
 | `rockchip_chip_unknown` | Rockchip's MPP can't read the device tree it tells the chip by, which a container hides: it has H.264 and none of HEVC, VP9 or AV1 ([Rockchip](#rockchip)) |
 | `subtitle_burn_image`, `subtitle_burn_text` | picture and text subtitles can be burned in |
@@ -860,6 +862,11 @@ Apple's players take HEVC, HDR and Dolby Vision this way, and not in MPEG-TS.
     HEVC's first keyframe is often decoded less long before than its others.
     The fragments of a process that says something else than `init.mp4` are
     moved to what that says: each frame is still shown at its time.
+
+  The movie's own times are in milliseconds (`-movie_timescale 1000`,
+  capability `movie_timescale`). FFmpeg 9 would take a unit that every
+  track's times fit in, 1,536,000 a second for 24 frames a second with 48 kHz
+  sound, and a process starting 23 minutes in would write longer boxes.
 
   A process that writes another init fails, and `init.mp4` stays as it was;
   failing twice at the same segment returns the error. Processes started

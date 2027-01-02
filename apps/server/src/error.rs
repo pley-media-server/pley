@@ -43,6 +43,10 @@ pub enum AppError {
     /// it): `501`, as opposed to `503`'s "not now".
     #[error("{0}")]
     NotImplemented(String),
+    /// FFmpeg is missing: `500`, as a player takes `503` for a server that is
+    /// back in a moment, and may give up a film that plays without FFmpeg.
+    #[error("{0}")]
+    NoFfmpeg(String),
     #[error("{0}")]
     TooManyRequests(String),
     /// The second step of a sign-in is missing or wrong (see `crate::two_step`).
@@ -113,6 +117,7 @@ impl AppError {
             Self::Unavailable(m) => Self::Unavailable(m.clone()),
             Self::StreamsFull(pool, m) => Self::StreamsFull(*pool, m.clone()),
             Self::NotImplemented(m) => Self::NotImplemented(m.clone()),
+            Self::NoFfmpeg(m) => Self::NoFfmpeg(m.clone()),
             Self::TooManyRequests(m) => Self::TooManyRequests(m.clone()),
             Self::TwoStep(m) => Self::TwoStep(m.clone()),
             Self::TwoStepSetup(m, s) => Self::TwoStepSetup(m.clone(), s.clone()),
@@ -136,6 +141,7 @@ impl AppError {
             Self::ConflictAs(code, _) => (StatusCode::CONFLICT, *code),
             Self::Unavailable(_) | Self::StreamsFull(..) => (StatusCode::SERVICE_UNAVAILABLE, "unavailable"),
             Self::NotImplemented(_) => (StatusCode::NOT_IMPLEMENTED, "not_implemented"),
+            Self::NoFfmpeg(_) => (StatusCode::INTERNAL_SERVER_ERROR, "no_ffmpeg"),
             Self::TooManyRequests(_) => (StatusCode::TOO_MANY_REQUESTS, "too_many_requests"),
             Self::TwoStep(_) => (StatusCode::UNAUTHORIZED, "two_step"),
             Self::TwoStepSetup(..) => (StatusCode::UNAUTHORIZED, "two_step_setup"),

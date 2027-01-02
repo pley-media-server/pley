@@ -8,7 +8,7 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, bail};
+use anyhow::Context;
 use parking_lot::Mutex;
 use pley_transcoder_api::{
     Chapter, DolbyVisionLayer, DynamicRange, MediaInfo, MediaStream, StreamKind, is_text_subtitle_codec,
@@ -18,7 +18,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::Semaphore;
 
 use crate::error::ApiError;
-use crate::ffmpeg::Ffmpeg;
+use crate::ffmpeg::{Ffmpeg, NotInstalled};
 use crate::metrics::Metrics;
 use crate::opening::{FIRST_PACKETS, FirstFrames, Opening, Said};
 use crate::plan::MAX_DURATION_MS;
@@ -204,7 +204,7 @@ impl Prober {
         let Some(Rejected(message)) = err.downcast_ref::<Rejected>() else {
             return match err.downcast_ref::<tokio::time::error::Elapsed>() {
                 Some(_) => ApiError::Timeout(format!("{err:#}")),
-                None => ApiError::Internal(err),
+                None => err.into(),
             };
         };
         // An address isn't a file to look at.
@@ -249,7 +249,7 @@ impl Prober {
     /// ([`crate::reader`]), and by ffprobe otherwise.
     async fn run_probe(&self, path: &Path, urgent: bool) -> anyhow::Result<MediaInfo> {
         if !self.ff.caps.ffprobe_available {
-            bail!("ffprobe is not available");
+            return Err(NotInstalled("ffprobe".into()).into());
         }
         let limit = if urgent { TAIL_WAIT_PLAYER } else { TAIL_WAIT };
         // A playback waits for no more than it ever did: a file on a slow
@@ -442,7 +442,7 @@ impl Prober {
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        let child = cmd.spawn().context("spawning ffprobe")?;
+        let child = crate::ffmpeg::start(&mut cmd)?;
         let output =
             tokio::time::timeout(PROBE_WAIT, child.wait_with_output()).await.context("ffprobe timed out")??;
         if !output.status.success() {
@@ -2186,7 +2186,7 @@ mod tests {
         // Nor is ffprobe that doesn't start the file's fault.
         let mut none = prober("x");
         Arc::get_mut(&mut none.ff).unwrap().ffprobe = dir.path().join("no-ffprobe");
-        assert!(matches!(answer(&none, &movie).await, ApiError::Internal(_)));
+        assert!(matches!(answer(&none, &movie).await, ApiError::NoFfmpeg(_)));
     }
 
     /// A prober that runs the ffprobe on the PATH.

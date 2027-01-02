@@ -86,6 +86,7 @@ impl From<AppError> for JfError {
             AppError::Unavailable(m)
             | AppError::StreamsFull(_, m)
             | AppError::TooManyRequests(m)
+            | AppError::NoFfmpeg(m)
             | AppError::NotImplemented(m) => JfError::Unavailable(m),
             AppError::Internal(e) => JfError::Internal(e),
         }

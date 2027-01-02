@@ -26,7 +26,7 @@ use tokio::time::Instant;
 
 use crate::adaptive::AUTO;
 use crate::error::{ApiError, ApiResult};
-use crate::ffmpeg::Ffmpeg;
+use crate::ffmpeg::{Ffmpeg, NotInstalled};
 use crate::job::Slots;
 use crate::plan::{ArgsContext, MAX_DURATION_MS, Plan};
 use crate::probe::Prober;
@@ -117,7 +117,7 @@ impl Conversions {
     /// for it already. A failed one is tried again.
     pub async fn create(self: &Arc<Self>, req: JobRequest) -> ApiResult<ConversionStatus> {
         if !self.ff.caps.ffmpeg_available {
-            return Err(ApiError::Failed("ffmpeg is not available on the transcoder host".into()));
+            return Err(ApiError::NoFfmpeg(NotInstalled("ffmpeg".into())));
         }
         // An address ([`crate::source`]) names the version of its media itself.
         let (size, modified_ms) = match tokio::fs::metadata(&req.input).await {
@@ -388,7 +388,7 @@ impl Conversions {
             // A file for later: never at the cost of a playback.
             background_priority(&mut cmd);
             cmd.args(&args).current_dir(&self.dir).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
-            let mut child = cmd.spawn().context("failed to start ffmpeg")?;
+            let mut child = crate::ffmpeg::start(&mut cmd)?;
             let stderr = child.stderr.take().ok_or_else(|| anyhow!("ffmpeg's error output is unavailable"))?;
             let tail = Arc::new(Mutex::new(VecDeque::new()));
             let reader = tokio::spawn(read_progress(stderr, duration_ms, tail.clone(), conversion.clone()));

@@ -2017,7 +2017,7 @@ const CAPTURE_DRAIN_WAIT: Duration = Duration::from_secs(2);
 pub(crate) async fn run_capture(mut cmd: tokio::process::Command, timeout: Duration) -> ApiResult<(Vec<u8>, String)> {
     cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     crate::util::ProcessTree::prepare(&mut cmd);
-    let mut child = cmd.spawn().map_err(|e| ApiError::Internal(anyhow::anyhow!("failed to start ffmpeg: {e}")))?;
+    let mut child = crate::ffmpeg::start(&mut cmd)?;
     // Whatever ends this (a stop below, or the caller giving up) ends what
     // FFmpeg started too.
     let mut tree = crate::util::ProcessTree::of(&child);
@@ -3898,7 +3898,7 @@ Hi
         }
         // One just small enough goes to FFmpeg, its charset told from its start.
         std::fs::File::options().write(true).open(&sup).unwrap().set_len(MAX_SUBTITLE_FILE).unwrap();
-        assert!(matches!(extractor.subtitle(&name, None).await, Err(ApiError::Internal(_))));
+        assert!(matches!(extractor.subtitle(&name, None).await, Err(ApiError::NoFfmpeg(_))));
         assert_eq!(read_head(&sup, CHARSET_SAMPLE).await.unwrap().len(), CHARSET_SAMPLE);
     }
 }

@@ -26,6 +26,8 @@ struct Stand {
     covers_time_out: AtomicBool,
     /// FFmpeg makes nothing of the covers.
     covers_fail: AtomicBool,
+    /// FFmpeg isn't installed.
+    no_ffmpeg: AtomicBool,
     /// Files can't be probed for now.
     probes_fail: AtomicBool,
     /// Covers asked for.
@@ -101,6 +103,9 @@ async fn start_transcoder(stand: Arc<Stand>) -> String {
                 reading.reading.fetch_sub(1, Ordering::SeqCst);
                 if !std::path::Path::new(&req.path).is_file() {
                     return failure(StatusCode::NOT_FOUND, "not_found");
+                }
+                if reading.no_ffmpeg.load(Ordering::SeqCst) {
+                    return failure(StatusCode::INTERNAL_SERVER_ERROR, "no_ffmpeg");
                 }
                 if reading.covers_time_out.load(Ordering::SeqCst) {
                     return failure(StatusCode::GATEWAY_TIMEOUT, "timeout");
@@ -197,6 +202,25 @@ async fn a_cover_that_could_not_be_read_is_read_later() {
     assert!(shown(&app, &token, album).await);
     assert!(shown(&app, &token, album).await);
     assert_eq!(stand.asked(), 1, "kept once read");
+}
+
+/// Without FFmpeg no file is at fault: covers are shown as soon as it is
+/// installed, with no scan and no wait.
+#[tokio::test]
+async fn covers_are_shown_once_ffmpeg_is_installed() {
+    let stand = Arc::new(Stand::default());
+    let (app, token) = app(&stand).await;
+    track(&app, "Behind the Lines", true);
+    track(&app, "Duchess", true);
+    app.library(&token, "Music", "music", "music").await;
+    let album = duke(&app).await;
+
+    stand.no_ffmpeg.store(true, Ordering::SeqCst);
+    assert!(!shown(&app, &token, album).await);
+    assert_eq!(stand.asked(), 1, "the other file needs it as well");
+
+    stand.no_ffmpeg.store(false, Ordering::SeqCst);
+    assert!(shown(&app, &token, album).await);
 }
 
 /// A file gone since the scan doesn't keep the others' cover from being shown.
