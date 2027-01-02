@@ -28,7 +28,7 @@ use pley_transcoder_api::ts::{PACKET as TS_PACKET, SYNC as TS_SYNC, payload as t
 
 use super::mpegts::{self, ADTS_AAC, AUDIO_STREAM_ID, Packet, SECOND, TIME_MASK, crc32};
 use super::{MediaPlaylist, NO_SEGMENTS, Segment, Segments, Tuner, Unread};
-use super::{get_text, media_playlist};
+use super::{aes, get_text, media_playlist};
 
 /// The most of an audio segment read: a few seconds of AAC are tens of
 /// kilobytes.
@@ -310,6 +310,8 @@ impl Rendition {
                     if !std::mem::replace(&mut self.said_unread, true) {
                         tracing::warn!(channel = tuner.channel_id, "a live channel's separate audio has a gap: {why}");
                     }
+                    // Another key may be at the address of one kept.
+                    self.segments.keys = aes::Keys::default();
                     self.read(&segment);
                     self.failures = 0;
                 }
@@ -835,6 +837,34 @@ mod tests {
         assert_eq!(sound[0].data, adts(3, &[1; 25]));
         assert_eq!(sound[1].data, adts(3, &[2; 10]));
         assert_eq!(requests.load(Ordering::Relaxed), 1);
+    }
+
+    #[tokio::test]
+    async fn another_key_at_the_same_address_is_fetched_after_a_gap() {
+        use super::super::tests::{channel_of, encrypt};
+        use axum::routing::get;
+        use std::sync::atomic::{AtomicU8, Ordering};
+
+        let fetched = std::sync::Arc::new(AtomicU8::new(0));
+        let provider = axum::Router::new()
+            .route(
+                "/list.m3u8",
+                get(|| async {
+                    "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:10\n#EXT-X-KEY:METHOD=AES-128,URI=\"key\"\n\
+                     #EXTINF:2,\na.aac\n#EXTINF:2,\nb.aac\n#EXTINF:2,\nc.aac\n"
+                }),
+            )
+            .route("/key", get(move || async move { vec![fetched.fetch_add(1, Ordering::Relaxed); 16] }))
+            .route("/a.aac", get(|| async { encrypt([0; 16], 10, adts(3, &[1; 25])) }))
+            .route("/b.aac", get(|| async { encrypt([1; 16], 11, adts(3, &[2; 10])) }))
+            .route("/c.aac", get(|| async { encrypt([1; 16], 12, adts(3, &[3; 10])) }));
+        let (url, tuner) = channel_of(provider, "/list.m3u8").await;
+        let mut rendition = Rendition::new(url);
+        let http = reqwest::Client::new();
+        let by = Instant::now() + PLAYLIST_WAIT;
+        rendition.refresh(&tuner, &http, by).await;
+        let sound = rendition.take(&tuner, &http, at(10, 1), 6.0, by).await;
+        assert_eq!(sound.iter().map(|s| &s.data).collect::<Vec<_>>(), [&adts(3, &[1; 25]), &adts(3, &[3; 10])]);
     }
 
     #[test]
