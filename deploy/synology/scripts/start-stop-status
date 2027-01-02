@@ -17,9 +17,7 @@ say() {
 }
 
 # SynoCommunity's FFmpeg, the newest package installed: the package carries
-# none of its own (deploy/synology/README.md says why). Without one, where the
-# newest would be, which Pley then says is missing: DSM has an old ffmpeg of its
-# own on the PATH, which Pley can't use.
+# none of its own (deploy/synology/README.md says why).
 ffmpeg_dir() {
     for pkg in ffmpeg8 ffmpeg7; do
         dir="/var/packages/$pkg/target/bin"
@@ -28,7 +26,6 @@ ffmpeg_dir() {
             return 0
         fi
     done
-    echo /var/packages/ffmpeg8/target/bin
     return 1
 }
 
@@ -44,14 +41,16 @@ start() {
     mkdir -p "$pkg_var/logs"
     export HOME="$pkg_var"
     export PLEY_DATA_DIR="$pkg_var"
-    note=""
     # pley.toml in the data folder may name an FFmpeg; an option on the
     # command line or in the environment would override it.
     if ! grep -q '^[[:space:]]*ffmpeg[[:space:]]*=' "$config_file" 2>/dev/null; then
-        dir=$(ffmpeg_dir) ||
-            note="Without FFmpeg, Pley plays files only as they are. To convert them too, install FFmpeg 8 from SynoCommunity's package source (https://packages.synocommunity.com), then stop Pley and run it again."
-        export PLEY_FFMPEG="$dir/ffmpeg"
-        export PLEY_FFPROBE="$dir/ffprobe"
+        if dir=$(ffmpeg_dir); then
+            export PLEY_FFMPEG="$dir/ffmpeg"
+            export PLEY_FFPROBE="$dir/ffprobe"
+        else
+            say "Pley needs FFmpeg. Install ffmpeg7 (or ffmpeg8) from SynoCommunity's package source, then start Pley again."
+            return 1
+        fi
     fi
 
     # Lines the log had before this start, so only this start's are read.
@@ -78,9 +77,7 @@ start() {
     done
     link=$(printf '%s\n' "$started" | sed -n 's/.*open \(http[^ ]*setup?code=[^ ]*\).*/\1/p' | head -n 1)
     if [ -n "$link" ]; then
-        say "Pley isn't set up yet. Open $(reachable "$link") to create the administrator account; the setup code is also in $log_file.${note:+ $note}"
-    elif [ -n "$note" ]; then
-        say "$note"
+        say "Pley isn't set up yet. Open $(reachable "$link") to create the administrator account; the setup code is also in $log_file."
     fi
     return 0
 }

@@ -18,8 +18,7 @@ describes how they are made.
   in Settings → General, or let Pley follow your device's language.
 - Pley runs without FFmpeg, for devices that play your files as they are: MKV,
   MP4, FLAC and MP3 files are read, and `.srt` subtitles shown, without it.
-  The Synology package installs and starts without it too. Converting, seek
-  previews and pictures taken from your files still need it.
+  Converting, seek previews and pictures taken from your files still need it.
 
 ### Changed
 

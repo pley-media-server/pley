@@ -97,9 +97,8 @@ Pley](../reference/configuration.md#convert-on-another-computer).
 ## Without FFmpeg
 
 Pley converts with FFmpeg, which comes with it on Windows, on a Mac and in Docker,
-and which you install yourself on Linux and Synology. Without it, Pley still plays
-files as they are. That suits a small NAS whose TVs and phones play everything you
-have.
+and which you install yourself on Linux. Without it, Pley still plays files as they
+are. That's enough if your TVs and phones play everything you have.
 
 These need FFmpeg:
 
