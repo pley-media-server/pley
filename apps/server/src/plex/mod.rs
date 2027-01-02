@@ -479,6 +479,7 @@ impl From<AppError> for PlexError {
             AppError::Unavailable(m)
             | AppError::StreamsFull(_, m)
             | AppError::TooManyRequests(m)
+            | AppError::NoFfmpeg(m)
             | AppError::NotImplemented(m) => PlexError::Unavailable(m),
             AppError::Internal(e) => PlexError::Internal(e),
         }

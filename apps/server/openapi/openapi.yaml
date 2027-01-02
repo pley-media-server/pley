@@ -283,6 +283,7 @@ components:
             - `conflict` (`409`): what is there now stands in the way
             - `too_many_requests` (`429`): too many tries, or a limit is reached
             - `internal` (`500`): the server failed, and its log says why
+            - `no_ffmpeg` (`500`): what was asked for needs FFmpeg, which is missing
             - `not_implemented` (`501`): this server can't do it
             - `unavailable` (`503`): not now, so try again later
         message:
