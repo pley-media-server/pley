@@ -18,6 +18,9 @@ On a computer, the player stays at the bottom while you browse, and **Queue**
 shows what comes next. Reloading the page empties the queue. In a phone's browser,
 the player has no queue or seek bar.
 
+In a browser and the desktop app, your keyboard's media keys go to the next and the
+previous song, and your system's media controls show what plays.
+
 ## Play a playlist
 
 [Your playlists](lists.md#make-a-playlist) are under **Playlists**. Open one and

@@ -479,7 +479,8 @@
       "mixed": "Titel",
       "recommended": "Empfohlen",
       "library": "Mediathek",
-      "collections": "Sammlungen"
+      "collections": "Sammlungen",
+      "playlists": "Playlists"
     },
     "listing": {
       "label": "Anzeigen",
@@ -553,6 +554,8 @@
     "emptyHint": "Pley hat noch keine Medien gefunden. Prüfe die Ordner der Mediathek und scanne erneut.",
     "scanStarted": "Scan gestartet",
     "scan": "Mediathek scannen",
+    "rediscover_one": "{{count}} Titel gehört, zuletzt im {{month}}",
+    "rediscover_other": "{{count}} Titel gehört, zuletzt im {{month}}",
     "cantLoadRecommendations": "Empfehlungen konnten nicht geladen werden",
     "nothingToRecommend": "Noch nichts zu empfehlen",
     "nothingToRecommendHint": "Empfehlungen erscheinen, sobald die Mediathek ein paar Titel hat.",

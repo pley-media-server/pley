@@ -44,6 +44,7 @@ import { deviceFields } from "@/lib/castReceiver";
 import { cn } from "@/lib/cn";
 import { episodeLabel, fileResolution, formatBitrate, formatClock, streamLabel } from "@/lib/format";
 import { loadHls } from "@/lib/hls";
+import { claimMediaSession } from "@/lib/mediaSession";
 import { playingHere } from "@/lib/playingHere";
 import { warmStream } from "./prepare";
 import { useDocumentTitle, useLocalStorage } from "@/lib/hooks";
@@ -652,9 +653,11 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     });
   });
 
-  // Pause any music when a video starts.
+  // Pause any music when a video starts, and keep the media keys from it:
+  // its next song would start over the picture.
   useEffect(() => {
     audioPlayer?.pause();
+    return claimMediaSession().release;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

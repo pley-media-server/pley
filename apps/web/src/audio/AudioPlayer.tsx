@@ -10,6 +10,8 @@ import { t } from "@/i18n";
 import { audioCaps, canPlayNativeHls, whyNoStreams } from "@/lib/caps";
 import { deviceFields } from "@/lib/castReceiver";
 import { loadHls } from "@/lib/hls";
+import { posterCandidates, sizedImage } from "@/lib/images";
+import { claimMediaSession, type MediaClaim } from "@/lib/mediaSession";
 import { playingHere } from "@/lib/playingHere";
 import { getStored, writeStorage } from "@/lib/hooks";
 import {
@@ -90,6 +92,16 @@ interface Session {
   positionMs: number;
   /** No longer this tab's (the remote lists it again as another device's, if it is still there). */
   leave: () => void;
+}
+
+/** What the browser says of a track: its title, artist, album and cover. */
+function metadataOf(track: ItemSummary): MediaMetadataInit {
+  return {
+    title: track.title,
+    artist: track.grandparent_title ?? "",
+    album: track.parent_title ?? "",
+    artwork: posterCandidates(track).flatMap((url) => sizedImage(url, 512) ?? []).map((src) => ({ src })),
+  };
 }
 
 /** Report the final position of `s` and release it on the server. */
@@ -646,6 +658,31 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       }
     });
   }, [next, prev, seek, report]);
+
+  // The system's media controls and the keyboard's media keys, while there
+  // is a queue. A key goes to the song after or before, and not at all where
+  // there is none; an audiobook's next part is hours away, so it has no keys.
+  const claimRef = useRef<MediaClaim | null>(null);
+  const queued = current !== null;
+  useEffect(() => {
+    if (!queued) return;
+    const claim = claimMediaSession();
+    claimRef.current = claim;
+    return () => {
+      claimRef.current = null;
+      claim.release();
+    };
+  }, [queued]);
+  const hasNext = !book && index + 1 < queue.length;
+  const hasPrev = !book && index > 0;
+  useEffect(() => {
+    if (!current) return;
+    claimRef.current?.set({
+      metadata: metadataOf(current),
+      next: hasNext ? next : null,
+      previous: hasPrev ? () => void prev() : null,
+    });
+  }, [current, hasNext, hasPrev, next, prev]);
 
   const skipBy = useCallback(
     (seconds: number) => {

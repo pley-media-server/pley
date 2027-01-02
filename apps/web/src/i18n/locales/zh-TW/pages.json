@@ -477,7 +477,8 @@
       "mixed": "影片",
       "recommended": "推薦",
       "library": "媒體庫",
-      "collections": "合集"
+      "collections": "合集",
+      "playlists": "播放清單"
     },
     "listing": {
       "label": "顯示",
@@ -540,6 +541,7 @@
     "emptyHint": "Pley 尚未找到任何媒體。請檢查媒體庫資料夾，然後重新掃描。",
     "scanStarted": "掃描已開始",
     "scan": "掃描媒體庫",
+    "rediscover_other": "歌曲播放 {{count}} 次，上次是 {{month}}",
     "cantLoadRecommendations": "載入推薦失敗",
     "nothingToRecommend": "暫無可推薦內容",
     "nothingToRecommendHint": "媒體庫中有內容後才會顯示推薦。",

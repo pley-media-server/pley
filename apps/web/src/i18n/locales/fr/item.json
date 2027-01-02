@@ -432,7 +432,8 @@
     "title": "Playlists",
     "loadError": "Impossible de charger vos playlists",
     "empty": "Aucune playlist pour l’instant",
-    "emptyHint": "Créez-en une ici, ou utilisez « Ajouter à une playlist » sur un film, une série, un album ou un épisode (aussi d’un clic droit sur une affiche)."
+    "emptyHint": "Créez-en une ici, ou utilisez « Ajouter à une playlist » sur un film, une série, un album ou un épisode (aussi d’un clic droit sur une affiche).",
+    "emptyMusicHint": "Créez-en une ici, ou utilisez « Ajouter à une playlist » sur un artiste, un album ou un titre."
   },
   "book": {
     "kind": "Livre audio",

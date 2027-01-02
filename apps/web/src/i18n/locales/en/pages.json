@@ -479,7 +479,8 @@
       "mixed": "Titles",
       "recommended": "Recommended",
       "library": "Library",
-      "collections": "Collections"
+      "collections": "Collections",
+      "playlists": "Playlists"
     },
     "listing": {
       "label": "Show",
@@ -553,6 +554,8 @@
     "emptyHint": "Pley didn't find any media yet. Check the library folders, then scan again.",
     "scanStarted": "Scan started",
     "scan": "Scan library",
+    "rediscover_one": "{{count}} song play, the last in {{month}}",
+    "rediscover_other": "{{count}} song plays, the last in {{month}}",
     "cantLoadRecommendations": "Couldn't load recommendations",
     "nothingToRecommend": "Nothing to recommend yet",
     "nothingToRecommendHint": "Recommendations appear once the library has some items.",

@@ -483,7 +483,8 @@
       "mixed": "Tytuły",
       "recommended": "Polecane",
       "library": "Biblioteka",
-      "collections": "Kolekcje"
+      "collections": "Kolekcje",
+      "playlists": "Playlisty"
     },
     "listing": {
       "label": "Pokaż",
@@ -579,6 +580,10 @@
     "emptyHint": "Nie znaleziono jeszcze żadnych multimediów. Sprawdź foldery biblioteki i zeskanuj ją ponownie.",
     "scanStarted": "Rozpoczęto skanowanie",
     "scan": "Skanuj bibliotekę",
+    "rediscover_one": "{{count}} odtworzenie, ostatnio: {{month}}",
+    "rediscover_few": "{{count}} odtworzenia, ostatnio: {{month}}",
+    "rediscover_many": "{{count}} odtworzeń, ostatnio: {{month}}",
+    "rediscover_other": "{{count}} odtworzenia, ostatnio: {{month}}",
     "cantLoadRecommendations": "Nie udało się wczytać polecanych",
     "nothingToRecommend": "Nie ma jeszcze czego polecić",
     "nothingToRecommendHint": "Polecane pojawią się, gdy w bibliotece będzie kilka pozycji.",

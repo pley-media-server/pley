@@ -477,7 +477,8 @@
       "mixed": "作品",
       "recommended": "おすすめ",
       "library": "ライブラリ",
-      "collections": "コレクション"
+      "collections": "コレクション",
+      "playlists": "プレイリスト"
     },
     "listing": {
       "label": "表示",
@@ -540,6 +541,7 @@
     "emptyHint": "Pleyはまだメディアを見つけていません。ライブラリのフォルダーを確認して、もう一度スキャンしてください。",
     "scanStarted": "スキャンを開始しました",
     "scan": "ライブラリをスキャン",
+    "rediscover_other": "再生回数{{count}}回、最後に聴いたのは{{month}}",
     "cantLoadRecommendations": "おすすめを読み込めませんでした",
     "nothingToRecommend": "まだおすすめはありません",
     "nothingToRecommendHint": "ライブラリに作品が入ると、おすすめが表示されます。",

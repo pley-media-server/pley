@@ -13,16 +13,18 @@ import { LibraryIcon } from "@/components/Sidebar";
 import { useToast } from "@/components/Toast";
 import { Button, EmptyState, IconButton, Select } from "@/components/ui";
 import { NotFoundPage } from "./NotFoundPage";
+import { JumpBackIn, Rediscover } from "./MusicRows";
 import { SaveFiltersModal } from "./SaveFiltersModal";
 import { CollectionsTab } from "./collections/CollectionsTab";
 import { RecommendedRowsModal } from "./collections/RowsModal";
+import { PlaylistsTab } from "./playlists/PlaylistsTab";
 import type { CardAspect } from "@/components/cards";
 import { cn } from "@/lib/cn";
 import { RANGE_FILTER_LABELS, rangeFilterOf, RESOLUTION_LABELS, resolutionOf } from "@/lib/format";
 import { smartFilterOf } from "@/lib/smartFilter";
 import { useDocumentTitle, useLocalStorage } from "@/lib/hooks";
 import { idParam } from "@/lib/ids";
-import { keepTab, keepView, leftTab, leftView, tabOf, tabStorageKey, viewOf, viewStorageKey, withTab, withView } from "@/lib/libraryView";
+import { keepTab, keepView, leftTab, leftView, tabOf, tabStorageKey, viewOf, viewStorageKey, withTab, withView, type LibraryTab as LibraryTabName } from "@/lib/libraryView";
 
 const SORTS_BY_KIND: Record<LibraryKind, LibrarySort[]> = {
   movies: ["title", "year", "added", "rating", "user_rating", "release", "duration", "last_played", "bitrate"],
@@ -31,6 +33,13 @@ const SORTS_BY_KIND: Record<LibraryKind, LibrarySort[]> = {
   audiobooks: ["title", "year", "added", "user_rating", "duration", "last_played"],
 };
 const ALBUM_SORTS: LibrarySort[] = ["title", "year", "added", "user_rating", "last_played"];
+
+const TABS_BY_KIND: Record<LibraryKind, LibraryTabName[]> = {
+  movies: ["recommended", "library", "collections"],
+  shows: ["recommended", "library", "collections"],
+  music: ["recommended", "library", "playlists"],
+  audiobooks: ["recommended", "library"],
+};
 
 /** What a music library's Library tab lists (`list` in its address): its artists, or all its albums. */
 type MusicListing = "artists" | "albums";
@@ -46,7 +55,10 @@ export function LibraryPage() {
   const lib = useLibrary(libId);
   const user = useAuth();
   const [params, setParams] = useSearchParams();
-  const tab = tabOf(params);
+  const asked = tabOf(params);
+  const kind = lib.data?.kind ?? "movies";
+  // A tab this kind of library doesn't have shows its Library; until the kind is known, the one asked for stands.
+  const tab = lib.data && !TABS_BY_KIND[kind].includes(asked) ? "library" : asked;
   useDocumentTitle(lib.data?.name);
 
   // Opened without a tab, sort or filters in its address (from the sidebar),
@@ -78,8 +90,6 @@ export function LibraryPage() {
   if (!Number.isFinite(libId)) return <NotFoundPage />;
   if (lib.isSuccess && !lib.data) return <NotFoundPage />;
 
-  const kind = lib.data?.kind ?? "movies";
-
   return (
     <div className="pb-12">
       <div className="flex flex-wrap items-end justify-between gap-4 px-4 pb-1 pt-6 sm:px-8">
@@ -92,10 +102,7 @@ export function LibraryPage() {
           </div>
         </div>
         <div className="flex max-w-full overflow-x-auto rounded-lg bg-surface-2 p-1" role="tablist">
-          {(kind === "music" || kind === "audiobooks"
-            ? (["recommended", "library"] as const)
-            : (["recommended", "library", "collections"] as const)
-          ).map((name) => (
+          {TABS_BY_KIND[kind].map((name) => (
             <button
               key={name}
               type="button"
@@ -116,7 +123,9 @@ export function LibraryPage() {
       {kind === "movies" || lib.data?.mixed ? <TmdbKeyNotice className="mx-4 mt-4 sm:mx-8" /> : null}
       {tab === "recommended" ? (
         <RecommendedTab libraryId={libId} kind={kind} />
-      ) : tab === "collections" && kind !== "music" && kind !== "audiobooks" ? (
+      ) : tab === "playlists" ? (
+        <PlaylistsTab libraryId={libId} />
+      ) : tab === "collections" ? (
         <CollectionsTab libraryId={libId} kind={kind} mixed={lib.data?.mixed} />
       ) : (
         <LibraryTab
@@ -180,9 +189,15 @@ function RecommendedTab({ libraryId, kind }: { libraryId: number; kind: LibraryK
     <div className={arrange ? "pt-4" : "pt-6"}>
       {arrange}
       <div className={cn("space-y-10", arrange && "pt-2")}>
-        {visible.map((hub) => (
-          <HubRow key={hub.key} hub={hub} />
-        ))}
+        {visible.map((hub) =>
+          hub.key.startsWith("recently_played") ? (
+            <JumpBackIn key={hub.key} hub={hub} />
+          ) : hub.key.startsWith("rediscover") ? (
+            <Rediscover key={hub.key} hub={hub} />
+          ) : (
+            <HubRow key={hub.key} hub={hub} />
+          ),
+        )}
       </div>
     </div>
   );

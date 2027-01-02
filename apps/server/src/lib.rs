@@ -45,6 +45,7 @@ pub mod labels;
 pub mod languages;
 pub mod library;
 pub mod library_cover;
+pub mod listening;
 pub mod listing;
 pub mod livetv;
 pub mod logging;

@@ -417,7 +417,8 @@
     "title": "Çalma listeleri",
     "loadError": "Çalma listeleriniz yüklenemedi",
     "empty": "Henüz çalma listesi yok",
-    "emptyHint": "Burada bir tane oluşturun ya da bir film, dizi, albüm veya bölümde “Çalma listesine ekle”yi kullanın (bir afişe sağ tıkladığınızda da çıkar)."
+    "emptyHint": "Burada bir tane oluşturun ya da bir film, dizi, albüm veya bölümde “Çalma listesine ekle”yi kullanın (bir afişe sağ tıkladığınızda da çıkar).",
+    "emptyMusicHint": "Burada bir tane oluşturun ya da bir sanatçı, albüm veya şarkıda “Çalma listesine ekle”yi kullanın."
   },
   "book": {
     "kind": "Sesli kitap",

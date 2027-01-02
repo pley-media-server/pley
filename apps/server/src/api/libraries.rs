@@ -853,21 +853,31 @@ pub async fn hubs(
     let mut hubs = match kind {
         // Music and audiobooks have no collections: their rows are
         // built in.
-        LibraryKind::Music | LibraryKind::Audiobooks => {
-            let (continuing, added) = tokio::try_join!(
-                async {
-                    match kind {
-                        LibraryKind::Audiobooks => catalog::continue_listening(db, user.id, Some(lib.id), 20).await,
-                        _ => Ok(Vec::new()),
-                    }
-                },
+        LibraryKind::Music => {
+            let (heard, added) = tokio::try_join!(
+                crate::listening::rows(db, user.id, lib.id, crate::util::now()),
                 catalog::recently_added(db, user.id, &lib, crate::rows::ROW_SIZE as i64),
             )?;
-            let added_title =
-                if kind == LibraryKind::Music { "hubs.recentlyAddedAlbums" } else { "hubs.recentlyAddedBooks" };
+            let mut hubs = vec![
+                hub("recently_played", "hubs.jumpBackIn", heard.recent),
+                hub("rediscover", "hubs.rediscover", heard.rediscover),
+            ];
+            if let Some((artist, albums)) = heard.because {
+                let title = i18n::t_with(language, "hubs.becauseYouPlayed", &[("artist", &artist)]);
+                hubs.push(Hub { title, ..hub("because_you_played", "hubs.becauseYouPlayed", albums) });
+            }
+            hubs.push(hub("not_played", "hubs.notPlayedYet", heard.unplayed));
+            hubs.push(hub("recently_added", "hubs.recentlyAddedAlbums", added));
+            hubs
+        }
+        LibraryKind::Audiobooks => {
+            let (continuing, added) = tokio::try_join!(
+                catalog::continue_listening(db, user.id, Some(lib.id), 20),
+                catalog::recently_added(db, user.id, &lib, crate::rows::ROW_SIZE as i64),
+            )?;
             vec![
                 hub("continue_listening", "hubs.continueListening", continuing),
-                hub("recently_added", added_title, added),
+                hub("recently_added", "hubs.recentlyAddedBooks", added),
             ]
         }
         // Movies and TV: Continue Watching, then the collections that are

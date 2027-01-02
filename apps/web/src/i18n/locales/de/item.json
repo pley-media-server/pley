@@ -417,7 +417,8 @@
     "title": "Playlists",
     "loadError": "Deine Playlists konnten nicht geladen werden",
     "empty": "Noch keine Playlists",
-    "emptyHint": "Erstelle hier eine, oder nutze „Zur Playlist hinzufügen“ bei einem Film, einer Serie, einem Album oder einer Folge (auch per Rechtsklick auf ein Poster)."
+    "emptyHint": "Erstelle hier eine, oder nutze „Zur Playlist hinzufügen“ bei einem Film, einer Serie, einem Album oder einer Folge (auch per Rechtsklick auf ein Poster).",
+    "emptyMusicHint": "Erstelle hier eine, oder nutze „Zur Playlist hinzufügen“ bei einem Künstler, einem Album oder einem Titel."
   },
   "book": {
     "kind": "Hörbuch",

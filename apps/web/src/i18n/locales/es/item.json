@@ -432,7 +432,8 @@
     "title": "Listas de reproducción",
     "loadError": "No se pudieron cargar tus listas de reproducción",
     "empty": "Aún no hay listas de reproducción",
-    "emptyHint": "Crea una aquí o usa “Añadir a una lista de reproducción” en una película, serie, álbum o episodio (también con clic derecho en un póster)."
+    "emptyHint": "Crea una aquí o usa “Añadir a una lista de reproducción” en una película, serie, álbum o episodio (también con clic derecho en un póster).",
+    "emptyMusicHint": "Crea una aquí o usa “Añadir a una lista de reproducción” en un artista, álbum o canción."
   },
   "book": {
     "kind": "Audiolibro",

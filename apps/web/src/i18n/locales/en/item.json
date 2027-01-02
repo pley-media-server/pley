@@ -417,7 +417,8 @@
     "title": "Playlists",
     "loadError": "Couldn't load your playlists",
     "empty": "No playlists yet",
-    "emptyHint": "Make one here, or use “Add to playlist” on a movie, show, album or episode (also when right-clicking a poster)."
+    "emptyHint": "Make one here, or use “Add to playlist” on a movie, show, album or episode (also when right-clicking a poster).",
+    "emptyMusicHint": "Make one here, or use “Add to playlist” on an artist, album or song."
   },
   "book": {
     "kind": "Audiobook",
