@@ -310,6 +310,60 @@ async fn episodes_their_folders_number_now_keep_their_state() {
     assert_eq!(marked, 0);
 }
 
+/// Episodes listed by their names before a part numbered them (migration
+/// 0115) go where they belong at the next scan.
+#[tokio::test]
+async fn episodes_named_as_parts_now_keep_their_state() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let folder = "tv/Quillon Street/Quillon.Street";
+    file_of_its_own(&app, &format!("{folder}.S01E01.720p-GRP/quillon.street.s01e01.mkv"), 1, 4096);
+    file_of_its_own(&app, &format!("{folder}.Part.2.720p-GRP/quillon.street.part.2.mkv"), 2, 4096);
+    file_of_its_own(&app, &format!("{folder}.Pt.IV.720p-GRP/quillon.street.pt.iv.mkv"), 3, 4096);
+    file_of_its_own(&app, &format!("{folder}.The.Ferry.Pt2-GRP/quillon.street.the.ferry.pt2.mkv"), 4, 4096);
+    let tv = library(&app, &admin, "TV", "shows", "tv").await;
+    let episodes = async || -> Vec<(Option<i64>, i64)> {
+        sqlx::query_as("SELECT idx, id FROM items WHERE kind = 'episode' ORDER BY idx IS NULL, idx")
+            .fetch_all(&app.state.db.read)
+            .await
+            .unwrap()
+    };
+    let numbers = |found: &[(Option<i64>, i64)]| found.iter().map(|&(number, _)| number).collect::<Vec<_>>();
+    let found = episodes().await;
+    assert_eq!(numbers(&found), [Some(1), Some(2), Some(4), None]);
+
+    // As a scan before made them.
+    for (&(_, id), name) in found[1..3].iter().zip(["part 2", "pt iv"]) {
+        sqlx::query(
+            "UPDATE items SET idx = NULL, title = ?1, key = 'episode:' || parent_id || ':title:' || ?1 WHERE id = ?2",
+        )
+        .bind(name)
+        .bind(id)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    }
+    for (_, id) in &found[1..] {
+        progress(&app, &admin, *id, 40_000).await;
+    }
+    sqlx::query("UPDATE media_files SET probed = 1").execute(&app.state.db.write).await.unwrap();
+    let migration = include_str!("../migrations/0115_episodes_named_as_parts.sql");
+    let marked = sqlx::query(migration).execute(&app.state.db.write).await.unwrap();
+    assert_eq!(marked.rows_affected(), 3);
+    rescan(&app, &admin, tv).await;
+
+    let found = episodes().await;
+    assert_eq!(numbers(&found), [Some(1), Some(2), Some(4), None]);
+    for (_, id) in &found[1..] {
+        assert_eq!(watched(&app, &admin, *id).await, (json!(40_000), json!(false), Value::Null));
+    }
+    let marked: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM media_files WHERE hinted IS NOT NULL")
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(marked, 0);
+}
+
 #[tokio::test]
 async fn a_title_replaced_or_added_again_gets_back_what_was_watched_of_it() {
     let app = TestApp::new().await;

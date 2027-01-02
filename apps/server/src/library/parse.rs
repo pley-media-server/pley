@@ -100,6 +100,16 @@ static TAGS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[[^\]]*\]|\{[^}]*\
 /// A name, then a number at the end or before ` - Title` (`Monster 01v2`).
 static NAME_NUMBER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(.+?)[ ._-]+(\d{1,4})(?:v\d+)?(?:\s+-\s+(.+))?$").unwrap());
+/// A part's number in digits or Roman numerals, right after a show's name and
+/// its year (`Part05`, `2008 Pt IV`, `Part 1 of 6`).
+static PART_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)^[^\p{L}\p{N}]*(?:(?:19|20)\d{2}[ -]+)?(?:part|pt)[ -]*(?:(\d{1,2})|(x{0,3}(?:ix|iv|v?i{1,3}|v)|x{1,3}))(?: of \d{1,2})?(?:[ -]+(.*))?$",
+    )
+    .unwrap()
+});
+/// A number of its own, not a picture's size (`1080p`).
+static STARTS_WITH_NUMBER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d{1,3}(?:v\d+)?(?:[ -]|$)").unwrap());
 static SEASON_DIR: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(?:season|series|staffel|saison|temporada|stagione|seizoen|sezon|s)[ ._-]*(\d{1,4})\b").unwrap()
 });
@@ -634,12 +644,20 @@ pub(super) fn parse_hinted_episode(path: &Path, root: &Path, hint: Option<&FileH
         // `(Group) Monster 01v2 (x264)`: the show's own name, then the number.
         episode = Some(number);
         rest = after;
+    } else if let Some((number, after)) = folder_show.as_deref().and_then(|show| part_after_show(&stem, show)) {
+        episode = Some(number);
+        rest = after;
     } else if let Some(c) = LEADING_NUMBER.captures(clean_stem.trim()) {
         let trimmed = clean_stem.trim();
         let m = c.get(0).unwrap();
         episode = c[1].parse().ok();
         rest = trimmed[m.end()..].to_owned();
         leading = true;
+    } else if let Some((number, after)) =
+        folder_show.as_deref().and_then(|show| folders_part(&stem, dirs.last()?, show))
+    {
+        episode = Some(number);
+        rest = after;
     }
 
     // Season and episode run together (`104 - Title` for 1x04, `1012` for
@@ -752,6 +770,39 @@ fn number_after_show(stem: &str, show: &str) -> Option<(i32, String)> {
     }
     let number: i32 = c[2].parse().ok()?;
     (!(1900..=2099).contains(&number)).then(|| (number, c.get(3).map(|t| t.as_str().to_owned()).unwrap_or_default()))
+}
+
+/// The episode number in a name made of the show's name and a part
+/// (`Planet.Part05.720p`), with what follows it. A part after any other words
+/// is half an episode or a special (`Planet.The.Ferry.Pt2`), and one before
+/// another number is a season or the first of several (`Planet Part 2 05`).
+fn part_after_show(name: &str, show: &str) -> Option<(i32, String)> {
+    let bare = spaces(&TAGS.replace_all(name, " "));
+    let c = PART_NUMBER.captures(&bare[prefix_end(&bare, show)?..])?;
+    let after = c.get(3).map(|t| t.as_str()).unwrap_or_default();
+    let number = match c.get(1) {
+        Some(digits) => digits.as_str().parse().ok()?,
+        None => roman(&c[2]),
+    };
+    (number > 0 && !STARTS_WITH_NUMBER.is_match(after)).then(|| (number, after.to_owned()))
+}
+
+/// [`part_after_show`] of a file's own `folder`, for a short file name that
+/// has the number too (`Planet.Part05.720p-GROUP/grp-pl05.mkv`): other files
+/// in such a folder may be episodes of their own.
+fn folders_part(stem: &str, folder: &str, show: &str) -> Option<(i32, String)> {
+    part_after_show(folder, show)
+        .filter(|(number, _)| stem.split(|c: char| !c.is_ascii_digit()).any(|n| n.parse() == Ok(*number)))
+}
+
+/// The value of a Roman numeral made of `i`, `v` and `x`.
+fn roman(numeral: &str) -> i32 {
+    let values = numeral.chars().map(|c| match c.to_ascii_lowercase() {
+        'x' => 10,
+        'v' => 5,
+        _ => 1,
+    });
+    values.rev().fold((0, 0), |(sum, last), n| (if n < last { sum - n } else { sum + n }, n)).0
 }
 
 fn tag<'a>(tags: &'a BTreeMap<String, String>, keys: &[&str]) -> Option<&'a str> {
@@ -1495,6 +1546,66 @@ pub(crate) mod tests {
         assert_eq!((e.season, e.episode, e.title), (1, Some(12), None));
         let e = episode("Frieren/[Group] Frieren - 12v2 [GRP].mkv");
         assert_eq!((e.episode, e.title), (Some(12), None));
+    }
+
+    #[test]
+    fn a_part_after_the_shows_name_numbers_an_episode() {
+        for (file, number, title) in [
+            ("Paper.Lanterns.Part05.720p.HDDVD.x264-GRP", 5, None),
+            ("paper.lanterns.part.5.proper.720p.hdtv.x264-grp", 5, None),
+            ("Paper.Lanterns.Pt.I.720p.HDTV.x264-GRP", 1, None),
+            ("paper_lanterns_pt_iv.720p-grp", 4, None),
+            ("Paper.Lanterns.Pt.V.iNTERNAL.720p.HDTV.x264-GRP", 5, None),
+            ("Paper.Lanterns.Pt.IX.1080p.WEB-DL", 9, None),
+            ("Paper Lanterns - Part XIV", 14, None),
+            ("Paper Lanterns (2008) Part 3", 3, None),
+            ("Paper.Lanterns.2008.Part.3.720p", 3, None),
+            ("Paper.Lanterns.Part.2.of.6.The.Ferry.720p", 2, Some("The Ferry")),
+            ("Paper Lanterns - Part 2 - The Ferry", 2, Some("The Ferry")),
+        ] {
+            let e = episode(&format!("Paper Lanterns/{file}.mkv"));
+            assert_eq!((e.season, e.episode, e.title.as_deref()), (1, Some(number), title), "{file}");
+        }
+        let e = episode("Paper Lanterns/Season 2/Paper Lanterns Part 3.mkv");
+        assert_eq!((e.season, e.episode), (2, Some(3)));
+
+        // A short file name takes its folder's part when it has the number too.
+        let e = episode("Paper.Lanterns/Paper.Lanterns.Part05.720p-GRP/grp-pl05.mkv");
+        assert_eq!((e.season, e.episode), (1, Some(5)));
+        for file in ["The Ferry", "The Lighthouse"] {
+            let e = episode(&format!("Paper Lanterns/Paper Lanterns Part 2/{file}.mkv"));
+            assert_eq!((e.episode, e.title.as_deref()), (None, Some(file)));
+        }
+
+        let e = episode("Paper Lanterns/Paper Lanterns Part 2/12 - Part 2.mkv");
+        assert_eq!(e.episode, Some(12));
+
+        // Halves of an episode, a special, several parts in a file, and a word.
+        for file in [
+            "Paper.Lanterns.The.Ferry.Pt2.DVDRip.XviD-GRP",
+            "Paper.Lanterns.Miniseries.2003.Part.1.720p.HDDVD.x264-GRP",
+            "Paper Lanterns Part 1-2",
+            "Paper Lanterns Part 2 05",
+            "Paper Lanterns Part 0",
+            "Paper Lanterns Partings",
+            "Paper Lanterns Pt Visit",
+            "Paper.Lanterns.Part.720p",
+        ] {
+            assert_eq!(episode(&format!("Paper Lanterns/{file}.mkv")).episode, None, "{file}");
+        }
+
+        // A number that says more, and a part in the show's own name.
+        for (file, season, number) in [
+            ("Paper Lanterns/Paper.Lanterns.S02E05.Part.2", 2, 5),
+            ("Paper Lanterns/Paper Lanterns Part 2 - 05", 1, 5),
+            ("Paper Lanterns/Paper Lanterns Part 2 E05", 1, 5),
+            ("24/24.Part.3", 1, 3),
+            ("Paper Lanterns Part 2/Paper Lanterns Part 2 03", 1, 3),
+            ("Paper Lanterns Part 2/Paper Lanterns Part 2 Part 3", 1, 3),
+        ] {
+            let e = episode(&format!("{file}.mkv"));
+            assert_eq!((e.season, e.episode), (season, Some(number)), "{file}");
+        }
     }
 
     #[test]

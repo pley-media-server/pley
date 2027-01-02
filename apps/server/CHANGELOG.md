@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Episodes numbered as parts right after the show's name, such as `Show.Part05.mkv`
+  and `Show.Pt.IV.mkv`, get that number.
+
 ## [0.2.3] - 2027-01-02
 
 ### Added
