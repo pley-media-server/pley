@@ -66,6 +66,22 @@ describe("videoCaps", () => {
     expect(found).toMatchObject({ hdr: true, dolby_vision: true });
   });
 
+  it("reports DTS and TrueHD only where the browser plays them", async () => {
+    browser({ types: ["video/mp4", 'audio/mp4; codecs="dtsc"', 'audio/mp4; codecs="mlpa"'] });
+    expect((await caps()).videoCaps().audio_codecs).toEqual(["dts", "truehd"]);
+
+    browser({ types: ["video/mp4"] });
+    expect((await caps()).videoCaps().audio_codecs).toEqual([]);
+  });
+
+  it("leaves out sound that played in silence, until the page loads again", async () => {
+    browser({ types: ["video/mp4", 'audio/mp4; codecs="ac-3"', 'audio/mp4; codecs="dtsc"', 'audio/mp4; codecs="mlpa"'] });
+    const found = await caps();
+    found.playsSilently("dts");
+    expect(found.videoCaps().audio_codecs).toEqual(["ac3", "truehd"]);
+    expect((await caps()).videoCaps().audio_codecs).toEqual(["ac3", "dts", "truehd"]);
+  });
+
   it("needs an HDR screen as well as a 10-bit decoder for HDR", async () => {
     browser({ types: ['video/mp4; codecs="hvc1.2.4.L153.B0"'], hdrDisplay: false });
     const { videoCaps } = await caps();
@@ -102,6 +118,26 @@ describe("audioCaps", () => {
       video_codecs: [],
       audio_codecs: ["aac", "mp3", "flac", "pcm_s16le", "pcm_s24le"],
     });
+  });
+
+  it("leaves DTS and TrueHD to films, even where the browser says it plays them", async () => {
+    browser({ types: ["audio/mp4", "audio/wav", 'audio/mp4; codecs="ac-3"', 'audio/mp4; codecs="dtsc"', 'audio/mp4; codecs="mlpa"'] });
+    const { audioCaps, videoCaps } = await caps();
+    expect(audioCaps().audio_codecs).toEqual(["ac3", "pcm_s16le", "pcm_s24le"]);
+    expect(videoCaps().audio_codecs).toEqual(["ac3", "pcm_s16le", "pcm_s24le", "dts", "truehd"]);
+  });
+});
+
+describe("decodesNoSound", () => {
+  it("is so once pictures are decoded and no sound, where the browser counts them", async () => {
+    const { decodesNoSound } = await caps();
+    const counting = (sound?: number, pictures?: number) =>
+      Object.assign(document.createElement("video"), { webkitAudioDecodedByteCount: sound, webkitVideoDecodedByteCount: pictures });
+    expect(decodesNoSound(counting(0, 5_000))).toBe(true);
+    expect(decodesNoSound(counting(800, 5_000))).toBe(false);
+    // Nothing decoded yet, and a browser that doesn't count (Firefox).
+    expect(decodesNoSound(counting(0, 0))).toBe(false);
+    expect(decodesNoSound(counting())).toBe(false);
   });
 });
 

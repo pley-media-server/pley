@@ -39,7 +39,7 @@ import { useAuth } from "@/auth";
 import { OfflineMark } from "@/components/Offline";
 import { Slider } from "@/components/Slider";
 import { useToast } from "@/components/Toast";
-import { canPlayNativeHls, videoCaps, whyNoStreams } from "@/lib/caps";
+import { canPlayNativeHls, decodesNoSound, playsSilently, videoCaps, whyNoStreams } from "@/lib/caps";
 import { deviceFields } from "@/lib/castReceiver";
 import { cn } from "@/lib/cn";
 import { episodeLabel, fileResolution, formatBitrate, formatClock, streamLabel } from "@/lib/format";
@@ -182,6 +182,14 @@ const STALL_MS = 12_000;
 const STALL_CHECK_MS = 2_000;
 /** Seconds of playback after which recoveries start over: the trouble is over. */
 const RECOVERED_AFTER_S = 5;
+
+/**
+ * Seconds of picture without any sound decoded after which the browser is
+ * taken not to play the sound: less than `RECOVERED_AFTER_S`, which counts anew.
+ */
+const SILENT_AFTER_S = 2;
+/** Sound a browser may say it plays and then play in silence, or fail on. */
+const DOUBTED_SOUND = ["dts", "truehd"];
 
 /** How often subtitles still being read out of their file are asked for again. */
 const SUBTITLES_AGAIN_MS = 3_000;
@@ -650,6 +658,13 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** The original doesn't decode here: `to` from now on, from `at`. */
+  const fallBack = useEffectEvent((to: PlaybackMode, at: number) => {
+    fallbackModeRef.current = to;
+    auto?.fellBack(performance.now());
+    restartAt(at);
+  });
+
   /** A session of Automatic's began: what it measured of the one before goes. */
   const autoBegan = useEffectEvent((pinfo: PlaybackInfo) => {
     const announce = announceFallback.current;
@@ -712,7 +727,8 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     let startSec = startMsRef.current / 1000;
     // A longer version's place is the start of a file that ends before it: it would end at once.
     if (!sessionRef.current && file.duration_ms && startMsRef.current >= file.duration_ms) startSec = 0;
-    const requestMode = fallbackModeRef.current ?? mode;
+    // A fallback to a remux leaves a lower quality (Automatic's step down) converted.
+    const requestMode = mode === "transcode" ? mode : (fallbackModeRef.current ?? mode);
     // A quality, audio or Automatic change while it plays (`prepareNext`):
     // the new session is made ready while this one plays on, and the
     // player moves to it on this one's last picture, without a spinner.
@@ -915,6 +931,10 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
                     hls.recoverMediaError();
                     return;
                   }
+                  if (fallbackModeRef.current === "remux") {
+                    fallBack("transcode", livePosition());
+                    return;
+                  }
                 }
                 // No answer at all, after the retries: the server is out of reach.
                 if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !data.response?.code) failUnreachable();
@@ -1064,14 +1084,34 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       .catch(() => navigate(endUrl, { replace: true }));
   });
 
+  /**
+   * The sound session `s` plays, when this browser says it plays it and may
+   * not. A file whose tracks this page doesn't know (a `.strm` read only as
+   * it played) may have any of it.
+   */
+  const doubtedSound = (s: PlaybackInfo): string[] => {
+    const claimed = DOUBTED_SOUND.filter((codec) => videoCaps().audio_codecs.includes(codec));
+    if (!file?.streams.length) return claimed;
+    const track = audioStreams.find((a) => (s.audio_index == null ? a.default : a.index === s.audio_index)) ?? audioStreams[0];
+    return claimed.filter((codec) => codec === track?.codec.toLowerCase());
+  };
+
+  /** Whether the element failed on what it plays, not on loading it. */
+  const undecodable = (code: number) => code === MediaError.MEDIA_ERR_DECODE || code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED;
+
   /** `at`: where playback was when the element failed. */
   const recoverFromMediaError = useEffectEvent((s: PlaybackInfo, code: number, message: string, at: number) => {
-    const undecodable = code === MediaError.MEDIA_ERR_DECODE || code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED;
-    if (s.method === "direct" && undecodable && !fallbackModeRef.current) {
-      // The browser claimed support but can't decode this file: transcode it instead.
-      fallbackModeRef.current = "transcode";
-      auto?.fellBack(performance.now());
-      restartAt(at);
+    if (s.method === "direct" && undecodable(code) && !fallbackModeRef.current) {
+      // The browser claimed support but can't decode this file: transcode it
+      // instead. With sound it may only say it plays, that is likely what
+      // failed: a remux converts it and copies the picture.
+      fallBack(doubtedSound(s).length ? "remux" : "transcode", at);
+      return;
+    }
+    // The picture a remux copies doesn't decode, so the server converts it,
+    // once: a server that converts no video would only copy it again.
+    if (undecodable(code) && s.method === "remux" && !s.original_only && fallbackModeRef.current !== "transcode") {
+      fallBack("transcode", at);
       return;
     }
     if (code === MediaError.MEDIA_ERR_NETWORK && recoveries.current.recreate < 3) {
@@ -1081,17 +1121,29 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       return;
     }
     if (code === MediaError.MEDIA_ERR_NETWORK) failUnreachable();
-    else setError(message || t("video.errors.cantPlay"));
+    else setError((!undecodable(code) && message) || t("video.errors.cantPlay"));
   });
 
   const onMediaError = useEffectEvent(() => {
     const v = videoRef.current;
-    if (!v || !v.error || hlsRef.current) return; // hls.js reports its own errors
+    if (!v || !v.error) return;
     const s = sessionRef.current;
     if (!s) return; // the element was reset for the next session
     const code = v.error.code;
     const message = v.error.message;
     const at = livePosition();
+    if (hlsRef.current) {
+      // hls.js reports its own errors, but not a picture that doesn't decode:
+      // at most it resets the element, which then stays paused. It goes first,
+      // so that it neither does that nor reports the same failure as well.
+      if (!undecodable(code)) return;
+      destroyHls();
+      // That resets the element, whose own "pause" never comes then.
+      setPlaying(false);
+      report("paused");
+      recoverFromMediaError(s, code, message, at);
+      return;
+    }
     // A stream stopped on the server answers 410 (the element doesn't say
     // which status it got): ask before starting another session.
     void stoppedStream(s.url).then((by) => {
@@ -1099,6 +1151,20 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       if (by) stopPlayback(by);
       else recoverFromMediaError(s, code, message, at);
     });
+  });
+
+  // Sound the browser said it plays and doesn't: the picture plays on in
+  // silence, without an error to fall back on. The server converts that
+  // sound from here on, and copies the picture.
+  const onSilence = useEffectEvent((v: HTMLVideoElement) => {
+    const s = sessionRef.current;
+    // Paused, which sends a last time update, it waits until it plays on: a new session would play.
+    if (v.paused || s?.method !== "direct" || !decodesNoSound(v)) return;
+    const sound = doubtedSound(s);
+    if (!sound.length) return;
+    sound.forEach(playsSilently);
+    auto?.fellBack(performance.now());
+    restartAt(livePosition());
   });
 
   // A stall without an error: the browser waits for data, or for a decoder
@@ -1136,6 +1202,11 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     if (!starving && hls && r.media < 2) {
       r.media += 1;
       hls.recoverMediaError();
+      return;
+    }
+    if (!starving && fallbackModeRef.current === "remux") {
+      // The picture copied doesn't play either.
+      fallBack("transcode", livePosition());
       return;
     }
     if (!starving) {
@@ -1265,6 +1336,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       positionRef.current = v.currentTime;
       setCurrent(v.currentTime);
       const from = playedFrom.current;
+      if (from !== null && v.currentTime - from >= SILENT_AFTER_S) onSilence(v);
       if (from === null || v.currentTime < from) {
         playedFrom.current = v.currentTime;
       } else if (v.currentTime - from >= RECOVERED_AFTER_S) {

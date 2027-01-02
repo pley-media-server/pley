@@ -63,7 +63,7 @@ sound, find your app:
 
 | App | Dolby Digital and Digital Plus | Dolby TrueHD | DTS |
 |---|---|---|---|
-| Web and desktop | If the browser does | No | No |
+| Web and desktop | If the browser does | If the browser does | If the browser does |
 | Android | If the device or receiver does | If the device or receiver does | If the device or receiver does |
 | Samsung TV | Yes | No | No |
 | LG TV | Yes | On some TVs, with [an experiment](../apps/lg.md#try-dolby-vision-fel-and-truehd) | On webOS 4. On some newer TVs, if the receiver does |
@@ -75,6 +75,7 @@ sound, find your app:
 - Samsung TVs also play AC-4.
 - Roku plays AAC in stereo only.
 - APE, DSD and WMA music is converted everywhere but in Kodi.
+- Music in DTS or TrueHD is always converted on the web and in the desktop app.
 
 ## Subtitles each app shows
 

@@ -583,8 +583,8 @@ function FixMatchDialog({ item, onClose }: { item: ItemDetail; onClose: () => vo
         refresh(detail);
         return;
       }
-      // A movie matched to the title of another copy went into it: the
-      // answer is that movie, and this one's page is gone.
+      // A title matched to that of another copy went into it: the answer is
+      // that one, and this one's page is gone.
       qc.setQueryData(["item", detail.id], detail);
       void navigate(itemUrl(detail.id), { replace: true });
     },

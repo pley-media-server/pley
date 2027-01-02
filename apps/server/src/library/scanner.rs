@@ -33,7 +33,8 @@ use tokio::task::JoinHandle;
 
 use super::nfo::{self, Nfo, NfoFields, NfoIds, NfoKind};
 use super::parse::{
-    AudiobookName, EpisodeName, parse_audiobook, parse_hinted_episode, parse_movie, parse_track, show_dir,
+    AudiobookName, EpisodeName, parse_audiobook, parse_episode, parse_hinted_episode, parse_movie, parse_track,
+    show_dir,
 };
 use super::plexmatch::{self, PlexMatches, ShowHint};
 use super::scope::{MOST_PATHS, Scope};
@@ -194,7 +195,7 @@ pub struct Scanner {
     failures: Mutex<ScanFailures>,
     /// What the last scan of all of each library couldn't reach.
     unreached: Mutex<HashMap<i64, Unreached>>,
-    /// Libraries whose scans leave copies of a movie unmerged
+    /// Libraries whose scans leave copies of a title unmerged
     /// ([`super::merge`]) and show folders in their shows ([`super::shows`]),
     /// while an import holds the ids of their titles (see [`MergesHeld`]).
     merges_held: Mutex<HashSet<i64>>,
@@ -218,7 +219,7 @@ impl Drop for Adding {
     }
 }
 
-/// Holds off merging copies of a movie, and moving show folders to other
+/// Holds off merging copies of a title, and moving show folders to other
 /// shows, in libraries after their scans until dropped (see
 /// [`Scanner::hold_merges`]).
 pub struct MergesHeld {
@@ -462,7 +463,22 @@ impl Scanner {
         Adding { scanner: self.clone(), library: library_id }
     }
 
-    /// Scans of `libraries` leave copies of a movie unmerged, and show
+    /// Fix Match: matches movie or show `id` of a library to a TMDB entry.
+    /// Returns its id after ([`MetadataAgent::rematch`]).
+    pub async fn fix_match(self: &Arc<Self>, library_id: i64, id: i64, tmdb_id: i64) -> anyhow::Result<i64> {
+        let lets_go = super::merge::lets_shows_go(&self.db, id).await?;
+        let matched = self.metadata.rematch(id, tmdb_id).await;
+        if lets_go {
+            // What its files' names alone don't tell apart leaves in a scan,
+            // also when the new match's details didn't come.
+            self.enqueue(library_id, false);
+        }
+        let id = matched?;
+        self.events.send(ServerEvent::LibraryChanged { library_id });
+        Ok(id)
+    }
+
+    /// Scans of `libraries` leave copies of a title unmerged, and show
     /// folders in their shows, until the answer is dropped: an import's,
     /// while it brings what was done with the titles it found by their ids.
     pub fn hold_merges(self: &Arc<Self>, libraries: &[i64]) -> MergesHeld {
@@ -916,13 +932,15 @@ impl Scanner {
             }
             self.events.send(ServerEvent::LibraryChanged { library_id });
         }
-        // Copies of a movie matched to the same title (by TMDB, or by their
-        // NFO files without it) become one movie.
-        if (lib.kind() == LibraryKind::Movies || lib.is_mixed()) && !self.merges_held.lock().contains(&library_id) {
-            match super::merge::same_movies(&self.db, library_id).await {
+        // Copies of a movie or show matched to the same title (by TMDB, or by
+        // their NFO files without it) become one.
+        if matches!(lib.kind(), LibraryKind::Movies | LibraryKind::Shows)
+            && !self.merges_held.lock().contains(&library_id)
+        {
+            match super::merge::same_titles(&self.db, library_id).await {
                 Ok(merged) if !merged.is_empty() => self.events.send(ServerEvent::LibraryChanged { library_id }),
                 Ok(_) => {}
-                Err(err) => tracing::warn!("merging copies of the same movie in library {library_id} failed: {err}"),
+                Err(err) => tracing::warn!("merging copies of the same title in library {library_id} failed: {err}"),
             }
         }
         // Now that new titles are matched, those that came back get what
@@ -1410,7 +1428,11 @@ impl Scanner {
         // writes, so that the bonus material of a folder that leaves finds
         // its new show.
         let left: Vec<i64> = placement.leaving.iter().map(|(_, show)| *show).collect();
-        if !left.is_empty() || !placement.paths.is_empty() || !placement.keys_changed.is_empty() {
+        if !left.is_empty()
+            || !placement.paths.is_empty()
+            || !placement.keys_changed.is_empty()
+            || !placement.let_go.is_empty()
+        {
             if !left.is_empty() {
                 tracing::info!("library {library_id}: {} show folders go to another show", left.len());
             }
@@ -1716,12 +1738,7 @@ impl Scanner {
         let context = NfoContext {
             read: self.metadata.read_nfo(),
             roots: lib.paths(),
-            auto: lib
-                .mixed_folders()
-                .unwrap_or_default()
-                .into_iter()
-                .filter_map(|(root, kind)| (kind == super::FolderKind::Auto).then_some(root))
-                .collect(),
+            auto: lib.auto_folders(),
             shows: super::mixed::show_folders(walked.nfo_files.keys())
                 .into_iter()
                 .chain(hints.show_folders())
@@ -1764,6 +1781,7 @@ impl Scanner {
             return Ok(());
         }
         let mut tx = self.db.write.begin().await?;
+        writer.there.clear();
         for (file, outcome) in batch.drain(..) {
             let path = path_str(&file.path);
             let known = existing.get(path.as_str());
@@ -1899,6 +1917,9 @@ struct Writer<'a> {
     library_id: i64,
     sidecars: &'a Sidecars,
     containers: HashMap<String, i64>,
+    /// Those of them seen to be there since this batch began: a show may be
+    /// merged into another between batches ([`super::merge`]).
+    there: HashSet<i64>,
     /// A scan of every file again, changed or not.
     force: bool,
     /// New files that are vanished ones renamed or moved, by their paths,
@@ -1976,6 +1997,7 @@ impl<'a> Writer<'a> {
             library_id: lib.id,
             sidecars,
             containers: HashMap::new(),
+            there: HashSet::new(),
             force,
             moved,
             relinked: HashSet::new(),
@@ -2073,13 +2095,56 @@ impl<'a> Writer<'a> {
     }
 
     async fn container(&mut self, conn: &mut SqliteConnection, item: NewItem) -> anyhow::Result<i64> {
-        if let Some(id) = self.containers.get(&item.key) {
-            return Ok(*id);
+        if let Some(id) = self.cached(conn, &item.key).await? {
+            return Ok(id);
         }
         let key = item.key.clone();
         let id = upsert_item(conn, self.library_id, &item).await?;
-        self.containers.insert(key, id);
+        self.cache(key, id);
         Ok(id)
+    }
+
+    fn cache(&mut self, key: String, id: i64) {
+        self.containers.insert(key, id);
+        self.there.insert(id);
+    }
+
+    /// The container of `key` this scan wrote or found before, if it is
+    /// still there.
+    async fn cached(&mut self, conn: &mut SqliteConnection, key: &str) -> sqlx::Result<Option<i64>> {
+        let Some(&id) = self.containers.get(key) else { return Ok(None) };
+        if !self.there.contains(&id) {
+            let there: bool =
+                sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM items WHERE id = ?)").bind(id).fetch_one(conn).await?;
+            if !there {
+                self.containers.remove(key);
+                return Ok(None);
+            }
+            self.there.insert(id);
+        }
+        Ok(Some(id))
+    }
+
+    /// The show of `key`, where a folder's files go ([`super::shows`]), if
+    /// there is one: also the one it was merged into since the scan placed
+    /// its folders.
+    async fn show_of(&mut self, conn: &mut SqliteConnection, key: &str) -> sqlx::Result<Option<i64>> {
+        if let Some(id) = self.cached(conn, key).await? {
+            return Ok(Some(id));
+        }
+        let own: Option<i64> = sqlx::query_scalar("SELECT id FROM items WHERE library_id = ? AND key = ?")
+            .bind(self.library_id)
+            .bind(key)
+            .fetch_optional(&mut *conn)
+            .await?;
+        if own.is_some() {
+            return Ok(own);
+        }
+        let into = super::shows::merged_into(conn, self.library_id, key).await?.map(|(id, _)| id);
+        if let Some(id) = into {
+            self.cache(key.to_owned(), id);
+        }
+        Ok(into)
     }
 
     /// Bonus material, as an item under its movie or show.
@@ -2113,7 +2178,7 @@ impl<'a> Writer<'a> {
     /// ([`super::shows`]), else the show of that folder (or of that season
     /// folder).
     async fn extra_owner(
-        &self,
+        &mut self,
         conn: &mut SqliteConnection,
         file: &FoundFile,
         extra: &Extra,
@@ -2122,17 +2187,9 @@ impl<'a> Writer<'a> {
             && let Some(key) = show_dir(&file.path, file.naming_root())
                 .filter(|folder| extra.owner_dir.starts_with(folder))
                 .and_then(|folder| self.shows.get(&folder))
+                .cloned()
         {
-            let show = match self.containers.get(key) {
-                Some(id) => Some(*id),
-                None => {
-                    sqlx::query_scalar("SELECT id FROM items WHERE library_id = ? AND key = ?")
-                        .bind(self.library_id)
-                        .bind(key)
-                        .fetch_optional(&mut *conn)
-                        .await?
-                }
-            };
+            let show = self.show_of(conn, &key).await?;
             if show.is_some() {
                 return Ok(show);
             }
@@ -2199,24 +2256,21 @@ impl<'a> Writer<'a> {
         let name = parse_hinted_episode(&file.path, file.naming_root(), file.hint.as_deref());
         // The show its folder goes into (see `super::shows`), else the one
         // its name makes.
-        let show_key = match name.show_dir.as_ref().and_then(|dir| self.shows.get(dir)) {
-            Some(key) => key.clone(),
-            None => super::shows::name_key(&name.show, name.show_year, name.show_tmdb_id),
+        let show_key = match name.show_dir.as_ref().and_then(|dir| self.shows.get(dir)).cloned() {
+            Some(key) => {
+                // (Cached now when it is the show it was merged into.)
+                self.show_of(conn, &key).await?;
+                key
+            }
+            None => {
+                let key = super::shows::name_key(&name.show, name.show_year, name.show_tmdb_id);
+                super::shows::merged_into(conn, self.library_id, &key).await?.map_or(key, |(_, key)| key)
+            }
         };
-        let mut show = NewItem::new("show", show_key, name.show.clone());
-        show.year = name.show_year;
-        show.tmdb_id = name.show_tmdb_id;
-        show.tvdb_id = name.show_tvdb_id;
-        show.imdb_id = name.show_imdb_id.clone();
-        show.path = name.show_dir.as_deref().map(path_str);
-        let show_id = self.container(conn, show).await?;
+        let show_id = self.container(conn, show_item(show_key, &name)).await?;
 
-        let mut season =
-            NewItem::new("season", format!("season:{show_id}:{}", name.season), season_title(name.season.into()));
-        season.parent_id = Some(show_id);
-        season.idx = Some(name.season);
-        season.path = name.season_dir.as_deref().map(path_str);
-        let season_id = self.container(conn, season).await?;
+        let season_id =
+            self.container(conn, season_item(show_id, &name.season.to_string(), name.season, &name)).await?;
 
         let title = episode_title(&name, &file.path);
         let key = match name.episode {
@@ -2520,6 +2574,60 @@ pub(super) async fn movie_for_file(
     item.imdb_id = name.imdb_id;
     item.path = path.parent().filter(|p| *p != root).map(path_str);
     upsert_item(conn, library_id, &item).await
+}
+
+fn show_item(key: String, name: &EpisodeName) -> NewItem {
+    let mut show = NewItem::new("show", key, name.show.clone());
+    show.year = name.show_year;
+    show.tmdb_id = name.show_tmdb_id;
+    show.tvdb_id = name.show_tvdb_id;
+    show.imdb_id = name.show_imdb_id.clone();
+    show.path = name.show_dir.as_deref().map(path_str);
+    show
+}
+
+/// The season `number` of show `show_id`, whose key ends in `rest`.
+fn season_item(show_id: i64, rest: &str, number: i32, name: &EpisodeName) -> NewItem {
+    let mut season = NewItem::new("season", format!("season:{show_id}:{rest}"), season_title(number.into()));
+    season.parent_id = Some(show_id);
+    season.idx = Some(number);
+    season.path = name.season_dir.as_deref().map(path_str);
+    season
+}
+
+/// The same episode as `episode`, in the show `show_key` that the file at
+/// `path` goes to ([`super::merge::split_show`]).
+pub(super) async fn episode_apart(
+    conn: &mut SqliteConnection,
+    library_id: i64,
+    path: &Path,
+    root: &Path,
+    show_key: String,
+    episode: i64,
+) -> sqlx::Result<super::merge::Place> {
+    let name = parse_episode(path, root);
+    let show_id = upsert_item(conn, library_id, &show_item(show_key, &name)).await?;
+    // What comes after the id of the show or season in a key.
+    let rest = |key: &str| key.splitn(3, ':').nth(2).unwrap_or_default().to_owned();
+    let (key, number): (String, i32) =
+        sqlx::query_as("SELECT s.key, s.idx FROM items e JOIN items s ON s.id = e.parent_id WHERE e.id = ?")
+            .bind(episode)
+            .fetch_one(&mut *conn)
+            .await?;
+    let season = season_item(show_id, &rest(&key), number, &name);
+    let season_id = upsert_item(conn, library_id, &season).await?;
+    let (key, number, duration): (String, Option<i32>, Option<i64>) =
+        sqlx::query_as("SELECT key, idx, duration_ms FROM items WHERE id = ?")
+            .bind(episode)
+            .fetch_one(&mut *conn)
+            .await?;
+    let mut item = NewItem::new("episode", format!("episode:{season_id}:{}", rest(&key)), episode_title(&name, path));
+    item.parent_id = Some(season_id);
+    item.grandparent_id = Some(show_id);
+    item.idx = number;
+    item.duration_ms = duration;
+    let id = upsert_item(conn, library_id, &item).await?;
+    Ok([Some(id), Some(season_id), Some(show_id)])
 }
 
 async fn upsert_item(conn: &mut SqliteConnection, library_id: i64, item: &NewItem) -> sqlx::Result<i64> {
@@ -3082,7 +3190,7 @@ async fn cleanup_orphans(
     Ok(())
 }
 
-async fn update_counts(conn: &mut SqliteConnection, library_id: i64) -> sqlx::Result<()> {
+pub(super) async fn update_counts(conn: &mut SqliteConnection, library_id: i64) -> sqlx::Result<()> {
     // `+kind` and `INDEXED BY`: children are counted through the parent
     // indexes. Before the first `PRAGMA optimize`, or with the statistics of
     // a library of movies alone, SQLite would otherwise go through every
@@ -3460,6 +3568,17 @@ impl ItemIds {
             || same(&self.imdb_id, &other.imdb_id)
             || same(&self.tvdb_id, &other.tvdb_id)
             || same(&self.tvmaze_id, &other.tvmaze_id)
+    }
+
+    /// Whether two titles were matched to the same one: the first source
+    /// whose id both have decides. TMDB and TheTVDB don't always agree on
+    /// what is one show.
+    pub(super) fn same_match(&self, other: &Self) -> bool {
+        let same = |a: Option<i64>, b: Option<i64>| a.zip(b).map(|(a, b)| a == b);
+        same(self.tmdb_id, other.tmdb_id)
+            .or_else(|| same(self.tvdb_id, other.tvdb_id))
+            .or_else(|| same(self.tvmaze_id, other.tvmaze_id))
+            .unwrap_or(false)
     }
 
     /// Whether the two have different ids of the same kind: they name

@@ -68,6 +68,27 @@ fn items(section: &str, kind: &str) -> Vec<Value> {
                    "parentRatingKey": "210", "grandparentRatingKey": "200", "grandparentTitle": "Show",
                    "Media": file("/plexdata/tv/Show (2015)/Season 01/Show - S01E01.mkv", 1024)}),
         ],
+        // Two shows, which Pley's folders don't tell apart by their names.
+        ("4" | "5", "2") => vec![
+            json!({"ratingKey": "400", "type": "show", "title": "Harbor Lights", "Guid": [{"id": "tmdb://9001"}]}),
+            json!({"ratingKey": "450", "type": "show", "title": "Quay Street", "Guid": [{"id": "tmdb://9002"}]}),
+        ],
+        // (In 5 by an id that Plex has otherwise, and with an episode gone.)
+        ("4" | "5", "4") => [
+            ("401", "400", 1, "Harbor Lights (2019)"),
+            ("402", "400", 2, "Harbor Lights (2019)"),
+            ("452", "450", 2, if section == "4" { "Harbor.Lights" } else { "Harbor.Lights {tmdb-9001}" }),
+            ("453", "450", 3, if section == "4" { "Harbor.Lights" } else { "Harbor.Lights {tmdb-9001}" }),
+            ("409", "400", 9, "Harbor Lights (2019)"),
+        ]
+        .into_iter()
+        .filter(|(key, ..)| section == "5" || *key != "409")
+        .map(|(key, show, number, folder)| {
+            let path = format!("/plexdata/series/{folder}/Season 01/Harbor Lights - S01E0{number}.mkv");
+            json!({"ratingKey": key, "type": "episode", "title": "", "index": number, "parentIndex": 1,
+                   "parentRatingKey": format!("{show}-1"), "grandparentRatingKey": show, "Media": file(&path, 1024)})
+        })
+        .collect(),
         _ => Vec::new(),
     }
 }
@@ -80,6 +101,7 @@ fn state_of(server_token: &str, key: &str) -> Value {
             json!({"viewCount": 2, "viewOffset": 30_000, "lastViewedAt": 1_500_000_000, "userRating": 8.0})
         }
         (OWNER_SERVER, "102") => json!({"viewOffset": 60_000, "lastViewedAt": 1_600_000_000}),
+        (OWNER_SERVER, "452" | "453") => json!({"viewCount": 1, "lastViewedAt": 1_500_000_000}),
         (KID_SERVER, "101") => json!({"viewCount": 1, "lastViewedAt": 1_450_000_000}),
         _ => json!({}),
     }
@@ -165,6 +187,11 @@ fn picture(bytes: Vec<u8>) -> Response {
 }
 
 async fn fake_plex() -> String {
+    fake_plex_with(false).await
+}
+
+/// [`fake_plex`], with the libraries of series too when `series`.
+async fn fake_plex_with(series: bool) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr: SocketAddr = listener.local_addr().unwrap();
     let base = format!("http://{addr}");
@@ -266,12 +293,17 @@ async fn fake_plex() -> String {
         )
         .route(
             "/library/sections",
-            get(|headers: HeaderMap| async move {
+            get(move |headers: HeaderMap| async move {
                 let mut sections = vec![
                     json!({"key": "1", "title": "Films", "type": "movie", "Location": [{"id": 1, "path": "/plexdata/movies"}]}),
                     json!({"key": "2", "title": "TV", "type": "show", "Location": [{"id": 2, "path": "/plexdata/tv"}]}),
                     json!({"key": "3", "title": "Photos", "type": "photo", "Location": []}),
                 ];
+                if series {
+                    let folder = json!([{"id": 4, "path": "/plexdata/series"}]);
+                    sections.push(json!({"key": "4", "title": "Series", "type": "show", "Location": folder}));
+                    sections.push(json!({"key": "5", "title": "Series again", "type": "show", "Location": folder}));
+                }
                 match token(&headers) {
                     OWNER_SERVER => {}
                     KID_SERVER => sections.truncate(1),
@@ -1503,7 +1535,18 @@ async fn tmdb(State(tmdb): State<Tmdb>, uri: axum::http::Uri, Query(q): Query<Ha
                "release_dates": {"results": []}, "credits": {"cast": [], "crew": []},
                "belongs_to_collection": null})
     };
+    let show = |title: &str, date: &str| {
+        json!({"name": title, "original_name": title, "overview": format!("The story of {title}."), "tagline": "",
+               "vote_average": 7.5, "first_air_date": date, "genres": [], "networks": [], "poster_path": null,
+               "backdrop_path": null, "external_ids": {"imdb_id": null, "tvdb_id": null},
+               "content_ratings": {"results": []}, "aggregate_credits": {"cast": []}, "created_by": []})
+    };
     let body = match path.as_str() {
+        "/search/tv" if q.get("query").is_some_and(|t| t == "Harbor Lights") => json!({"results": [
+            {"id": 9001, "name": "Harbor Lights", "original_name": "Harbor Lights", "first_air_date": "2019-05-01",
+             "popularity": 10.0}]}),
+        "/tv/9001" => show("Harbor Lights", "2019-05-01"),
+        "/tv/9002" => show("Quay Street", "2021-03-01"),
         "/search/movie" if q.get("query").is_some_and(|t| t == "Casablanca") => json!({"results": [
             {"id": 289, "title": "Casablanca", "original_title": "Casablanca", "release_date": "1942-11-26",
              "popularity": 10.0}]}),
@@ -1515,9 +1558,9 @@ async fn tmdb(State(tmdb): State<Tmdb>, uri: axum::http::Uri, Query(q): Query<Ha
     axum::Json(body).into_response()
 }
 
-#[tokio::test]
-async fn plex_data_comes_before_metadata_and_titles_found_by_id_after_it() {
-    let plex = fake_plex().await;
+/// A server that signs in to `plex`, with a stand-in for TMDB that answers
+/// once `true` is sent.
+async fn with_tmdb(plex: &str) -> (TestApp, Tmdb, tokio::sync::watch::Sender<bool>) {
     let (open, gate) = tokio::sync::watch::channel(false);
     let stand_in = Tmdb { asked: Default::default(), open: gate };
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -1525,7 +1568,7 @@ async fn plex_data_comes_before_metadata_and_titles_found_by_id_after_it() {
     let router = Router::new().route("/tmdb/{*path}", get(tmdb)).with_state(stand_in.clone());
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
     let app = TestApp::with_config(|c| {
-        c.plex_tv = plex.clone();
+        c.plex_tv = plex.to_owned();
         c.metadata_endpoints = Some(pley::providers::Endpoints {
             tvmaze: format!("{base}/tvmaze"),
             tvdb: format!("{base}/tvdb"),
@@ -1541,6 +1584,12 @@ async fn plex_data_comes_before_metadata_and_titles_found_by_id_after_it() {
         });
     })
     .await;
+    (app, stand_in, open)
+}
+
+#[tokio::test]
+async fn plex_data_comes_before_metadata_and_titles_found_by_id_after_it() {
+    let (app, stand_in, open) = with_tmdb(&fake_plex().await).await;
     let admin = app.setup_admin().await;
     let admin_id: i64 =
         sqlx::query_scalar("SELECT id FROM users WHERE is_admin = 1").fetch_one(&app.state.db.read).await.unwrap();
@@ -1653,6 +1702,144 @@ async fn an_expired_sign_in_is_said_once_then_forgotten() {
     // plex.tv isn't asked again: signing in starts over.
     let r = app.get("/api/import/plex/pin", &admin).await;
     assert_eq!((r.status, r.body["code"].as_str()), (StatusCode::CONFLICT, Some("plex_signed_out")));
+}
+
+/// Two shows Pley matched to one title by mistake, so made one: Plex, which
+/// has them as two, gives each its own match, and what was watched of each.
+#[tokio::test]
+async fn shows_merged_by_a_wrong_match_take_plexs_each_its_own() {
+    let plex = fake_plex_with(true).await;
+    let folders = ["Harbor Lights (2019)", "Harbor.Lights"];
+    // Whichever of the two the show is named after, and also where a file
+    // isn't the one Plex has (another size): it goes by its number then.
+    for (first, size) in [(folders[0], 1024), (folders[1], 1024), (folders[0], 4000)] {
+        let (app, _tmdb, open) = with_tmdb(&plex).await;
+        open.send(true).unwrap();
+        let admin = app.setup_admin().await;
+        let r = app.put("/api/settings", &admin, json!({"tmdb_api_key": "test-key"})).await;
+        assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+        let add = |folder: &str| {
+            let numbers = if folder == folders[0] { [1, 2] } else { [2, 3] };
+            for number in numbers {
+                let size = if folder == folders[1] && number == 2 { size } else { 1024 };
+                app.media_file(&format!("series/{folder}/Season 01/Harbor Lights - S01E0{number}.mkv"), size);
+            }
+        };
+        add(first);
+        let series = app.library(&admin, "Series", "shows", "series").await;
+        folders.into_iter().filter(|folder| *folder != first).for_each(add);
+        app.post(&format!("/api/libraries/{series}/scan"), &admin, json!({})).await;
+        app.wait_for_scans().await;
+        assert_eq!(one(&app, "SELECT COUNT(*) FROM items WHERE kind = 'show' AND library_id = ?", series).await, 1);
+
+        sign_in(&app, &admin).await;
+        let choices = json!({
+            "libraries": [{"key": "4", "library_id": series}],
+            "folders": [{"plex": "/plexdata/series", "pley": app.media_path("series")}],
+            "users": [],
+        });
+        let r = app.post("/api/import/plex/start", &admin, choices).await;
+        assert_eq!(r.status, StatusCode::ACCEPTED, "{:?}", r.body);
+        let done = finished(&app, &admin).await;
+        assert_eq!(done["state"], "done", "{done:?}");
+        for scanned in [false, true] {
+            if scanned {
+                app.post(&format!("/api/libraries/{series}/scan"), &admin, json!({"force": true})).await;
+                app.wait_for_scans().await;
+            }
+            let found: Vec<(String, i64, i64, bool)> = sqlx::query_as(
+                "SELECT f.path, e.idx, s.tmdb_id, EXISTS (SELECT 1 FROM user_item_state u WHERE u.item_id = e.id AND u.watched)
+                 FROM media_files f JOIN items e ON e.id = f.item_id JOIN items s ON s.id = e.grandparent_id
+                 ORDER BY f.path",
+            )
+            .fetch_all(&app.state.db.read)
+            .await
+            .unwrap();
+            let found: Vec<(bool, i64, i64, bool)> = found
+                .into_iter()
+                .map(|(path, number, tmdb, watched)| (path.contains("(2019)"), number, tmdb, watched))
+                .collect();
+            let own = [(true, 1, 9001, false), (true, 2, 9001, false), (false, 2, 9002, true), (false, 3, 9002, true)];
+            assert_eq!(found, own, "{first} first, {size} bytes, scanned again: {scanned}");
+        }
+    }
+}
+
+/// An import stopped once it split a merged show leaves neither of the two
+/// without its details.
+#[tokio::test]
+async fn shows_split_by_an_import_that_stops_get_their_details() {
+    let (app, _tmdb, open) = with_tmdb(&fake_plex_with(true).await).await;
+    open.send(true).unwrap();
+    let admin = app.setup_admin().await;
+    let r = app.put("/api/settings", &admin, json!({"tmdb_api_key": "test-key"})).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    app.media_file("series/Harbor.Lights/Season 01/Harbor Lights - S01E03.mkv", 1024);
+    let series = app.library(&admin, "Series", "shows", "series").await;
+    app.media_file("series/Harbor Lights (2019)/Season 01/Harbor Lights - S01E01.mkv", 1024);
+    app.post(&format!("/api/libraries/{series}/scan"), &admin, json!({})).await;
+    app.wait_for_scans().await;
+    let shows = "SELECT COUNT(*) FROM items WHERE kind = 'show' AND library_id = ?";
+    assert_eq!(one(&app, shows, series).await, 1);
+
+    // It waits for TMDB as it gives the show that was there Plex's match; the
+    // other one's details were to come after that.
+    open.send(false).unwrap();
+    sign_in(&app, &admin).await;
+    let choices = json!({
+        "libraries": [{"key": "4", "library_id": series}],
+        "folders": [{"plex": "/plexdata/series", "pley": app.media_path("series")}],
+        "users": [],
+    });
+    let r = app.post("/api/import/plex/start", &admin, choices).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{:?}", r.body);
+    for _ in 0..400 {
+        if one(&app, shows, series).await == 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert_eq!(one(&app, shows, series).await, 2);
+    assert_eq!(app.delete("/api/import/plex", &admin).await.status, StatusCode::NO_CONTENT);
+    open.send(true).unwrap();
+    assert_eq!(finished(&app, &admin).await["state"], "cancelled");
+    app.wait_for_scans().await;
+    let without = "SELECT COUNT(*) FROM items WHERE kind = 'show' AND library_id = ? AND metadata_at IS NULL";
+    assert_eq!(one(&app, without, series).await, 0);
+}
+
+/// Shows that the import's own fetch made one, after what Plex has of each
+/// was brought, stay one when it looks for what it missed: nothing would be
+/// brought to what it split off.
+#[tokio::test]
+async fn shows_the_import_merged_stay_merged_as_it_matches_again() {
+    let (app, _tmdb, open) = with_tmdb(&fake_plex_with(true).await).await;
+    open.send(true).unwrap();
+    let admin = app.setup_admin().await;
+    let r = app.put("/api/settings", &admin, json!({"tmdb_api_key": "test-key"})).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    for (folder, number) in [("Harbor Lights (2019)", 1), ("Harbor Lights (2019)", 2), ("Harbor.Lights {tmdb-9001}", 2)]
+        .into_iter()
+        .chain([("Harbor.Lights {tmdb-9001}", 3)])
+    {
+        app.media_file(&format!("series/{folder}/Season 01/Harbor Lights - S01E0{number}.mkv"), 1024);
+    }
+    sign_in(&app, &admin).await;
+    let choices = json!({
+        "libraries": [{"key": "5", "new": {"name": "Series", "paths": [app.media_path("series")]}}],
+        "folders": [{"plex": "/plexdata/series", "pley": app.media_path("series")}],
+        "users": [],
+    });
+    let r = app.post("/api/import/plex/start", &admin, choices).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{:?}", r.body);
+    let done = finished(&app, &admin).await;
+    assert_eq!(done["state"], "done", "{done:?}");
+    let shows: Vec<(Option<i64>, bool)> =
+        sqlx::query_as("SELECT tmdb_id, metadata_at IS NOT NULL FROM items WHERE kind = 'show'")
+            .fetch_all(&app.state.db.read)
+            .await
+            .unwrap();
+    assert_eq!(shows, [(Some(9001), true)], "{done:?}");
 }
 
 /// Every source asked at once: none has what's asked for, and a request

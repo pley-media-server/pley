@@ -19,6 +19,8 @@ describes how they are made.
 - Pley runs without FFmpeg, for devices that play your files as they are: MKV,
   MP4, FLAC and MP3 files are read, and `.srt` subtitles shown, without it.
   Converting, seek previews and pictures taken from your files still need it.
+- DTS and Dolby TrueHD sound in movies and episodes plays without being
+  converted in browsers that can play it.
 
 ### Changed
 
@@ -30,6 +32,8 @@ describes how they are made.
 
 ### Fixed
 
+- A show whose folders have different names, such as `Show (2022)` and `Show`,
+  is listed once when both are matched to the same title.
 - On Linux and NAS systems, Pley no longer watches folders that scans skip, such
   as Synology's `@eaDir` and recycle bins, so large libraries are less likely to
   reach the system's limit on watched folders.
@@ -51,6 +55,9 @@ describes how they are made.
 - Skipping to the last seconds of a converted MPEG-TS recording shows its
   picture: it could play only the sound.
 - Album and audiobook covers found online no longer go missing at random.
+- On the web, a video whose picture the browser can't decode no longer freezes
+  while only its sound is converted: Pley converts the picture too, or says that
+  it can't play.
 
 ## [0.2.2] - 2027-01-01
 
