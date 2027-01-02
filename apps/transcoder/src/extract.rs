@@ -3627,10 +3627,18 @@ Hi
     #[tokio::test]
     async fn picture_tracks_need_no_probe_with_the_callers_media() {
         let dir = tempfile::tempdir().unwrap();
-        let extractor = extractor_without_ffmpeg(dir.path());
+        let ff = Ffmpeg {
+            ffmpeg: dir.path().join("no-ffmpeg"),
+            ffprobe: crate::testing::program(dir.path(), "exit 1", "exit /b 1"),
+            caps: pley_transcoder_api::Capabilities { ffprobe_available: true, ..Default::default() },
+            segment_times_relative: true,
+        };
+        let (ff, metrics) = (Arc::new(ff), Arc::new(Metrics::default()));
+        let prober = Arc::new(Prober::new(ff.clone(), metrics.clone(), 1));
+        let extractor = Arc::new(Extractor::new(ff, prober, metrics, dir.path().join("subtitles"), 1));
         let name = matroska::tests::movie().write(dir.path()).to_string_lossy().into_owned();
         let wait = Duration::from_secs(10);
-        // No ffprobe here: without the media, no copy...
+        // An ffprobe that fails: without the media, no copy...
         assert!(
             extractor.subtitle_matroska_so_far(&name, Some(3), wait, PictureStart::default(), false).await.is_err()
         );

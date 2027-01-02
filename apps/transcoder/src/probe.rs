@@ -1796,7 +1796,7 @@ mod tests {
         }
     }
 
-    /// A scan reads a film here; a playback asks ffprobe, which isn't there.
+    /// A scan reads a film here; a playback asks ffprobe, which fails.
     #[tokio::test]
     async fn a_playback_asks_only_ffprobe() {
         if !crate::testing::has_encoder("libx264") {
@@ -1815,8 +1815,8 @@ mod tests {
             ffprobe_version: Some("9.1".into()),
             ..Default::default()
         };
-        let ff =
-            Ffmpeg { ffmpeg: "no-ffmpeg".into(), ffprobe: "no-ffprobe".into(), caps, segment_times_relative: true };
+        let ffprobe = crate::testing::program(dir.path(), "exit 1", "exit /b 1");
+        let ff = Ffmpeg { ffmpeg: "no-ffmpeg".into(), ffprobe, caps, segment_times_relative: true };
         let prober = Prober::new(Arc::new(ff), Arc::new(Metrics::default()), 1);
         assert!(prober.probe_now(&film).await.is_err());
         assert_eq!(prober.probe(&film).await.unwrap().video().unwrap().width, Some(128));

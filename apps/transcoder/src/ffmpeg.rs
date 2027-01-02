@@ -148,6 +148,9 @@ impl Ffmpeg {
                 ffmpeg.display()
             );
             newly_missing(ffmpeg.as_os_str());
+            if resolve_executable(&ffprobe).is_none() {
+                newly_missing(ffprobe.as_os_str());
+            }
         }
         Self { ffmpeg, ffprobe, caps, segment_times_relative: relative }
     }
