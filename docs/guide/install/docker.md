@@ -1,9 +1,9 @@
 # Install Pley with Docker
 
-Run Pley on a Linux computer, or on a NAS that runs Docker, like QNAP or TrueNAS.
+Run Pley on a Linux computer, or on a NAS that runs Docker, like QNAP.
 
-[Unraid](unraid.md) and [Synology](synology.md) have their own pages. On
-[Windows](windows.md) and on a [Mac with Apple silicon](macos.md), use Pley's
+[Unraid](unraid.md), [TrueNAS](truenas.md) and [Synology](synology.md) have their own
+pages. On [Windows](windows.md) and on a [Mac with Apple silicon](macos.md), use Pley's
 installer, because Docker Desktop can't make full use of the graphics card.
 
 You need:

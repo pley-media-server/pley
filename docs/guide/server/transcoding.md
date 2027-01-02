@@ -28,6 +28,7 @@ be an administrator to check.
 | Mac with Apple silicon | Nothing |
 | Docker | [Give the container the graphics card](../install/docker.md#graphics-card) |
 | Unraid | [Add the graphics card to the template](../install/unraid.md#graphics-card) |
+| TrueNAS | [Turn the graphics card on for Pley](../install/truenas.md#graphics-card) |
 | Synology with Intel graphics | [Install **SynoCli Video Drivers**](../install/synology.md#install), then [install Pley again](../install/synology.md#if-it-doesnt-work) if it was there first |
 | Linux | [Install the driver](../install/linux.md#graphics-card) |
 | Rockchip board | [Add its devices](#rockchip) |

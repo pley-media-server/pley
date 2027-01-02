@@ -81,9 +81,11 @@ your phone:
    [Mac](../install/macos.md#if-it-doesnt-work) or
    [Synology](../install/synology.md#firewall).
 
-On Unraid, and in Synology's Container Manager, skip step 1. In Docker, skip it too
-and run `docker ps`. If it shows `127.0.0.1:7539`, delete `127.0.0.1:` before the
-port in `compose.yaml`, then run `docker compose up -d`.
+On Unraid, on TrueNAS and in Synology's Container Manager, skip step 1. On TrueNAS,
+Pley's port is 30750, so type it after the address.
+
+In Docker, skip step 1 too and run `docker ps`. If it shows `127.0.0.1:7539`, delete
+`127.0.0.1:` before the port in `compose.yaml`, then run `docker compose up -d`.
 
 ## Sign-in fails through your domain
 
@@ -142,6 +144,15 @@ In Container Manager, use Docker's command with `sudo` in front.
 #### Unraid
 
 In the **Docker** tab, click Pley's icon, choose **Console** and run:
+
+```sh
+pley reset-password <user>
+```
+
+#### TrueNAS
+
+In **Apps**, select Pley. Under **Workloads**, open the **Shell** of the `pley`
+container and run:
 
 ```sh
 pley reset-password <user>

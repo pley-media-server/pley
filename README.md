@@ -80,6 +80,7 @@ on your TV. Each system also has a page of its own:
 - [Docker](docs/guide/install/docker.md)
 - [Unraid](docs/guide/install/unraid.md)
 - [Synology](docs/guide/install/synology.md)
+- [TrueNAS](docs/guide/install/truenas.md)
 
 ## Architecture
 

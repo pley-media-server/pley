@@ -9,6 +9,7 @@ can delete when the disk fills up.
 |---|---|---|
 | Docker | The folder you mounted as `/config`, like `/srv/pley` | `docker logs pley` |
 | Unraid | `/mnt/user/appdata/pley` | **Docker** tab, Pley's icon, **Logs** |
+| TrueNAS | A hidden dataset, or the folder you chose as **Pley Config Storage** | **Apps**, Pley, then the logs of `pley` under **Workloads** |
 | Synology, the package | `/var/packages/pley/var` | `logs/pley.log` in that folder, over [SSH](../install/synology.md#use-ssh) |
 | Synology, Container Manager | `/volume1/docker/pley/config` | The container's **Log** |
 | Windows, as a service | `C:\ProgramData\pley` | **Pley Media Server logs** in the Start menu |
@@ -27,6 +28,7 @@ and at the bottom of **Settings → Troubleshooting**.
 |---|---|
 | Docker | `docker stop pley` |
 | Unraid | **Docker** tab, Pley's icon, **Stop** |
+| TrueNAS | **Apps**, then the stop button beside Pley |
 | Synology, the package | **Package Center**, Pley, **Stop** |
 | Synology, Container Manager | **Container Manager → Project**, `pley`, **Stop** |
 | Windows, as a service | `Stop-Service pley` in PowerShell, as an administrator |

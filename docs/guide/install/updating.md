@@ -20,6 +20,7 @@ Pley restarts, so pick a time when nobody is watching.
 | Mac, Homebrew | `brew update && brew upgrade pley`, then `brew services restart pley` |
 | Synology | [Install the new package](synology.md#update) with **Manual Install** |
 | Unraid | In the **Docker** tab, click **Check for Updates**, then **apply update** beside Pley |
+| TrueNAS | In **Apps**, select Pley and [choose **Update**](truenas.md#update) in its menu |
 | Docker | `docker compose pull && docker compose up -d` in the folder with `compose.yaml`. [With `docker run`](docker.md#update), replace the container |
 | Linux | [Replace the programs](linux.md#update), then restart the service |
 

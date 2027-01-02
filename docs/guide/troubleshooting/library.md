@@ -34,6 +34,7 @@ folders](../install/docker.md#media-folders).
 | Mac | [Let Pley open it](../install/macos.md#let-pley-read-your-media). For a NAS, connect to it in Finder first |
 | Synology | **Control Panel → Shared Folder → Edit → Permissions → System internal user**: give `pley` **Read only** |
 | Unraid | Run **Tools → New Permissions** on the share |
+| TrueNAS | [Give the user `apps` access](../install/truenas.md#let-pley-read-your-media) |
 | Docker | Set `PUID` and `PGID` to a user and group that can read it, never 0. `ls -ln /srv/media` shows whose it is |
 | Linux | [Let the `pley` user read it](../install/linux.md#let-pley-read-your-media), and open every folder above it |
 

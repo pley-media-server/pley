@@ -12,6 +12,8 @@ set on the command line or in a variable can't be changed in the web app.
 - **In Docker**: change the first number under `ports`, as in `"8000:7539"`, then
   run `docker compose up -d`.
 - **On Unraid**: change **Web UI** in the container's template.
+- **On TrueNAS**: edit Pley and change **Port Number** under **Network
+  Configuration**. It's 30750 unless you change it.
 
 Pley's apps look for the server on 7539 only. With any other port, type it after
 the address in each app, like `192.168.1.10:8000`.
@@ -113,6 +115,11 @@ Add it under `environment` in `compose.yaml`, then run `docker compose up -d`:
 Click Pley's icon and choose **Edit**, then **Add another Path, Port, Variable,
 Label or Device**. Set **Config Type** to **Variable**, **Key** to the variable's
 name and **Value** to its value.
+
+#### TrueNAS
+
+Select Pley in **Apps** and choose **Edit**. Under **Additional Environment
+Variables**, choose **Add**, fill in **Name** and **Value**, then choose **Update**.
 
 #### Linux service
 

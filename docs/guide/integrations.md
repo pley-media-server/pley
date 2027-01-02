@@ -89,6 +89,8 @@ In `compose.yaml`, add one line to `environment` and one to `ports`, then run
 
 With `docker run`, add `-e PLEY_PLEX_BIND=0.0.0.0:32400 -p 32400:32400` to your
 command. On Unraid, add the same variable and port to the container's template.
+On TrueNAS, [turn on **Host Network**](install/truenas.md#let-the-apps-find-pley),
+then choose the port in Pley's settings.
 
 <!-- /tabs -->
 
