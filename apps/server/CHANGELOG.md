@@ -36,8 +36,8 @@ describes how they are made.
 - Editing a library no longer warns of that limit when it isn't reached.
 - Without FFmpeg, the log says so once, and Settings → Troubleshooting shows
   that it is missing.
-- Tools for Jellyfin, such as Reviewarr, find Pley's libraries with a token that
-  may see everyone's activity.
+- Tools for Jellyfin, such as Reviewarr, can list Pley's libraries when their
+  token may see everyone's activity.
 - Albums and audiobooks without a cover show the one inside their files, and
   covers that failed to download come with a later scan.
 - Skipping far into some MP4 movies no longer stops playback on Apple devices
