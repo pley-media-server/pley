@@ -793,7 +793,15 @@ impl Extractor {
             .arg(input_arg(path))
             .args(["-map", "0:s:0", "-c:s", "webvtt", "-f", "webvtt", "pipe:1"]);
         let _permit = self.limiter.acquire().await.map_err(|e| ApiError::Internal(e.into()))?;
-        let (out, log) = run_capture(cmd, Duration::from_secs(60)).await?;
+        let (out, log) = match run_capture(cmd, Duration::from_secs(60)).await {
+            Err(ApiError::NoFfmpeg(_)) if ext == "srt" => {
+                let raw = tokio::fs::read(path).await?;
+                let text = tokio::task::spawn_blocking(move || webvtt::from_srt(&raw)).await;
+                // Not cached: FFmpeg, once there, has the last word.
+                return text.map_err(|e| ApiError::Internal(e.into()))?.map_err(ApiError::Failed);
+            }
+            run => run?,
+        };
         if let Some(why) = read_error(&log) {
             return Err(ApiError::Internal(anyhow::anyhow!("the subtitle file couldn't be read: {why}")));
         }
@@ -923,6 +931,11 @@ impl Extractor {
     }
 
     fn remember_failed_pass(&self, track: &str, err: Arc<ApiError>) {
+        // That FFmpeg is missing says nothing of the track, and costs nothing
+        // to find out again.
+        if matches!(*err, ApiError::NoFfmpeg(_)) {
+            return;
+        }
         tracing::debug!("subtitle track {track}: its pass failed, said for {} min", FAILED_PASS_KEPT.as_secs() / 60);
         let mut failed = self.failed_passes.lock();
         failed.retain(|(t, at, _)| t != track && at.elapsed() < FAILED_PASS_KEPT);
@@ -2151,7 +2164,7 @@ async fn read_head(path: &Path, limit: usize) -> std::io::Result<Vec<u8>> {
 /// ffmpeg; anything else that is not valid UTF-8 is assumed to be Windows-1252.
 /// `raw` may be the start of the file only: a character cut off at its end
 /// is no sign of another charset.
-fn guess_charset(raw: &[u8]) -> Option<&'static str> {
+pub(crate) fn guess_charset(raw: &[u8]) -> Option<&'static str> {
     let utf8 = std::str::from_utf8(raw).map_or_else(|err| err.error_len().is_none(), |_| true);
     if raw.starts_with(&[0xFF, 0xFE]) || raw.starts_with(&[0xFE, 0xFF]) || utf8 { None } else { Some("CP1252") }
 }
@@ -2480,20 +2493,33 @@ mod tests {
         panic!("condition not reached");
     }
 
+    /// An `.srt` beside a film is shown without FFmpeg, and kept only as
+    /// FFmpeg made it.
+    #[tokio::test]
+    async fn srt_files_need_no_ffmpeg() {
+        let dir = tempfile::tempdir().unwrap();
+        let extractor = extractor_without_ffmpeg(dir.path());
+        let srt = dir.path().join("movie.en.srt");
+        std::fs::write(&srt, "1\n00:00:01,000 --> 00:00:02,000\nHello\n").unwrap();
+        let text = extractor.subtitle(&srt.to_string_lossy(), None).await.unwrap();
+        assert_eq!(text, "WEBVTT\n\n00:01.000 --> 00:02.000\nHello\n");
+        assert_eq!(std::fs::read_dir(dir.path().join("subtitles")).unwrap().count(), 0);
+    }
+
     #[tokio::test]
     async fn subtitle_caches_are_whole_or_absent() {
         let dir = tempfile::tempdir().unwrap();
         let extractor = extractor_without_ffmpeg(dir.path());
         let subs = dir.path().join("subtitles");
-        let srt = dir.path().join("movie.en.srt");
-        std::fs::write(&srt, "1\n00:00:01,000 --> 00:00:02,000\nHello\n").unwrap();
-        let name = srt.to_string_lossy().into_owned();
+        let ass = dir.path().join("movie.en.ass");
+        std::fs::write(&ass, "[Events]\nFormat: Start, End, Text\nDialogue: 0:00:01.00,0:00:02.00,Hello\n").unwrap();
+        let name = ass.to_string_lossy().into_owned();
 
         // The conversion fails (no ffmpeg here): nothing is cached.
         assert!(extractor.subtitle(&name, None).await.is_err());
         assert_eq!(std::fs::read_dir(&subs).unwrap().count(), 0);
         // A cache entry cut short (a crash, a full disk) is not served…
-        let cached = subs.join(format!("{}_sidecar.whole.vtt", file_key(&srt).unwrap()));
+        let cached = subs.join(format!("{}_sidecar.whole.vtt", file_key(&ass).unwrap()));
         std::fs::write(&cached, "WEB").unwrap();
         assert!(extractor.subtitle(&name, None).await.is_err());
         // …a whole one is.
@@ -2692,10 +2718,10 @@ Hi
         assert!(subrip.unwrap().contains("Hello"));
         // ...and quick FFmpeg runs don't wait for them (they fail here: no
         // FFmpeg).
-        let srt = dir.path().join("movie.en.srt");
-        std::fs::write(&srt, "1\n00:00:01,000 --> 00:00:02,000\nHello\n").unwrap();
-        let srt = srt.to_string_lossy().into_owned();
-        assert!(tokio::time::timeout(soon, extractor.subtitle(&srt, None)).await.expect("not held up").is_err());
+        let ass = dir.path().join("movie.en.ass");
+        std::fs::write(&ass, "[Events]\nFormat: Start, End, Text\nDialogue: 0:00:01.00,0:00:02.00,Hello\n").unwrap();
+        let ass = ass.to_string_lossy().into_owned();
+        assert!(tokio::time::timeout(soon, extractor.subtitle(&ass, None)).await.expect("not held up").is_err());
         assert!(tokio::time::timeout(soon, extractor.cover(&name)).await.expect("not held up").is_err());
     }
 
@@ -3606,10 +3632,18 @@ Hi
     #[tokio::test]
     async fn picture_tracks_need_no_probe_with_the_callers_media() {
         let dir = tempfile::tempdir().unwrap();
-        let extractor = extractor_without_ffmpeg(dir.path());
+        let ff = Ffmpeg {
+            ffmpeg: dir.path().join("no-ffmpeg"),
+            ffprobe: crate::testing::program(dir.path(), "exit 1", "exit /b 1"),
+            caps: pley_transcoder_api::Capabilities { ffprobe_available: true, ..Default::default() },
+            segment_times_relative: true,
+        };
+        let (ff, metrics) = (Arc::new(ff), Arc::new(Metrics::default()));
+        let prober = Arc::new(Prober::new(ff.clone(), metrics.clone(), 1));
+        let extractor = Arc::new(Extractor::new(ff, prober, metrics, dir.path().join("subtitles"), 1));
         let name = matroska::tests::movie().write(dir.path()).to_string_lossy().into_owned();
         let wait = Duration::from_secs(10);
-        // No ffprobe here: without the media, no copy...
+        // An ffprobe that fails: without the media, no copy...
         assert!(
             extractor.subtitle_matroska_so_far(&name, Some(3), wait, PictureStart::default(), false).await.is_err()
         );
@@ -3899,6 +3933,10 @@ Hi
         // One just small enough goes to FFmpeg, its charset told from its start.
         std::fs::File::options().write(true).open(&sup).unwrap().set_len(MAX_SUBTITLE_FILE).unwrap();
         assert!(matches!(extractor.subtitle(&name, None).await, Err(ApiError::NoFfmpeg(_))));
+        // A track of a film isn't known to fail either, once FFmpeg is back.
+        let (name, key) = movie_in(&extractor, dir.path(), &unplaced_movie());
+        assert!(matches!(extractor.subtitle(&name, Some(2)).await, Err(ApiError::NoFfmpeg(_))));
+        assert!(extractor.failed_pass(&format!("{key}_2")).is_none());
         assert_eq!(read_head(&sup, CHARSET_SAMPLE).await.unwrap().len(), CHARSET_SAMPLE);
     }
 }

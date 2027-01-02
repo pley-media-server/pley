@@ -685,8 +685,9 @@ async fn generate_thumb(state: &AppState, item_id: i64) -> ApiResult<PathBuf> {
     match made {
         Ok(()) => Ok(target),
         Err(err) => {
-            // Not when the transcoder is down: that isn't the file's fault.
-            if state.transcoder.is_available() {
+            // Not when the transcoder is down or FFmpeg is missing: that isn't
+            // the file's fault.
+            if state.transcoder.is_available() && !matches!(err, AppError::NoFfmpeg(_)) {
                 state.images.grab_failed(file.id, &fingerprint);
             }
             Err(err)

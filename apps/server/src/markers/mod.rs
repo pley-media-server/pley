@@ -574,6 +574,8 @@ enum FpError {
     /// The transcoder can't find the file: its drive may be away.
     Missing(String),
     Unsupported,
+    /// FFmpeg is missing, which the transcoder's log says once.
+    NoFfmpeg,
     /// A season being watched goes first: this one waits its turn again.
     Preempted,
 }
@@ -949,7 +951,11 @@ impl MarkerService {
         let mut found = from_chapters(&season);
         self.introdb_fill(&mut found).await;
         // What is known now, before any file is read.
-        self.add(season_id, &found, watched).await?;
+        self.add(season_id, &found, true, watched).await?;
+        let told = found.clone();
+        if self.transcoder.info().is_some_and(|info| !info.capabilities.ffmpeg_available) {
+            return self.postpone(FpError::NoFfmpeg, season_id, &told, force, watched).await;
+        }
         // The episodes playing first: their players get markers sooner.
         let playing: HashSet<i64> =
             if watched { self.sessions.active().iter().map(|s| s.file_id).collect() } else { HashSet::new() };
@@ -968,18 +974,16 @@ impl MarkerService {
             // intro it doesn't have for what plays is wanted sooner.
             if !first.is_empty() && found.iter().any(|(_, markers)| introdb_credits(markers).is_some()) {
                 match self.detect(&pool, &elsewhere, &mut found, &first, watched).await {
-                    Ok(()) => self.add(season_id, &found, watched).await?,
+                    Ok(()) => self.add(season_id, &found, true, watched).await?,
                     Err(FpError::Unsupported) => {}
                     Err(why) => {
-                        self.postpone(why, season_id, force, watched);
-                        return Ok(());
+                        return self.postpone(why, season_id, &told, force, watched).await;
                     }
                 }
             }
         }
         if let Err(why) = self.check_introdb(&mut found, watched).await {
-            self.postpone(why, season_id, force, watched);
-            return Ok(());
+            return self.postpone(why, season_id, &told, force, watched).await;
         }
         if chromaprint {
             for targets in [first, rest] {
@@ -993,8 +997,7 @@ impl MarkerService {
                         break;
                     }
                     Err(why) => {
-                        self.postpone(why, season_id, force, watched);
-                        return Ok(());
+                        return self.postpone(why, season_id, &told, force, watched).await;
                     }
                 }
                 if watched && targets.len() < found.len() {
@@ -1011,8 +1014,7 @@ impl MarkerService {
                 Ok(()) => {}
                 Err(FpError::Unsupported) => fingerprinted = false,
                 Err(why) => {
-                    self.postpone(why, season_id, force, watched);
-                    return Ok(());
+                    return self.postpone(why, season_id, &told, force, watched).await;
                 }
             }
         }
@@ -1033,7 +1035,16 @@ impl MarkerService {
     /// A season whose files couldn't be read now is left for later instead of
     /// being recorded as analyzed: to its next turn when another goes first
     /// (what was read is cached, so nothing is lost), else to the next scan.
-    fn postpone(&self, why: FpError, season_id: i64, force: bool, watched: bool) {
+    /// Without FFmpeg, which may never come, its files get what was `told` of
+    /// them, TheIntroDB's credits too: nothing can check those.
+    async fn postpone(
+        &self,
+        why: FpError,
+        season_id: i64,
+        told: &[(EpisodeFile, Vec<Found>)],
+        force: bool,
+        watched: bool,
+    ) -> anyhow::Result<()> {
         match why {
             // After the others being watched.
             FpError::Preempted if watched => {
@@ -1046,8 +1057,10 @@ impl MarkerService {
             FpError::Retry(why) | FpError::Missing(why) => {
                 tracing::info!("intro/credits detection postponed: {why}");
             }
+            FpError::NoFfmpeg => self.add(season_id, told, false, watched).await?,
             FpError::Unsupported => {}
         }
+        Ok(())
     }
 
     /// Whether TheIntroDB is asked now: turned on, reachable in this build,
@@ -1506,6 +1519,7 @@ impl MarkerService {
                 Ok(Some(frames))
             }
             Err(TranscoderError::Api { status: 404, message, .. }) => Err(FpError::Missing(message)),
+            Err(err) if err.is_no_ffmpeg() => Err(FpError::NoFfmpeg),
             Err(TranscoderError::Api { message, .. }) => {
                 tracing::debug!("no key frames for {}: {message}", file.path);
                 Ok(None)
@@ -1539,6 +1553,7 @@ impl MarkerService {
                 Ok(Some(fp))
             }
             Err(TranscoderError::Api { status: 400, .. }) => Err(FpError::Unsupported),
+            Err(err) if err.is_no_ffmpeg() => Err(FpError::NoFfmpeg),
             Err(TranscoderError::Api { message, .. }) => {
                 // No audio, unreadable file, …: nothing to compare for this one.
                 tracing::debug!("no fingerprint for {}: {message}", file.path);
@@ -1550,13 +1565,20 @@ impl MarkerService {
 
     /// Give the files of a season that isn't analyzed yet the markers they lack,
     /// and tell the players watching it. Nothing they have goes, and they aren't
-    /// recorded as analyzed. TheIntroDB's credits wait for their check: Up Next
-    /// comes at them by itself, where Skip Intro only offers.
-    async fn add(&self, season_id: i64, found: &[(EpisodeFile, Vec<Found>)], watched: bool) -> sqlx::Result<()> {
+    /// recorded as analyzed. TheIntroDB's credits wait for their check, where
+    /// they are `checked`: Up Next comes at them by itself, where Skip Intro
+    /// only offers.
+    async fn add(
+        &self,
+        season_id: i64,
+        found: &[(EpisodeFile, Vec<Found>)],
+        checked: bool,
+        watched: bool,
+    ) -> sqlx::Result<()> {
         let mut added = 0;
         let mut tx = self.db.write.begin().await?;
         for (file, markers) in found {
-            let unchecked = introdb_credits(markers);
+            let unchecked = introdb_credits(markers).filter(|_| checked);
             for m in markers.iter().filter(|m| Some(*m) != unchecked) {
                 added += insert(&mut tx, file, m, now()).await?;
             }

@@ -939,7 +939,7 @@
         "ok": "動作中、バージョン{{version}}。",
         "down": "応答がないため、何も変換できません。",
         "starting": "起動中です。",
-        "no_ffmpeg": "FFmpegまたはffprobeが見つかりません。",
+        "no_ffmpeg": "FFmpegまたはffprobeが見つかりません。ダイレクト再生はできますが、変換はできません。",
         "other_api": "バージョン{{version}}はこのサーバーでは動作しません。両方を更新してください。",
         "other_version": "トランスコーダーはバージョン{{version}}、サーバーは{{server}}です。両方を更新してください。"
       },

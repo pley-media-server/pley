@@ -94,6 +94,31 @@ In **Settings → Transcoder**, under **Load**:
 If another computer has a better graphics card, [it can convert for
 Pley](../reference/configuration.md#convert-on-another-computer).
 
+## Without FFmpeg
+
+Pley converts with FFmpeg, which comes with it on Windows, on a Mac and in Docker,
+and which you install yourself on Linux. Without it,
+[direct play](../watch/playback.md#direct-play-direct-stream-and-transcoding) still
+works. That's enough if your TVs and phones play everything you have.
+
+These need FFmpeg:
+
+- Converting video or sound that a device can't play, and choosing a lower quality.
+- Live TV channels that have to be converted.
+- Pictures from your files: episode pictures, seek previews and album covers inside
+  music files.
+- Finding intros and credits by listening to episodes.
+- Subtitles in the picture, and subtitle files other than `.srt` and `.vtt` in a
+  browser.
+
+Pley reads MKV, WebM, MP4, FLAC and MP3 files by itself. Other kinds, such as AVI
+and TS, are in your library, but without their length, languages or quality, and may
+not play on every device. Once you install FFmpeg and restart Pley, the next scan
+reads them, and fills in what was missing about the others. Intros that Pley found
+before FFmpeg went stay.
+
+**Settings → Troubleshooting** shows whether FFmpeg is missing.
+
 ## If it doesn't work
 
 | What you see | What to do |

@@ -939,7 +939,7 @@
         "ok": "실행 중, 버전 {{version}}.",
         "down": "응답하지 않아 아무것도 변환할 수 없습니다.",
         "starting": "아직 시작 중입니다.",
-        "no_ffmpeg": "FFmpeg 또는 ffprobe가 없습니다.",
+        "no_ffmpeg": "FFmpeg 또는 ffprobe가 없습니다. 다이렉트 플레이만 가능하며 변환할 수 없습니다.",
         "other_api": "이 서버와 맞지 않는 버전입니다: {{version}}. 둘 다 업데이트하세요.",
         "other_version": "트랜스코더 버전: {{version}}, 서버 버전: {{server}}. 둘 다 업데이트하세요."
       },

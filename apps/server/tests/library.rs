@@ -2809,3 +2809,152 @@ async fn a_show_in_a_grouping_folder_keeps_its_name_without_its_nfo_title() {
     let ids = app.ids(id, &admin).await;
     assert!(ids.contains_key("Blue"), "{ids:?}");
 }
+
+/// What is read of a file while FFmpeg is missing is kept, without reading it
+/// again in each scan, nor lost to a probe that fails, and the first scan
+/// with FFmpeg reads the rest.
+#[tokio::test]
+async fn files_read_without_ffmpeg_are_read_again_once_it_is_there() {
+    use axum::extract::State;
+    use axum::routing::{get, post};
+    use axum::{Json, Router};
+    use pley_transcoder_api::{API_VERSION, Capabilities, MediaInfo, MediaStream, StreamKind, TranscoderInfo};
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
+
+    /// Whether there is an ffprobe, how many files were asked for, and whether
+    /// probes take too long.
+    type Stand = Arc<(AtomicBool, AtomicUsize, AtomicBool)>;
+    async fn info(State(stand): State<Stand>) -> Json<TranscoderInfo> {
+        let there = stand.0.load(SeqCst);
+        let capabilities = Capabilities { ffmpeg_available: there, ffprobe_available: there, ..Default::default() };
+        Json(TranscoderInfo { api_version: API_VERSION, capabilities, ..Default::default() })
+    }
+    async fn probe(State(stand): State<Stand>) -> Result<Json<MediaInfo>, StatusCode> {
+        stand.1.fetch_add(1, SeqCst);
+        if stand.2.load(SeqCst) {
+            return Err(StatusCode::GATEWAY_TIMEOUT);
+        }
+        let there = stand.0.load(SeqCst);
+        let video = MediaStream {
+            kind: StreamKind::Video,
+            codec: "h264".into(),
+            width: Some(1920),
+            height: Some(1080),
+            closed_captions: there.then_some(true),
+            ..Default::default()
+        };
+        let (duration_ms, unfinished) = (Some(60_000), !there);
+        Ok(Json(MediaInfo { duration_ms, streams: vec![video], unfinished, ..Default::default() }))
+    }
+    let stand = Stand::default();
+    let routes = Router::new().route("/v1/info", get(info)).route("/v1/probe", post(probe)).with_state(stand.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, routes).await.unwrap() });
+    let mut app = TestApp::with_config(|c| c.transcoder_url = Some(base)).await;
+    let ready = async |app: &TestApp| {
+        app.state.transcoder.start();
+        assert!(app.state.transcoder.wait_ready(std::time::Duration::from_secs(20)).await);
+    };
+    ready(&app).await;
+    let admin = app.setup_admin().await;
+    app.media_file("films/Heat (1995).mkv", 1024);
+    let library = app.library(&admin, "Films", "movies", "films").await;
+    let known = async |app: &TestApp| -> (bool, Option<i64>, String) {
+        sqlx::query_as("SELECT probed, duration_ms, media_info FROM media_files")
+            .fetch_one(&app.state.db.read)
+            .await
+            .unwrap()
+    };
+    let scan = async |app: &TestApp| {
+        app.state.scanner.enqueue(library, false);
+        app.wait_for_scans().await;
+        stand.1.load(SeqCst)
+    };
+    let without = known(&app).await;
+    assert_eq!((without.0, without.1, stand.1.load(SeqCst)), (false, Some(60_000), 1));
+    assert_eq!(scan(&app).await, 1, "nothing more is known without FFmpeg");
+
+    stand.0.store(true, SeqCst);
+    app.restart().await;
+    ready(&app).await;
+    stand.2.store(true, SeqCst);
+    assert_eq!(scan(&app).await, 2);
+    assert_eq!(known(&app).await, without);
+    // Renamed meanwhile too.
+    let folder = app.media.path().join("films");
+    std::fs::rename(folder.join("Heat (1995).mkv"), folder.join("Heat (1995) - Cut.mkv")).unwrap();
+    assert_eq!(scan(&app).await, 3);
+    assert_eq!(known(&app).await, without);
+    stand.2.store(false, SeqCst);
+    assert_eq!(scan(&app).await, 4);
+    let (probed, _, info) = known(&app).await;
+    assert!(probed && info.contains("closed_captions") && !info.contains("unfinished"), "{info}");
+    assert_eq!(scan(&app).await, 4);
+}
+
+/// A picture that FFmpeg, missing, couldn't take from a file is asked for
+/// again, and there once FFmpeg is.
+#[tokio::test]
+async fn pictures_not_taken_without_ffmpeg_are_taken_once_it_is_there() {
+    use axum::extract::State;
+    use axum::response::{IntoResponse, Response};
+    use axum::routing::{get, post};
+    use axum::{Json, Router};
+    use pley_transcoder_api::{
+        API_VERSION, Capabilities, MediaInfo, MediaStream, ProbeRequest, StreamKind, TranscoderInfo,
+    };
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+
+    type There = Arc<AtomicBool>;
+    async fn picture(State(there): State<There>) -> Response {
+        if !there.load(SeqCst) {
+            let error = json!({"code": "no_ffmpeg", "message": "ffmpeg is missing"});
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(error)).into_response();
+        }
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::RgbImage::new(8, 8).write_to(&mut png, image::ImageFormat::Png).unwrap();
+        ([("content-type", "image/png")], png.into_inner()).into_response()
+    }
+    async fn probe(Json(req): Json<ProbeRequest>) -> Json<MediaInfo> {
+        let music = req.path.ends_with(".flac");
+        let kind = if music { StreamKind::Audio } else { StreamKind::Video };
+        let streams = vec![MediaStream { kind, codec: "any".into(), ..Default::default() }];
+        let tags = if music { vec![("artist", "Band"), ("album", "Record"), ("title", "Song")] } else { Vec::new() };
+        let tags = tags.into_iter().map(|(name, value)| (name.to_owned(), value.to_owned())).collect();
+        Json(MediaInfo { duration_ms: Some(60_000), has_cover_art: music, streams, tags, ..Default::default() })
+    }
+    let info = || async {
+        let capabilities = Capabilities { ffmpeg_available: true, ..Default::default() };
+        Json(TranscoderInfo { api_version: API_VERSION, capabilities, ..Default::default() })
+    };
+    let there = There::default();
+    let routes = Router::new()
+        .route("/v1/info", get(info))
+        .route("/v1/probe", post(probe))
+        .route("/v1/cover", post(picture))
+        .route("/v1/thumbnail", post(picture))
+        .with_state(there.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, routes).await.unwrap() });
+    let app = TestApp::with_config(|c| c.transcoder_url = Some(base)).await;
+    app.state.transcoder.start();
+    assert!(app.state.transcoder.wait_ready(std::time::Duration::from_secs(10)).await);
+    let admin = app.setup_admin().await;
+    app.media_file("films/Heat (1995).mkv", 1024);
+    app.media_file("music/Band/Record/01 Song.flac", 1024);
+    let films = app.library(&admin, "Films", "movies", "films").await;
+    let music = app.library(&admin, "Music", "music", "music").await;
+    let film = app.ids(films, &admin).await["Heat"];
+    let album = app.children(app.ids(music, &admin).await["Band"], &admin).await["Record"];
+    let pictures = [format!("/api/items/{film}/images/thumb"), format!("/api/items/{album}/images/poster")];
+    for status in [StatusCode::NOT_FOUND, StatusCode::OK] {
+        for picture in &pictures {
+            assert_eq!(app.get(picture, &admin).await.status, status, "{picture}");
+        }
+        there.store(true, SeqCst);
+    }
+}

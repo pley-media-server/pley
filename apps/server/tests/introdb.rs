@@ -140,6 +140,8 @@ struct TranscoderStand {
     away: Arc<AtomicBool>,
     /// Whether the drive its files are on is.
     drive_away: Arc<AtomicBool>,
+    /// Whether FFmpeg was uninstalled since it started.
+    no_ffmpeg: Arc<AtomicBool>,
 }
 
 /// The transcoder. Without Chromaprint it can make no fingerprints, so what
@@ -155,7 +157,11 @@ async fn start_transcoder(chromaprint: bool) -> (TranscoderStand, String) {
                 }
                 Ok(Json(TranscoderInfo {
                     api_version: API_VERSION,
-                    capabilities: Capabilities { ffmpeg_available: true, chromaprint, ..Default::default() },
+                    capabilities: Capabilities {
+                        ffmpeg_available: !stand.no_ffmpeg.load(Ordering::SeqCst),
+                        chromaprint,
+                        ..Default::default()
+                    },
                     ..Default::default()
                 }))
             }),
@@ -167,6 +173,10 @@ async fn start_transcoder(chromaprint: bool) -> (TranscoderStand, String) {
                 // Ends the connection without an answer.
                 assert!(!stand.away.load(Ordering::SeqCst), "away");
                 stand.read.fetch_add(1, Ordering::SeqCst);
+                if stand.no_ffmpeg.load(Ordering::SeqCst) {
+                    let error = json!({"code": "no_ffmpeg", "message": "ffmpeg is missing"});
+                    return (StatusCode::INTERNAL_SERVER_ERROR, Json(error)).into_response();
+                }
                 if stand.drive_away.load(Ordering::SeqCst) {
                     let error = json!({"code": "not_found", "message": "file not found"});
                     return (StatusCode::NOT_FOUND, Json(error)).into_response();
@@ -405,6 +415,38 @@ async fn the_introdb_fills_what_a_lone_episode_cannot_compare() {
     let again = markers(&app, &admin, episode, 2).await;
     assert_eq!(summary(&again[0]), intro);
     assert_eq!(stand.requests.lock().len(), 1, "TheIntroDB is asked once a file, not once an analysis");
+}
+
+/// Nothing checks TheIntroDB's credits without FFmpeg, gone since the
+/// transcoder started or not there as it did: the episode has them all the
+/// same, and is analyzed once FFmpeg is there.
+#[tokio::test]
+async fn the_introdb_gives_credits_without_ffmpeg() {
+    let (mut app, _, stand, admin) = world_with(false, true).await;
+    let (season, episode) = only_episode(&app, &admin).await;
+    let analyze = async |app: &TestApp| {
+        sqlx::query("DELETE FROM markers").execute(&app.state.db.write).await.unwrap();
+        app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+        assert_eq!(kinds(app, &admin, episode, 2).await, ["intro", "credits"]);
+    };
+    let restart = async |app: &mut TestApp| {
+        app.restart().await;
+        app.state.transcoder.start();
+        assert!(app.state.transcoder.wait_ready(Duration::from_secs(10)).await);
+        app.state.markers.start();
+    };
+    stand.no_ffmpeg.store(true, Ordering::SeqCst);
+    analyze(&app).await;
+    assert_eq!((stand.read.load(Ordering::SeqCst), analyzed(&app).await), (1, 0));
+    restart(&mut app).await;
+    analyze(&app).await;
+    assert_eq!((stand.read.load(Ordering::SeqCst), analyzed(&app).await), (1, 0));
+
+    stand.no_ffmpeg.store(false, Ordering::SeqCst);
+    restart(&mut app).await;
+    analyze(&app).await;
+    wait_analyzed(&app, 1).await;
+    assert_eq!(stand.read.load(Ordering::SeqCst), 2);
 }
 
 #[tokio::test]

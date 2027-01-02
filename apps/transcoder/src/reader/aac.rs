@@ -10,6 +10,7 @@ const RATES: [u64; 13] =
     [96_000, 88_200, 64_000, 48_000, 44_100, 32_000, 24_000, 22_050, 16_000, 12_000, 11_025, 8_000, 7_350];
 const LOW_COMPLEXITY: u64 = 2;
 const SBR: u64 = 5;
+const STEREO_FROM_MONO: u64 = 29;
 
 /// A low complexity sound's private data, HE-AAC's included: its frames are
 /// low complexity's with SBR.
@@ -119,6 +120,36 @@ impl Config {
             0xFC,
         ];
         Some([&head, frame].concat())
+    }
+}
+
+/// The profile, the rate and the channels that AAC's private data says, of
+/// any kind, for a player to go by. `None` for what it doesn't say.
+pub fn kind(private: &[u8]) -> Option<(Option<&'static str>, u64, Option<u64>)> {
+    let mut bits = Bits::new(private);
+    let kind = bits.bits(5)?;
+    let mut rate = || match bits.bits(4)? {
+        15 => bits.bits(24),
+        nth => RATES.get(nth as usize).copied(),
+    };
+    let core = rate()?;
+    let channels = match bits.bits(4)? {
+        n @ 1..=6 => Some(n),
+        7 => Some(8),
+        _ => None,
+    };
+    // HE-AAC says the rate it comes out at next. (LC that doesn't say it has
+    // more may have it all the same: only its frames tell.)
+    match kind {
+        SBR | STEREO_FROM_MONO => {
+            let rate = match bits.bits(4)? {
+                15 => bits.bits(24)?,
+                nth => *RATES.get(nth as usize)?,
+            };
+            let both = kind == STEREO_FROM_MONO;
+            Some((Some(if both { "HE-AACv2" } else { "HE-AAC" }), rate, if both { Some(2) } else { channels }))
+        }
+        _ => Some((None, core, channels)),
     }
 }
 

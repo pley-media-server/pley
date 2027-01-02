@@ -9,6 +9,8 @@
 //! them. It reads the samples in the order they are in the file, as long as
 //! no track gets a second ahead.
 
+pub(super) mod headers;
+
 use std::collections::{HashMap, VecDeque};
 use std::io::Cursor;
 
@@ -911,14 +913,7 @@ impl Track {
                 let (num, den) = self.rate;
                 let mut stream = video.stream(shown)?;
                 stream.avg_frame_rate = Some(format!("{num}/{den}"));
-                if let Some((matrix, rotation)) = self.laid.and_then(|laid| Some((laid, turned(&laid)?))) {
-                    let row = |(nth, [a, b, c]): (usize, &[i32; 3])| format!("\n{:08}: {a} {b} {c}", nth * 3);
-                    stream.side_data_list.push(json!({
-                        "side_data_type": "Display Matrix",
-                        "displaymatrix": matrix.iter().enumerate().map(row).collect::<String>(),
-                        "rotation": rotation,
-                    }));
-                }
+                stream.side_data_list.extend(self.laid.and_then(|laid| shown_laid(&laid)));
                 stream
             }
             (None, Some(audio), _) => audio.stream()?,
@@ -945,6 +940,18 @@ impl Track {
         }
         Ok(stream)
     }
+}
+
+/// How a picture is laid on the screen, as ffprobe shows it, where it is only
+/// turned.
+fn shown_laid(laid: &Matrix) -> Option<serde_json::Value> {
+    let rotation = turned(laid)?;
+    let row = |(nth, [a, b, c]): (usize, &[i32; 3])| format!("\n{:08}: {a} {b} {c}", nth * 3);
+    Some(json!({
+        "side_data_type": "Display Matrix",
+        "displaymatrix": laid.iter().enumerate().map(row).collect::<String>(),
+        "rotation": rotation,
+    }))
 }
 
 /// The last key sample decoded at `wanted` or before it, or the first at it
@@ -1440,6 +1447,14 @@ fn read_colors(fields: &mut Fields, ranged: bool) -> Sure<(Colors, bool)> {
 
 /// The private data of an MPEG-4 sound, from its description.
 fn read_esds(data: &[u8]) -> Sure<Vec<u8>> {
+    match read_description(data)? {
+        (0x40, private) => Ok(private.to_vec()),
+        _ => Err(Unsure("a sound that isn't AAC")),
+    }
+}
+
+/// What kind of sound a description is of, and its private data.
+fn read_description(data: &[u8]) -> Sure<(u8, &[u8])> {
     let odd = Unsure("an unusual description of a sound");
     let mut rest = data.get(4..).ok_or(odd)?;
     let inside = |rest: &mut &[u8], tag: u8| -> Sure<()> {
@@ -1461,12 +1476,13 @@ fn read_esds(data: &[u8]) -> Sure<Vec<u8>> {
     let flags = rest.get(2).ok_or(odd)?;
     rest = rest.get(3..).filter(|_| flags & 0xE0 == 0).ok_or(odd)?;
     inside(&mut rest, 4)?;
-    let Some((0x40, _)) = rest.split_first().map(|(kind, rest)| (*kind, rest)) else {
-        return Err(Unsure("a sound that isn't AAC"));
-    };
+    let kind = *rest.first().ok_or(odd)?;
     rest = rest.get(13..).ok_or(odd)?;
-    inside(&mut rest, 5)?;
-    Ok(rest.to_vec())
+    // (Sounds other than AAC have none.)
+    if matches!(kind, 0x40 | 0x66..=0x68) {
+        inside(&mut rest, 5)?;
+    }
+    Ok((kind, rest))
 }
 
 /// A track's samples, as its tables list them.
@@ -1983,13 +1999,60 @@ mod tests {
         }
     }
 
-    fn open(file: &[u8]) -> Sure<(Mp4, RawOutput)> {
+    /// `file`, in a folder that goes with what this gives.
+    fn written_out(file: &[u8]) -> (tempfile::TempDir, std::path::PathBuf) {
         let dir = crate::testing::tempdir();
         let path = dir.path().join("film.mp4");
         std::fs::write(&path, file).unwrap();
-        let mut file = Mp4::open(Window::new(Source::open(&path).unwrap(), MOST_READ).unwrap());
+        (dir, path)
+    }
+
+    fn open(file: &[u8]) -> Sure<(Mp4, RawOutput)> {
+        let (_dir, path) = written_out(file);
+        open_at(&path)
+    }
+
+    fn open_at(path: &std::path::Path) -> Sure<(Mp4, RawOutput)> {
+        let mut file = Mp4::open(Window::new(Source::open(path).unwrap(), MOST_READ).unwrap());
         let said = file.streams()?;
         Ok((file, said))
+    }
+
+    /// What the headers of `file` say.
+    fn headers_of(file: &[u8]) -> Sure<crate::probe::RawOutput> {
+        let (_dir, path) = written_out(file);
+        crate::reader::headers::read(&path)
+    }
+
+    /// Files that are left to ffprobe where there is one.
+    #[test]
+    fn headers_say_what_plays() {
+        let what = || bx(b"what", &[]);
+        let mut film = Film {
+            movie: [tags(&[item(b"what", 1, b"?"), item(b"\xA9nam", 1, b"A film")]), what()].concat(),
+            track: what(),
+            entry: what(),
+            // Turned a quarter.
+            matrix: [0, 1 << 16, 0, u32::MAX << 16, 0, 0, 0, 0, 1 << 30],
+            ..Default::default()
+        };
+        assert!(open(&film.file()).is_err());
+        for last in [false, true] {
+            film.last = last;
+            let said = headers_of(&film.file()).unwrap();
+            let [video, sound] = &said.streams[..] else { panic!("{} streams", said.streams.len()) };
+            assert_eq!((video.codec_name.as_deref(), video.pix_fmt.as_deref()), (Some("h264"), Some("yuv420p")));
+            assert_eq!(
+                (video.width, video.height, video.level),
+                (Some(320), Some(180), Some(h264::tests::PRIVATE[3].into()))
+            );
+            assert_eq!((video.avg_frame_rate.as_deref(), video.disposition["default"]), (Some("25/1"), 1));
+            assert_eq!((&video.tags["language"][..], video.side_data_list[0]["rotation"].as_i64()), ("fra", Some(-90)));
+            assert_eq!((sound.codec_name.as_deref(), sound.channels), (Some("ac3"), Some(6)));
+            assert_eq!(sound.sample_rate.as_deref(), Some("48000"));
+            let format = said.format.unwrap();
+            assert_eq!((format.duration.as_deref(), &format.tags["title"][..]), (Some("20.000000"), "A film"));
+        }
     }
 
     fn why_not(film: Film) -> &'static str {
@@ -2220,11 +2283,13 @@ mod tests {
         };
         let limit = |file: &Bytes| (32 << 20) + 64 * file.0.len();
         fuzz::check("MP4 files for the reader", 1000, input, limit, |file| {
-            if let Ok((mut file, _)) = open(&file.0) {
+            let (_dir, path) = written_out(&file.0);
+            if let Ok((mut file, _)) = open_at(&path) {
                 let _ = file.first_frames();
                 let _ = file.last_packets(0, 19_000, false);
                 let _ = file.last_packets(0, 1_000, true);
             }
+            let _ = crate::reader::headers::read(&path);
         });
     }
 }
