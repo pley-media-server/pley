@@ -46,14 +46,22 @@ SQL, answers are compressed, and pictures are resized once and cached
 
 ### Scans
 
-One worker scans a library at a time (`apps/server/src/library/scanner.rs`).
+One worker runs the scans (`apps/server/src/library/scanner.rs`). It reads the
+files of one library at a time and, beside that, looks up the titles of one
+whose files it has read: the next library's files don't wait for the metadata
+sources. A library is never in both at once, and one that looks nothing up
+waits for no other's. `libraries.details_pending` keeps which ones still have
+new titles to look up once their files are read: a server that stops before
+then, however it stops, scans those libraries and looks them up when it starts
+again.
 
 - **What a scan looks at** (`scope.rs`). A change has only the folder it is in
   scanned again, a movie's, a show's, an artist's or an author's, or the files
   directly in the library folder. More than 256 paths changing at once, or a
   file that may have moved in from elsewhere, have the whole library scanned,
   as the periodic scan does. Seek previews, and the search for intros and
-  credits, wait until the libraries' first scans are done.
+  credits, wait until the libraries' first scans are done, but not while a new
+  library waits for an older one's titles to be looked up.
 - **Files renamed or moved** (`relink` in `scanner.rs`). A file keeps its row,
   and its title what people did with it: progress, watched, ratings, history,
   My List, playlists, collections and added subtitles.
