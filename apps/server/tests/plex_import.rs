@@ -1654,3 +1654,84 @@ async fn an_expired_sign_in_is_said_once_then_forgotten() {
     let r = app.get("/api/import/plex/pin", &admin).await;
     assert_eq!((r.status, r.body["code"].as_str()), (StatusCode::CONFLICT, Some("plex_signed_out")));
 }
+
+/// Every source asked at once: none has what's asked for, and a request
+/// that names "Held" waits until it's let go.
+async fn held_source(State(mut open): State<tokio::sync::watch::Receiver<bool>>, uri: axum::http::Uri) -> Response {
+    while uri.to_string().contains("Held") && !*open.borrow_and_update() {
+        open.changed().await.unwrap();
+    }
+    (StatusCode::NOT_FOUND, axum::Json(json!({"status_code": 34}))).into_response()
+}
+
+/// How long the fetch has left isn't told from the libraries counted while
+/// another waits for its turn: its titles would add to it.
+#[tokio::test]
+async fn no_time_is_left_to_fetch_until_every_library_is_counted() {
+    let plex = fake_plex().await;
+    let (open, gate) = tokio::sync::watch::channel(false);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let router = Router::new().route("/{*path}", get(held_source)).with_state(gate);
+    tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+    let app = TestApp::with_config(|c| {
+        c.plex_tv = plex.clone();
+        c.metadata_endpoints = Some(pley::providers::Endpoints {
+            tvmaze: format!("{base}/tvmaze"),
+            tvdb: format!("{base}/tvdb"),
+            musicbrainz: format!("{base}/mb"),
+            cover_art: format!("{base}/caa"),
+            fanart: format!("{base}/fanart"),
+            tmdb: format!("{base}/tmdb"),
+            tmdb_images: format!("{base}/tmdb-images"),
+            opensubtitles: format!("{base}/opensubtitles"),
+            audnexus: format!("{base}/audnexus"),
+            openlibrary: format!("{base}/ol"),
+            openlibrary_covers: format!("{base}/olcovers"),
+        });
+    })
+    .await;
+    let admin = app.setup_admin().await;
+    let r = app.put("/api/settings", &admin, json!({"tmdb_api_key": "test-key"})).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    // Five of the films are soon looked up; the sixth keeps the show waiting.
+    for (n, film) in ["One", "Two", "Three", "Four", "Five", "Held"].iter().enumerate() {
+        app.media_file(&format!("movies/{film} (2001).mkv"), 1000 + n);
+    }
+    app.media_file("tv/Lanterns/Season 01/Lanterns - S01E01.mkv", 2000);
+    app.post("/api/import/plex/pin", &admin, json!({})).await;
+    assert_eq!(app.get("/api/import/plex/pin", &admin).await.body["signed_in"], true);
+    app.post("/api/import/plex/server", &admin, json!({"id": MACHINE})).await;
+    let choices = json!({
+        "libraries": [
+            {"key": "1", "new": {"name": "Films", "paths": [app.media_path("movies")]}},
+            {"key": "2", "new": {"name": "TV", "paths": [app.media_path("tv")]}},
+        ],
+        "folders": [
+            {"plex": "/plexdata/movies", "pley": app.media_path("movies")},
+            {"plex": "/plexdata/tv", "pley": app.media_path("tv")},
+        ],
+    });
+    let r = app.post("/api/import/plex/start", &admin, choices).await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{:?}", r.body);
+
+    // Past the ten seconds a pace is measured over.
+    let mut counted: Option<std::time::Instant> = None;
+    for _ in 0..1000 {
+        let progress = app.get("/api/import/plex", &admin).await.body;
+        assert_eq!(progress["state"], "running", "{progress:?}");
+        if progress["step"] == "fetching" {
+            assert_eq!(progress["left_secs"], Value::Null, "the show isn't counted: {progress:?}");
+            if (&progress["done"], &progress["total"]) == (&json!(5), &json!(6)) {
+                counted.get_or_insert_with(std::time::Instant::now);
+            }
+        }
+        if counted.is_some_and(|at| at.elapsed() > Duration::from_secs(11)) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(counted.is_some_and(|at| at.elapsed() > Duration::from_secs(11)), "the films were never counted");
+    open.send(true).unwrap();
+    assert_eq!(finished(&app, &admin).await["state"], "done");
+}

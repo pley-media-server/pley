@@ -17,6 +17,13 @@ describes how they are made.
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language.
 
+### Changed
+
+- When several libraries are scanned, the files of the next are read while the
+  details of the one before are still being fetched.
+- Details that a scan had yet to fetch when the server stopped are fetched when
+  it starts again, rather than by the next scan.
+
 ### Fixed
 
 - On Linux and NAS systems, Pley no longer watches folders that scans skip, such

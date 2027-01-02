@@ -48,10 +48,12 @@ function AdminProgress({ className }: { className?: string }) {
   const batch = activity.data && libraries ? newServerScans(activity.data, libraries) : null;
   if (batch) return <FirstScans scans={batch} className={className} />;
 
-  // One library is scanned at a time: the one under way, else the next.
-  const scans = (activity.data?.scans ?? []).filter((s) => s.first && s.phase !== "done");
-  const scan = scans.find((s) => s.phase !== "queued") ?? scans[0];
-  return scan ? <FirstScan scan={scan} className={className} /> : null;
+  // The one under way, else the next. The details of one may be fetched
+  // while another's files are read: the one scanned longer is told of.
+  const all = activity.data?.scans ?? [];
+  const scans = all.filter((s) => s.first && s.phase !== "done");
+  const scan = scans.find((s) => s.phase !== "queued" && !waits(s, all)) ?? scans[0];
+  return scan ? <FirstScan scan={scan} waiting={waits(scan, all)} className={className} /> : null;
 }
 
 /**
@@ -88,6 +90,25 @@ function scanShare(scan: ScanStatus): number {
 }
 
 /**
+ * Whether a library, its files read, waits for the details of another of
+ * `scans`, which may be a refresh of an old one: none of its own titles are
+ * counted until those are fetched.
+ */
+function waits(scan: ScanStatus, scans: ScanStatus[]): boolean {
+  return scan.phase === "metadata" && scan.total === 0 && scans.some((s) => s !== scan && s.phase === "metadata" && s.total > 0);
+}
+
+/**
+ * Whether something is being done for a library, `current` the one told of.
+ * One whose files are read counts none of its titles until the details of
+ * those before it are fetched.
+ */
+function underWay(scan: ScanStatus, current: ScanStatus): boolean {
+  if (scan === current) return true;
+  return scan.phase === "metadata" ? scan.total > 0 : scan.phase !== "queued" && scan.phase !== "done";
+}
+
+/**
  * A new server's libraries scanned for the first time: which one, of how
  * many, how far they've all come and, open, each library ticked off once
  * done, with how far the one scanned is.
@@ -97,7 +118,8 @@ function FirstScans({ scans, className }: { scans: ScanStatus[]; className?: str
   const [hidden, setHidden] = useLocalStorage<boolean>(LIBRARIES_HIDDEN_KEY, false);
   const number = (n: number) => n.toLocaleString(currentLocale());
   const done = scans.filter((s) => s.phase === "done").length;
-  // One library is scanned at a time: the one under way, else the next.
+  // The first under way, else the next: a library's files are read while
+  // the details of the one before are fetched.
   const left = scans.filter((s) => s.phase !== "done");
   const scan = left.find((s) => s.phase !== "queued") ?? left[0]!;
   const text = t("home.firstScans.title", { at: number(done + 1), count: number(scans.length), library: scan.library_name });
@@ -135,7 +157,7 @@ function FirstScans({ scans, className }: { scans: ScanStatus[]; className?: str
         <ol className="space-y-3 border-t border-border pt-3">
           {scans.map((s) => (
             <li key={s.library_id}>
-              <LibraryLine scan={s} running={s === scan} />
+              <LibraryLine scan={s} running={underWay(s, scan)} />
             </li>
           ))}
         </ol>
@@ -235,10 +257,10 @@ function useSettingsWords(): boolean {
   return ready;
 }
 
-/** A library's first scan: its files found, read, then its details fetched. */
-function FirstScan({ scan, className }: { scan: ScanStatus; className?: string }) {
+/** A library's first scan: its files found, read, then its details fetched, which may have to wait. */
+function FirstScan({ scan, waiting, className }: { scan: ScanStatus; waiting: boolean; className?: string }) {
   const { t } = useTranslation("pages");
-  const phase = scan.phase === "done" ? "metadata" : scan.phase;
+  const phase = waiting ? "queued" : scan.phase === "done" ? "metadata" : scan.phase;
   const text = t(`home.firstScan.${phase}`, { library: scan.library_name });
   const counted = (phase === "probing" || phase === "metadata") && scan.total > 0;
   const number = (n: number) => n.toLocaleString(currentLocale());
