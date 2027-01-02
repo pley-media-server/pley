@@ -98,6 +98,16 @@ pub async fn start(config: Config) -> AppState {
     state
 }
 
+/// A folder for media, whose random name has no number: one like `3x7` is an
+/// episode's.
+fn media_folder() -> tempfile::TempDir {
+    let mut folders = std::iter::repeat_with(|| tempfile::tempdir().unwrap());
+    let numbered = |folder: &tempfile::TempDir| {
+        folder.path().file_name().unwrap().to_string_lossy().contains(|c: char| c.is_ascii_digit())
+    };
+    folders.find(|folder| !numbered(folder)).unwrap()
+}
+
 impl TestApp {
     pub async fn new() -> Self {
         Self::with_config(|_| {}).await
@@ -118,7 +128,7 @@ impl TestApp {
             plex,
             jellyfin,
             state,
-            media: tempfile::tempdir().unwrap(),
+            media: media_folder(),
             _data: data,
             plex_tokens: Default::default(),
             jellyfin_tokens: Default::default(),

@@ -119,6 +119,15 @@ impl Reader {
         Ok((Self { file: Container::Mkv(Box::new(file)) }, said))
     }
 
+    /// The first frame of each sound that says it is HE-AAC, as a file of its
+    /// own. What is read here holds if ffprobe calls every one of them that.
+    pub fn unheard(&mut self) -> Vec<Vec<u8>> {
+        match &mut self.file {
+            Container::Mkv(file) => file.unheard(),
+            Container::Mp4(_) | Container::Music => Vec::new(),
+        }
+    }
+
     /// What its first video frames carry, as ffprobe shows it
     /// (`FRAME_ENTRIES`).
     pub fn first_frames(&mut self) -> Sure<String> {
@@ -471,8 +480,9 @@ impl Audio {
     fn read(codec: &str, private: &[u8], first: &[u8], size: u64) -> Sure<Self> {
         match codec {
             "aac" => {
-                let config = aac::Config::read(private).ok_or(Unsure("AAC other than LC"))?;
-                if !config.is_plain(first) {
+                let config = aac::Config::read(private).ok_or(Unsure("AAC other than LC, or stereo HE-AAC"))?;
+                // (HE-AAC's is for ffprobe to hear: [`Reader::unheard`].)
+                if !config.doubled && !config.is_plain(first) {
                     return Err(Unsure("AAC that may be HE-AAC"));
                 }
                 Ok(Audio::Aac(config))
@@ -521,7 +531,7 @@ impl Audio {
     /// and how many of them are a second.
     fn samples(&self) -> (u64, u64) {
         match self {
-            Audio::Aac(config) => (aac::SAMPLES, config.rate),
+            Audio::Aac(config) => (config.samples(), config.rate),
             Audio::Ac3(packet) => (packet.samples, packet.rate),
             Audio::Dts(packet) => (packet.samples, packet.rate),
             Audio::TrueHd(config) => (config.samples, config.rate),
@@ -581,7 +591,7 @@ impl Audio {
     /// The stream as ffprobe prints it, all but what the container says of it.
     fn stream(&self) -> Sure<RawStream> {
         let (codec, profile, speakers, bit_rate) = match self {
-            Audio::Aac(config) => ("aac", Some("LC"), config.speakers, None),
+            Audio::Aac(config) => ("aac", Some(if config.doubled { "HE-AAC" } else { "LC" }), config.speakers, None),
             Audio::Ac3(packet) => {
                 let codec = if packet.enhanced { "eac3" } else { "ac3" };
                 let profile = packet.atmos.then_some("Dolby Digital Plus + Dolby Atmos");

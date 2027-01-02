@@ -884,7 +884,12 @@ impl Track {
         }
         let packet = window.bytes(at, size as usize).ok_or(Unsure("a packet that isn't there"))?;
         if first {
-            self.audio = Some(Audio::read(self.codec, &self.private, packet, size)?);
+            let audio = Audio::read(self.codec, &self.private, packet, size)?;
+            // (Whose times are in its frames' own rate, or in twice that.)
+            if matches!(&audio, Audio::Aac(config) if config.doubled) {
+                return Err(Unsure("HE-AAC in MP4"));
+            }
+            self.audio = Some(audio);
         } else if !self.audio.as_ref().is_some_and(|audio| audio.goes_on(packet, size)) {
             return Err(Unsure("sound that changes"));
         }
@@ -1679,6 +1684,8 @@ fn read_user_data(movie: &mut Movie, udta: &BoxHead, said: &mut Said) -> Sure<()
             b"meta" => once(&mut meta, read_meta(movie, &part, said)?)?,
             b"chpl" => read_chapter_list(body, &mut said.chapters)?,
             b"free" | b"skip" => {}
+            // Windows' own tags, and a track's title: FFmpeg reads neither.
+            b"Xtra" | b"titl" => {}
             kind => match tag_name(kind) {
                 Some((name, Written::Text)) => read_text(name, body, &mut said.tags)?,
                 // Those FFmpeg takes no notice of.
@@ -1712,8 +1719,13 @@ fn read_chapter_list(body: &[u8], chapters: &mut Vec<Chapter>) -> Sure<()> {
 
 /// One of QuickTime's texts, which are in one language or more.
 fn read_text(name: &'static str, body: &[u8], tags: &mut Tags) -> Sure<()> {
+    if body.is_empty() {
+        return Err(Unsure("a text that is empty"));
+    }
+    // Too short to say its size and language: only the text.
     if body.len() <= 4 {
-        return Err(Unsure("a text that is too short"));
+        tags.set(name, Some(ascii(body)?));
+        return Ok(());
     }
     let mut fields = Fields::new(body);
     let size = usize::from(u16::from_be_bytes(fields.take::<2>()?));
@@ -1775,9 +1787,9 @@ fn read_item(movie: &mut Movie, item: &BoxHead, said: &mut Said) -> Sure<()> {
     }
     let Some((name, how)) = tag_name(&item.kind) else {
         return match &item.kind {
-            // How fast it is, and numbers of the store's.
+            // How fast it is, and numbers of the store's and of Google's.
             b"tmpo" | b"cmID" | b"cnID" | b"atID" | b"plID" | b"geID" | b"sfID" | b"xid " | b"purl" | b"ownr"
-            | b"itnu" | b"shwm" => Ok(()),
+            | b"itnu" | b"shwm" | b"gsst" | b"gstd" | b"gssd" | b"gspu" | b"gspm" | b"gshh" => Ok(()),
             kind if kind[0] == 0xA9 => Ok(()),
             _ => Err(Unsure("a tag that isn't known")),
         };
@@ -2097,6 +2109,26 @@ mod tests {
         assert_eq!(file.last_packets(0, 1_000, true).unwrap(), HashMap::from([(0, 12_000), (1, 10_912)]));
         let (_, last) = open(&Film { last: true, ..film }.file()).unwrap();
         assert_eq!(last.streams[0].duration.as_deref(), Some("20.000000"));
+    }
+
+    /// What Windows, Google and some tools for films write, which FFmpeg
+    /// takes no notice of, and names too short to say their size.
+    #[test]
+    fn tags_that_say_nothing_are_passed_over() {
+        let film = |name: &[u8]| Film {
+            movie: tags(&[item(b"gsst", 1, b"0"), item(b"gstd", 1, b"12345")]),
+            track: bx(b"udta", &[&bx(b"name", &[name]), &bx(b"titl", &[b"What FFmpeg leaves out"])]),
+            ..Default::default()
+        };
+        for name in ["E", "Eng", "Main"] {
+            let (_, said) = open(&film(name.as_bytes()).file()).unwrap();
+            assert_eq!(said.streams[0].tags["name"], name);
+            assert!(!said.streams[0].tags.contains_key("titl") && !said.format.unwrap().tags.contains_key("gsst"));
+        }
+        assert_eq!(why_not(film(b"")), "a text that is empty");
+        assert_eq!(why_not(film(b"\x8E")), "a text in the Macintosh's characters");
+        let windows = bx(b"udta", &[&bx(b"Xtra", &[&[0, 0, 0, 40], b"WM/SharedUserRating"])]);
+        assert_eq!(why_not(Film { movie: windows, ..Default::default() }), "it's certain");
     }
 
     #[test]
