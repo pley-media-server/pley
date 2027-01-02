@@ -752,7 +752,8 @@ async fn a_season_keeps_its_intros_without_ffmpeg() {
     let admin = app.setup_admin().await;
     app.put("/api/settings", &admin, json!({"seek_previews": false})).await;
     let add = |app: &TestApp, e: u32| app.media_file(&format!("tv/Show (2020)/Season 01/Show - S01E{e:02}.mkv"), 1024);
-    (add(&app, 1), add(&app, 3));
+    add(&app, 1);
+    add(&app, 3);
     let tv = app.library(&admin, "TV", "shows", "tv").await;
     let show = app.ids(tv, &admin).await["Show"];
     let season = app.children(show, &admin).await["Season 1"];
