@@ -19,8 +19,9 @@ Away from home, use its `https` address, so nobody can read your tokens on the w
 Apps and scripts sign in with OAuth 2.1. The person signs in on their own server's page
 and chooses **Allow**, and your app gets a token that can do only what they allowed.
 
-For a script of your own, sign in once in a browser. The script can
-[renew its tokens](#keep-someone-signed-in) from then on.
+For a script of your own, sign in once in a browser. The script can then
+[renew its tokens](#keep-someone-signed-in) for up to a year, if it does so at least
+every 90 days.
 
 The **Tokens for other apps** in **Account** are for Plex and Jellyfin tools, and don't
 work here.
@@ -67,8 +68,8 @@ Return addresses depend on what you make:
 
 - **An app or script on a computer**: `http://127.0.0.1/…` or `http://[::1]/…`. You
   can add any port when you sign someone in. `localhost` doesn't work.
-- **An app on a phone**: your host backwards, like `com.example.apps:/callback` for
-  `apps.example.com`.
+- **An app on a phone**: a scheme that is your host backwards, like
+  `com.example.apps:/callback` for `apps.example.com`.
 - **A website**: an `https` address on the same host as the file.
 
 The file has to be on the public internet, and GitHub Pages is enough. Servers don't
@@ -259,7 +260,7 @@ your app. `message` is for people, and its words can change.
 | 409 | `conflict` | Read what is there and try again |
 | 409 | `video_not_converted` | The server doesn't convert video, and this device can't play the file as it is |
 | 410 | `session_stopped` | Someone stopped the playback. Show `message` if there is one, and don't start it again |
-| 429 | `too_many_requests` | Wait a while, then try again. Too many open event streams can cause it |
+| 429 | `too_many_requests` | Wait a while, then try again. If 16 event streams are open, close one first |
 | 503 | `unavailable` | The server is busy. Try again later |
 
 A badly written request can get 400, 413, 415 or 422 in plain text. The token endpoint
