@@ -663,7 +663,19 @@ behind it.
   on the Mac. It asks the server for the channel with this install's
   client id (which ends what it watched before, so changing channel never
   holds two of the provider's connections) and plays the keyed HLS
-  address the answer gives. Live plays as it airs: nothing pauses or seeks.
+  address the answer gives. The app asks for that playlist itself first, waits
+  up to 45 seconds for an answer, and gives AVPlayer the address once it has
+  come. The server answers a channel's first viewer when its first segments
+  are made, seconds later. When a live stream's first playlist takes longer
+  than its target duration, and the next brings the same one, AVPlayer never
+  starts it, and gives no error. AVPlayer's own first answer can be as slow,
+  over a connection it has yet to make: when it has read the playlist, has
+  no media and has stood still for 8 seconds, the app opens the same address
+  again, once. The engine keeps the last channel's `AVURLAsset`, since
+  AVPlayer's connection to the server goes with it. Changing channel stops
+  the one before at once, so the spinner shows over black until the new one
+  plays.
+  Live plays as it airs: nothing pauses or seeks.
   A tap shows, for 3 seconds, Close, the channel's logo, number and name,
   what's on with its progress and what's next, the star, channel up and
   down (through the category it was opened in, round its ends; Recently
@@ -702,16 +714,20 @@ behind it.
   take, never a recording's; when it may take none, it says a channel
   already watched can be joined, or to try again once one is stopped. A stall shows a spinner after 0.7
   seconds; a channel with no picture shows its logo and "Sound only".
-  When AVPlayer fails, the session's plan is asked once: a stop at the
-  server says why, anything else tunes again. Stopped from another device
-  or by an administrator (`session_stopped`), or its connection taken over
-  (`live_taken_over`), it stops as the event comes and says who or why,
-  with Watch again. Leaving ends the session at the server at once. In the
-  background the channel and its connection are let go, and back in front
-  it tunes again from the live edge, unless it had failed (the server
-  stopped it, every connection in use): that stays, with Watch again. One
-  playback at a time: a video closes the live player, and Live TV closes
-  a video.
+  A playlist that is refused, or doesn't come, says why. When AVPlayer
+  fails, the session's plan is asked once: a stop at the server says why,
+  anything else tunes again, twice at most. A channel that shows nothing
+  within 30 seconds of AVPlayer opening it does the same, and tunes again
+  once. One whose media comes, over a slow link, has 60 seconds and isn't
+  tuned again. Then it says the channel didn't start, with Try again.
+  Stopped from another device or by an administrator (`session_stopped`), or
+  its connection taken over (`live_taken_over`), it stops as the event comes
+  and says who or why, with Try again. Leaving ends the session at the
+  server at once. In the background the channel and its connection are let
+  go, and back in front it tunes again from the live edge, unless it had
+  failed (the server stopped it, every connection in use): that stays, with
+  Try again. One playback at a time: a video closes the live player, and
+  Live TV closes a video.
 - **The mini player and Now Playing** (while music has a queue): the mini
   player at the foot of every page on iPhone, iPad and Mac, which opens
   Now Playing (a sheet on iPhone and iPad, a window on the Mac, ⌥⌘P), and
@@ -865,15 +881,17 @@ The API follows redirects within that origin only: never from http to
 https or back, and never to another host or port. The sign-in endpoints
 follow none. No cookies are kept or sent, and nothing is cached on disk.
 Every answer has a size limit: 64 KiB for the server's name and the
-sign-in endpoints, 8 MiB for the API's JSON and 10 MiB for pictures, which
-are shown only as JPEG, PNG, WebP or GIF.
+sign-in endpoints, 8 MiB for the API's JSON, 4 MiB for a stream's
+playlist and 10 MiB for pictures, which are shown only as JPEG, PNG, WebP or
+GIF.
 
 The player's media follows the same rule. AVPlayer is given only a keyed
-address the server named in its answer (`/api/media/{key}/…`, on the
-server's own origin), checked before AVPlayer has it; over plain http,
-its host must pass the check above. The key in the address stands for the
-session, so AVPlayer sends no token and no header is added to its
-requests.
+address the server named in its answer (`/api/media/{key}/…`, or
+`/api/live/media/{key}/…` for a channel, on the server's own origin),
+checked before AVPlayer has it; over plain http, its host must pass the
+check above. The key in the address stands for the session, so AVPlayer
+sends no token and no header is added to its requests, and the key is never
+logged.
 
 Apple's App Transport Security allows plain http to IP addresses, names
 without dots and `.local` names (`NSAllowsLocalNetworking`); the apps ask

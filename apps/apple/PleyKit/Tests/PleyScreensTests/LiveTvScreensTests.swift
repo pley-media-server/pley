@@ -399,6 +399,8 @@ final class QuietLiveEngine: LiveEngine {
     }
 
     func load(url: URL) { continuation.yield(.playing) }
+    func stop() {}
+    func arrival() -> LiveArrival { LiveArrival() }
     func play() {}
     func hasVideo() -> Bool { true }
     func close() { continuation.finish() }

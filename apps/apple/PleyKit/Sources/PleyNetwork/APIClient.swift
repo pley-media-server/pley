@@ -218,15 +218,17 @@ public actor APIClient {
         return second
     }
 
-    /// A player's address on this server (a keyed `/api/media/…`, which
-    /// carries its own key), read whole as the player would: no token, and
-    /// Pley's plain http rule before and after. For a stream's playlists,
-    /// asked ahead of the player.
-    public func playerData(_ url: URL, maxBytes: Int) async throws -> Data {
+    /// A player's address on this server (a keyed `/api/media/…` or
+    /// `/api/live/media/…`, which carries its own key), read whole as the
+    /// player would: no token, and Pley's plain http rule before and after.
+    /// For a stream's playlists, asked ahead of the player. With `timeout`,
+    /// the request waits that long for its answer, as in `send`.
+    public func playerData(_ url: URL, maxBytes: Int, timeout: TimeInterval? = nil) async throws -> Data {
         guard Addresses.origin(url) == Addresses.origin(origin) else {
             throw PleyError.unreachable(PleyError.notOnServer)
         }
         var request = URLRequest(url: url)
+        if let timeout { request.timeoutInterval = timeout }
         request.setValue("*/*", forHTTPHeaderField: "Accept")
         let response = try await doubted { try await transport.perform(request, redirects: .api(issuer: origin),
                                                                         maxBytes: maxBytes) }

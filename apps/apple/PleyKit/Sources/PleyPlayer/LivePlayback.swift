@@ -99,6 +99,11 @@ public struct LiveTrouble: Equatable, Sendable {
         return localized("A channel already being watched can be joined, or try again once one is stopped.")
     }
 
+    /// What VoiceOver reads out as it shows: the title, then the message when there is one.
+    public func spoken(channel: String) -> String {
+        [title(channel: channel), message].filter { !$0.isEmpty }.joined(separator: ". ")
+    }
+
     /// The capital is the language shown's: Turkish writes "i" as "İ".
     /// Chinese and Japanese end with "。".
     private static func sentence(_ text: String) -> String {
@@ -132,7 +137,8 @@ extension PleyError {
 public enum LivePhase: Equatable, Sendable {
     /// Nothing is tuned: before the first channel, or let go in the background.
     case idle
-    /// Asking the server for the channel, then for its first segments.
+    /// Asking the server for the channel, then for its first segments, then
+    /// waiting for the player to show them.
     case tuning
     /// The channel's picture (or sound) is out.
     case playing
@@ -159,13 +165,25 @@ public struct LiveState: Equatable, Sendable {
 ///
 /// - `tune` asks the server for the channel with this install's client
 ///   id, which ends what it watched before (zapping never holds two of the
-///   provider's connections), lets the previous session go, and plays the
-///   answer's keyed HLS. AVPlayer can't play a progressive MPEG-TS, so
-///   there is no `stream.ts` shortcut.
+///   provider's connections), lets the previous session go and stops its
+///   picture, and plays the answer's keyed HLS. AVPlayer can't play a
+///   progressive MPEG-TS, so there is no `stream.ts` shortcut.
+/// - The playlist is asked for before the player opens it. The server
+///   answers the first one once the channel's first segments are made,
+///   seconds later, and AVPlayer never starts a live stream whose first
+///   answer takes longer than its target duration, when the next brings the
+///   same playlist, without saying so. A playlist that is refused, or
+///   doesn't come, says why.
+/// - The player's own first answer may be as slow, over a connection it has
+///   yet to make. Once it has gone still (`stillMs`) it opens the same
+///   address again, once: the connection is made by then.
 /// - It is watched as it airs: a pause from anywhere plays on, and nothing seeks.
 /// - When AVPlayer fails, the session's plan is asked once: a `410` there
 ///   is a stop, with the server's why; anything else tunes again, twice at
-///   most before it says the channel didn't start.
+///   most before it says the channel didn't start. A channel that shows
+///   nothing `startMs` after the player opened it does the same, tuned
+///   again once at most. One whose media comes has `loadingMs`, and isn't
+///   tuned again: another session is no faster.
 /// - The session stopped from elsewhere (the server's `session_stopped`:
 ///   an administrator, or the profile on another device) or its
 ///   connection taken over (`live_taken_over`) stops it at once and says
@@ -179,6 +197,18 @@ public final class LivePlayback: ObservableObject {
     public static let stallShownMs: Int64 = 700
     /// After this long playing with no picture, the channel is sound only.
     public static let audioOnlyMs: Int64 = 1_500
+    /// The player shows a channel within this long of opening it, or it didn't start (the TVs' 30 s).
+    public static let startMs: Int64 = 30_000
+    /// The same for a channel whose media comes, over a link that is slow.
+    public static let loadingMs: Int64 = 60_000
+    /// A player that read the playlist, has no media and reads it no more
+    /// for this long never starts. One whose first segment comes slowly
+    /// reads it again within 5.4 s, measured with segments of 1 and 2 s.
+    /// With longer ones it took up to 10 s, so the address is opened again
+    /// only once.
+    public static let stillMs: Int64 = 8_000
+    /// How often a player that is starting is looked at.
+    static let lookMs: Int64 = 1_000
     /// How often a failed stream tunes again by itself before it says so.
     public static let retunes = 2
 
@@ -198,6 +228,12 @@ public final class LivePlayback: ObservableObject {
     /// may name one of them, which then never plays.
     private var stoppedWhileTuning: [String: LiveTrouble] = [:]
     private var tuning: Task<Void, Never>?
+    /// The playlist asked for ahead of the player.
+    private var opening: Task<Void, Never>?
+    /// The time the player has to show the channel.
+    private var starting: Task<Void, Never>?
+    /// The engine has the channel tuned. What it says before is of the one before.
+    private var opened = false
     private var listening: Task<Void, Never>?
     private var stall: Task<Void, Never>?
     private var sound: Task<Void, Never>?
@@ -283,6 +319,7 @@ public final class LivePlayback: ObservableObject {
         guard !closed else { return }
         cancelWork()
         letSessionGo()
+        engine?.stop()
         stoppedWhileTuning = [:]
         state = LiveState(channelId: channelId, phase: .tuning)
         let generation = generation
@@ -304,11 +341,69 @@ public final class LivePlayback: ObservableObject {
                     return
                 }
                 self.session = watch.sessionId
-                let engine = self.engine ?? self.makeEngine()
-                engine.load(url: url)
+                self.open(url)
             } catch {
                 guard self.generation == generation, !(error is CancellationError) else { return }
                 self.fail(LiveTrouble.of(error))
+            }
+        }
+    }
+
+    /// Has the player open the channel at `url` once its playlist has come.
+    /// Canceled when another tune comes, or a stop, which let the session go.
+    private func open(_ url: URL) {
+        let live = live
+        opening = Task { [weak self] in
+            var failure: (any Error)?
+            do {
+                try await live.started(url)
+            } catch {
+                failure = error
+                // Its connection stopped meanwhile, the server may only say it failed: the plan says why.
+                if case .api(let status, _, _)? = error as? PleyError, [500, 503].contains(status),
+                   let ended = await self?.ending() {
+                    failure = ended
+                }
+            }
+            guard !Task.isCancelled, let self else { return }
+            if let failure {
+                // Already gone at the server: nothing to let go.
+                if case .sessionStopped? = failure as? PleyError { self.session = nil }
+                self.fail(LiveTrouble.of(failure))
+                return
+            }
+            let engine = self.engine ?? self.makeEngine()
+            self.opened = true
+            engine.load(url: url)
+            self.watchForStart(engine, url)
+        }
+    }
+
+    /// Until the player shows the channel: opens it again when it has gone
+    /// still, and ends the wait when its time is up. A player that says
+    /// nothing has failed too.
+    private func watchForStart(_ engine: any LiveEngine, _ url: URL) {
+        let clock = clock
+        starting = Task { [weak self] in
+            let began = clock.now()
+            var (seen, since, again) = (engine.arrival(), began, false)
+            while true {
+                try? await clock.sleep(ms: Self.lookMs)
+                guard !Task.isCancelled, let self, let channelId = self.state.channelId else { return }
+                let (now, arrival) = (clock.now(), engine.arrival())
+                if arrival != seen { (seen, since) = (arrival, now) }
+                if now - began >= (arrival.media ? Self.loadingMs : Self.startMs) {
+                    let ended = await self.ending()
+                    // It may show as the server is asked.
+                    guard !Task.isCancelled else { return }
+                    // Or its first media came: it has the longer time.
+                    if ended == nil, !arrival.media, engine.arrival().media { continue }
+                    return self.settle(channelId, ended, tunes: arrival.media ? 0 : 1)
+                }
+                if !again, !arrival.media, arrival.listed != nil, now - since >= Self.stillMs {
+                    again = true
+                    engine.load(url: url)
+                }
             }
         }
     }
@@ -327,10 +422,13 @@ public final class LivePlayback: ObservableObject {
     }
 
     private func heard(_ event: LiveEngineEvent, from engine: any LiveEngine) {
+        guard opened else { return }
         switch event {
         case .playing:
             stall?.cancel()
             stall = nil
+            starting?.cancel()
+            starting = nil
             if state.phase == .tuning {
                 state.phase = .playing
                 retuned = 0
@@ -368,35 +466,44 @@ public final class LivePlayback: ObservableObject {
         }
     }
 
-    /// The stream stopped. The server ended watching (its connection taken
-    /// over, the channel stopped): the plan's `410` says why. Otherwise it
-    /// broke off: tuned again, twice at most.
+    /// The stream stopped.
     private func brokeOff(_ channelId: Int) {
-        let asked = session
         cancelWork()
         let generation = generation
         tuning = Task { [weak self] in
             guard let self else { return }
-            var ended: (any Error)?
-            if let asked {
-                do {
-                    _ = try await self.live.plan(asked)
-                } catch {
-                    if case .sessionStopped? = error as? PleyError { ended = error }
-                }
-            }
+            let ended = await self.ending()
             // Tuned elsewhere, stopped or closed meanwhile: nothing more to do.
             guard self.generation == generation, !self.closed else { return }
-            if let ended {
-                // Already gone at the server: nothing to let go.
-                if self.session == asked { self.session = nil }
-                self.fail(LiveTrouble.of(ended))
-            } else if self.retuned < Self.retunes {
-                self.retuned += 1
-                self.tune(channelId, takeOver: nil)
-            } else {
-                self.fail(LiveTrouble(kind: .other, message: ""))
-            }
+            self.settle(channelId, ended, tunes: Self.retunes)
+        }
+    }
+
+    /// Why the server ended watching (its connection taken over, the
+    /// channel stopped), if it did: the plan's `410`.
+    private func ending() async -> (any Error)? {
+        guard let session else { return nil }
+        do {
+            _ = try await live.plan(session)
+        } catch {
+            if case .sessionStopped? = error as? PleyError { return error }
+        }
+        return nil
+    }
+
+    /// Says why the server `ended` watching. When it didn't, the stream
+    /// broke off: tuned again, `tunes` times at most. That is fewer for one
+    /// that never started, which took its time and isn't tuned again after.
+    private func settle(_ channelId: Int, _ ended: (any Error)?, tunes: Int) {
+        if let ended {
+            // Already gone at the server: nothing to let go.
+            session = nil
+            fail(LiveTrouble.of(ended))
+        } else if retuned < tunes {
+            retuned = tunes < Self.retunes ? Self.retunes : retuned + 1
+            tune(channelId, takeOver: nil)
+        } else {
+            fail(LiveTrouble(kind: .other, message: ""))
         }
     }
 
@@ -426,6 +533,11 @@ public final class LivePlayback: ObservableObject {
     private func cancelWork() {
         generation += 1
         tuning = nil
+        opened = false
+        opening?.cancel()
+        opening = nil
+        starting?.cancel()
+        starting = nil
         stall?.cancel()
         stall = nil
         sound?.cancel()

@@ -49,6 +49,10 @@ extension FixtureServer {
         var watchBodies: [Data] = []
         var favoriteRefusal: Int?
         var watchRefusal: Int?
+        /// What a keyed playlist answers. It names no segment: enough for a request's answer.
+        var playlist = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:0\n"
+        /// The status and words keyed playlists are refused with.
+        var playlistRefusal: (status: Int, message: String)?
         /// The plan is the fixture's own, or `null` (the server not knowing in time).
         var planKnown = true
         /// `GET /api/live/recordings`'s answer, a JSON list; none by default.
@@ -141,6 +145,33 @@ extension FixtureServer {
         state.withLock { $0.live.recordingsRefusal = status }
     }
 
+    /// Every keyed live playlist's path, for `hold` and `release`: its key
+    /// is made as the channel is watched.
+    public static let livePlaylists = "/api/live/media/*/index.m3u8"
+
+    static func heldPath(_ path: String) -> String {
+        path.hasPrefix("/api/live/media/") && path.hasSuffix("/index.m3u8") ? livePlaylists : path
+    }
+
+    /// What keyed live playlists answer from now on.
+    public func setLivePlaylist(_ text: String) {
+        state.withLock { $0.live.playlist = text }
+    }
+
+    /// Keyed live playlists answer this status from now on (`nil`:
+    /// normally), as a channel's whose provider sends nothing.
+    public func refuseLivePlaylist(status: Int?, message: String = "") {
+        state.withLock { $0.live.playlistRefusal = status.map { ($0, message) } }
+    }
+
+    /// The keyed live playlists asked for, in order.
+    public var livePlaylistRequests: [Recorded] { journal.filter { Self.heldPath($0.path) == Self.livePlaylists } }
+
+    /// How often session `id` was left (`DELETE`).
+    public func timesLeft(_ id: String) -> Int {
+        requests("/api/live/sessions/\(id)").filter { $0.method == "DELETE" }.count
+    }
+
     /// Stops session `id` from elsewhere: its plan and media answer `410` with `message`.
     public func stopLiveSession(_ id: String, message: String = "An administrator stopped this channel.") {
         state.withLock { $0.live.sessions[id]?.stopped = message }
@@ -170,8 +201,11 @@ extension FixtureServer {
                 return notFound(request.path)
             }
             if let message = session.stopped { return json(410, ["code": "session_stopped", "message": message]) }
+            if let refusal = s.live.playlistRefusal {
+                return json(refusal.status, ["code": "unavailable", "message": refusal.message])
+            }
             return Answer(status: 200, headers: ["Content-Type": "application/vnd.apple.mpegurl"],
-                          body: Data(liveIndex.utf8))
+                          body: Data(s.live.playlist.utf8))
         }
         return withToken(&s, request, scope: method == "GET" ? "library" : "play") { s, access in
             if parts.count == 2 && method == "GET" { return summary(s) }
@@ -229,9 +263,6 @@ extension FixtureServer {
             }
         }
     }
-
-    /// A live playlist that names no segment: enough for a request's answer.
-    private static let liveIndex = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:0\n"
 
     private static func summary(_ s: State) -> Answer {
         json(200, ["available": s.live.allowed && !s.live.channels.isEmpty, "allowed": s.live.allowed,

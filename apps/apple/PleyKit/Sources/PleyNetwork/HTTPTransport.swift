@@ -10,6 +10,8 @@ public enum BodyLimit {
     public static let small = 64 << 10
     /// The API's JSON.
     public static let json = 8 << 20
+    /// A stream's playlist, which names every segment.
+    public static let playlist = 4 << 20
     /// Pictures.
     public static let image = 10 << 20
 }

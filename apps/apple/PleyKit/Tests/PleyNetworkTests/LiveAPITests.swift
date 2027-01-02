@@ -69,6 +69,46 @@ private func api(_ server: FixtureServer) -> PleyAPI {
         #expect(server.liveSessions.isEmpty)
     }
 
+    @Test func aPlaylistIsWaitedForLongerThanOtherRequestsAndCarriesNoToken() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        // A transport that waits a second stands for the app's 20 seconds; the playlist keeps its own wait.
+        let http = HTTPTransport(userAgent: testAgent, gate: ConnectionGate(), requestTimeout: 1)
+        let api = PleyAPI(client: APIClient(origin: server.origin, tokens: FakeTokens(server: server, transport: http),
+                                            transport: http))
+        #expect(PleyAPI.livePlaylistTimeout == 45)
+        let watch = try await api.watchChannel(1, LiveWatchRequest(clientId: "apple-test"))
+        let url = try await api.liveMediaURL(watch.url)
+        server.delay(path: watch.url, ms: 2_500)
+        try await api.livePlaylist(url)
+        let asked = try #require(server.livePlaylistRequests.last)
+        #expect(asked.method == "GET" && asked.path == watch.url && asked.query.isEmpty)
+        #expect(asked.headers["authorization"] == nil && asked.headers["cookie"] == nil)
+        // It doesn't wait forever.
+        await #expect(throws: PleyError.timedOut) { try await api.livePlaylist(url, timeout: 0.5) }
+    }
+
+    @Test func aPlaylistIsRefusedInTheServersWordsAndReadUpToALimit() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let api = api(server)
+        let watch = try await api.watchChannel(1, LiveWatchRequest(clientId: "apple-test"))
+        let url = try await api.liveMediaURL(watch.url)
+        server.refuseLivePlaylist(status: 503, message: "the provider sent nothing")
+        await #expect(throws: PleyError.api(status: 503, code: "unavailable", message: "the provider sent nothing")) {
+            try await api.livePlaylist(url)
+        }
+        server.refuseLivePlaylist(status: nil)
+        server.setLivePlaylist(String(repeating: "#", count: BodyLimit.playlist + 1))
+        await #expect(throws: PleyError.tooLarge) { try await api.livePlaylist(url) }
+        // Stopped, its keyed address says why by itself.
+        server.stopLiveSession(watch.sessionId, message: "Bedtime")
+        await #expect(throws: PleyError.sessionStopped(message: "Bedtime")) { try await api.livePlaylist(url) }
+        // Only this server's addresses.
+        let elsewhere = try #require(URL(string: "http://127.0.0.1:1/api/live/media/k/index.m3u8"))
+        await #expect(throws: PleyError.self) { try await api.livePlaylist(elsewhere) }
+    }
+
     @Test func everyConnectionInUseSaysWhatHoldsThemAndATakeOverTakesOne() async throws {
         let server = try await fixture()
         defer { server.stop() }

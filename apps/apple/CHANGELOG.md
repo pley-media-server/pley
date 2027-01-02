@@ -263,6 +263,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Simplified Chinese calls an artist 艺人 everywhere.
 - In Simplified and Traditional Chinese, a title's Cast row is named for its
   actors, and a crew member without a named role is called 工作人员/工作人員.
+- A Live TV channel nobody else is watching starts instead of loading
+  forever, and one that can't start says so.
 - Live TV's group search finds a name with a dotted İ ("türkiye" finds
   "TÜRKİYE").
 - On a 12-hour clock, Chinese writes the time as the other apps do, "下午9:05",

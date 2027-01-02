@@ -98,6 +98,17 @@ extension PleyAPI {
         return url
     }
 
+    /// How long a channel's playlist is waited for, in seconds: the server
+    /// answers once the channel's first segments are made, or says after
+    /// 30 that none came.
+    public static let livePlaylistTimeout: TimeInterval = 45
+
+    /// Asks for the playlist at `url` (`liveMediaURL`'s) as its player will,
+    /// and returns once the channel has something to play.
+    public func livePlaylist(_ url: URL, timeout: TimeInterval = livePlaylistTimeout) async throws {
+        _ = try await client.playerData(url, maxBytes: BodyLimit.playlist, timeout: timeout)
+    }
+
     /// A session id as a path segment: letters, digits, `-` and `_` only.
     private static func liveSegment(_ id: String) -> String {
         String(id.filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") })

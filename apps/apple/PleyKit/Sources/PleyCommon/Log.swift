@@ -8,8 +8,8 @@ import os
 /// log shows them as `<private>`; only status codes and paths are marked
 /// `.public`, and in the player's log a session's method, the first 8
 /// characters of its id and AVFoundation's error domains and codes. A keyed
-/// media address (`/api/media/{key}/…`) is never logged: its key stands
-/// for the session.
+/// media address (`/api/media/{key}/…`, `/api/live/media/{key}/…`) is never
+/// logged: its key stands for the session.
 public enum Log {
     public static let network = Logger(subsystem: subsystem, category: "network")
     public static let auth = Logger(subsystem: subsystem, category: "auth")
@@ -22,8 +22,10 @@ public enum Log {
     static let subsystem = "app.pley.apple"
 
     /// A request's path as it may be logged: a keyed media address keeps
-    /// only `/api/media/…`, since its key stands for the session.
+    /// only `/api/media/…` or `/api/live/media/…`, since its key stands for
+    /// the session.
     public static func path(_ path: String) -> String {
-        path.lowercased().hasPrefix("/api/media/") ? "/api/media/…" : path
+        let keyed = ["/api/media/", "/api/live/media/"].first { path.lowercased().hasPrefix($0) }
+        return keyed.map { $0 + "…" } ?? path
     }
 }

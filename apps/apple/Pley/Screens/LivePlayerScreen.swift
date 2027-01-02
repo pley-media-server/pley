@@ -278,7 +278,7 @@ struct TroubleView: View {
             Text(trouble.title(channel: model.channel?.name ?? localized("The channel")))
                 .font(.headline)
                 .accessibilityIdentifier("live.trouble.title")
-            Text(trouble.message).multilineTextAlignment(.center)
+            if !trouble.message.isEmpty { Text(trouble.message).multilineTextAlignment(.center) }
             if trouble.kind == .busy {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Its \(trouble.connections.count) connections are in use:")
@@ -330,7 +330,7 @@ struct TroubleView: View {
 
     /// What VoiceOver reads out as the trouble shows.
     private var spoken: String {
-        "\(trouble.title(channel: model.channel?.name ?? localized("The channel"))). \(trouble.message)"
+        trouble.spoken(channel: model.channel?.name ?? localized("The channel"))
     }
 }
 

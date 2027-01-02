@@ -15,16 +15,36 @@ public enum LiveEngineEvent: Sendable, Equatable {
     case failed(EngineError)
 }
 
+/// What has come of a channel the player opened.
+public struct LiveArrival: Sendable, Equatable {
+    /// The newest moment its playlist lists, in seconds: it moves on as
+    /// the player reads the playlist again. `nil` before its first answer.
+    public var listed: Double?
+    /// Whether any of its media has come.
+    public var media: Bool
+
+    public init(listed: Double? = nil, media: Bool = false) {
+        self.listed = listed
+        self.media = media
+    }
+}
+
 /// The player under a live playback: AVPlayer on device (`AVLiveEngine`),
 /// a fake in tests. One channel at a time, from its live edge; no seeking.
 @MainActor
 public protocol LiveEngine: AnyObject {
     var events: AsyncStream<LiveEngineEvent> { get }
-    /// Opens `url` (a keyed live HLS playlist) and plays it.
+    /// Opens `url` (a keyed live HLS playlist) and plays it. When its first
+    /// answer takes longer than its target duration and the next brings the
+    /// same playlist, AVPlayer goes still and says nothing (`arrival`).
     func load(url: URL)
+    /// Lets go of the channel and keeps the player, for the next `load`.
+    func stop()
     func play()
     /// Whether what plays has a picture: a visual track, or a size.
     func hasVideo() -> Bool
+    /// What has come of the channel since `load`.
+    func arrival() -> LiveArrival
     /// Lets go of the channel and the player; the engine isn't used again.
     func close()
 }
@@ -45,6 +65,9 @@ public final class AVLiveEngine: LiveEngine {
 
     private let continuation: AsyncStream<LiveEngineEvent>.Continuation
     private var item: AVPlayerItem?
+    /// The last two opened. AVPlayer's connection to the server goes with
+    /// the last asset that used it, and the next would have to make its own.
+    private var assets: [AVURLAsset] = []
     private var itemWatches: [NSKeyValueObservation] = []
     private var playerWatch: NSKeyValueObservation?
     private var observers: [any NSObjectProtocol] = []
@@ -67,7 +90,9 @@ public final class AVLiveEngine: LiveEngine {
         guard !closed else { return }
         detach()
         lastHTTPStatus = nil
-        let item = AVPlayerItem(asset: AVURLAsset(url: url))
+        let asset = AVURLAsset(url: url)
+        assets = assets.suffix(1) + [asset]
+        let item = AVPlayerItem(asset: asset)
         // Close to the live edge, as a channel is watched as it airs.
         item.automaticallyPreservesTimeOffsetFromLive = true
         self.item = item
@@ -96,6 +121,12 @@ public final class AVLiveEngine: LiveEngine {
         player.play()
     }
 
+    public func stop() {
+        guard !closed else { return }
+        detach()
+        player.pause()
+    }
+
     public func play() {
         guard !closed, item != nil else { return }
         player.play()
@@ -105,6 +136,11 @@ public final class AVLiveEngine: LiveEngine {
         guard let item else { return false }
         if item.presentationSize.width > 0 && item.presentationSize.height > 0 { return true }
         return item.tracks.contains { $0.isEnabled && $0.assetTrack?.mediaType == .video }
+    }
+
+    public func arrival() -> LiveArrival {
+        LiveArrival(listed: (item?.seekableTimeRanges.last?.timeRangeValue.end).map(CMTimeGetSeconds),
+                    media: item?.loadedTimeRanges.isEmpty == false)
     }
 
     public func close() {

@@ -538,6 +538,7 @@ public final class FixtureServer: Sendable {
     /// Holds back the answers to `method path` until `release(path:method:)`,
     /// as a server that takes its time (a cast to a Google Cast device): each
     /// request is handled, and recorded, as it comes; only its answer waits.
+    /// Keyed live playlists are held together, as `livePlaylists`.
     public func hold(path: String, method: String = "POST") {
         state.withLock { s in s.held["\(method) \(path)"] = s.held["\(method) \(path)"] ?? [] }
     }
@@ -611,7 +612,7 @@ public final class FixtureServer: Sendable {
                 self.openEvents(request, on: connection)
             case .some(.some(let request)):
                 let answer = self.handle(request)
-                let key = "\(request.method) \(request.path)"
+                let key = "\(request.method) \(Self.heldPath(request.path))"
                 let held = self.state.withLock { s -> Bool in
                     guard s.held[key] != nil else { return false }
                     s.held[key]?.append({ self.send(answer, on: connection) })

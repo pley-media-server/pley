@@ -23,9 +23,6 @@ public struct NoWarmer: StreamWarmer {
 /// playlist, the first size listed of a stream in several, the init
 /// segment of an fMP4 one, and the segment that holds the start.
 public struct APIStreamWarmer: StreamWarmer {
-    /// The most a playlist may be.
-    static let maxPlaylist = 4 << 20
-
     let client: APIClient
 
     public init(client: APIClient) {
@@ -48,7 +45,7 @@ public struct APIStreamWarmer: StreamWarmer {
     }
 
     private func text(_ url: URL) async throws -> String {
-        String(decoding: try await client.playerData(url, maxBytes: Self.maxPlaylist), as: UTF8.self)
+        String(decoding: try await client.playerData(url, maxBytes: BodyLimit.playlist), as: UTF8.self)
     }
 }
 

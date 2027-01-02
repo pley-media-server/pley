@@ -150,6 +150,13 @@ public final class LiveTvRepository: ObservableObject {
         return (watch, url)
     }
 
+    /// Returns once the channel at `url` (`watch`'s) has its first segments:
+    /// its playlist, asked for ahead of its player. Throws the server's
+    /// refusal, a stopped session's included (`PleyError.sessionStopped`).
+    public func started(_ url: URL) async throws {
+        try await api().livePlaylist(url)
+    }
+
     /// What `sessionId`'s channel is made into; `nil` when not known in time.
     public func plan(_ sessionId: String) async throws -> LivePlan? {
         try await api().livePlan(sessionId)
