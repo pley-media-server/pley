@@ -338,13 +338,18 @@ impl MusicBrainz {
 
     /// The albums of a library MusicBrainz knows that have no cover, and are
     /// due to be asked for one: their ids, release groups and when they were
-    /// added. Those with one in their files ([`Self::file_ids`]) aren't.
+    /// added. Those with one in their files ([`Self::file_ids`]) aren't, nor
+    /// those with files not read yet, which may have one: a cover from the
+    /// archive would stay in its place.
     async fn covers_due(&self, library_id: i64) -> sqlx::Result<Vec<(i64, String, i64)>> {
         sqlx::query_as(
             "SELECT id, musicbrainz_id, added_at FROM items
              WHERE library_id = ? AND kind = 'album' AND metadata_locked = 0 AND metadata_at > 0
                AND poster IS NULL AND musicbrainz_id IS NOT NULL
                AND (cover_due_at IS NULL OR cover_due_at <= unixepoch())
+               AND NOT EXISTS (
+                 SELECT 1 FROM media_files f JOIN items t ON t.id = f.item_id
+                 WHERE t.parent_id = items.id AND f.probed = 0)
                AND NOT EXISTS (
                  SELECT 1 FROM (
                    SELECT f.media_info FROM media_files f JOIN items t ON t.id = f.item_id

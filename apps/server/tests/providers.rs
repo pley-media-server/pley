@@ -640,8 +640,8 @@ async fn music_from_musicbrainz() {
 /// An album whose cover couldn't be downloaded is asked for it again, alone,
 /// by a scan of the whole library a day later, not by every scan. One left
 /// without a cover before Pley kept when to ask is asked for at the next
-/// scan. An album with a cover in its files, or one MusicBrainz didn't
-/// find, isn't.
+/// scan. An album with a cover in its files, or whose files weren't read
+/// yet, or one MusicBrainz didn't find, isn't.
 #[tokio::test]
 async fn album_covers_that_failed_are_tried_again() {
     let (mock, base) = start_mock().await;
@@ -688,11 +688,16 @@ async fn album_covers_that_failed_are_tried_again() {
     scan().await;
     assert_eq!(album().await, (None, due, looked_up, updated));
 
-    // Time, but its files have a cover.
+    // Time, but its files, which no transcoder read, may have a cover.
+    set("cover_due_at = 1").await;
+    scan().await;
+    assert_eq!(album().await.0, None, "files not read yet may have a cover");
+
+    // They have one.
     let info = |cover: bool| {
         let db = app.state.db.write.clone();
         async move {
-            sqlx::query("UPDATE media_files SET media_info = json_object('has_cover_art', json(?))")
+            sqlx::query("UPDATE media_files SET probed = 1, media_info = json_object('has_cover_art', json(?))")
                 .bind(if cover { "true" } else { "false" })
                 .execute(&db)
                 .await
@@ -700,7 +705,6 @@ async fn album_covers_that_failed_are_tried_again() {
         }
     };
     info(true).await;
-    set("cover_due_at = 1").await;
     scan().await;
     assert_eq!(album().await.0, None, "the cover in the files wins");
     info(false).await;
