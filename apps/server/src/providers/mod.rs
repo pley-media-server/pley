@@ -17,6 +17,7 @@
 //! stores a show the same way for both.
 
 pub mod books;
+mod covers;
 pub mod fanart;
 pub mod musicbrainz;
 pub mod opensubtitles;

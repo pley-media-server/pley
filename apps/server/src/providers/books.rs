@@ -29,8 +29,9 @@ use reqwest::header::ACCEPT;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use super::covers::{self, NoCover};
 use super::{
-    Api, ProviderError, Throttle, artwork, full_date, loose_id, loose_text, nullable, strip_html, title_score, year_of,
+    Api, ProviderError, Throttle, full_date, loose_id, loose_text, nullable, strip_html, title_score, year_of,
 };
 use crate::db::Db;
 use crate::library::LibraryRow;
@@ -165,6 +166,7 @@ impl Work {
 #[derive(Debug, Default, sqlx::FromRow)]
 struct BookRow {
     title: String,
+    added_at: i64,
     authors: Option<String>,
     poster: Option<String>,
     audible_asin: Option<String>,
@@ -277,8 +279,9 @@ impl Books {
 
     /// Look up the books of a library that have no metadata yet (all of
     /// them when `force`), and `again` a few of those found nothing for a
-    /// while ago ([`crate::metadata::looked_up_again`]). `country` is the
-    /// server's (ISO 3166-1, "GB").
+    /// while ago ([`crate::metadata::looked_up_again`]), and the covers some
+    /// books still miss ([`covers::due`]). `country` is the server's (ISO
+    /// 3166-1, "GB").
     pub async fn refresh_library(
         &self,
         lib: &LibraryRow,
@@ -308,11 +311,23 @@ impl Books {
             .await?;
             books.extend(due);
         }
-        let total = books.len() as u64;
+        // As few as titles looked up again: their source is asked where the
+        // cover is.
+        let covers = if again && !force {
+            covers::due(&self.db, lib.id, "audiobook", crate::metadata::LOOKED_UP_AGAIN).await?
+        } else {
+            Vec::new()
+        };
+        let total = (books.len() + covers.len()) as u64;
         if total == 0 {
             return Ok(());
         }
-        tracing::info!("fetching metadata for {total} audiobooks in library {}", lib.name);
+        tracing::info!(
+            "fetching metadata for {} audiobooks, and {} missing covers, in library {}",
+            books.len(),
+            covers.len(),
+            lib.name
+        );
         let (mut done, mut failures) = (0u64, 0u32);
         for id in books {
             let result = self.refresh_book(id, country).await;
@@ -342,7 +357,46 @@ impl Books {
                 progress(done, total);
             }
         }
+        failures = 0;
+        for book in covers {
+            let cover = match self.cover_url(book.id, country).await {
+                Ok(url) => covers::fetch(&self.store, url.as_deref()).await,
+                Err(err) => {
+                    tracing::debug!("no answer about the cover of item {}: {err:#}", book.id);
+                    Err(NoCover::Failed)
+                }
+            };
+            book.save(&self.db, &cover).await?;
+            done += 1;
+            failures = if cover == Err(NoCover::Failed) { failures + 1 } else { 0 };
+            if failures >= MAX_FAILURES {
+                bail!("audiobooks' covers can't be downloaded; the other missing ones wait for the next scan");
+            }
+            if done % 5 == 0 || done == total {
+                progress(done, total);
+            }
+        }
         Ok(())
+    }
+
+    /// Where the source of book `id` has its cover, if it has one: asked as
+    /// [`Self::refresh_book`] does, of the match the book has.
+    async fn cover_url(&self, id: i64, country: &str) -> Result<Option<String>, ProviderError> {
+        let row = self.book_row(id).await?;
+        let files = self.file_facts(id).await?;
+        let chosen = self.chosen(id).await?;
+        if let Some(asin) = self.asin(&row, &files, chosen.as_ref())
+            && let Some(found) = self.audnexus_book(&asin, country).await?
+        {
+            return Ok(found.image);
+        }
+        let work = match chosen {
+            Some(BookMatch::Asin(_)) => None,
+            Some(BookMatch::Work(key)) => Some(key),
+            None => row.openlibrary_id.filter(|k| is_work_id(k)),
+        };
+        let Some(key) = work else { return Ok(None) };
+        Ok(self.work_by_key(&key).await?.and_then(|doc| self.work_cover(&doc)))
     }
 
     /// Refresh a book (or the book of a part).
@@ -412,7 +466,7 @@ impl Books {
 
     async fn book_row(&self, id: i64) -> Result<BookRow, ProviderError> {
         sqlx::query_as(
-            "SELECT title, authors, poster, audible_asin, openlibrary_id FROM items WHERE id = ? AND kind = 'audiobook'",
+            "SELECT title, added_at, authors, poster, audible_asin, openlibrary_id FROM items WHERE id = ? AND kind = 'audiobook'",
         )
         .bind(id)
         .fetch_optional(&self.db.read)
@@ -658,9 +712,9 @@ impl Books {
         let series = found.series_primary.as_ref().filter(|s| !s.name.trim().is_empty());
         let series_title = series.map(|s| cut(&s.name, MAX_TEXT));
         let series_index = series.and_then(|s| sequence(s.position.as_deref()));
-        // Covers in the files or next to them win.
-        let poster =
-            if files.cover { None } else { artwork(&self.store, row.poster.as_deref(), found.image.as_deref()).await };
+        let (poster, cover_due) =
+            covers::look_up(&self.store, files.cover, row.poster.as_deref(), found.image.as_deref(), row.added_at)
+                .await;
         let given = [
             ("year", year_of(released).map(|y| y.to_string())),
             ("release_date", full_date(released)),
@@ -685,7 +739,7 @@ impl Books {
                 series_index = CASE WHEN series IS NULL THEN ?
                                     WHEN series_index IS NULL AND lower(series) = lower(?) THEN ?
                                     ELSE series_index END,
-                metadata_at = ?, updated_at = ?
+                cover_due_at = ?, metadata_at = ?, updated_at = ?
              WHERE id = ?",
         )
         .bind(asin)
@@ -700,6 +754,7 @@ impl Books {
         .bind(series_index)
         .bind(&series_title)
         .bind(series_index)
+        .bind(cover_due)
         .bind(now)
         .bind(now)
         .bind(id)
@@ -741,12 +796,22 @@ impl Books {
 
     /// The work chosen by hand (`key`, "OL21745884W"), with its description.
     async fn openlibrary_chosen(&self, key: &str) -> Result<Option<(WorkDoc, Option<String>)>, ProviderError> {
+        let Some(doc) = self.work_by_key(key).await? else { return Ok(None) };
+        self.with_description(doc).await
+    }
+
+    /// The work of an id ("OL21745884W").
+    async fn work_by_key(&self, key: &str) -> Result<Option<WorkDoc>, ProviderError> {
         let query = format!("key:/works/{key}");
         let found: WorkSearch =
             self.ol_get("/search.json", &[("q", query.as_str()), ("limit", "1"), ("fields", WORK_FIELDS)]).await?;
         let wanted = format!("/works/{key}");
-        let Some(doc) = found.docs.into_iter().find(|d| d.key == wanted) else { return Ok(None) };
-        self.with_description(doc).await
+        Ok(found.docs.into_iter().find(|d| d.key == wanted))
+    }
+
+    /// Where the cover of a work is.
+    fn work_cover(&self, doc: &WorkDoc) -> Option<String> {
+        doc.cover_i.filter(|c| *c > 0).map(|c| format!("{}/b/id/{c}-L.jpg", self.covers))
     }
 
     async fn with_description(&self, doc: WorkDoc) -> Result<Option<(WorkDoc, Option<String>)>, ProviderError> {
@@ -772,9 +837,9 @@ impl Books {
         done: bool,
     ) -> Result<(), ProviderError> {
         let key = doc.key.trim_start_matches("/works/").to_owned();
-        let cover = doc.cover_i.filter(|c| *c > 0).map(|c| format!("{}/b/id/{c}-L.jpg", self.covers));
-        let poster =
-            if files.cover { None } else { artwork(&self.store, row.poster.as_deref(), cover.as_deref()).await };
+        let cover = self.work_cover(&doc);
+        let (poster, cover_due) =
+            covers::look_up(&self.store, files.cover, row.poster.as_deref(), cover.as_deref(), row.added_at).await;
         let authors = names(doc.author_name.iter().map(String::as_str));
         let year = doc.first_publish_year.filter(|y| (1..=9999).contains(y));
         let given =
@@ -786,7 +851,7 @@ impl Books {
                 summary = COALESCE(summary, ?), poster = COALESCE(?, poster),
                 authors = CASE WHEN authors IS NULL OR authors IN ('[]', '[\"Unknown Author\"]')
                                THEN COALESCE(?, authors) ELSE authors END,
-                metadata_at = ?, updated_at = ?
+                cover_due_at = ?, metadata_at = ?, updated_at = ?
              WHERE id = ?",
         )
         .bind(key)
@@ -795,6 +860,7 @@ impl Books {
         .bind(description)
         .bind(poster)
         .bind(authors)
+        .bind(cover_due)
         .bind(done.then_some(now))
         .bind(now)
         .bind(id)

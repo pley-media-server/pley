@@ -171,9 +171,10 @@ async fn start_mock() -> (Mock, String) {
         .route(
             "/ol/search.json",
             get(|Query(q): Query<Vec<(String, String)>>| async move {
-                if q.iter().any(|(k, v)| k == "title" && v == "Small Hours") {
+                let asked = |key: &str, value: &str| q.iter().any(|(k, v)| k == key && v == value);
+                if asked("title", "Small Hours") || asked("q", "key:/works/OL3W") {
                     json_reply(OL_SEARCH)
-                } else if q.iter().any(|(k, v)| k == "q" && v == "key:/works/OL9W") {
+                } else if asked("q", "key:/works/OL9W") {
                     // A work looked up by its id, for Fix Match.
                     json_reply(
                         r#"{"numFound": 1, "docs": [{"key": "/works/OL9W", "title": "Collected Nights",
@@ -724,6 +725,39 @@ async fn album_covers_that_failed_are_tried_again() {
     assert_eq!(mock.requested("GET /mb/"), asked, "MusicBrainz isn't asked for it");
 }
 
+/// Covers that can't be downloaded are asked for until five in a row fail;
+/// the next scan goes on with the others.
+#[tokio::test]
+async fn a_scan_stops_asking_for_covers_that_fail() {
+    let (_mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    let token = app.setup_admin().await;
+    let music = |on: bool| app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"music_metadata": on})));
+    assert_eq!(music(false).await.0, StatusCode::OK);
+    for n in 1..=6 {
+        app.media_file(&format!("music/Daft Punk/Album {n}/01 - Song.mp3"));
+    }
+    let lib = app.library(&token, "music", "music").await;
+    // Found before, their files read, without a cover.
+    for sql in ["UPDATE items SET metadata_at = 1, musicbrainz_id = ?", "UPDATE media_files SET probed = (? <> '')"] {
+        sqlx::query(sql).bind(DISCOVERY).execute(&app.state.db.write).await.unwrap();
+    }
+    // Music's details, back on, are fetched by a scan of their own.
+    assert_eq!(music(true).await.0, StatusCode::OK);
+    app.wait_for_scans().await;
+    sqlx::query("UPDATE items SET cover_due_at = NULL").execute(&app.state.db.write).await.unwrap();
+    for asked in [5, 6] {
+        let (status, body) = app.call(Method::POST, &format!("/api/libraries/{lib}/scan"), Some(&token), None).await;
+        assert!(status.is_success(), "{body}");
+        app.wait_for_scans().await;
+        let waiting: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM items WHERE cover_due_at IS NOT NULL")
+            .fetch_one(&app.state.db.read)
+            .await
+            .unwrap();
+        assert_eq!(waiting, asked);
+    }
+}
+
 /// Artists' pictures from fanart.tv: none without a key. Once one is set,
 /// the artists MusicBrainz found are looked up again and get fanart.tv's,
 /// the key never in an address, while one it didn't find isn't searched
@@ -1121,6 +1155,74 @@ async fn audiobooks_matched_by_hand() {
     let (status, book) = app.call(Method::PATCH, &path, Some(&token), Some(json!({"series": null}))).await;
     assert_eq!(status, StatusCode::OK, "{book}");
     assert_eq!((book["year"].as_i64(), book["summary"].as_str()), (Some(1987), Some("A night porter's quiet year.")));
+}
+
+/// A book whose cover couldn't be downloaded is asked for it again as an
+/// album is, at the source it was matched to. Nothing else of it is fetched.
+#[tokio::test]
+async fn audiobook_covers_that_failed_are_tried_again() {
+    let (mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    let token = app.setup_admin().await;
+    app.media_file("books/Imogen Vale/Small Hours/01.mp3");
+    app.media_file("books/Ada Quill/The Lantern Sea (Unabridged)/01.mp3");
+    let lib = app.library(&token, "audiobooks", "books").await;
+    let run = |sql: &'static str| {
+        let db = app.state.db.write.clone();
+        async move { sqlx::query(sql).execute(&db).await.unwrap() }
+    };
+    // Their posters, when they are asked for one again, and when they were
+    // looked up: The Lantern Sea, then Small Hours.
+    let books = || {
+        let db = app.state.db.read.clone();
+        async move {
+            sqlx::query_as::<_, (Option<String>, Option<i64>, i64)>(
+                "SELECT poster, cover_due_at, metadata_at FROM items WHERE kind = 'audiobook' ORDER BY title DESC",
+            )
+            .fetch_all(&db)
+            .await
+            .unwrap()
+        }
+    };
+    let scan = || async {
+        let (status, body) = app.call(Method::POST, &format!("/api/libraries/{lib}/scan"), Some(&token), None).await;
+        assert!(status.is_success(), "{body}");
+        app.wait_for_scans().await;
+    };
+    // One is a recording on Audible, the other a work on Open Library.
+    run("UPDATE media_files SET probed = 1, media_info = json_object('tags',
+             CASE WHEN path LIKE '%Lantern%' THEN json_object('asin', 'B0LANTERN1') ELSE json_object() END)")
+    .await;
+    run("UPDATE items SET metadata_at = NULL WHERE title LIKE '%Lantern%'").await;
+    scan().await;
+    let failed = books().await;
+    for (poster, due, looked_up) in &failed {
+        assert_eq!((poster, *due), (&None, Some(looked_up + 86_400)), "asked again a day later");
+    }
+
+    // The covers can be had now, but it isn't time yet.
+    app.seed_picture(&format!("{base}/audnexus-images/lantern.jpg")).await;
+    app.seed_picture(&format!("{base}/olcovers/b/id/7-L.jpg")).await;
+    scan().await;
+    assert_eq!(books().await, failed);
+
+    run("UPDATE items SET cover_due_at = 1 WHERE kind = 'audiobook'").await;
+    let described = mock.requested("GET /ol/works/");
+    scan().await;
+    for ((poster, due, looked_up), before) in books().await.iter().zip(&failed) {
+        assert!(poster.is_some(), "the cover came");
+        assert_eq!((*due, *looked_up), (None, before.2), "only the cover was fetched");
+    }
+    assert_eq!(mock.requested("GET /ol/works/"), described, "the work's description isn't asked for");
+
+    // A work without a cover is asked for one less often.
+    run("UPDATE items SET poster = NULL, openlibrary_id = 'OL404W', added_at = unixepoch() - 10 * 86400
+         WHERE title = 'Small Hours'")
+    .await;
+    scan().await;
+    let (poster, due, _) = books().await.remove(1);
+    let days = (due.unwrap() - failed[1].2) / 86_400;
+    assert_eq!((poster, days), (None, 10));
 }
 
 /// Resetting one field of a book reads its files again, under its other

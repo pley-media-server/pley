@@ -19,6 +19,7 @@ use reqwest::header::ACCEPT;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
+use super::covers::{self, NoCover};
 use super::fanart::{self, Answer, ArtistPictures, Fanart};
 use super::{
     Api, ProviderError, Throttle, artwork, full_date, is_local, loose_id, nullable, title_score, year_of, year_score,
@@ -38,7 +39,6 @@ const MAX_FAILURES: u32 = 5;
 /// Covers a scan of a whole library asks the Cover Art Archive for again. More
 /// than titles looked up again: it takes one short request each.
 const COVERS_AGAIN: i64 = 200;
-const DAY: i64 = 86_400;
 /// What the scanner calls artists and albums it knows nothing about.
 const UNKNOWN: [&str; 2] = ["Unknown Artist", "Unknown Album"];
 
@@ -166,33 +166,6 @@ struct AlbumMatch {
     artist: Option<(String, Vec<String>)>,
 }
 
-/// Why an album got no cover from the Cover Art Archive.
-#[derive(Debug, Clone, Copy, PartialEq)]
-enum NoCover {
-    /// It has none.
-    Missing,
-    /// It couldn't be downloaded.
-    Failed,
-}
-
-impl NoCover {
-    fn of(err: &anyhow::Error) -> Self {
-        let status = err.downcast_ref::<reqwest::Error>().and_then(reqwest::Error::status);
-        if status == Some(reqwest::StatusCode::NOT_FOUND) { Self::Missing } else { Self::Failed }
-    }
-
-    /// When to ask again (`items.cover_due_at`), for an album in the library
-    /// since `added`: a day after a download failed. A cover the archive
-    /// doesn't have is asked for as titles not found are looked up
-    /// ([`crate::metadata::looked_up_again`]), less and less often.
-    fn due(self, now: i64, added: i64) -> i64 {
-        now + match self {
-            Self::Missing => now.saturating_sub(added).clamp(DAY, 30 * DAY),
-            Self::Failed => DAY,
-        }
-    }
-}
-
 #[derive(sqlx::FromRow)]
 struct AlbumRow {
     title: String,
@@ -237,7 +210,7 @@ impl MusicBrainz {
     /// MusicBrainz metadata yet (all of them when `force`), and `again` a
     /// few of those it found nothing for a while ago
     /// ([`crate::metadata::looked_up_again`]), and the covers some albums
-    /// still miss ([`Self::covers_due`]). Albums go first: the artists
+    /// still miss ([`covers::due`]). Albums go first: the artists
     /// they credit save searching for the artists. Artists' pictures come
     /// from fanart.tv with `fanart_key`, when it isn't empty.
     pub async fn refresh_library(
@@ -276,7 +249,8 @@ impl MusicBrainz {
         };
         let albums = pending("album").await?;
         let artists = pending("artist").await?;
-        let covers = if again && !force { self.covers_due(lib.id).await? } else { Vec::new() };
+        let covers =
+            if again && !force { covers::due(&self.db, lib.id, "album", COVERS_AGAIN).await? } else { Vec::new() };
         let total = (albums.len() + artists.len() + covers.len()) as u64;
         if total == 0 {
             return Ok(());
@@ -321,9 +295,10 @@ impl MusicBrainz {
             }
         }
         failures = 0;
-        for (id, group, added) in covers {
-            let cover = self.cover(&group).await;
-            self.save_cover(id, &group, added, &cover).await?;
+        for album in covers {
+            let url = album.musicbrainz_id.as_deref().map(|group| self.cover_url(group));
+            let cover = covers::fetch(&self.store, url.as_deref()).await;
+            album.save(&self.db, &cover).await?;
             done += 1;
             failures = if cover == Err(NoCover::Failed) { failures + 1 } else { 0 };
             if failures >= MAX_FAILURES {
@@ -336,59 +311,9 @@ impl MusicBrainz {
         Ok(())
     }
 
-    /// The albums of a library MusicBrainz knows that have no cover, and are
-    /// due to be asked for one: their ids, release groups and when they were
-    /// added. Those with one in their files ([`Self::file_ids`]) aren't, nor
-    /// those with files not read yet, which may have one: a cover from the
-    /// archive would stay in its place.
-    async fn covers_due(&self, library_id: i64) -> sqlx::Result<Vec<(i64, String, i64)>> {
-        sqlx::query_as(
-            "SELECT id, musicbrainz_id, added_at FROM items
-             WHERE library_id = ? AND kind = 'album' AND metadata_locked = 0 AND metadata_at > 0
-               AND poster IS NULL AND musicbrainz_id IS NOT NULL
-               AND (cover_due_at IS NULL OR cover_due_at <= unixepoch())
-               AND NOT EXISTS (
-                 SELECT 1 FROM media_files f JOIN items t ON t.id = f.item_id
-                 WHERE t.parent_id = items.id AND f.probed = 0)
-               AND NOT EXISTS (
-                 SELECT 1 FROM (
-                   SELECT f.media_info FROM media_files f JOIN items t ON t.id = f.item_id
-                   WHERE t.parent_id = items.id AND f.media_info IS NOT NULL ORDER BY t.disc, t.idx LIMIT 5
-                 ) WHERE CASE WHEN json_valid(media_info) THEN json_extract(media_info, '$.has_cover_art') END)
-             ORDER BY cover_due_at, added_at DESC LIMIT ?",
-        )
-        .bind(library_id)
-        .bind(COVERS_AGAIN)
-        .fetch_all(&self.db.read)
-        .await
-    }
-
-    /// The cover of a release group, as a stored reference.
-    async fn cover(&self, group: &str) -> Result<String, NoCover> {
-        let url = format!("{}/release-group/{group}/front-500", self.cover_art);
-        self.store.remote(&url).await.map_err(|err| {
-            tracing::debug!("artwork download failed for {url}: {err:#}");
-            NoCover::of(&err)
-        })
-    }
-
-    /// Saves what came of asking for the cover of album `id` alone, unless it
-    /// got a cover or another match meanwhile.
-    async fn save_cover(&self, id: i64, group: &str, added: i64, cover: &Result<String, NoCover>) -> sqlx::Result<()> {
-        let now = now();
-        let due = cover.as_ref().err().map(|why| why.due(now, added));
-        sqlx::query(
-            "UPDATE items SET poster = ?1, cover_due_at = ?2, updated_at = CASE WHEN ?1 IS NULL THEN updated_at ELSE ?3 END
-             WHERE id = ?4 AND poster IS NULL AND musicbrainz_id = ?5",
-        )
-        .bind(cover.as_ref().ok())
-        .bind(due)
-        .bind(now)
-        .bind(id)
-        .bind(group)
-        .execute(&self.db.write)
-        .await?;
-        Ok(())
+    /// Where the cover of a release group is.
+    fn cover_url(&self, group: &str) -> String {
+        format!("{}/release-group/{group}/front-500", self.cover_art)
     }
 
     /// Refresh an album, or an artist and its albums.
@@ -441,12 +366,11 @@ impl MusicBrainz {
             self.search_album(&album.title, artist, artist_id, album.year).await?.ok_or(ProviderError::NotFound)?
         };
 
-        // Covers in the files or next to them win.
-        let cover =
-            if files.cover || is_local(album.poster.as_deref()) { None } else { Some(self.cover(&found.id).await) };
+        let cover = self.cover_url(&found.id);
+        let (poster, cover_due) =
+            covers::look_up(&self.store, files.cover, album.poster.as_deref(), Some(&cover), album.added_at).await;
         let genres = (!found.genres.is_empty()).then(|| serde_json::to_string(&found.genres).unwrap_or_default());
         let now = now();
-        let cover_due = cover.as_ref().and_then(|c| c.as_ref().err()).map(|why| why.due(now, album.added_at));
         sqlx::query(
             "UPDATE items SET musicbrainz_id = ?, year = COALESCE(year, ?), release_date = COALESCE(?, release_date),
                 genres = COALESCE(genres, ?), poster = COALESCE(?, poster), cover_due_at = ?,
@@ -457,7 +381,7 @@ impl MusicBrainz {
         .bind(year_of(found.first_release.as_deref()))
         .bind(full_date(found.first_release.as_deref()))
         .bind(genres)
-        .bind(cover.and_then(Result::ok))
+        .bind(poster)
         .bind(cover_due)
         .bind(now)
         .bind(now)
@@ -776,40 +700,6 @@ mod tests {
 
     fn known() -> HashSet<String> {
         GENRES.lines().map(str::to_owned).collect()
-    }
-
-    /// The answer to a picture at an address that answers with `status`.
-    async fn refused(status: &'static str) -> anyhow::Error {
-        use tokio::io::{AsyncReadExt, AsyncWriteExt};
-        let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = format!("http://{}/", server.local_addr().unwrap());
-        tokio::spawn(async move {
-            let (mut socket, _) = server.accept().await.unwrap();
-            let _ = socket.read(&mut [0; 1024]).await;
-            let answer = format!("HTTP/1.1 {status}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
-            let _ = socket.write_all(answer.as_bytes()).await;
-        });
-        let http = reqwest::Client::builder().no_proxy().build().unwrap();
-        http.get(url).send().await.unwrap().error_for_status().unwrap_err().into()
-    }
-
-    #[tokio::test]
-    async fn covers_are_asked_for_again_later() {
-        assert_eq!(NoCover::of(&refused("404 Not Found").await), NoCover::Missing);
-        for status in ["403 Forbidden", "429 Too Many Requests", "503 Service Unavailable"] {
-            assert_eq!(NoCover::of(&refused(status).await), NoCover::Failed, "{status}");
-        }
-        assert_eq!(NoCover::of(&anyhow::anyhow!("not a picture")), NoCover::Failed);
-
-        // However long ago the album came, a download that failed is tried
-        // a day later. A cover the archive doesn't have waits up to a month.
-        let now = 1_800_000_000;
-        for (days, missing) in [(0, 1), (1, 1), (9, 9), (400, 30)] {
-            let added = now - days * DAY;
-            assert_eq!(NoCover::Failed.due(now, added), now + DAY, "{days}");
-            assert_eq!(NoCover::Missing.due(now, added), now + missing * DAY, "{days}");
-        }
-        assert_eq!(NoCover::Missing.due(now, now + 5 * DAY), now + DAY, "added in the future");
     }
 
     #[test]

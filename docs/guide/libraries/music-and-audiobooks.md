@@ -90,6 +90,9 @@ Pley finds missing summaries, years and covers by itself. Books tagged with an
 Audible id also get their narrators, series and genres. To turn this off, use
 **Settings → Metadata → Audiobook metadata**.
 
+If a book's cover can't be downloaded, Pley tries again at a later scan, after a day
+at the earliest.
+
 For your own cover, put `cover.jpg` in the book's folder. If an `.m4b` shares its
 folder with other books, name the picture after it, like `Low Water.jpg`.
 
