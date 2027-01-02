@@ -53,7 +53,15 @@ Open a terminal in your downloads folder.
 
 <!-- /tabs -->
 
-To update Pley, install the newer file over the old one.
+## Update Pley
+
+Install the newer file over the old one.
+
+On Linux, an AppImage manager, like
+[AppManager](https://github.com/kem-a/AppManager) or
+[AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate), can find new
+versions of the AppImage and update it for you. This works from version 0.1.20 on, so
+replace an older AppImage by hand once.
 
 ## Sign in
 

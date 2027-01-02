@@ -788,7 +788,8 @@ mod tests {
 
         let db = Db::open(&path).await.unwrap();
         let after: Vec<String> = sqlx::query_scalar(COLUMNS).fetch_all(&db.read).await.unwrap();
-        assert_eq!(after, before);
+        let lost: Vec<&String> = before.iter().filter(|column| !after.contains(column)).collect();
+        assert!(lost.is_empty(), "{lost:?}, of {before:?}");
         let library: (i64, bool, i64, String) = sqlx::query_as(
             "SELECT home_position, tmdb_collections, walked_at, custom_cover FROM libraries WHERE id = 5",
         )

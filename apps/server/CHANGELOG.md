@@ -21,6 +21,13 @@ describes how they are made.
   The Synology package installs and starts without it too. Converting, seek
   previews and pictures taken from your files still need it.
 
+### Changed
+
+- When several libraries are scanned, the files of the next are read while the
+  details of the one before are still being fetched.
+- Details that a scan had yet to fetch when the server stopped are fetched when
+  it starts again, rather than by the next scan.
+
 ### Fixed
 
 - On Linux and NAS systems, Pley no longer watches folders that scans skip, such

@@ -11,6 +11,8 @@ describes how they are made.
 ### Added
 
 - Italian (Italiano), for your account or on this TV.
+- A movie's or show's page shows its tagline above the summary, and More
+  always offers Full summary when there is one.
 
 ## [0.2.1] - 2027-01-01
 

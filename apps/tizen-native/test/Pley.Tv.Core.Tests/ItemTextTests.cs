@@ -83,6 +83,19 @@ public class ItemTextTests
     }
 
     [Fact]
+    public void More_offers_the_full_summary_when_the_hero_cut_it_or_there_is_a_tagline()
+    {
+        var movie = new ItemDetail { Id = 20, LibraryId = 1, Kind = "movie", Title = "Glasshouse", Summary = "Short." };
+        bool Offered(ItemDetail item, bool cut) => ItemText.MorePanel(Page(item), cut).Rows.Any(r => r.Kind == PanelRowKind.FullSummary);
+        Assert.False(Offered(movie, cut: false));
+        Assert.True(Offered(movie, cut: true));
+        var tagged = movie with { Tagline = "Look twice." };
+        Assert.True(Offered(tagged, cut: false));
+        Assert.Equal("Look twice.\n\nShort.", ItemText.FullSummaryText(Page(tagged)));
+        Assert.False(Offered(movie with { Tagline = " " }, cut: false));
+    }
+
+    [Fact]
     public void More_offers_the_seasons_a_show_lacks_above_the_rating()
     {
         var show = new ItemDetail { Id = 10, LibraryId = 2, Kind = "show", Title = "Driftline" };
