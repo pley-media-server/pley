@@ -1096,18 +1096,21 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
     return claimed.filter((codec) => codec === track?.codec.toLowerCase());
   };
 
+  /** Whether the element failed on what it plays, not on loading it. */
+  const undecodable = (code: number) => code === MediaError.MEDIA_ERR_DECODE || code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED;
+
   /** `at`: where playback was when the element failed. */
   const recoverFromMediaError = useEffectEvent((s: PlaybackInfo, code: number, message: string, at: number) => {
-    const undecodable = code === MediaError.MEDIA_ERR_DECODE || code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED;
-    if (s.method === "direct" && undecodable && !fallbackModeRef.current) {
+    if (s.method === "direct" && undecodable(code) && !fallbackModeRef.current) {
       // The browser claimed support but can't decode this file: transcode it
       // instead. With sound it may only say it plays, that is likely what
       // failed: a remux converts it and copies the picture.
       fallBack(doubtedSound(s).length ? "remux" : "transcode", at);
       return;
     }
-    if (undecodable && fallbackModeRef.current === "remux") {
-      // It was the picture after all.
+    // The picture a remux copies doesn't decode, so the server converts it,
+    // once: a server that converts no video would only copy it again.
+    if (undecodable(code) && s.method === "remux" && !s.original_only && fallbackModeRef.current !== "transcode") {
       fallBack("transcode", at);
       return;
     }
@@ -1118,20 +1121,28 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
       return;
     }
     if (code === MediaError.MEDIA_ERR_NETWORK) failUnreachable();
-    else setError(message || t("video.errors.cantPlay"));
+    else setError((!undecodable(code) && message) || t("video.errors.cantPlay"));
   });
 
   const onMediaError = useEffectEvent(() => {
     const v = videoRef.current;
     if (!v || !v.error) return;
-    // hls.js reports its own errors, but not a picture that doesn't decode:
-    // the remux fallen back to has the picture converted then.
-    if (hlsRef.current && fallbackModeRef.current !== "remux") return;
     const s = sessionRef.current;
     if (!s) return; // the element was reset for the next session
     const code = v.error.code;
     const message = v.error.message;
     const at = livePosition();
+    if (hlsRef.current) {
+      // hls.js reports its own errors, but not a picture that doesn't decode:
+      // at most it resets the element, which then stays paused. It goes first,
+      // so that it neither does that nor reports the same failure as well.
+      if (!undecodable(code)) return;
+      destroyHls();
+      // That resets the element, whose own "pause" never comes then.
+      setPlaying(false);
+      recoverFromMediaError(s, code, message, at);
+      return;
+    }
     // A stream stopped on the server answers 410 (the element doesn't say
     // which status it got): ask before starting another session.
     void stoppedStream(s.url).then((by) => {

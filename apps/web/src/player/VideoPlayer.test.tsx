@@ -609,10 +609,10 @@ describe("VideoPlayer with sound the browser only says it plays", () => {
     fail();
     await waitFor(() => expect(starts()).toHaveLength(3));
     expect(starts().map((s) => s.mode)).toEqual(["auto", "remux", "transcode"]);
-    // The transcode's own errors are hls.js's again: nothing loops.
+    // The transcode fails too: it says so, and nothing loops.
     await waitFor(() => expect(hlsInstances).toHaveLength(2));
     fail();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(await screen.findByText("This video can't be played in your browser.")).toBeInTheDocument();
     expect(starts()).toHaveLength(3);
   });
 
@@ -633,6 +633,16 @@ describe("VideoPlayer with sound the browser only says it plays", () => {
     expect(hlsInstances[0]?.calls.filter((c) => c === "recoverMediaError")).toHaveLength(2);
     expect(starts().map((s) => s.mode)).toEqual(["auto", "remux", "transcode"]);
   }, 20_000);
+
+  it("has the picture converted when it doesn't decode after silence had the sound converted", async () => {
+    vi.stubGlobal("MediaError", { MEDIA_ERR_NETWORK: 2, MEDIA_ERR_DECODE: 3, MEDIA_ERR_SRC_NOT_SUPPORTED: 4 });
+    const { play, fail, starts } = await film("dts", 0, [session("t3")]);
+    play(2.5);
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+    fail();
+    await waitFor(() => expect(starts()).toHaveLength(3));
+    expect(starts().map((s) => s.mode)).toEqual(["auto", "auto", "transcode"]);
+  });
 
   it("notices silence in a file whose tracks the page doesn't know, such as a .strm read only as it played", async () => {
     const { play, starts } = await film(null, 0);
@@ -659,6 +669,91 @@ describe("VideoPlayer with sound the browser only says it plays", () => {
     play(12);
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(starts()).toHaveLength(1);
+  });
+});
+
+describe("VideoPlayer with a picture the browser can't decode, copied by the server", () => {
+  beforeEach(() => {
+    vi.stubGlobal("MediaError", { MEDIA_ERR_NETWORK: 2, MEDIA_ERR_DECODE: 3, MEDIA_ERR_SRC_NOT_SUPPORTED: 4 });
+  });
+  // That a server converts no video is remembered.
+  afterEach(() => forgetNetwork());
+
+  /** A remux in hls.js that got to 64 s, then `more` sessions. */
+  async function remux(overrides: Partial<PlaybackInfo> = {}, more: PlaybackInfo[] = []) {
+    const requests = serve([session("r1", { method: "remux", ...overrides }), ...more], {
+      "DELETE /api/playback/r1": () => undefined,
+      "DELETE /api/playback/t2": () => undefined,
+    });
+    const { container } = renderPlayer(60_000);
+    const video = container.querySelector("video")!;
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+    Object.defineProperty(video, "readyState", { configurable: true, get: () => 4 });
+    Object.defineProperty(video, "currentTime", { configurable: true, writable: true, value: 64 });
+    act(() => void video.dispatchEvent(new Event("timeupdate")));
+    /** The element fails with `code`; null: it was reset before its event came. */
+    const fail = (code: number | null) => {
+      Object.defineProperty(video, "error", { configurable: true, value: code === null ? null : { code, message: "PIPELINE_ERROR_DECODE" } });
+      act(() => void video.dispatchEvent(new Event("error")));
+    };
+    const fatal = (i: number) => act(() => void hlsInstances[i]?.emit("hlsError", { fatal: true, type: "mediaError", details: "bufferAppendError" }));
+    const starts = () => requests.filter((r) => r.method === "POST" && r.path === "/api/playback").map((r) => r.body as { mode: string; start_ms: number });
+    return { fail, fatal, starts };
+  }
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  const cantPlay = "This video can't be played in your browser.";
+
+  it("has the picture converted from there, once, then says that it can't play", async () => {
+    const { fail, starts } = await remux({}, [session("t2")]);
+    fail(3);
+    // Let go of before it resets the element, or reports the same failure.
+    expect(hlsInstances[0]?.calls.at(-1)).toBe("destroy");
+    await waitFor(() => expect(hlsInstances[1]?.calls).toContain("attachMedia"));
+    expect(starts().map((s) => [s.mode, s.start_ms])).toEqual([
+      ["auto", 60_000],
+      ["transcode", 64_000],
+    ]);
+    expect(screen.queryByText(cantPlay)).not.toBeInTheDocument();
+
+    act(() => void document.querySelector("video")!.dispatchEvent(new Event("play")));
+    expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+    fail(3);
+    expect(await screen.findByText(cantPlay)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pause" })).not.toBeInTheDocument();
+    await settle();
+    expect(starts()).toHaveLength(2);
+  });
+
+  it("has it converted once when hls.js reports the failure first", async () => {
+    const { fail, fatal, starts } = await remux({}, [session("t2")]);
+    fatal(0);
+    expect(hlsInstances[0]?.calls.at(-1)).toBe("recoverMediaError");
+    fail(3);
+    await waitFor(() => expect(hlsInstances[1]?.calls).toContain("attachMedia"));
+    await settle();
+    expect(starts().map((s) => s.mode)).toEqual(["auto", "transcode"]);
+    expect(screen.queryByText("Playback error")).not.toBeInTheDocument();
+  });
+
+  it("says so at once on a server that converts no video, which would copy it again", async () => {
+    const { fail, starts } = await remux({ original_only: true });
+    fail(3);
+    expect(await screen.findByText(cantPlay)).toBeInTheDocument();
+    await settle();
+    expect(starts()).toHaveLength(1);
+  });
+
+  it.each([
+    ["a reset that cleared it, as when hls.js attaches again", null],
+    ["a loading error, which hls.js reports itself", 2],
+  ])("leaves %s alone", async (_, code) => {
+    const { fail, starts } = await remux();
+    fail(code);
+    await settle();
+    expect(starts()).toHaveLength(1);
+    expect(hlsInstances[0]?.calls).not.toContain("destroy");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
 
