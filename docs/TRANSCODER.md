@@ -271,7 +271,9 @@ certain to be ffprobe's, to the last digit: the container and the codecs
 are ones it reads, written in the ways it knows, and the ffprobe found is a
 version the reader was compared with (`KNOWN_VERSIONS`). ffprobe answers for
 every other file, and for the part of a probe the reader isn't sure of;
-with `PLEY_LOG=debug` the log says which files those are, and why.
+with `PLEY_LOG=debug` the log says which files those are, and why. Whether
+a sound that says it is HE-AAC is, only a decoder can tell: ffprobe is given its
+first frame alone, which takes no more of the file.
 
 A scan then asks ffprobe for the streams and the last packets in one run,
 and leaves the frames out, where the file's own start (`opening.rs`) makes
@@ -791,6 +793,14 @@ A segment that exists is served from disk or memory. Otherwise:
   at once, and an MPEG-TS, MPEG-PS or Ogg file, where FFmpeg sets a jump
   in the timestamps right for each reading by itself and the sound would
   come apart from the picture.
+- **The end of a file without an index** (MPEG-TS, MPEG-PS). A seek lands
+  anywhere there, and the picture starts at the next keyframe. Less than 12 s
+  (or 300 frames, if longer) before the end there may be none: where a short look
+  with ffprobe finds none in the next 2 s, a transcode reads the file from that
+  much earlier, and FFmpeg leaves out what comes before the segment. Not where the
+  file's times jump ahead there, which a second look tells (`clock_is_steady`):
+  what comes before a jump isn't as much earlier as it says. Nor over HTTP, where
+  the looks take too long.
 - **Remux seeks** use `-noaccurate_seek`, so converted audio starts at the
   keyframe like the copied video. They land 140 ms past the boundary
   keyframe (at most halfway to the next) where FFmpeg moves B-frame seeks

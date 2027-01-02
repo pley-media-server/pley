@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -63,10 +64,10 @@ import app.pley.android.ui.tv.requests.TvItemRequestLine
 /**
  * The top of the TV item page (design spec §4.3, mockup tv-movie), in the
  * 464 dp text column at x = 96: the title (the show's, for an episode or
- * season) from y = 40, an episode's context
+ * season) from y = 40 (27 over a tagline, to make room for it), an episode's context
  * line, the metadata line (and under it a movie's or show's [request],
- * its stage), genres, three lines of summary (More shows it
- * all when it runs longer), the credits, then the buttons: Resume or
+ * its stage), genres, the tagline on one line, three lines of summary
+ * (More shows both in full), the credits, then the buttons: Resume or
  * Play, From start, Watched, Audio and subtitles, My List, Add to
  * playlist, More.
  * Focus starts on Resume or Play; holding Select on it opens the item's
@@ -77,7 +78,8 @@ import app.pley.android.ui.tv.requests.TvItemRequestLine
  * screen's bottom edge ([heroFit]): a show's season posters with their
  * names, the episodes, or the first row with its names. For that the
  * room under the buttons closes up first, then the summary gives up
- * lines, down to one, and the credits go before its second line does.
+ * lines, down to one, and the credits, then the tagline, go before its
+ * second line does.
  * Where the row that follows is Cast & Crew, the credits line is left
  * to it, which names the same people.
  */
@@ -107,7 +109,7 @@ internal fun TvHero(
             .onFocusChanged { if (it.hasFocus) focus.area = Area.Hero }
             .tvRowColumnHero()
             .focusGroup()
-            .padding(start = PleyTv.Gutter, end = TvSafeArea.Horizontal, top = HeroTop, bottom = HeroBottom),
+            .padding(start = PleyTv.Gutter, end = TvSafeArea.Horizontal, top = if (fit.tagline) TaglineTop else HeroTop, bottom = HeroBottom),
     ) {
         Box(Modifier.widthIn(max = HeroColumn).heightIn(min = TitleBox), contentAlignment = Alignment.BottomStart) {
             BasicText(heroTitle(page), style = PleyType.Tv.HeroTitle.copy(color = PleyColors.Fg), maxLines = TITLE_LINES, overflow = TextOverflow.Ellipsis)
@@ -133,8 +135,19 @@ internal fun TvHero(
             Spacer(Modifier.height(6.dp))
             BasicText(genres, style = PleyType.Tv.Caption.copy(color = PleyColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(TextColumn))
         }
-        page.summary?.let { summary ->
+        val tagline = page.tagline?.takeIf { fit.tagline }
+        tagline?.let {
             Spacer(Modifier.height(SummaryGap))
+            BasicText(
+                it,
+                style = PleyType.Tv.Body.copy(color = PleyColors.Fg.copy(alpha = 0.75f), fontStyle = FontStyle.Italic),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = SummaryColumn),
+            )
+        }
+        page.summary?.let { summary ->
+            Spacer(Modifier.height(if (tagline != null) TaglineGap else SummaryGap))
             HeroSummary(summary, buttons, fit.lines.coerceAtLeast(1))
         }
         credits?.takeIf { fit.credits }?.let {
@@ -175,24 +188,25 @@ private fun HeroSummary(summary: String, buttons: HeroButtons, lines: Int) {
 
 /**
  * How the hero makes room for what follows its buttons: the summary's
- * [lines], whether the [credits] line shows, and how much [closer] what
- * follows comes to the buttons.
+ * [lines], whether the [credits] line and the [tagline] show, and how much
+ * [closer] what follows comes to the buttons.
  */
-internal class HeroFit(val lines: Int, val credits: Boolean, val closer: Dp)
+internal class HeroFit(val lines: Int, val credits: Boolean, val closer: Dp, val tagline: Boolean = false)
 
 /**
- * The hero's fit: the summary's three lines and the credits where what
+ * The hero's fit: the tagline, the summary's three lines and the credits where what
  * follows the buttons still shows whole above the screen's bottom edge
  * ([followsHeight]). Where it wouldn't, the room under the buttons closes
  * up first, by [CloserMost] at the most; then the summary gives up its
- * third line; then the credits go, before its second; one line stays.
+ * third line; then the credits go, then the tagline, before its second;
+ * one line stays.
  * Worked out from what the hero shows over and under the summary (the
  * title's lines and the summary's are measured), so the page is laid out
  * once.
  */
 @Composable
 private fun heroFit(page: ItemPage, request: ItemRequestState?, genres: Boolean, credits: Boolean): HeroFit {
-    val follows = followsHeight(page) ?: return HeroFit(SUMMARY_LINES, credits, 0.dp)
+    val follows = followsHeight(page) ?: return HeroFit(SUMMARY_LINES, credits, 0.dp, page.tagline != null)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val title = heroTitle(page)
@@ -212,16 +226,25 @@ private fun heroFit(page: ItemPage, request: ItemRequestState?, genres: Boolean,
         (if (request?.request != null) RequestRoom else 0.dp) +
         (if (resumed) CaptionRoom else 0.dp) +
         (if (genres) CaptionRoom else 0.dp) +
-        (if (summary != null) SummaryGap else 0.dp)
+        (if (summary != null || page.tagline != null) SummaryGap else 0.dp)
     val under = ButtonsGap + PleyTv.ButtonHeight + PleyTv.ButtonLabelRoom + HeroBottom + PleyTv.RowGap + follows
-    return fitIn(PleyTv.CanvasHeight - over - under, wanted, credits)
+    return fitIn(PleyTv.CanvasHeight - over - under, wanted, credits, page.tagline != null)
 }
 
 /**
- * The fit ([HeroFit]) of a summary of [wanted] lines and the [credits]
- * line in [room], which closing up under the buttons makes larger.
+ * The fit ([HeroFit]) of a summary of [wanted] lines, the [credits] line
+ * and the [tagline] in [room], which closing up under the buttons makes
+ * larger, and so does the hero starting higher with a tagline. The
+ * tagline outlasts the summary's third line and the credits: More has the
+ * whole summary, and the cast has its own row.
  */
-internal fun fitIn(room: Dp, wanted: Int, credits: Boolean): HeroFit {
+internal fun fitIn(room: Dp, wanted: Int, credits: Boolean, tagline: Boolean = false): HeroFit {
+    if (tagline) {
+        val takes = TaglineRoom - (HeroTop - TaglineTop)
+        val rest = fitIn(room - takes, wanted, credits)
+        val needs = SummaryLine * rest.lines + (if (rest.credits) CaptionRoom else 0.dp) + takes
+        if (needs - room <= CloserMost && rest.lines >= wanted.coerceAtMost(2)) return HeroFit(rest.lines, rest.credits, rest.closer, tagline = true)
+    }
     fun needs(lines: Int, withCredits: Boolean) = SummaryLine * lines + if (withCredits) CaptionRoom else 0.dp
     fun fit(lines: Int, withCredits: Boolean): HeroFit? {
         val closer = (needs(lines, withCredits) - room).coerceAtLeast(0.dp)
@@ -412,6 +435,9 @@ internal fun primaryLabel(primary: PrimaryAction): String {
  */
 private val HeroTop = 40.dp
 
+/** The hero's top with a tagline, as high as a TV shows for certain: it makes up for half of the line it adds. */
+private val TaglineTop = TvSafeArea.Vertical
+
 /** The title's box at the least: a title of one line. */
 private val TitleBox = 44.dp
 
@@ -425,7 +451,11 @@ private val ContextRoom = 30.dp
 private val MetaRoom = 32.dp
 private val RequestRoom = 30.dp
 
-/** Over the summary, over the buttons, and under the hero. */
+/** The tagline's line with the gap under it, to the summary. */
+private val TaglineGap = 6.dp
+private val TaglineRoom = 20.dp + TaglineGap
+
+/** Over the tagline and summary, over the buttons, and under the hero. */
 private val SummaryGap = 10.dp
 private val ButtonsGap = 22.dp
 private val HeroBottom = 8.dp

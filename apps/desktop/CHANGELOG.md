@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- AppImage managers, such as AppManager and AppImageUpdate, can find new
+  versions of the AppImage and update it, downloading only what changed.
 - Italian, for the server picker, downloads and notifications.
 
 ## [0.1.19] - 2026-12-29

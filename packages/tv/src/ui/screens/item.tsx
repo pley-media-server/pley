@@ -54,6 +54,8 @@ const ROWS_LINE = 172;
  */
 const HERO_PAD = 52 + 23 + 8;
 const HERO_H = 371;
+/** How much higher the hero starts with a tagline (`.risen`). */
+const HERO_RISE = 52 - 27;
 
 type PanelKind = null | "tracks" | "more" | { actions: ItemSummary };
 
@@ -313,7 +315,7 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
   useLayoutEffect(() => {
     const el = heroEl.current;
     if (!el) return;
-    const h = HERO_PAD + el.offsetHeight;
+    const h = HERO_PAD - (item.tagline ? HERO_RISE : 0) + el.offsetHeight;
     if (h !== heroH) setHeroH(h);
   }, [item, target, file, partOf.data, !!requested]);
 
@@ -776,7 +778,7 @@ function ItemHero(p: {
   useEffect(() => {
     const el = summary.current;
     if (el) p.onSummaryCut(el.scrollHeight > el.clientHeight + 1);
-  }, [item.summary]);
+  }, [item.summary, item.tagline]);
   const listable = kind === "movie" || kind === "show";
   const focus = () => {
     p.onFocus();
@@ -784,7 +786,7 @@ function ItemHero(p: {
   };
   const timeLeft = p.resume && p.target ? formatTimeLeft(p.target.user_state.position_ms, p.target.duration_ms) : "";
   return (
-    <div ref={p.heroRef} class={`item-hero${p.hidden ? " hidden" : ""}`}>
+    <div ref={p.heroRef} class={`item-hero${item.tagline ? " risen" : ""}${p.hidden ? " hidden" : ""}`}>
       <div class="hero-title">
         <div class="t-hero c-fg lines-2">{title}</div>
       </div>
@@ -807,6 +809,7 @@ function ItemHero(p: {
           {genres}
         </div>
       )}
+      {item.tagline && <div class="t-body one-line hero-tagline">{item.tagline}</div>}
       {item.summary && (
         <div ref={summary} class="t-body-large lines-3 hero-summary">
           {item.summary}
@@ -1159,7 +1162,7 @@ function MorePanel(p: {
   return (
     <SidePanel onClose={p.onClose} label={t("browse.actions.more")}>
       <PanelTitle>{t("browse.actions.more")}</PanelTitle>
-      {p.summaryCut && <PanelRow label={t("browse.item.fullSummary")} icon="info" onSelect={p.onSummary} />}
+      {(p.summaryCut || item.tagline) && <PanelRow label={t("browse.item.fullSummary")} icon="info" onSelect={p.onSummary} />}
       {p.onRequestMore && <PanelRow label={t("browse.item.requestMore")} icon="plus" onSelect={p.onRequestMore} />}
       {rateable && (
         <>

@@ -17,6 +17,14 @@ describes how they are made.
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language.
 
+### Changed
+
+- First scans of more MP4 films, and of MKV films with HE-AAC sound, are faster.
+- When several libraries are scanned, the files of the next are read while the
+  details of the one before are still being fetched.
+- Details that a scan had yet to fetch when the server stopped are fetched when
+  it starts again, rather than by the next scan.
+
 ### Fixed
 
 - On Linux and NAS systems, Pley no longer watches folders that scans skip, such
@@ -30,6 +38,8 @@ describes how they are made.
   Pley's with a token that may see everyone's activity.
 - Albums and audiobooks without a cover show the one inside their files, even
   when it couldn't be read at first or was added later.
+- Skipping to the last seconds of a converted MPEG-TS recording shows its
+  picture: it could play only the sound.
 - Album and audiobook covers found online no longer go missing at random.
 
 ## [0.2.2] - 2027-01-01

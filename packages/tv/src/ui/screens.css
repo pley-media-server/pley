@@ -284,6 +284,8 @@
 .hero-zone { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .hero-title { height: 72px; display: flex; flex-direction: column; justify-content: flex-end; }
 .hero-summary { margin-top: 10px; color: rgba(var(--fg-rgb), 0.85); }
+.hero-tagline { margin-top: 10px; font-style: italic; color: rgba(var(--fg-rgb), 0.75); }
+.hero-tagline + .hero-summary { margin-top: 6px; }
 .hero-buttons { margin-top: 20px; }
 /* A featured title: why it is there, over its name. */
 .hero-label {
@@ -472,6 +474,11 @@
   width: 464px;
   transition: opacity 150ms linear;
 }
+/* A title of two lines grows up out of its box, whole. */
+.item-hero .hero-title > div { flex: none; }
+.item-hero.risen { top: 27px; }
+/* A title of one line makes up for all of the tagline's 26; of two, up to what a TV shows for certain. */
+.item-hero.risen .hero-title { height: auto; min-height: 71px; }
 .item-hero.hidden { opacity: 0; pointer-events: none; }
 .item-buttons { margin-top: 22px; }
 .item-info {

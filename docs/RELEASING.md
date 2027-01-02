@@ -53,6 +53,14 @@ pley-media-server/pley`).
 
 - **Keep the GitHub release a draft**, when run by hand, leaves the release
   for you to publish; the tag is made either way.
+- A release with the desktop app also replaces the `.zsync` in the release
+  `desktop-appimage-updates`, where installed AppImages look for a newer one.
+  That file has the new AppImage's address and the checksums of its parts. The
+  repository's "Latest" release can't serve for this, since it often has no
+  desktop app. Keep `desktop-appimage-updates` and its tag: every AppImage has
+  its address built in. A draft release leaves it alone; once you publish the
+  draft, upload its `pley-desktop-<version>-linux-x86_64.AppImage.zsync` there
+  as `pley-desktop-linux-x86_64.AppImage.zsync`.
 - A release with the server also pushes the Docker image, attested like the
   files (`oci://ghcr.io/pley-media-server/pley:<version>` for `<file>`), and
   the repository's "Latest" release is the newest with the server. The
@@ -123,7 +131,7 @@ the tags, so fetch them first (`git fetch --tags`).
 | Unit | What | Version in | Release files |
 |---|---|---|---|
 | `server` | The server, its transcoder and the web app it embeds | `apps/server/Cargo.toml`, `apps/transcoder/Cargo.toml`, `packages/transcoder-api/Cargo.toml`, `apps/web/package.json` | `pley-server-<version>-<os>-<arch>.zip`/`.tar.gz` (`linux-x86_64`, `linux-arm64`, `linux-x86_64-static`, `linux-arm64-static`, `windows-x86_64`, `macos-arm64`), the Windows installer `…-windows-x86_64-setup.exe`, the Mac app PleyServer `…-macos-arm64.dmg`, the Synology packages `…-synology-x86_64.spk` and `…-synology-arm64.spk`, the Docker image `ghcr.io/pley-media-server/pley:<version>`, `:<major>.<minor>` and `:latest` |
-| `desktop` | The desktop app (Tauri) | `apps/desktop/package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` | `pley-desktop-<version>-<os>-<arch>` `.msi`, `-setup.exe`, `.dmg`, `.deb`, `.rpm`, `.AppImage` |
+| `desktop` | The desktop app (Tauri) | `apps/desktop/package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` | `pley-desktop-<version>-<os>-<arch>` `.msi`, `-setup.exe`, `.dmg`, `.deb`, `.rpm`, `.AppImage`, `.AppImage.zsync` |
 | `android` | Phones, tablets, Android TV, Fire TV | `apps/android/app/build.gradle.kts` (`appVersion`) | `pley-android-<version>.apk`, `pley-android-<version>-play.aab` |
 | `samsung` | Samsung TVs, the web app (`apps/tizen`) | `apps/tizen/package.json`, `config.xml` | `pley-samsung-web-<version>.wgt`, unsigned, which its user signs with their own Samsung certificate ([TV_PLATFORMS.md](TV_PLATFORMS.md#installing-a-release-of-the-web-app)) |
 | `samsung-native` | Samsung TVs, the native app (`apps/tizen-native`, Tizen .NET) | `apps/tizen-native/Directory.Build.props`, `src/Pley.Tv.Tizen/tizen-manifest.xml` | `pley-samsung-native-<version>.tpk`, with Tizen's default certificate, which its user signs again with their own Samsung one ([TV_PLATFORMS.md](TV_PLATFORMS.md#installing-a-release)) |
