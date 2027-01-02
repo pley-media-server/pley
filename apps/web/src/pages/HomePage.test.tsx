@@ -224,6 +224,61 @@ describe("HomePage", () => {
     expect(localStorage.getItem("pley.home.firstScansHidden")).toBe("true");
   });
 
+  it("shows one library's files read while another's details are fetched", async () => {
+    const libraries: Library[] = [movies, { ...movies, id: 2, name: "TV Shows", kind: "shows" }];
+    const details: ScanStatus = { ...firstScan, library_id: 1, library_name: "Movies", phase: "metadata", processed: 200, total: 812, left_secs: null };
+    mockApi({
+      "GET /api/libraries": () => libraries,
+      "GET /api/hubs/home": () => ({ hubs }),
+      "GET /api/activity": (): Activity => ({ scans: [details, { ...firstScan, started_at: 5 }], sessions: [] }),
+      "GET /api/import/plex": () => ({ ...importing, state: "idle", step: null }),
+    });
+    renderWithProviders(<HomePage />);
+    expect(await screen.findByText("Scanning your libraries, 1 of 2: Movies")).toBeInTheDocument();
+    const lines = within(screen.getByRole("list")).getAllByRole("listitem").map((li) => li.textContent);
+    expect(lines[0]).toMatch(/^Movies200 \/ 812/);
+    expect(lines[1]).toBe("TV Shows2,140 / 6,509Reading files · about 25 minutes left");
+  });
+
+  it("says nothing is fetched for a library that waits for another's details", async () => {
+    const libraries: Library[] = [movies, { ...movies, id: 2, name: "TV Shows", kind: "shows" }];
+    const details: ScanStatus = { ...firstScan, library_id: 1, library_name: "Movies", phase: "metadata", processed: 200, total: 812, left_secs: null };
+    const waiting: ScanStatus = { ...firstScan, phase: "metadata", processed: 0, total: 0, started_at: 5, left_secs: null };
+    mockApi({
+      "GET /api/libraries": () => libraries,
+      "GET /api/hubs/home": () => ({ hubs }),
+      "GET /api/activity": (): Activity => ({ scans: [details, waiting], sessions: [] }),
+      "GET /api/import/plex": () => ({ ...importing, state: "idle", step: null }),
+    });
+    renderWithProviders(<HomePage />);
+    expect(await screen.findByText("Scanning your libraries, 1 of 2: Movies")).toBeInTheDocument();
+    const lines = within(screen.getByRole("list")).getAllByRole("listitem").map((li) => li.textContent);
+    expect(lines).toEqual(["Movies200 / 812Fetching posters and details", "TV Shows"]);
+    expect(screen.queryByRole("progressbar", { name: "TV Shows" })).not.toBeInTheDocument();
+  });
+
+  it("says a library added beside an old one's refresh waits for it", async () => {
+    const refresh: ScanStatus = { ...firstScan, library_id: 1, library_name: "Movies", phase: "metadata", processed: 200, total: 812, first: false };
+    const waiting: ScanStatus = { ...firstScan, phase: "metadata", processed: 0, total: 0, started_at: 5, left_secs: null };
+    serve({ scans: [refresh, waiting] });
+    renderWithProviders(<HomePage />);
+    expect(await screen.findByText("TV Shows: waiting to start")).toBeInTheDocument();
+  });
+
+  it("tells of the new library being read before one that waits for details", async () => {
+    const refresh: ScanStatus = { ...firstScan, library_id: 1, library_name: "Movies", phase: "metadata", processed: 200, total: 812, first: false };
+    const waiting: ScanStatus = { ...firstScan, library_id: 3, library_name: "Music", phase: "metadata", processed: 0, total: 0, left_secs: null };
+    serve({ scans: [refresh, waiting, { ...firstScan, started_at: 5 }] });
+    renderWithProviders(<HomePage />);
+    expect(await screen.findByText("Scanning TV Shows: reading files")).toBeInTheDocument();
+  });
+
+  it("says a new library's details are fetched before its first ones are counted", async () => {
+    serve({ scans: [{ ...firstScan, phase: "metadata", processed: 0, total: 0, left_secs: null }] });
+    renderWithProviders(<HomePage />);
+    expect(await screen.findByText("TV Shows: fetching details")).toBeInTheDocument();
+  });
+
   it("says nothing more once a new server's libraries are all scanned", async () => {
     const done: ScanStatus = { ...firstScan, library_id: 1, library_name: "Movies", phase: "done" };
     const requests = mockApi({

@@ -478,6 +478,7 @@ mod tests {
             burn: None,
             throttle: false,
             catchup: false,
+            movie_timescale: false,
             warnings: vec![],
             segment_format: Default::default(),
             sound_read_apart: true,
@@ -486,6 +487,7 @@ mod tests {
             still: None,
             decode_delay_ms: 0,
             seeks_by_picture: false,
+            reads_back: false,
         }
     }
 

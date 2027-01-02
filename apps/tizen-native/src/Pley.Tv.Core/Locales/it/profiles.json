@@ -1,0 +1,20 @@
+{
+  "title": "Chi sta guardando?",
+  "signInAnother": "Accedi con un altro profilo",
+  "pin": {
+    "title": "Inserisci il PIN di {{name}}",
+    "keysHint": "Puoi anche digitarlo con i tasti numerici del telecomando.",
+    "otherProfile": "Usa un altro profilo"
+  },
+  "errors": {
+    "wrongPin": "PIN errato",
+    "throttled": "troppi PIN errati: riprova tra qualche minuto",
+    "pinLocked": "il PIN di questo profilo è bloccato dopo troppi tentativi errati. Il proprietario o un amministratore può ripristinarlo",
+    "browser": "questo profilo richiede la sua password: accedi di nuovo per usarlo",
+    "notAllowed": "non puoi passare a questo profilo",
+    "unauthorizedClient": "questo accesso non consente di cambiare profilo: accedi di nuovo per permetterlo",
+    "refused": "il server ha rifiutato: riprova",
+    "locked": "questo profilo non si può usare dall’app",
+    "unreachable": "impossibile raggiungere il tuo server: {{reason}}"
+  }
+}

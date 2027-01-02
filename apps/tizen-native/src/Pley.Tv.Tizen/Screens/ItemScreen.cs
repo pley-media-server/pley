@@ -19,7 +19,7 @@ namespace Pley.Tv.Tizen.Screens;
 /// </summary>
 sealed class ItemScreen : ShellPage
 {
-    const float TextColumn = 464, HeroTop = 52, TitleBox = 72, SummaryLines = 3;
+    const float TextColumn = 464, HeroTop = 52, TitleBox = 72, SummaryLines = 3, TaglineRoom = 26;
 
     readonly Shell layers;
     readonly ItemModel model;
@@ -48,7 +48,6 @@ sealed class ItemScreen : ShellPage
     ItemPage? shown;
     /// <summary>What requests say of a movie or show: its request's stage, and Request more seasons.</summary>
     readonly ItemRequestModel? requests;
-    FocusItem? moreSeasons;
     string shownSections = "";
     EpisodeLine? focusedEpisode;
     EpisodeLine? restedEpisode;
@@ -251,17 +250,21 @@ sealed class ItemScreen : ShellPage
 
     /// <summary>
     /// The hero (the Android app's TvHero): the title bottom-aligned in its 72 dp box, or its logo, an
-    /// episode's context line, the metadata line, the time left, genres, three lines of summary,
-    /// the credits, then the buttons. Focus starts on Resume or Play.
+    /// episode's context line, the metadata line, the time left, genres, the tagline, three
+    /// lines of summary, the credits, then the buttons. With a tagline it all starts higher, to make
+    /// up for the line it adds, as far as a TV shows for certain. Focus starts on Resume or Play.
     /// </summary>
     void ShowHero(ItemPage page, bool first)
     {
         // Drawn over the one before, which goes once this is drawn: emptied first, the hero blinked.
         var block = heroText.Next();
         float y = 0;
-        // The title's name, or its logo (a season's and an episode's is its show's, as the name is).
-        block.Add(new TitleLogoView(images, ItemText.HeroTitle(page), page.Item, page.Origin, Shell.ReduceMotion));
-        y += TitleBox;
+        // The title's name, or its logo (a season's and an episode's is its show's, as the name is). Its
+        // foot is its box's, and a name of two lines grows up out of it; higher with a tagline.
+        var title = new TitleLogoView(images, ItemText.HeroTitle(page), page.Item, page.Origin, Shell.ReduceMotion, grows: true);
+        y += page.Tagline == null ? TitleBox : Math.Max(TitleBox - TaglineRoom, PleyTv.SafeVertical - HeroTop + title.TallestPx / Ui.Scale);
+        title.PositionY = Ui.Dp(y) - title.SizeHeight;
+        block.Add(title);
         void Line(TextLabel label, float gap, float height)
         {
             y += gap;
@@ -293,13 +296,29 @@ sealed class ItemScreen : ShellPage
         if (ItemText.TimeLeft(page) is { } left) Line(Text.Label(left, PleyType.Caption, PleyColors.Fg, width: TextColumn), 8, PleyType.Caption.Line);
         var genres = ItemText.GenresLine(page);
         if (genres.Length > 0) Line(Text.Label(genres, PleyType.Caption, PleyColors.Muted, width: TextColumn), 6, PleyType.Caption.Line);
+        if (page.Tagline is { } tagline)
+        {
+            var line = Text.Label("", PleyType.Body, new Color(PleyColors.Fg.R, PleyColors.Fg.G, PleyColors.Fg.B, 0.75f), width: TextColumn);
+            line.EnableMarkup = true;
+            line.Text = $"<font slant='italic'>{Escape(Text.Fit(tagline, PleyType.Body, TextColumn - 4))}</font>";
+            Line(line, 10, PleyType.Body.Line);
+        }
+        summaryCut = false;
         if (page.Summary is { } summary)
         {
-            var text = Text.Label(summary, PleyType.BodyLarge, Faded, maxLines: (int)SummaryLines, width: TextColumn);
+            var lines = SummaryLines;
+            var text = Text.Label(summary, PleyType.BodyLarge, Faded, maxLines: (int)lines, width: TextColumn);
             text.VerticalAlignment = VerticalAlignment.Top;
-            // Longer than its lines: More offers it all.
-            summaryCut = text.GetHeightForWidth(Ui.Dp(TextColumn)) > Text.LineHeight(PleyType.BodyLarge) * SummaryLines + 1;
-            Line(text, 10, PleyType.BodyLarge.Line * SummaryLines);
+            // Its lines as far apart as the design has them: the font's own are closer.
+            var lineHeight = Text.LineHeight(PleyType.BodyLarge);
+            text.MinLineSize = lineHeight;
+            text.VerticalLineAlignment = VerticalLineAlignment.Center;
+            var wanted = (float)Math.Ceiling((text.GetHeightForWidth(Ui.Dp(TextColumn)) - 1) / lineHeight);
+            // Longer than its lines: More offers it all. Shorter, and the buttons come up to it.
+            summaryCut = wanted > lines;
+            lines = Math.Max(1, Math.Min(wanted, lines));
+            text.SizeHeight = lineHeight * lines;
+            Line(text, page.Tagline == null ? 10 : 6, PleyType.BodyLarge.Line * lines);
         }
         if (ItemText.Credits(page) is { } credits)
         {
@@ -313,10 +332,12 @@ sealed class ItemScreen : ShellPage
         ShowButtons(page, first);
     }
 
+    /// <summary><paramref name="s"/> as markup text.</summary>
+    static string Escape(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+
     /// <summary>"Directed by Lena Okafor · Starring Idris Vale, Maren Holt": the labels in Muted.</summary>
     static string CreditsMarkup(CreditsLine credits)
     {
-        static string Escape(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
         var muted = "#A1A9B6";
         var parts = new List<string>();
         if (credits.Made != null && credits.Makers.Length > 0) parts.Add($"<color value='{muted}'>{Escape(credits.Made)} </color>{Escape(credits.Makers)}");
@@ -334,8 +355,6 @@ sealed class ItemScreen : ShellPage
         if (!first && buttonsShown != null && buttons.SequenceEqual(buttonsShown)) return;
         buttonsShown = buttons;
         HeroButtonKind? focusedKind = Tree.Current != null && buttonKinds.TryGetValue(Tree.Current, out var k) ? k : null;
-        var wasMore = moreSeasons != null && Tree.Current == moreSeasons;
-        moreSeasons = null;
         buttonKinds.Clear();
         // Let go only once focus is on their replacements: the one with focus hears it leave.
         var old = heroButtons.Children.ToList();
@@ -375,18 +394,6 @@ sealed class ItemScreen : ShellPage
             x += view.SizeWidth / Ui.Scale + PleyTv.ButtonGap;
             if (b.Kind == ItemText.FirstFocus(page)) start = item;
             if (b.Kind == focusedKind) again = item;
-            // After Play, a show with seasons to ask for: its Discover page, Which seasons? open.
-            if (b.Kind == HeroButtonKind.Primary && requests?.State.Value is { More: true } request)
-            {
-                var more = new ButtonView(RequestText.MoreSeasons, ButtonKind.Pill, () => go(request.Picker), iconName: "plus");
-                more.PositionX = Ui.Dp(x);
-                // As a View: the row's own Add for a pill would place it, over Play.
-                heroButtons.Add((View)more);
-                heroButtons.Group.Add(more.Item);
-                x += more.WidthDp + PleyTv.ButtonGap;
-                if (wasMore) again = more.Item;
-                moreSeasons = more.Item;
-            }
         }
         heroButtons.SizeWidth = Ui.Dp(x);
         if (first)
@@ -396,8 +403,8 @@ sealed class ItemScreen : ShellPage
             if (start != null) heroButtons.Group.RememberChild(heroButtons.Group.Children.ToList().IndexOf(start));
         }
         if (again != null) Tree.Focus(again);
-        // The focused button went (Trailer, From start, Request more seasons once asked): focus to where the page starts.
-        else if ((first || focusedKind != null || wasMore) && start != null) Tree.Focus(start);
+        // The focused button went (Trailer, From start): focus to where the page starts.
+        else if ((first || focusedKind != null) && start != null) Tree.Focus(start);
         foreach (var child in old) child.Dispose();
     }
 
@@ -429,7 +436,7 @@ sealed class ItemScreen : ShellPage
                 go(new AddToPlaylistPage(page.Id));
                 break;
             case HeroButtonKind.More:
-                Panel(ItemText.MorePanel(page, summaryCut), page.Item);
+                Panel(ItemText.MorePanel(page, summaryCut, requests?.State.Value is { More: true } request ? request.Picker : null), page.Item);
                 break;
         }
     }
@@ -729,7 +736,7 @@ sealed class SeasonsView : View
         Group = new FocusGroup(Axis.Column, "episodes");
         if (ItemText.ShowsTabs(seasons))
         {
-            tabs.Position = new Position(Ui.Dp(PleyTv.Gutter - 20), 0);
+            tabs.Position = new Position(Ui.Dp(PleyTv.Gutter), 0);
             Add(tabs);
             Group.Add(tabGroup);
             tabGroup.Exit = d => d == Direction.Right || (d == Direction.Left && Scrolling.Left(gate, toRail));

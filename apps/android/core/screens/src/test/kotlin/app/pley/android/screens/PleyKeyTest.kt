@@ -55,6 +55,7 @@ class PleyKeyTest {
         PleyKey.Drive("/storage/1A2B-3C4D/Films"),
         PleyKey.ItemActions(4567),
         PleyKey.ItemActions(204, continueWatching = true),
+        PleyKey.ItemActions(205, requestMore = PleyKey.DiscoverTitle(TitleKind.Show, 1396, pick = true)),
         PleyKey.AddToPlaylist(listOf(1, 2, 3)),
         PleyKey.NewPlaylist(listOf(4567)),
         PleyKey.SaveSmartPlaylist(3, "sort=year&order=desc&unwatched=1"),

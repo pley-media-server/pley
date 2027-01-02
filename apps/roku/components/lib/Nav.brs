@@ -93,11 +93,10 @@ end function
 
 function navForTile(tile as object) as dynamic
     kind = httpString(tile.kind)
-    if kind = "discover" or kind = "askMore"
+    if kind = "discover"
         tmdbId = httpNumber(tile.tmdbId, 0)
         tmdbKind = httpString(tile.tmdbKind)
         if tmdbId = 0 or (tmdbKind <> "movie" and tmdbKind <> "show") then return invalid
-        if kind = "askMore" then return { to: "requestTitle", params: { kind: tmdbKind, tmdbId: tmdbId, title: httpString(tile.showTitle), pick: true } }
         libraryId = httpNumber(tile.libraryId, 0)
         if httpString(tile.status) = "library" and libraryId > 0 then return { to: "details", params: { itemId: libraryId } }
         return { to: "requestTitle", params: { kind: tmdbKind, tmdbId: tmdbId, title: httpString(tile.title) } }

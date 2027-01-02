@@ -1502,7 +1502,7 @@ class Screen:
         """Any key, before the window acts on it."""
 
 
-def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, buttons_at=None) -> int:
+def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, buttons_at=None, up=0) -> int:
     """Places a hero's pieces down its column as the Android app stacks
     them (a missing one closes its gap), and returns the buttons' top.
     `ids`/`gaps`: by piece; `info`: the texts, "logo": the (width, height)
@@ -1511,14 +1511,20 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, b
     `title_top`: the title starts there and grows down, under a label,
     rather than sitting on the foot of its box;
     `buttons_at`: the buttons stay there, the summary giving up lines to
-    leave them room."""
+    leave them room; `up`: how much higher it all starts, as far as a TV
+    shows for certain."""
     title = info.get("title") or ""
     logo = info.get("logo")
+
+    def foot(height):
+        # Where the title's box ends, for one `height` tall.
+        return max(248 - up, L.SAFE_Y + height) if up else 248
+
     if logo:
         # The logo where the name would be, on the foot of its box or under
         # the label; the name, empty, shows nothing while it loads.
         width, height = logo
-        top = 248 - height if title_top is None else title_top
+        top = foot(height) - height if title_top is None else title_top
         win.place(ids["logo"], L.GUTTER, top)
         win.c(ids["logo"]).setWidth(width)
         win.c(ids["logo"]).setHeight(height)
@@ -1534,17 +1540,18 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, b
             win.put(ids["title"], "")
         y = top + height
     elif title_top is None:
-        # The title sits on the foot of its box, which ends at 248.
+        # The title sits on the foot of its box.
         count = lines(title, 60, L.TEXT_WIDTH, 2, bold=True)
-        win.place(ids["title"], L.GUTTER, 248 - max(count, 1) * 82)
-        win.put(ids["title"], title)
-        y = 248
+        height = max(count, 1) * 82
+        y = foot(height)
+        win.place(ids["title"], L.GUTTER, y - height)
+        win.put(ids["title"], clamp(title, 60, L.TEXT_WIDTH, 2, bold=True))
     else:
         count = lines(title, 60, L.TEXT_WIDTH, 2, bold=True)
         win.place(ids["title"], L.GUTTER, title_top)
-        win.put(ids["title"], title)
+        win.put(ids["title"], clamp(title, 60, L.TEXT_WIDTH, 2, bold=True))
         y = title_top + max(count, 1) * 82
-    for piece in ("context", "meta", "left", "bar", "genres", "summary", "credits"):
+    for piece in ("context", "meta", "left", "bar", "genres", "tagline", "summary", "credits"):
         if piece not in ids:
             continue
         value = info.get(piece)
@@ -1561,7 +1568,7 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, b
         if piece == "summary":
             win.visible(ids[piece], shown)
             if shown:
-                most = info.get("summary_lines", 3)
+                most = 3
                 if buttons_at is not None:
                     most = max(1, min(most, (buttons_at - gaps["buttons"] - y - gaps[piece]) // 42))
                 count = lines(value, 30, L.TEXT_WIDTH, most)
@@ -1583,7 +1590,7 @@ def hero_lines(win: Window, ids: dict, info: dict, gaps: dict, title_top=None, b
             continue
         win.visible(ids[piece], shown)
         if shown:
-            height = {"context": 44}.get(piece, 34)
+            height = {"context": 44, "tagline": 40}.get(piece, 34)
             y += gaps[piece]
             win.place(ids[piece], L.GUTTER, y)
             win.put(ids[piece], value)
@@ -2242,7 +2249,7 @@ class Item(Screen):
         # A show's TMDB title, as GET /api/items/{id}/request says it
         # (asked once the page has drawn): More's Request more seasons.
         self.asking = None
-        # The hero's lines as drawn last (ids, info, gaps), and its title
+        # The hero's lines as drawn last (ids, info, gaps, up), and its title
         # logo in the name's place.
         self.hero_info = None
         self.logo = HeroLogo(self, "pley.item.logo", lambda: self.place_hero(again=True))
@@ -2382,10 +2389,10 @@ class Item(Screen):
         win = self.win
         if self.hero_info is None or (again and win.screen is not self):
             return
-        ids, info, gaps = self.hero_info
+        ids, info, gaps, up = self.hero_info
         info["logo"] = self.logo.slot(self.detail)
         info["logo_late"] = self.logo.late
-        top = hero_lines(win, ids, info, gaps)
+        top = hero_lines(win, ids, info, gaps, up=up)
         win.place(L.ITEM_BUTTONS_BOX, L.GUTTER, top)
         self.first_y = top + L.BUTTON + L.BUTTON_LABEL_ROOM + 16 + L.ROW_GAP
         if again and self.area == "hero":
@@ -2422,6 +2429,7 @@ class Item(Screen):
         book = kind == "audiobook"
         label, target, resumes = self.primary()
         genres = list(d.get("genres") or [])
+        tagline = (d.get("tagline") or "").strip()
         info = {
             "title": show_title or d.get("title"),
             "context": context,
@@ -2429,6 +2437,7 @@ class Item(Screen):
             "left": words.time_left(words.state(target).get("position_ms"), target.get("duration_ms")) if resumes and target else "",
             "bar": None,
             "genres": " · ".join(genres),
+            "tagline": "[I]%s[/I]" % tagline if tagline else "",
             "summary": (d.get("summary") or "").strip(),
             "credits": credits_line(d),
         }
@@ -2449,11 +2458,15 @@ class Item(Screen):
             "left": L.ITEM_LEFT,
             "bar": L.ITEM_BAR,
             "genres": L.ITEM_GENRES,
+            "tagline": L.ITEM_TAGLINE,
             "summary": L.ITEM_SUMMARY,
             "credits": L.ITEM_CREDITS,
         }
-        gaps = {"context": 16, "meta": 24, "left": 16, "bar": 12, "genres": 12, "summary": 20, "credits": 16, "buttons": 44}
-        self.hero_info = (ids, info, gaps)
+        gaps = {"context": 16, "meta": 24, "left": 16, "bar": 12, "genres": 12, "tagline": 20, "summary": 20, "credits": 16, "buttons": 44}
+        if tagline:
+            gaps["summary"] = 12
+        # With a tagline it all starts higher, by its line and the gap under it.
+        self.hero_info = (ids, info, gaps, 52 if tagline else 0)
         self.place_hero()
         win.put(L.ITEM_PLAY, label)
         self.playable = target is not None

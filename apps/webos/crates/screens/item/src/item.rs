@@ -13,7 +13,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use pley_base::{Color, Icon, Key, Point, Rect, TextOpts};
+use pley_base::{Color, Icon, Key, Point, Rect, TextOpts, TextStyle};
 use pley_core::caps;
 use pley_core::format::season_title;
 use pley_core::model::{
@@ -36,8 +36,8 @@ use pley_ui::{Dir, Dirs, Edge, Group, Id, Ui};
 use crate::actions::{Effect, ItemAction, effect, item_actions};
 use crate::common::{self, ArtKind, Change, Elsewhere, TileData, nothing_to_play};
 use crate::page::{
-    self, CAPTION_ROOM, Choice, Credits, FileInfo, HeroFit, Meta, Picks, Primary, PrimaryKind, TrackChoices,
-    default_season, hero_fit, playing, season_order, season_posters,
+    self, CAPTION_ROOM, Choice, Credits, FileInfo, HeroFit, Meta, Picks, Primary, PrimaryKind, TAGLINE_RISE,
+    TAGLINE_ROOM, TrackChoices, default_season, hero_fit, playing, season_order, season_posters,
 };
 use crate::request::{self, TitleRequest};
 use crate::words;
@@ -208,6 +208,7 @@ struct Model {
     meta: Meta,
     genres: String,
     summary: Option<String>,
+    tagline: Option<String>,
     /// The tagline and summary, as Full summary shows them.
     full_summary: String,
     credits: Option<Credits>,
@@ -284,6 +285,16 @@ enum Entry {
         default: bool,
         does: Does,
     },
+}
+
+impl Entry {
+    /// What a row does; `None` for a title or heading.
+    fn does(&self) -> Option<&Does> {
+        match self {
+            Entry::Row { does, .. } => Some(does),
+            _ => None,
+        }
+    }
 }
 
 /// What the person did this frame, applied once the page is drawn.
@@ -814,6 +825,7 @@ impl ItemScreen {
             meta: page::meta(d, playing.file, seasons),
             genres: page::genres_line(d, &collections),
             summary: d.summary.summary.clone().filter(|s| !s.trim().is_empty()),
+            tagline: d.tagline.clone().filter(|s| !s.trim().is_empty()),
             full_summary: [d.tagline.as_deref(), d.summary.summary.as_deref()]
                 .into_iter()
                 .flatten()
@@ -1311,8 +1323,17 @@ impl ItemScreen {
             }
             Panel::More => {
                 out.push(Entry::Title(t!("item.hero.more").into()));
-                if self.view.summary_cut {
+                if self.view.summary_cut || m.tagline.is_some() {
                     out.push(row(t!("item.panels.fullSummary").into(), Some(Icon::Info), None, Does::Summary));
+                }
+                if let Some((kind, tmdb_id)) = m.ask_more {
+                    let label = t!("item.hero.requestMoreSeasons").into();
+                    out.push(row(
+                        label,
+                        Some(Icon::Plus),
+                        None,
+                        Does::Open(Route::Title { kind, tmdb_id, pick: true }),
+                    ));
                 }
                 let mut given = false;
                 if m.rateable {
@@ -1364,6 +1385,13 @@ impl ItemScreen {
             }
         }
         out
+    }
+
+    /// The open panel's row with focus: its place, and what it does.
+    fn panel_focus(&self, ui: &Ui, list: Id) -> Option<(usize, Does)> {
+        let focused = ui.focused()?;
+        let at = (0..self.view.entries.len()).find(|&i| list.with(i as u64) == focused)?;
+        Some((at, self.view.entries[at].does()?.clone()))
     }
 
     /// Makes the open panel's lines again (it opened, or the page changed under it).
@@ -1423,12 +1451,14 @@ struct HeroLayout {
     request_y: f32,
     left_y: f32,
     genres_y: f32,
+    tagline_y: f32,
     summary_y: f32,
     credits_y: f32,
     buttons_y: f32,
     height: f32,
-    /// The summary's lines and whether the credits show ([`hero_fit`]).
+    /// The summary's lines and whether the tagline and the credits show ([`hero_fit`]).
     summary_lines: u16,
+    tagline: bool,
     credits: bool,
 }
 
@@ -1485,10 +1515,13 @@ fn hero_layout(ui: &Ui, m: &Model, logo: Option<&TitleLogo>) -> HeroLayout {
     if !m.genres.is_empty() {
         y += 6.0 + theme::CAPTION.line_height;
     }
-    let summary_y = y + 10.0;
+    // The tagline and the summary under it, or the one there is.
+    let tagline_y = y + 10.0;
+    if m.tagline.is_some() || m.summary.is_some() {
+        y += 10.0;
+    }
     // The lines the summary has to show: a short one asks for less room.
     let wanted = m.summary.as_ref().map_or(0, |s| {
-        y += 10.0;
         let h = ui.measure(s, &theme::BODY_LARGE, &TextOpts::wrap(SUMMARY_W, SUMMARY_LINES)).h;
         (h / theme::BODY_LARGE.line_height).round() as u16
     });
@@ -1497,27 +1530,38 @@ fn hero_layout(ui: &Ui, m: &Model, logo: Option<&TitleLogo>) -> HeroLayout {
     let credits = m.credits.is_some() && !cast_follows(m);
     let under = 22.0 + theme::BUTTON_HEIGHT + theme::BUTTON_LABEL_ROOM + 8.0;
     let fit = match follows_height(m) {
-        Some(follows) => hero_fit(theme::CANVAS_H - y - under - theme::ROW_GAP - follows, wanted, credits),
-        None => HeroFit { lines: wanted, credits, closer: 0.0 },
+        Some(follows) => {
+            hero_fit(theme::CANVAS_H - y - under - theme::ROW_GAP - follows, wanted, credits, m.tagline.is_some())
+        }
+        None => HeroFit { lines: wanted, credits, tagline: m.tagline.is_some(), closer: 0.0 },
     };
+    if fit.tagline {
+        // The gap under it is the summary's: without one, the buttons come as near as to any line.
+        y += if m.summary.is_some() { TAGLINE_ROOM } else { theme::BODY.line_height };
+    }
+    let summary_y = y;
     y += theme::BODY_LARGE.line_height * f32::from(fit.lines);
     let credits_y = y + 8.0;
     if fit.credits {
         y += CAPTION_ROOM;
     }
+    // With a tagline the hero starts higher, all of it.
+    let up = if fit.tagline { TAGLINE_RISE } else { 0.0 };
     HeroLayout {
         logo: logo.is_some(),
-        title_bottom,
-        context_y,
-        meta_y,
-        request_y,
-        left_y,
-        genres_y,
-        summary_y,
-        credits_y,
-        buttons_y: y + 22.0,
-        height: y + under - fit.closer,
+        title_bottom: title_bottom - up,
+        context_y: context_y - up,
+        meta_y: meta_y - up,
+        request_y: request_y - up,
+        left_y: left_y - up,
+        genres_y: genres_y - up,
+        tagline_y: tagline_y - up,
+        summary_y: summary_y - up,
+        credits_y: credits_y - up,
+        buttons_y: y + 22.0 - up,
+        height: y + under - fit.closer - up,
         summary_lines: fit.lines,
+        tagline: fit.tagline,
         credits: fit.credits,
     }
 }
@@ -1608,6 +1652,16 @@ fn draw_hero(
     if !m.genres.is_empty() {
         ui.text(Point::new(x, top + l.genres_y), &m.genres, &theme::CAPTION, &TextOpts::line(TEXT_W), theme::muted());
     }
+    if let Some(t) = m.tagline.as_ref().filter(|_| l.tagline) {
+        let style = TextStyle { italic: true, ..theme::BODY };
+        ui.text(
+            Point::new(x, top + l.tagline_y),
+            t,
+            &style,
+            &TextOpts::line(SUMMARY_W),
+            theme::alpha(theme::fg(), 0.75),
+        );
+    }
     let cut = match &m.summary {
         Some(s) => {
             let layout = ui.layout(s, &theme::BODY_LARGE, &TextOpts::wrap(SUMMARY_W, l.summary_lines.max(1)));
@@ -1618,7 +1672,7 @@ fn draw_hero(
         None => false,
     };
     if cut != view.summary_cut {
-        // More offers Full summary only when the hero cut it.
+        // More offers Full summary when the hero cut it (and always with a tagline).
         view.summary_cut = cut;
         view.entries_stale = true;
     }
@@ -1668,11 +1722,6 @@ fn draw_hero(
         if m.primary.kind == PrimaryKind::Resume && round(ui, "from-start", Icon::RotateCcw, t!("item.hero.fromStart"))
         {
             out.push(Intent::Play { from_start: true });
-        }
-        if let Some((kind, tmdb_id)) = m.ask_more
-            && round(ui, "request-more", Icon::Plus, t!("item.hero.requestMoreSeasons"))
-        {
-            out.push(Intent::Push(Route::Title { kind, tmdb_id, pick: true }));
         }
         let (icon, label) = if m.watched {
             (Icon::EyeOff, t!("item.hero.markUnwatched"))
@@ -2573,10 +2622,18 @@ impl ItemScreen {
     /// The side panel and the summary dialog over the page.
     fn panels(&mut self, ui: &mut Ui, root: Id, out: &mut Vec<Intent>) {
         if self.view.panel.is_some() {
-            if self.view.entries_stale {
-                self.refresh_panel();
-            }
             let list_id = root.with("panel-list");
+            if self.view.entries_stale {
+                let held = self.panel_focus(ui, list_id);
+                self.refresh_panel();
+                // Rows go by their place: one that came or went above takes focus along.
+                if let Some((at, does)) = held
+                    && let Some(now) = self.view.entries.iter().position(|e| e.does() == Some(&does))
+                    && now != at
+                {
+                    ui.request_focus(list_id.with(now as u64));
+                }
+            }
             let view = &mut self.view;
             let (entries, first) = (&view.entries, view.first);
             let r =

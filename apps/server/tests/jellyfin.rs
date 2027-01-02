@@ -447,7 +447,7 @@ async fn apps_loading_their_home_screen_get_grouping_options_and_no_folders_or_p
     let mine = app.jf_user(admin).await;
     assert_eq!(app.jf_json(&format!("/Users/{mine}/GroupingOptions"), admin).await, options);
 
-    // Libraries' folders on disk are for administrators, which no one is here.
+    // The libraries as administrators see them aren't for an app's sign-in.
     let folders = app.jf(Method::GET, "/Library/VirtualFolders", admin, None).await;
     assert_eq!(folders.status, StatusCode::FORBIDDEN);
     assert_eq!(folders.text(), "");
@@ -487,6 +487,74 @@ async fn tools_choosing_libraries_get_the_accounts_media_folders() {
     assert_eq!((&hidden["Items"], &hidden["TotalRecordCount"]), (&json!([]), &json!(0)));
     let unsigned = app.jf(Method::GET, "/Library/MediaFolders", "", None).await;
     assert_eq!(unsigned.status, StatusCode::UNAUTHORIZED);
+}
+
+/// What tools that read a server's libraries ask for (Reviewarr): the
+/// account's libraries, as its views have them, and nothing of where they
+/// are on disk. Only for a token with `activity`, an administrator's.
+#[tokio::test]
+async fn activity_tokens_list_the_libraries_as_virtual_folders() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let music = app.library(admin, "Albums", "music", "music").await;
+    app.library(admin, "Books", "audiobooks", "books").await;
+    let both = app.library(admin, "Both", "movies", "both").await;
+    let mixed = json!({"paths": [app.media_path("both")], "folder_kinds": ["auto"]});
+    let changed = app.patch(&format!("/api/libraries/{both}"), admin, mixed).await;
+    assert_eq!(changed.body["mixed"], true, "{:?}", changed.body);
+    app.wait_for_scans().await;
+    let all = json!([
+        {"Name": "Albums", "Locations": [], "CollectionType": "music", "ItemId": app.jf_library(music)},
+        {"Name": "Both", "Locations": [], "CollectionType": "mixed", "ItemId": app.jf_library(both)},
+        {"Name": "Movies", "Locations": [], "CollectionType": "movies", "ItemId": app.jf_library(w.movies)},
+        {"Name": "TV", "Locations": [], "CollectionType": "tvshows", "ItemId": app.jf_library(w.tv)},
+    ]);
+    for scope in ["activity", "play activity manage"] {
+        let token = app.compatibility_token(admin, scope).await;
+        for path in ["/Library/VirtualFolders", "/library/virtualfolders"] {
+            let listed = app.jf_raw(Method::GET, path, &[("x-emby-token", &token)], None).await;
+            assert_eq!((listed.status, &listed.body), (StatusCode::OK, &all), "{scope}: {path}");
+        }
+        // Jellyfin's changes to libraries aren't offered, whatever the token.
+        for (method, path) in [
+            (Method::POST, "/Library/VirtualFolders?name=New&collectionType=movies"),
+            (Method::DELETE, "/Library/VirtualFolders?name=Movies"),
+            (Method::POST, "/Library/VirtualFolders/Name?name=Movies&newName=New"),
+            (Method::POST, "/Library/VirtualFolders/LibraryOptions"),
+            (Method::POST, "/Library/VirtualFolders/Paths"),
+            (Method::DELETE, "/Library/VirtualFolders/Paths?name=Movies"),
+        ] {
+            let changed = app.jf_raw(method.clone(), path, &[("x-emby-token", &token)], Some(json!({}))).await;
+            assert!(changed.status.is_client_error(), "{scope}: {method} {path}: {}", changed.status);
+        }
+        let after = app.jf_raw(Method::GET, "/Library/VirtualFolders", &[("x-emby-token", &token)], None).await;
+        assert_eq!(after.body, all, "{scope}");
+    }
+
+    // The ids are the views', for `ParentId`.
+    let views = app.jf_json("/UserViews", admin).await;
+    let mut ids: Vec<&Value> = views["Items"].as_array().unwrap().iter().map(|v| &v["Id"]).collect();
+    let mut listed: Vec<&Value> = all.as_array().unwrap().iter().map(|f| &f["ItemId"]).collect();
+    ids.sort_by_key(|id| id.to_string());
+    listed.sort_by_key(|id| id.to_string());
+    assert_eq!(ids, listed);
+
+    // Others are refused, as Jellyfin refuses those who don't administer: a
+    // token without `activity`, and one whose account isn't an administrator
+    // anymore.
+    let (bob, id) = app.user(admin, "bob", json!({"is_admin": true})).await;
+    let theirs = app.compatibility_token(&bob, "activity").await;
+    let list = async |token: &str| {
+        app.jf_raw(Method::GET, "/Library/VirtualFolders", &[("x-emby-token", token)], None).await.status
+    };
+    assert_eq!(list(&theirs).await, StatusCode::OK);
+    let demoted = app.patch(&format!("/api/users/{id}"), admin, json!({"is_admin": false})).await;
+    assert_eq!(demoted.status, StatusCode::OK, "{:?}", demoted.body);
+    assert_eq!(list(&theirs).await, StatusCode::FORBIDDEN);
+    for scope in ["play", "manage"] {
+        let token = app.compatibility_token(admin, scope).await;
+        assert_eq!(list(&token).await, StatusCode::FORBIDDEN, "{scope}");
+    }
 }
 
 #[tokio::test]

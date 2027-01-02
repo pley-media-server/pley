@@ -167,6 +167,12 @@ public class DateFormatTests
         Assert.Matches("^5\\. Dez\\.? 2026$", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, german, DateFormats.Automatic));
         Assert.Matches("^5\\. Dez\\.?$", DateFormats.Date(Day(2026, 12, 5), DateForm.Short, german, DateFormats.Automatic));
         Assert.Matches("^Sa\\.?, 5\\. Dez\\.?$", DateFormats.Date(Day(2026, 12, 5), DateForm.Weekday, german, DateFormats.Automatic));
+        // Italian: the day first, in small letters, and nothing between the parts.
+        var italian = CultureInfo.GetCultureInfo("it");
+        Assert.Equal("5 dicembre 2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Long, italian, DateFormats.Automatic));
+        Assert.Equal("5 dic 2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Full, italian, DateFormats.Automatic));
+        Assert.Equal("5 dic", DateFormats.Date(Day(2026, 12, 5), DateForm.Short, italian, DateFormats.Automatic));
+        Assert.Equal("sab 5 dic", DateFormats.Date(Day(2026, 12, 5), DateForm.Weekday, italian, DateFormats.Automatic));
         // Turkish: the day first, and the weekday last.
         var turkish = CultureInfo.GetCultureInfo("tr");
         Assert.Equal("5 Aralık 2026", DateFormats.Date(Day(2026, 12, 5), DateForm.Long, turkish, DateFormats.Automatic));

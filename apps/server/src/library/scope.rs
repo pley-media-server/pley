@@ -23,7 +23,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
 use super::LibraryKind;
-use super::walk::{Part, is_plexmatch, is_subtitle_folder, left_out_folder};
+use super::walk::{Part, change_counts, is_subtitle_folder, left_out_folder};
 
 /// More paths than this changing at once (a folder of titles copied in)
 /// have the whole library scanned: some systems drop notifications when
@@ -92,31 +92,12 @@ impl Scope {
                 continue;
             };
             let Ok(rel) = path.strip_prefix(root) else { continue };
-            let mut names = Vec::new();
-            for component in rel.components() {
-                match component {
-                    // A walk leaves out what isn't named in UTF-8.
-                    Component::Normal(name) => match name.to_str() {
-                        Some(name) => names.push(name),
-                        None => break,
-                    },
-                    // `..`: out of the library folder.
-                    _ => break,
-                }
-            }
-            if names.len() != rel.components().count() {
-                continue;
-            }
             // The library folder itself: all of it.
-            let &name = names.first()?;
-            // Nothing changes in what a walk never looks at, whatever the
-            // depth: hidden files and folders, system folders, samples. A
-            // `.plexmatch` file is read in the folders of a library's folder.
-            let hints = names.len() > 1 && !kind.is_audio() && is_plexmatch(path);
-            let looked_at = if hints { &names[..names.len() - 1] } else { &names[..] };
-            if looked_at.iter().any(|name| left_out_folder(name, kind)) {
+            let first = rel.components().next()?;
+            if !change_counts(rel, kind) {
                 continue;
             }
+            let Some(name) = first.as_os_str().to_str() else { continue };
             let part = &mut parts[index];
             let Ok(meta) = std::fs::metadata(root.join(name)) else {
                 // What went: a folder, whose files go, or a file of the

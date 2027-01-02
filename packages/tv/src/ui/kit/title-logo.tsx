@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import type { ItemSummary } from "../../api/types";
 import { useUi, type Ui } from "../context";
 import { bucket, sized } from "../images";
@@ -108,12 +108,15 @@ export function TitleLogo(p: {
   box: { w: number; h: number };
   /** Drawn on a dark screen: the theme is dark. */
   dark: boolean;
+  /** Called once the name takes the logo's place, or the logo the name's: what follows may have moved. */
+  onSwap?: () => void;
 }) {
   const ui = useUi();
   const url = logoUrlOf(ui, p.item, p.box, p.dark);
   const [state, setState] = useState<Shown>(() => initial(ui, url));
   const shown = state.key === url ? state : initial(ui, url);
   const reduced = ui.reducedMotion || ui.tier === "low";
+  useLayoutEffect(() => p.onSwap?.(), [url, shown.phase]);
 
   useEffect(() => {
     const start = initial(ui, url);

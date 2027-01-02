@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.assert
@@ -27,6 +28,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import app.pley.android.data.RequestNotice
 import app.pley.android.model.Decline
+import app.pley.android.model.ItemDetail
+import app.pley.android.model.ItemKind
 import app.pley.android.model.NewRequest
 import app.pley.android.model.RequestList
 import app.pley.android.model.RequestSummary
@@ -39,6 +42,8 @@ import app.pley.android.screens.requests.ItemRequestState
 import app.pley.android.screens.requests.RequestsEntry
 import app.pley.android.testing.Fixtures
 import app.pley.android.testing.data.FakeRequests
+import app.pley.android.ui.phone.item.ItemActionsSheet
+import app.pley.android.ui.phone.item.ItemData
 import app.pley.android.ui.phone.kit.LocalOffline
 import app.pley.android.ui.phone.shell.LocalPhoneNavigator
 import app.pley.android.ui.phone.shell.LocalPhoneShell
@@ -85,9 +90,9 @@ class PhoneRequestsUiTest {
     private lateinit var requests: FakeRequests
     private lateinit var shell: PhoneShellState
 
-    private fun show(requests: FakeRequests = FakeRequests(), content: @Composable () -> Unit) {
+    private fun show(requests: FakeRequests = FakeRequests(), library: ItemData? = null, content: @Composable () -> Unit) {
         this.requests = requests
-        RequestsTestApplication.graph = RequestsTestGraph(requests)
+        RequestsTestApplication.graph = RequestsTestGraph(requests, library)
         compose.setContent {
             PhoneTheme {
                 val navigation = rememberPhoneNavigation(PleyKey.Home) {}
@@ -275,13 +280,25 @@ class PhoneRequestsUiTest {
     }
 
     @Test
-    fun aLibraryShowAsksForMoreSeasonsOnItsDiscoverPage() {
+    fun aLibraryShowsRequestShowsItsStageAndLeavesAskingForMoreToMore() {
         val request = Fixtures.decode<RequestList>("requests/list.json").requests.first { it.id == 47L }
         val state = ItemRequestState(TitleKind.Show, 95396, TitleStatus.Partial, request, more = true, manage = false)
         show { ItemRequestBlock(state) }
         compose.onNodeWithTag(ITEM_REQUEST).assertExists()
+        compose.onNodeWithText("Request more seasons").assertDoesNotExist()
+    }
+
+    @Test
+    fun aShowsActionsAskForMoreSeasonsOnItsDiscoverPage() {
+        val picker = PleyKey.DiscoverTitle(TitleKind.Show, 95396, pick = true)
+        val shown = mutableStateOf<PleyKey.DiscoverTitle?>(null)
+        show(library = ItemData(ItemDetail(id = 7, libraryId = 2, kind = ItemKind.Show, title = "Severance"))) { ItemActionsSheet(7, requestMore = shown.value) }
+        waitFor("Add to playlist")
+        // Nothing left to ask for, or opened from elsewhere.
+        compose.onNodeWithText("Request more seasons").assertDoesNotExist()
+        shown.value = picker
         compose.onNodeWithText("Request more seasons").performClick()
-        assertEquals(listOf<PleyKey>(PleyKey.DiscoverTitle(TitleKind.Show, 95396, pick = true)), opened)
+        assertEquals(listOf<PleyKey>(picker), opened)
     }
 
     @Test

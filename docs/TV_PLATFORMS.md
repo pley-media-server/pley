@@ -528,7 +528,7 @@ also what waits for them, in red while some failed.
   server's key", "Requests aren't open to this account"), with Retry
   where it can help. TMDB gets the words cut to the server's 200
   characters. A movie's or show's page in a library shows its request's
-  stage, and Request more seasons for a show missing some.
+  stage, and its … menu has Request more seasons for a show missing some.
 - **Answers:** a requests route's `503` with Pley's `{ code }` is an
   answer, never the server being away: "TMDB isn't answering" with
   Retry, "TMDB refused this server's key", "Requests are off". The app
@@ -538,7 +538,7 @@ also what waits for them, in red while some failed.
 
 ### Language
 
-The app is in English, French, Spanish, German, Polish, Turkish, Chinese,
+The app is in English, French, Spanish, Italian, German, Polish, Turkish, Chinese,
 Japanese and Korean ([API.md](API.md#language)): the account's language, else the one
 picked on this TV, else the TV's, else the server's, else English. Simplified and
 Traditional Chinese are separate languages: a `zh-Hans` or plain `zh` tag
@@ -551,7 +551,7 @@ apps.
   has it at the top right, on the logo's line. It names the language shown
   by its two letters ("FR"), or 简 or 繁 for Chinese; Down or Up reaches it, Left and Right don't. OK opens a side panel:
   Automatic, with what that is on this TV (its language, else the
-  server's, else English), then English, Français, Español, Deutsch,
+  server's, else English), then English, Français, Español, Italiano, Deutsch,
   Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, the choice in force checked. A choice shows at once and is kept on the TV
   (`pley.deviceLanguage`); Automatic forgets it. Signed in, an account's
   own language comes first, and its Automatic is this choice.
@@ -573,7 +573,7 @@ apps.
 - **Settings → Profile → Language:** Automatic, with what that is on
   this TV: the one picked with the globe, else its language, or the
   server's on a TV in a language Pley doesn't have; then English, Français,
-  Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each named in itself. A choice is the profile's on all its
+  Español, Italiano, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each named in itself. A choice is the profile's on all its
   devices (`PUT /api/me/language`). A Pley from before languages keeps no
   account's language (its `GET /api/server` names none, and the route
   answers 404 or 405): there the row is this TV's, as the globe picks it,
@@ -586,7 +586,7 @@ apps.
   their order from the TV's region, and dates and times follow Settings'
   Date format and Time format ([Dates and times](#dates-and-times)). The
   TVs' engines have no `Intl.PluralRules`: the plural forms of English,
-  French, Spanish, German, Polish and Turkish are written in the app, as
+  French, Spanish, Italian, German, Polish and Turkish are written in the app, as
   CLDR has them (Polish has four: `one`, `few`, `many` and `other`; German
   and Turkish count as English does); Chinese, Japanese and Korean have
   only `other`. Chinese, Japanese and Korean write a month as its number
@@ -604,7 +604,7 @@ apps.
   own fonts, the page's `lang` telling it which.
 - **The words** are in `packages/tv/src/i18n/locales/<language>/<area>.json`,
   in the web app's format (`{{name}}`, `_one`, `_few`, `_many`, `_other`),
-  all ten languages in the app's script. A key is typed from the English
+  all eleven languages in the app's script. A key is typed from the English
   files, so a wrong one fails the type check; English stands in for a word
   missing elsewhere, and the tests check every language has every word.
 
@@ -745,7 +745,7 @@ its packages into the SDK by hand and it runs on WHPX.
 |---|---|
 | `api/`, `net/`, `auth/` | HTTP API, event stream, server discovery, sign-in with a code, profiles and PINs, the server's proof before a token goes ([Telling servers apart](API.md#telling-servers-apart)) |
 | `state.ts`, `platform.ts` | What the TV keeps (servers, sign-ins, settings, a per-install id, what requests are for the profile, the language shown last); what the app's shell provides |
-| `i18n/` | The words in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
+| `i18n/` | The words in English, French, Spanish, Italian, German, Polish, Turkish, Chinese, Japanese and Korean, `t()` and `Trans`, plural forms, the language shown, dates and numbers in it |
 | `requests.ts` | Requests' words and rules: badges, a title's one main action, the season picker, stages, what may be done to a request, the server's answers |
 | `ui/focus.ts`, `ui/input.ts`, `ui/keys.ts` | Focus, remote keys, a pointer and its wheel |
 | `ui/themes.ts`, `ui/theme.css` | The themes and accents from `packages/themes/themes.json`, as the app's colors; the styles that draw in them |
@@ -1110,7 +1110,7 @@ web app has but for Find subtitles and Voice Guide
 - **Discover and requests,** ported from Android TV ([Requests](#requests)):
   the rail's entry and its number, Discover's hero and rows, a title's page
   and Which seasons?, the requests and their actions, Discover's row in
-  Search, Request more seasons on a show's page, what is ready to watch
+  Search, Request more seasons in a show's … menu, what is ready to watch
   popping up, and TMDB's credit in Settings → About. Overview opens in a panel
   beside the page, where the TV's dialogs hold four lines.
 - **The player:** the stream on the TV's own player, chosen with the TV's
@@ -1313,7 +1313,7 @@ and the music's reports share one queue, which the switch waits up to
 
 ### Language
 
-The native app is in English, French, Spanish, German, Polish, Turkish, Chinese, Japanese and Korean, in the language
+The native app is in English, French, Spanish, Italian, German, Polish, Turkish, Chinese, Japanese and Korean, in the language
 [API.md](API.md#language) describes: the account's, else the one picked on
 this TV, else the TV's own when Pley has it, else the server's, else
 English (`packages/tv/test/fixtures/language.json` pins the order for both
@@ -1330,7 +1330,7 @@ right, the sign-in code at the top right on the logo's line, as the web
 Samsung app has it (`ButtonKind.Small`: 32 tall, no fill until focused),
 naming the language shown by its two letters ("FR"), or 简 or 繁 for Chinese; Down or Up reaches it. OK opens a side
 panel: "Automatic (English)" (the TV's language where Pley has it, else
-the server's, else English), then English, Français, Español, Deutsch,
+the server's, else English), then English, Français, Español, Italiano, Deutsch,
 Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, the choice in force checked. A choice shows at once, the screen drawn again in
 it with the globe focused and an address being typed kept, and is kept in
 the TV's preferences (`pley.deviceLanguage`); Automatic forgets it. Signed
@@ -1346,7 +1346,7 @@ the next page, which the profile brings its own language to.
 
 Settings → Profile → Language lists "Automatic (Français)" (the one picked
 with the globe, else the TV's language, else the server's), then English,
-Français, Español, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each in itself. Choosing
+Français, Español, Italiano, Deutsch, Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each in itself. Choosing
 one sends `PUT /api/me/language`, and the app shows it once the server has
 it. A Pley from before languages keeps no account's language (its
 `GET /api/server` names none, and the route answers 404 or 405): there the
@@ -1405,7 +1405,7 @@ rules, which resx has no form for (Chinese, Japanese and Korean have only `other
 `one`, `few`, `many` and `other`), and no satellite assemblies to package.
 A word a language lacks shows in English. The Core's tests hold every
 language to English's keys, its own plural forms and the same values,
-French, Spanish, German, Polish, Turkish, Japanese and Korean to their punctuation.
+French, Spanish, Italian, German, Polish, Turkish, Japanese and Korean to their punctuation.
 
 ### Appearance
 

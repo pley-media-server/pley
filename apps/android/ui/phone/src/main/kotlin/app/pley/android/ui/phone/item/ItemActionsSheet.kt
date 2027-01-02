@@ -24,6 +24,8 @@ import app.pley.android.designsystem.PleyColors
 import app.pley.android.designsystem.icon.PleyIcon
 import app.pley.android.designsystem.icon.PleyIcons
 import app.pley.android.designsystem.text.asString
+import app.pley.android.screens.PleyKey
+import app.pley.android.screens.R as ScreensR
 import app.pley.android.screens.item.ItemAction
 import app.pley.android.screens.item.ItemActionsUiState
 import app.pley.android.screens.item.ItemActionsViewModel
@@ -42,11 +44,13 @@ import app.pley.android.ui.phone.shell.LocalPhoneShell
  * An item's action sheet (PleyKey.ItemActions; design spec §3.4): its
  * name, then Play or Resume, From start, Play on… (while another device
  * takes titles), the watched mark, Remove from Continue Watching (from
- * that row), My List, Add to playlist, and Go to show or season. Choosing
- * one closes the sheet; the action carries on after it.
+ * that row), My List, Add to playlist, Go to show or season, and from the
+ * page of a show lacking some, Request more seasons ([requestMore], its
+ * Discover page with the picker open). Choosing one closes the sheet; the
+ * action carries on after it.
  */
 @Composable
-internal fun ItemActionsSheet(itemId: Long, continueWatching: Boolean = false) {
+internal fun ItemActionsSheet(itemId: Long, continueWatching: Boolean = false, requestMore: PleyKey.DiscoverTitle? = null) {
     val model: ItemActionsViewModel = viewModel(factory = ItemActionsViewModel.factory(itemId, continueWatching))
     val state by model.state.collectAsStateWithLifecycle()
     val navigator = LocalPhoneNavigator.current
@@ -120,6 +124,16 @@ internal fun ItemActionsSheet(itemId: Long, continueWatching: Boolean = false) {
                     )
                 }
                 s.actions.drop(playing.size).forEach { row(it) }
+                if (requestMore != null) {
+                    SheetAction(
+                        label = stringResource(ScreensR.string.requests_more_seasons),
+                        icon = PleyIcons.Plus,
+                        onClick = {
+                            navigator.back()
+                            navigator.open(requestMore)
+                        },
+                    )
+                }
             }
         }
     }

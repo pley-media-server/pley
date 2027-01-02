@@ -542,10 +542,37 @@ function reqSkeletonTiles() as object
     return tiles
 end function
 
-' Request more seasons, at the end of a library's show's seasons: it
-' opens the show's page on TMDB with its season picker.
-function reqAskMoreTile(tmdbKind as string, tmdbId as dynamic, title as string) as object
-    return { title: t("requests.buttons.requestMoreSeasons"), subtitle: "", image: "", wide: false, progress: 0.0, watched: false, itemId: 0, kind: "askMore", tmdbKind: tmdbKind, tmdbId: Int(httpNumber(tmdbId, 0)), showTitle: title, badge: "", badgeColor: "0x38BDF8FF", key: "askMore" }
+' Where Request more seasons goes from a library's show, what requests say
+' of it being shown (reqItemRequest): the show's page on TMDB with its
+' season picker. Invalid while the person can ask for none.
+function reqAskMorePlace(shown as object, title as string) as dynamic
+    if not shown.askMore or shown.kind <> "show" or shown.tmdbId <= 0 then return invalid
+    return { to: "requestTitle", params: { kind: shown.kind, tmdbId: Int(shown.tmdbId), title: title, pick: true } }
+end function
+
+' A title's More ([{ label, action }]) with Request more seasons, after the
+' rating, while it goes somewhere (reqAskMorePlace).
+function reqMoreEntries(entries as object, goesTo as dynamic) as object
+    out = []
+    asked = goesTo = invalid
+    for each entry in entries
+        out.Push(entry)
+        if not asked and entry.action = "rate"
+            out.Push({ label: t("requests.buttons.requestMoreSeasons"), action: "askMore" })
+            asked = true
+        end if
+    end for
+    if not asked then out.Unshift({ label: t("requests.buttons.requestMoreSeasons"), action: "askMore" })
+    return out
+end function
+
+' Where the entry of a menu that does action is among its entries now,
+' -1 for none.
+function reqEntryAt(entries as object, action as string) as integer
+    for i = 0 to entries.Count() - 1
+        if entries[i].action = action then return i
+    end for
+    return -1
 end function
 
 ' A row's one tile instead of titles, its words in its frame: kind

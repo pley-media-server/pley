@@ -14,6 +14,7 @@ mod shows;
 pub mod sidecar;
 pub mod walk;
 pub mod watcher;
+mod watches;
 
 use std::path::{Component, Path, PathBuf};
 

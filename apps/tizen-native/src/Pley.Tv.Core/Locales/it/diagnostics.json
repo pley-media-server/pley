@@ -1,0 +1,34 @@
+{
+  "title": "Diagnostica",
+  "device": "Questa TV",
+  "app": "App",
+  "plays": "Che cosa riproduce",
+  "probing": "Controllo di ciò che riproduce questa TV…",
+  "probeFailed": "Il controllo di questa TV non è riuscito.",
+  "probeAgain": "Controlla di nuovo",
+  "facts": {
+    "model": "Modello",
+    "system": "Sistema",
+    "systemValue": "Tizen {{version}} (modelli {{year}})",
+    "panel": "Pannello",
+    "soundOutput": "Uscita audio",
+    "tier": "Livello"
+  },
+  "tiers": {
+    "low": "basso",
+    "mid": "medio",
+    "high": "alto"
+  },
+  "lines": {
+    "tv": "TV: {{model}}",
+    "panel": "Pannello: {{panel}}",
+    "hdr": "HDR: {{formats}} · nessuna TV Samsung mostra Dolby Vision",
+    "none": "nessuno",
+    "video": "Video: {{decoders}}",
+    "audioDecoded": "Audio decodificato: {{formats}}",
+    "sent": "Inviato al ricevitore: {{formats}}",
+    "sentWithOutput": "Inviato al ricevitore: {{formats}} (uscita audio {{output}})",
+    "nothing": "niente",
+    "streams": "Flussi: HLS {{segments}}"
+  }
+}

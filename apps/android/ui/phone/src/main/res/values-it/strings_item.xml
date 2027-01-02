@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="item_play">Riproduci</string>
+    <string name="item_resume">Riprendi</string>
+    <string name="item_play_episode">Riproduci %1$s</string>
+    <string name="item_resume_episode">Riprendi %1$s</string>
+    <string name="item_unavailable">Non disponibile</string>
+    <string name="item_from_start">Dall’inizio</string>
+    <string name="item_watched">Visto</string>
+    <string name="item_mark_watched">Segna come visto</string>
+    <string name="item_mark_unwatched">Segna come non visto</string>
+    <string name="item_playlist">Playlist</string>
+    <string name="item_trailer">Trailer</string>
+    <string name="item_more_actions">Altre azioni</string>
+    <string name="item_play_named">Riproduci %1$s</string>
+
+    <string name="item_your_rating">La tua valutazione</string>
+    <string name="item_part_of">Fa parte di %1$s</string>
+    <string name="item_read_more">Altro</string>
+    <string name="item_read_less">Meno</string>
+    <string name="item_version">Versione</string>
+    <string name="item_version_default">%1$s (predefinita)</string>
+    <string name="item_audio">Audio</string>
+    <string name="item_audio_automatic">Automatica</string>
+    <string name="item_audio_automatic_language">Automatica (%1$s)</string>
+    <string name="item_subtitles">Sottotitoli</string>
+    <string name="item_subtitles_off">Disattivati</string>
+    <string name="item_extras">Extra</string>
+    <string name="item_cast">Cast</string>
+    <string name="item_guest_stars">Guest star</string>
+    <string name="item_more_like_this">Titoli simili</string>
+    <string name="item_details">Dettagli</string>
+    <string name="item_episodes">Episodi</string>
+    <string name="item_more_episodes">Altri episodi: %1$s</string>
+    <string name="item_no_episodes">Nessun episodio trovato.</string>
+    <string name="item_choose_season">Scegli una stagione</string>
+    <string name="item_media_info">Info multimediali</string>
+    <plurals name="item_media_versions">
+        <item quantity="one">(%1$d versione)</item>
+        <item quantity="many">(%1$d di versioni)</item>
+        <item quantity="other">(%1$d versioni)</item>
+    </plurals>
+
+    <string name="item_created_by">Creazione</string>
+    <string name="item_director">Regia</string>
+    <string name="item_directors">Regia</string>
+    <string name="item_writer">Sceneggiatura</string>
+    <string name="item_writers">Sceneggiatura</string>
+    <plurals name="item_and_more">
+        <item quantity="one">e %1$d in più</item>
+        <item quantity="many">e %1$d in più</item>
+        <item quantity="other">e %1$d in più</item>
+    </plurals>
+    <string name="item_original_title">Titolo originale</string>
+    <string name="item_released">Data di uscita</string>
+    <string name="item_studio">Studio</string>
+    <string name="item_network">Rete</string>
+    <string name="item_plays">Riproduzioni</string>
+    <string name="item_versions">Versioni</string>
+
+    <string name="item_info_file">File</string>
+    <string name="item_info_container">Contenitore</string>
+    <string name="item_info_size">Dimensioni</string>
+    <string name="item_info_duration">Durata</string>
+    <string name="item_info_bitrate">Bitrate</string>
+    <string name="item_info_video">Video</string>
+    <string name="item_info_audio">Audio</string>
+    <string name="item_info_streams">Flussi</string>
+    <string name="item_stream_video">Video</string>
+    <string name="item_stream_audio">Audio</string>
+    <string name="item_stream_subtitle">Sottotitoli</string>
+
+    <string name="item_failed">Impossibile caricare questo elemento</string>
+    <string name="item_not_found">Elemento non trovato</string>
+    <string name="item_not_found_body">Potrebbe essere stato rimosso, oppure questo profilo non può vederlo.</string>
+    <string name="item_nothing_to_play">Niente da riprodurre: questo elemento non ha file multimediali.</string>
+    <string name="item_loading">Caricamento</string>
+
+    <string name="item_action_play">Riproduci</string>
+    <string name="item_action_resume">Riprendi</string>
+    <string name="item_action_from_start">Riproduci dall’inizio</string>
+    <string name="item_action_mark_watched">Segna come visto</string>
+    <string name="item_action_mark_unwatched">Segna come non visto</string>
+    <string name="item_action_add_to_playlist">Aggiungi a una playlist…</string>
+    <string name="item_action_go_to_show">Vai alla serie</string>
+    <string name="item_action_go_to_season">Vai alla stagione</string>
+    <string name="item_action_open">Apri</string>
+
+    <string name="person_movies">Film</string>
+    <string name="person_shows">Serie</string>
+    <string name="person_in_libraries">%1$s nelle tue librerie</string>
+    <string name="person_not_found">Persona non trovata</string>
+    <string name="person_not_found_body">Nessuno nelle tue librerie corrisponde a questo link.</string>
+    <string name="person_failed">Impossibile caricare questa persona</string>
+</resources>

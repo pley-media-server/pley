@@ -11,40 +11,77 @@ describes how they are made.
 
 ### Added
 
+- The log says when a Plex or Jellyfin tool is refused: what it asked for, its
+  address and its token's name.
+- Italian (`it`) for the server's own words and the web app: hub titles, why
+  a request couldn't be sent, and every page. Pick it on your Account page or
+  in Settings → General, or let Pley follow your device's language.
 - A movie's or show's page and Home's banner show its title logo when it
   has one; an administrator picks another with Choose title logo. Logos
   come from TMDB, else TheTVDB or fanart.tv (with its key), and a
   `clearlogo.png` beside the media wins over them; Plex and Jellyfin apps
   and tools see and set them too. Settings → Metadata → Title logos turns them
   off.
-- Movies and shows made in the languages you choose keep their titles and
-  summaries in them (Settings → Metadata → Keep original language).
-- Webhooks tell Discord, Slack, Telegram, ntfy, Gotify, Home Assistant or your
-  own service when something plays, titles are added and requests are made or
-  ready (Settings → Webhooks, in beta).
 
 ### Changed
 
-- A movie or an episode counts as watched 20 seconds before its credits instead
-  of at 90%. When Pley doesn't know where they begin, a movie does at 92.5% and
-  an episode still at 90%.
+- First scans of more MP4 films, and of MKV films with HE-AAC sound, are faster.
+- When several libraries are scanned, the files of the next are read while the
+  details of the one before are still being fetched.
+- Details that a scan had yet to fetch when the server stopped are fetched when
+  it starts again, rather than by the next scan.
 
 ### Fixed
 
-- Going back a little as a movie or an episode ends no longer counts it as
-  played twice or puts it back in Continue Watching, and neither does playing
-  on in a Plex or Jellyfin app that marked it watched itself.
-- On the web and on a Chromecast or an AirPlay device, a shorter version of a
-  movie or an episode left late in a longer one starts over instead of ending
-  at once.
-- An episode whose file has a short name, such as `show.102.mkv`, takes its
-  season and number from its own folder, such as `Show.S01E02.720p-GROUP`. The
-  next scan corrects those already in the library.
-- An episode's title keeps the number it starts with, as in `S01E02 - 31st
-  Street`, when it comes from the file's name.
-- A converted or remuxed movie or episode no longer ends early, or goes silent
-  or still before its end, because where its picture and sound end was misread.
-  The next scan looks again at the files this may have happened to.
+- On Linux and NAS systems, Pley no longer watches folders that scans skip, such
+  as Synology's `@eaDir` and recycle bins, so large libraries are less likely to
+  reach the system's limit on watched folders.
+- Changes in those folders, such as a NAS making thumbnails, no longer delay
+  finding new files.
+- Editing a library no longer warns that the limit on watched folders is reached
+  when it isn't.
+- Without FFmpeg, or once it is uninstalled, the log says so once instead of
+  repeating "spawning ffprobe" for every file of each scan, and
+  Settings → Troubleshooting shows that it is missing.
+- Tools that read a Jellyfin server's libraries, such as Reviewarr, find
+  Pley's with a token that may see everyone's activity.
+- Skipping or resuming far into some MP4 movies no longer stops playback on
+  iPhone, iPad, Mac and Apple TV, and in some Jellyfin apps.
+- Subtitles, NFO files and pictures with accents in their names are found beside
+  videos copied from a Mac.
+- Skipping to the last seconds of a converted MPEG-TS recording shows its
+  picture: it could play only the sound.
+- Album and audiobook covers found online no longer go missing at random.
+
+## [0.2.2] - 2027-01-01
+
+### Added
+
+- Movies and shows made in the languages you choose keep their original titles
+  and summaries (Settings → Metadata → Keep original language).
+- Webhooks, in beta: tell Discord, Slack, Telegram, ntfy, Gotify, Home
+  Assistant or your own service what plays, is added or is requested
+  (Settings → Webhooks).
+
+### Changed
+
+- First scans are faster: a large library on a network share takes about 30%
+  less time, and one on a local disk gains more.
+- Movies and episodes count as watched just before their credits, where Pley
+  knows them, instead of at 90%.
+- On the web, Request more seasons is in a show's … menu.
+
+### Fixed
+
+- Converted videos no longer end early, or lose picture or sound near the end.
+  The next scan looks again at the files affected.
+- Going back a little at the end no longer counts a title as played twice or
+  returns it to Continue Watching.
+- A shorter version of a title left late in a longer one starts over instead of
+  ending at once.
+- Episodes with short file names, such as `show.102.mkv`, take their season and
+  number from their folder.
+- Episode titles keep a number they start with, such as "31st Street".
 
 ## [0.2.1] - 2026-12-30
 
@@ -1933,7 +1970,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-30...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2027-01-01...HEAD
+[0.2.2]: https://github.com/pley-media-server/pley/releases/tag/release-2027-01-01
 [0.2.1]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-30
 [0.2.0]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.34]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23

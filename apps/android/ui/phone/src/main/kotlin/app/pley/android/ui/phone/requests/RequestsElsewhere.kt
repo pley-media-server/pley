@@ -1,7 +1,6 @@
 package app.pley.android.ui.phone.requests
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +27,6 @@ import app.pley.android.screens.requests.ItemRequestState
 import app.pley.android.screens.requests.RequestsEntry
 import app.pley.android.ui.phone.account.RowDivider
 import app.pley.android.ui.phone.account.SettingsRow
-import app.pley.android.ui.phone.kit.TonalButton
 import app.pley.android.ui.phone.shell.LocalPhoneNavigator
 
 /*
@@ -97,21 +95,15 @@ internal fun RequestsTabIcon(entry: RequestsEntry, icon: @Composable () -> Unit)
 }
 
 /**
- * What requests say of a library's movie or show, under its actions: the
- * stage of its request (with the download's bar), and Request more
- * seasons, which opens the title's Discover page with its picker.
+ * Where a library's movie's or show's request is, under its actions: its
+ * stage, with the download's bar. Request more seasons is in the page's
+ * More.
  */
 @Composable
 internal fun ItemRequestBlock(state: ItemRequestState) {
-    val request = state.request
-    if (request == null && !state.more) return
-    val navigator = LocalPhoneNavigator.current
-    val texts = rememberRequestTexts()
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp).testTag(ITEM_REQUEST), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (request != null) RequestStage(request, state.manage, texts)
-        if (state.more) {
-            TonalButton(stringResource(R.string.requests_more_seasons), onClick = { navigator.open(state.picker) }, icon = PleyIcons.Plus)
-        }
+    val request = state.request ?: return
+    Box(Modifier.fillMaxWidth().padding(top = 12.dp).testTag(ITEM_REQUEST)) {
+        RequestStage(request, state.manage, rememberRequestTexts())
     }
 }
 

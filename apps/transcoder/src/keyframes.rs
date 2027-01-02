@@ -21,7 +21,7 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::mpsc;
 
 use crate::background::Background;
-use crate::ffmpeg::Ffmpeg;
+use crate::ffmpeg::{Ffmpeg, NotInstalled};
 use crate::metrics::Metrics;
 use crate::readable::read_throughout;
 use crate::source::Source;
@@ -101,7 +101,12 @@ impl KeyframeStore {
                         store.save(&key, times).await;
                     }
                     Err(err) => {
-                        tracing::warn!("keyframe scan failed for {}: {err:#}", path.display());
+                        // The log has it already that ffprobe is missing.
+                        if err.is::<NotInstalled>() {
+                            tracing::debug!("no keyframe scan of {}: {err:#}", path.display());
+                        } else {
+                            tracing::warn!("keyframe scan failed for {}: {err:#}", path.display());
+                        }
                         let mut failed = store.failed.lock();
                         failed.retain(|_, at| at.elapsed() < SCANS_APART);
                         failed.insert(key.clone(), Instant::now());
@@ -298,7 +303,7 @@ async fn packets(ff: &Ffmpeg, background: &Background, path: &Path) -> anyhow::R
         .stderr(Stdio::null());
     // Background work: playback comes first.
     background_priority(&mut cmd);
-    let mut child = cmd.spawn().context("spawning ffprobe")?;
+    let mut child = crate::ffmpeg::start(&mut cmd)?;
     let stdout = child.stdout.take().context("no stdout")?;
     let read = async {
         let mut lines = BufReader::with_capacity(1 << 16, stdout).lines();

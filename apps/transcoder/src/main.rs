@@ -11,6 +11,7 @@
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
 
 mod adaptive;
+mod avi;
 mod background;
 mod cache;
 mod convert;
@@ -34,17 +35,21 @@ mod memory;
 mod metrics;
 mod mks;
 mod mp4;
+mod opening;
 mod plan;
 mod prefetch;
 mod probe;
 mod readable;
+mod reader;
 #[cfg(test)]
 mod remux_tests;
+mod sets;
 mod share;
 mod source;
 #[cfg(test)]
 mod testing;
 mod trickplay;
+mod ts;
 mod tsedit;
 mod util;
 mod webvtt;

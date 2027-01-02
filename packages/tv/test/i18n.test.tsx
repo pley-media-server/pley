@@ -165,6 +165,17 @@ describe("the languages' words", () => {
       }
     });
 
+    it(`it/${area}.json writes Italian's apostrophes and quotation marks, and elides nothing before a value`, () => {
+      for (const [key, text] of Object.entries(flatten(file("it", area)))) {
+        expect(text, `it:${area}:${key}: ’, not '`).not.toMatch(/'/);
+        expect(text, `it:${area}:${key}: “…”, not "…" or «…»`).not.toMatch(/["«»„]/);
+        expect(text, `it:${area}:${key}: no space before : ; ? ! %`).not.toMatch(/[ \u00a0][:;?!%]/);
+        // l’, dell’ and un’ follow the next word's first letter, which a value's isn't known.
+        expect(text, `it:${area}:${key}: nothing elided before {{value}}`).not.toMatch(/\p{L}’“?\{\{/u);
+        expect(text, `it:${area}:${key}: …, not ...`).not.toMatch(/\.\.\./);
+      }
+    });
+
     it(`tr/${area}.json puts no suffix on a value, and writes ellipses`, () => {
       for (const [key, text] of Object.entries(flatten(file("tr", area)))) {
         // A suffix follows the word's vowels, which a value's words can't tell: "{{name}}'de" is wrong for some.
@@ -214,6 +225,11 @@ describe("t", () => {
     setLanguage("de");
     expect([0, 1, 2].map(digits)).toEqual(["0 Ziffern eingegeben", "1 Ziffer eingegeben", "2 Ziffern eingegeben"]);
     expect(t("format.counts.movies", { count: 12345 })).toBe("12.345 Filme");
+    // Italian counts as Spanish does, with "di" after an exact million.
+    setLanguage("it");
+    expect([0, 1, 2].map(digits)).toEqual(["0 cifre inserite", "1 cifra inserita", "2 cifre inserite"]);
+    expect(t("format.counts.movies", { count: 12345 })).toBe("12.345 film");
+    expect(t("format.counts.movies", { count: 2_000_000 })).toBe("2.000.000 di film");
     // Turkish counts as English does, and a noun after a number stays singular.
     setLanguage("tr");
     expect([0, 1, 2].map(digits)).toEqual(["0 rakam girildi", "1 rakam girildi", "2 rakam girildi"]);
@@ -328,6 +344,9 @@ describe("the language shown", () => {
     expect(supportedLanguage("de")).toBe("de");
     expect(supportedLanguage("de-AT")).toBe("de");
     expect(supportedLanguage("de_CH")).toBe("de");
+    expect(supportedLanguage("it")).toBe("it");
+    expect(supportedLanguage("it-IT")).toBe("it");
+    expect(supportedLanguage("IT_ch")).toBe("it");
     expect(supportedLanguage("tr")).toBe("tr");
     expect(supportedLanguage("tr-TR")).toBe("tr");
     expect(supportedLanguage("TR_tr")).toBe("tr");
@@ -338,7 +357,7 @@ describe("the language shown", () => {
     expect(supportedLanguage("ko-KR")).toBe("ko");
     expect(supportedLanguage("KO_kr")).toBe("ko");
     expect(supportedLanguage("ko-Kore-KR")).toBe("ko");
-    expect(supportedLanguage("it")).toBeUndefined();
+    expect(supportedLanguage("nl")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
     expect(supportedLanguage("")).toBeUndefined();
   });
@@ -375,6 +394,17 @@ describe("the language shown", () => {
     // A decimal comma, and groups of three with a dot from four digits.
     expect([formatNumber(7.4), formatNumber(1234), formatNumber(1234567)]).toEqual(["7,4", "1.234", "1.234.567"]);
     expect(formatDate(new Date(2026, 4, 13), { day: "numeric", month: "long", year: "numeric" })).toBe("13. Mai 2026");
+    expect(formatDate(new Date(2026, 4, 13, 18, 5), { hour: "numeric", minute: "2-digit" })).toBe("18:05");
+  });
+
+  it("writes numbers and dates as Italian does", () => {
+    setDeviceLanguages(() => ["it-IT"]);
+    setLanguage("it");
+    expect(currentLocale()).toBe("it-IT");
+    // A decimal comma, and groups of three with a dot from five digits.
+    expect([formatNumber(7.4), formatNumber(1234), formatNumber(12345), formatNumber(1234567)]).toEqual(["7,4", "1234", "12.345", "1.234.567"]);
+    expect(formatNumber(0.5, { style: "percent" })).toBe("50%");
+    expect(formatDate(new Date(2026, 4, 13), { day: "numeric", month: "long", year: "numeric" })).toBe("13 maggio 2026");
     expect(formatDate(new Date(2026, 4, 13, 18, 5), { hour: "numeric", minute: "2-digit" })).toBe("18:05");
   });
 

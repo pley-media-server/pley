@@ -10,21 +10,28 @@ describes how they are made.
 
 ### Added
 
+- Italian, with dates, numbers and counts written the Italian way.
+- A movie's or show's page shows its tagline above the summary.
 - A movie's or show's page and Home's hero show its title logo when it
   has one, and an episode's or season's its show's; listings give skins
   the logo as Kodi's clearlogo.
 
 ### Fixed
 
-- A movie or an episode that stops playing before its credits, because the
-  connection broke, keeps its place instead of counting as watched.
-- A movie or an episode stopped late in a longer version resumes there instead
-  of starting over. A shorter version, which ends before that, starts over.
-- Stop pressed just as a title opens no longer leaves it shown as playing on
-  your other devices.
-- Stop no longer sends a title back to its start now and then.
-- Each track of an album, and each part of an audiobook, counts and keeps its
-  place when the one before it runs into it.
+- A title too long for its page ends in "…" instead of losing its last words.
+
+## [0.1.25] - 2027-01-01
+
+### Fixed
+
+- Stop keeps your place, and a title stopped as it opens no longer shows as
+  playing on your other devices.
+- A title cut off by a lost connection keeps its place instead of counting as
+  watched.
+- A title left late in a longer version resumes there, and a shorter version
+  starts over.
+- Every track of an album and part of an audiobook counts as played and keeps
+  its place.
 
 ## [0.1.24] - 2026-12-29
 
@@ -464,7 +471,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-29...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2027-01-01...HEAD
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2027-01-01
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22

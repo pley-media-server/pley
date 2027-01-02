@@ -22,6 +22,12 @@
             "value" : "un code PIN compte 4 à 8 chiffres"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un PIN ha da 4 a 8 cifre"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79,6 +85,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce n’est pas une adresse de serveur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non è un indirizzo di server"
           }
         },
         "ja" : {
@@ -140,6 +152,12 @@
             "value" : "le trousseau ne peut pas être lu tant que cet appareil n’est pas déverrouillé (erreur %@)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il portachiavi non può essere letto finché questo dispositivo non viene sbloccato (errore %@)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -197,6 +215,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la réponse vient d’un autre serveur que celui auquel vous vous connectez : réessayez"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la risposta è arrivata da un server diverso da quello a cui hai effettuato l’accesso: riprova"
           }
         },
         "ja" : {
@@ -258,6 +282,12 @@
             "value" : "la réponse ne concernait pas cette connexion : réessayez"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la risposta non riguardava questo accesso: riprova"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -315,6 +345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le code a expiré : demandez-en un nouveau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il codice è scaduto: richiedine uno nuovo"
           }
         },
         "ja" : {
@@ -376,6 +412,12 @@
             "value" : "le serveur a accordé plus que ce que demande cette application : session fermée"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il server ha concesso più di quanto chiede questa app: disconnessione effettuata"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -433,6 +475,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur n’a pas pu répondre (HTTP %@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il server non è riuscito a rispondere (HTTP %@)"
           }
         },
         "ja" : {
@@ -494,6 +542,12 @@
             "value" : "le serveur a refusé : %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il server ha rifiutato: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -551,6 +605,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur a refusé : réessayez"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il server ha rifiutato: riprova"
           }
         },
         "ja" : {
@@ -612,6 +672,12 @@
             "value" : "le serveur n’a envoyé aucun code : réessayez"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il server non ha inviato alcun codice: riprova"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -669,6 +735,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la réponse du serveur est illisible : réessayez"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "impossibile leggere la risposta del server: riprova"
           }
         },
         "ja" : {
@@ -730,6 +802,12 @@
             "value" : "la page de connexion n’a pas pu s’ouvrir"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "impossibile aprire la pagina di accesso"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -787,6 +865,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la connexion a pris trop de temps : réessayez"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’accesso ha richiesto troppo tempo: riprova"
           }
         },
         "ja" : {
@@ -848,6 +932,12 @@
             "value" : "la connexion a été annulée"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’accesso è stato annullato"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -905,6 +995,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette version de Pley ne peut pas utiliser le trousseau : elle n’est pas signée (erreur %@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questa build di Pley non può usare il portachiavi: non è firmata (errore %@)"
           }
         },
         "ja" : {
@@ -966,6 +1062,12 @@
             "value" : "ce code ne fonctionne plus : demandez-en un nouveau"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo codice non funziona più: richiedine uno nuovo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1023,6 +1125,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le trousseau de cet appareil ne peut pas être utilisé (erreur %@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "impossibile usare il portachiavi di questo dispositivo (errore %@)"
           }
         },
         "ja" : {
@@ -1084,6 +1192,12 @@
             "value" : "ce profil demande son mot de passe : reconnectez-vous pour l’utiliser"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo profilo richiede la sua password: accedi di nuovo per usarlo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1141,6 +1255,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce profil demande son mot de passe : reconnectez-vous avec un code et choisissez-le à ce moment-là"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo profilo richiede la password: accedi di nuovo con un codice e sceglilo lì"
           }
         },
         "ja" : {
@@ -1202,6 +1322,12 @@
             "value" : "le code PIN de ce profil est bloqué après trop d’essais incorrects. Son propriétaire ou un administrateur peut le réinitialiser"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il PIN di questo profilo è bloccato dopo troppi tentativi errati. Chi usa il profilo o un amministratore può reimpostarlo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1259,6 +1385,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur a répondu depuis une adresse qui n’est pas sur votre réseau, sans chiffrement : votre session a été fermée pour protéger votre connexion"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo server ha risposto da un indirizzo fuori dalla tua rete, senza crittografia: la sessione è stata chiusa per proteggere il tuo accesso"
           }
         },
         "ja" : {
@@ -1320,6 +1452,12 @@
             "value" : "ce serveur se présente comme %@ : ouvrez-le par cette adresse, ou vérifiez que le proxy placé devant lui transmet Host"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo server si presenta come %@: aprilo con quell’indirizzo o controlla che il proxy davanti al server trasmetta Host"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1377,6 +1515,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur ne peut pas vérifier les codes PIN"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo server non può verificare i PIN"
           }
         },
         "ja" : {
@@ -1438,6 +1582,12 @@
             "value" : "ce serveur ne permet pas encore de se connecter avec un code : mettez-le à jour, ou connectez-vous avec votre navigateur"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo server non permette ancora di accedere con un codice: aggiornalo o accedi con il browser"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1495,6 +1645,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur envoie les applications à une autre adresse pour se connecter : Pley ne le fait pas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo server manda le app a un altro indirizzo per accedere: Pley non lo fa"
           }
         },
         "ja" : {
@@ -1556,6 +1712,12 @@
             "value" : "ce serveur vous envoie à une autre adresse pour autoriser l’application : Pley ne le fait pas"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo server ti manda a un altro indirizzo per autorizzare l’app: Pley non lo fa"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1613,6 +1775,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette connexion ne permet pas de changer de profil : reconnectez-vous pour l’autoriser"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo accesso non permette di cambiare profilo: accedi di nuovo per consentirlo"
           }
         },
         "ja" : {
@@ -1674,6 +1842,12 @@
             "value" : "trop de codes PIN incorrects : réessayez dans quelques minutes"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "troppi PIN errati: riprova tra qualche minuto"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1731,6 +1905,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "code PIN incorrect"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN errato"
           }
         },
         "ja" : {
@@ -1792,6 +1972,12 @@
             "value" : "vous ne pouvez pas passer à ce profil"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non puoi passare a questo profilo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1849,6 +2035,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "vous n’avez pas autorisé l’application"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non hai autorizzato l’app"
           }
         },
         "ja" : {

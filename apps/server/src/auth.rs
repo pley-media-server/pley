@@ -9,6 +9,7 @@
 
 pub mod compatibility;
 pub mod grants;
+pub mod refusals;
 pub mod scopes;
 
 use std::net::{IpAddr, SocketAddr};
@@ -543,6 +544,8 @@ pub struct AuthService {
     two_step_required: AtomicBool,
     /// Failed password and PIN attempts.
     pub throttle: crate::accounts::Throttle,
+    /// The refused requests in the log, which limits them.
+    pub refusals: refusals::Refusals,
     /// The code that sets up a server without accounts from elsewhere.
     pub setup: crate::setup::SetupCode,
     /// Where tests hold the service, to land a forget at the worst moment.
@@ -585,6 +588,7 @@ impl AuthService {
             epoch: AtomicU64::new(0),
             two_step_required: AtomicBool::new(false),
             throttle: Default::default(),
+            refusals: Default::default(),
             setup: Default::default(),
             #[cfg(test)]
             pauses: Pauses::default(),

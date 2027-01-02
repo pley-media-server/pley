@@ -524,7 +524,7 @@ impl Throttle {
 /// an IPv6 one on the internet its network, all of which one guesser has.
 /// Local and tailnet addresses, whose networks many devices share, count
 /// each on its own.
-fn counted_as(address: IpAddr) -> IpAddr {
+pub(crate) fn counted_as(address: IpAddr) -> IpAddr {
     if crate::setup::is_local_address(address) { address.to_canonical() } else { devices::network(address) }
 }
 

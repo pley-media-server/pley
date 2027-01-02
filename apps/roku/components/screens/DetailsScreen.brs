@@ -85,11 +85,12 @@ sub init()
     m.started = false
     ' What the server says of requests for the title (GET
     ' /api/items/{id}/request), invalid for nothing to show; the asks (an
-    ' answer to an earlier one is left out); Request more seasons' tile
-    ' while the person may ask for some.
+    ' answer to an earlier one is left out); where More's Request more
+    ' seasons goes, while the person may ask for some.
     m.itemRequest = invalid
     m.requestAsks = 0
     m.askMore = invalid
+    m.moreEntries = []
     ' The item's JSON, which the player starts with, and what it shows; a
     ' show's episode to play next, once the server said (invalid for none).
     m.item = invalid
@@ -315,7 +316,6 @@ sub onRow(event as object)
     row.appendChildren(request.content.getChildren(-1, 0))
     keepRow(request.spec.row, row, false)
     if request.spec.row = "seasons"
-        placeAskTile()
         showRows()
         firstSeason(row)
         return
@@ -679,20 +679,11 @@ sub showItemRequest()
         m.stage.visible = true
         m.stageLine.visible = stage.line <> ""
     end if
-    m.askMore = invalid
-    if shown.askMore and shown.kind = "show" and shown.tmdbId > 0 then m.askMore = reqAskMoreTile(shown.kind, shown.tmdbId, httpSentence(m.item.title))
-    placeAskTile()
-end sub
-
-' Request more seasons at the end of the show's seasons, once they show,
-' while more may be asked for.
-sub placeAskTile()
-    if not m.rowNodes.DoesExist("seasons") then return
-    row = m.rowNodes.seasons.node
-    count = row.getChildCount()
-    placed = count > 0 and row.getChild(count - 1).kind = "askMore"
-    if placed and m.askMore = invalid then row.removeChildIndex(count - 1)
-    if not placed and m.askMore <> invalid then nodesAppend(row, [m.askMore])
+    asked = m.askMore <> invalid
+    m.askMore = reqAskMorePlace(shown, httpSentence(m.item.title))
+    ' More says its entries as they are now (a download is asked about each
+    ' 10 s: only a change shows them again).
+    if m.panelKind = "more" and asked <> (m.askMore <> invalid) then openMore()
 end sub
 
 ' The summary changed: the requests asked for, if they weren't yet;
@@ -755,20 +746,26 @@ end sub
 ' --- The panel ---
 
 ' More: what is used less, in a menu over the right of the page, as on the
-' other TVs: the profile's rating, Go to show and Go to season, Media info,
-' Add to playlist.
+' other TVs: the profile's rating, Request more seasons of a show that
+' lacks some, Go to show and Go to season, Media info, Add to playlist.
 sub openMore()
     labels = []
-    for each entry in m.detail.more
+    ' The entry in focus keeps it where one came or went above.
+    held = ""
+    if (m.panelKind = "more" or m.panelBack = "more") and m.menu.itemFocused >= 0 and m.menu.itemFocused < m.moreEntries.Count() then held = m.moreEntries[m.menu.itemFocused].action
+    m.moreEntries = reqMoreEntries(m.detail.more, m.askMore)
+    for each entry in m.moreEntries
         labels.Push(entry.label)
     end for
-    showMenu("more", t("common.actions.more"), labels)
+    showMenu("more", t("common.actions.more"), labels, reqEntryAt(m.moreEntries, held))
 end sub
 
-' A menu; the entry in focus stays in focus as it shows again.
-sub showMenu(kind as string, title as string, labels as object)
+' A menu; the entry in focus stays in focus as it shows again: the one at
+' focus, where the entries may have moved, else the same place.
+sub showMenu(kind as string, title as string, labels as object, focus = -1 as integer)
     at = 0
     if m.panelKind = kind or m.panelBack = kind then at = m.menu.itemFocused
+    if focus >= 0 then at = focus
     items = []
     for each label in labels
         items.Push({ title: label })
@@ -872,8 +869,8 @@ sub onMenu(event as object)
         if at >= 0 and at < m.trackKinds.Count() then openTrackChoices(m.trackKinds[at], "tracks")
         return
     end if
-    if m.panelKind <> "more" or at < 0 or at >= m.detail.more.Count() then return
-    action = m.detail.more[at].action
+    if m.panelKind <> "more" or at < 0 or at >= m.moreEntries.Count() then return
+    action = m.moreEntries[at].action
     if action = "rate"
         labels = []
         values = []
@@ -893,6 +890,10 @@ sub onMenu(event as object)
         return
     end if
     closePanel()
+    if action = "askMore"
+        if m.askMore <> invalid then uiNavigate(m.askMore)
+        return
+    end if
     titleAction(action)
 end sub
 

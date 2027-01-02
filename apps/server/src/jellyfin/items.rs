@@ -7,15 +7,16 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, Uri};
+use axum::http::{Extensions, HeaderMap, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
 use serde::Serialize;
 
-use super::dto::{self, Batch, Fields, Item, NameId};
+use super::dto::{self, Batch, Fields, Item, NameId, VirtualFolder};
 use super::ids::Kind;
 use super::{Body, Jellyfin, JfError, JfResult, JfUser, Q, QueryResult};
+use crate::auth::compatibility::Scope;
 use crate::auth::{AuthUser, SourceIp};
 use crate::catalog::{self, ItemRow};
 use crate::collection_art::Shown;
@@ -216,8 +217,7 @@ async fn grouping_options(
 /// offer a choice of them ask (LatestArr). Jellyfin lists every library to
 /// its administrators, with server-wide keys; a token here is its account's,
 /// so it lists the libraries that account may open, the same as
-/// `/UserViews`. Unlike `/Library/VirtualFolders`, it says nothing of folders
-/// on disk. No library is hidden, so `IsHidden=true` finds none.
+/// `/UserViews`. No library is hidden, so `IsHidden=true` finds none.
 async fn media_folders(
     State(state): State<AppState>,
     Extension(jellyfin): Extension<Arc<Jellyfin>>,
@@ -231,12 +231,26 @@ async fn media_folders(
     Ok(answer(items, total, 0))
 }
 
-/// `/Library/VirtualFolders`: the libraries and their folders on disk, which
-/// Jellyfin shows administrators alone. Nothing administers through this
-/// API, so everyone is refused as Jellyfin refuses those who don't (`403`):
-/// apps that ask as they load (Infuse) carry on, and stop at a `404`.
-async fn virtual_folders(_user: JfUser) -> JfError {
-    JfError::Forbidden
+/// `/Library/VirtualFolders`: the libraries, sorted by name, as tools that
+/// read a server's libraries ask (Reviewarr, Tracearr). Jellyfin keeps it for
+/// administrators, so a token needs `activity`, which has `/Users/Me` call it
+/// one. The libraries are those its account may open, as in `/UserViews`,
+/// without where they are on disk. Others are refused, as Jellyfin refuses
+/// those who don't administer (`403`): apps that ask as they load (Infuse)
+/// carry on, and stop at a `404`. Nor could a tool that deletes what nobody
+/// watched go on without `activity`: `/Users` lists it its own account alone,
+/// which it would take for everyone.
+async fn virtual_folders(
+    State(state): State<AppState>,
+    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    JfUser { user, .. }: JfUser,
+) -> JfResult<Json<Vec<VirtualFolder>>> {
+    if !user.compatibility_allows(Scope::Activity) {
+        return Err(JfError::Forbidden);
+    }
+    let mut libs = libraries(&state, &user).await?;
+    libs.sort_by_key(|lib| lib.name.to_lowercase());
+    Ok(Json(libs.iter().map(|lib| VirtualFolder::of(&jellyfin, lib)).collect()))
 }
 
 // ------------------------------------------------------------------ listings
@@ -1631,9 +1645,9 @@ async fn viewer(
     id: &str,
     headers: &HeaderMap,
     uri: &Uri,
-    from: Option<std::net::IpAddr>,
+    (from, extensions): (Option<std::net::IpAddr>, &Extensions),
 ) -> JfResult<Option<AuthUser>> {
-    if let Some(user) = super::token_user(state, headers, uri.query(), from).await? {
+    if let Some(user) = super::token_user(state, headers, uri.query(), from, extensions).await? {
         return Ok(Some(user));
     }
     Ok(match jellyfin.ids.read_source(id) {
@@ -1649,9 +1663,9 @@ async fn image(
     SourceIp(from): SourceIp,
     q: Q,
     headers: HeaderMap,
-    uri: Uri,
+    (uri, extensions): (Uri, Extensions),
 ) -> JfResult<Response> {
-    let viewer = viewer(&state, &jellyfin, &id, &headers, &uri, from).await?;
+    let viewer = viewer(&state, &jellyfin, &id, &headers, &uri, (from, &extensions)).await?;
     picture(&state, &jellyfin, &id, &kind, &q, &headers, viewer).await
 }
 
@@ -1662,13 +1676,13 @@ async fn image_at(
     SourceIp(from): SourceIp,
     q: Q,
     headers: HeaderMap,
-    uri: Uri,
+    (uri, extensions): (Uri, Extensions),
 ) -> JfResult<Response> {
     // Pley keeps one backdrop and one picture of each kind.
     if index != "0" {
         return Err(JfError::NotFound);
     }
-    let viewer = viewer(&state, &jellyfin, &id, &headers, &uri, from).await?;
+    let viewer = viewer(&state, &jellyfin, &id, &headers, &uri, (from, &extensions)).await?;
     picture(&state, &jellyfin, &id, &kind, &q, &headers, viewer).await
 }
 

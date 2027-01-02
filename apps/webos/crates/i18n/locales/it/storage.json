@@ -1,0 +1,18 @@
+{
+  "title": "Unità USB",
+  "noDrive": {
+    "title": "Nessuna unità USB",
+    "body": "Collega un’unità USB alla TV per riprodurre qui i suoi video."
+  },
+  "unreadable": {
+    "title": "Impossibile leggere questa cartella",
+    "body": "L’unità potrebbe essere stata scollegata."
+  },
+  "empty": {
+    "title": "Niente da riprodurre qui",
+    "body": "Questa cartella non contiene video né cartelle."
+  },
+  "space": "{{free}} liberi su {{total}}",
+  "up": "Cartella superiore",
+  "resumesAt": "{{kind}} · Riprende da {{time}}"
+}

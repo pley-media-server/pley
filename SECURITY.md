@@ -356,12 +356,13 @@ other apps (`pley_ct_…`), never with a session's
   sign-in or the server's settings. The Jellyfin-compatible API takes every
   token for what `play` allows, one with `manage` for collections and
   editing metadata, and one with `activity` for everyone's sessions and
-  accounts: it lists other accounts, but not disabled ones, by username,
-  id and picture alone, and only to such a token. Any other user id in a
-  path or a query must be the caller's own (media and pictures don't look
-  at one in a query), and a playlist is its owner's alone. A picture it is sent to fetch
-  must be on one of the hosts Pley takes pictures from, as on the
-  Plex-compatible API.
+  accounts, and for Jellyfin's list of libraries for administrators, which
+  says nothing here of where they are on disk. It lists other accounts, but
+  not disabled ones, by username, id and picture alone, and only to such a
+  token. Any other user id in a path or a query must be the caller's own
+  (media and pictures don't look at one in a query), and a playlist is its
+  owner's alone. A picture it is sent to fetch must be on one of the hosts
+  Pley takes pictures from, as on the Plex-compatible API.
 - A token may be limited to addresses and networks (or the home network).
   From elsewhere it is refused as if it didn't exist; the address is the
   connection's, or the one a proxy on this computer or its network names
@@ -605,6 +606,13 @@ other apps (`pley_ct_…`), never with a session's
 - The log names accounts, titles, files and addresses. It leaves out what
   opens something: tokens, keys, invitation codes, and the ids of streams
   and playback sessions in the addresses asked for.
+- A request that a compatibility API answers with `401` or `403` is logged
+  with its token's name, never the token or the query it may be in. What the
+  client chose (the path, the name) is cut short and loses its control
+  characters, and any part of a path as long as Pley's tokens is left out.
+  Each refusal is logged once an hour, with a limit on all of them, so nobody
+  can fill the log
+  ([docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#refused-requests-in-the-log)).
 - The report is made to be shared, and only from what is meant for it: the
   versions, chosen settings and checks, without the names of libraries,
   folders, titles, devices and accounts. In the log lines an administrator

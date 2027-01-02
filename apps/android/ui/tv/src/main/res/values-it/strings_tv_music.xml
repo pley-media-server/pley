@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_music_artist">Artista</string>
+    <string name="tv_music_albums">Album</string>
+    <string name="tv_music_play">Riproduci</string>
+    <string name="tv_music_pause">Pausa</string>
+    <string name="tv_music_shuffle">Casuale</string>
+    <string name="tv_music_shuffle_off">Interrompi la riproduzione casuale</string>
+    <!-- Repeat's button, named for what Select does: the queue repeats, then the track, then nothing. -->
+    <string name="tv_music_repeat">Ripeti</string>
+    <string name="tv_music_repeat_one">Ripeti questo brano</string>
+    <string name="tv_music_repeat_off">Non ripetere più</string>
+    <string name="tv_music_now_playing">In riproduzione</string>
+    <string name="tv_music_disc">Disco %1$d</string>
+    <string name="tv_music_no_albums">Nessun album trovato.</string>
+    <string name="tv_music_no_tracks">Nessun brano trovato</string>
+    <string name="tv_music_nothing_to_play">Niente da riprodurre: non ci sono brani.</string>
+    <string name="tv_music_artist_not_found">Artista non trovato</string>
+    <string name="tv_music_album_not_found">Album non trovato</string>
+    <string name="tv_music_not_found_body">Potrebbe essere stato rimosso, oppure questo profilo non può vederlo.</string>
+    <string name="tv_music_artist_failed">Impossibile caricare questo artista</string>
+    <string name="tv_music_album_failed">Impossibile caricare questo album</string>
+    <string name="tv_music_retry">Riprova</string>
+    <string name="tv_music_back">Indietro</string>
+
+    <string name="tv_music_queue">A seguire</string>
+    <string name="tv_music_next">Avanti</string>
+    <string name="tv_music_previous">Precedente</string>
+    <string name="tv_music_position">Posizione nel brano</string>
+    <string name="tv_music_loading">Caricamento…</string>
+    <string name="tv_music_nothing_playing">Niente in riproduzione</string>
+    <string name="tv_music_nothing_playing_body">Riproduci un album o un artista e lo vedrai qui.</string>
+    <string name="tv_music_error_offline">Impossibile raggiungere il server.</string>
+    <string name="tv_music_error_signed_out">Accedi di nuovo per riprodurre.</string>
+    <string name="tv_music_error_stopped">Il server ha interrotto la riproduzione.</string>
+    <string name="tv_music_error_unplayable">Impossibile riprodurre questo brano.</string>
+    <plurals name="tv_music_error_unplayable_next">
+        <item quantity="one">Impossibile riprodurre questo brano. Il prossimo parte tra %1$d secondo.</item>
+        <item quantity="many">Impossibile riprodurre questo brano. Il prossimo parte tra %1$d di secondi.</item>
+        <item quantity="other">Impossibile riprodurre questo brano. Il prossimo parte tra %1$d secondi.</item>
+    </plurals>
+</resources>

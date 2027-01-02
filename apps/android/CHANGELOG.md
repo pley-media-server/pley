@@ -10,17 +10,23 @@ describes how they are made.
 
 ### Added
 
+- Italian (Italiano).
 - A movie's or show's page and Home's hero show its title logo when it has one.
+- On Android TV, a movie's or show's page shows its tagline above the summary,
+  and More always offers Full summary when there is one.
+
+## [0.1.36] - 2027-01-01
 
 ### Changed
 
-- A download played offline counts as watched just before its credits, as on
-  the server, instead of at 90%.
+- Offline downloads count as watched just before their credits, not at 90%.
+- Request more seasons is in a show's … menu.
 
 ### Fixed
 
-- A movie or an episode stopped late in a longer version shows as started, and
-  a shorter version starts over instead of ending at once.
+- A title left late in a longer version shows as started, and a shorter version
+  starts over instead of ending at once.
+- On Android TV, a show's season buttons line up with the rest of the page.
 
 ## [0.1.35] - 2026-12-30
 
@@ -1261,7 +1267,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-30...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2027-01-01...HEAD
+[0.1.36]: https://github.com/pley-media-server/pley/releases/tag/release-2027-01-01
 [0.1.35]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-30
 [0.1.34]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23

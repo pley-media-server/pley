@@ -38,7 +38,8 @@ sealed class TitleLogoView : View
 
     /// <param name="title">The title's name: the show's for a season or an episode, whose logo is the show's.</param>
     /// <param name="origin">The server's origin, for the logo's address.</param>
-    public TitleLogoView(Images images, string title, ItemSummary item, string origin, bool reduceMotion)
+    /// <param name="grows">A name of two lines is shown whole, growing up out of the box (a title's page).</param>
+    public TitleLogoView(Images images, string title, ItemSummary item, string origin, bool reduceMotion, bool grows = false)
     {
         this.reduceMotion = reduceMotion;
         aspect = item.LogoAspect;
@@ -46,6 +47,12 @@ sealed class TitleLogoView : View
         name = Text.Label(title, PleyType.HeroTitle, PleyColors.Fg, maxLines: 2, width: TitleLogo.HeroWidth);
         name.VerticalAlignment = VerticalAlignment.Bottom;
         name.SizeHeight = Ui.Dp(TitleLogo.HeroHeight);
+        if (grows)
+        {
+            var line = Text.LineHeight(PleyType.HeroTitle);
+            name.SizeHeight = line * Math.Max(1, Math.Min(2, (float)Math.Round(name.GetHeightForWidth(Ui.Dp(TitleLogo.HeroWidth)) / line)));
+            name.PositionY = Ui.Dp(TitleLogo.HeroHeight) - name.SizeHeight;
+        }
         Add(name);
         url = TitleLogo.HeroAddress(item, origin, Ui.Scale, PleyColors.Now.Palette.Dark);
         if (url == null || Failed.Contains(url))
@@ -97,6 +104,11 @@ sealed class TitleLogoView : View
     public float TopPx => logo != null || !nameShown
         ? Ui.Dp(TitleLogo.HeroHeight - TitleLogo.Box(aspect ?? Natural(), TitleLogo.HeroWidth, TitleLogo.HeroHeight).H)
         : Ui.Dp(TitleLogo.HeroHeight) - Math.Min(Ui.Dp(TitleLogo.HeroHeight), name.GetHeightForWidth(Ui.Dp(TitleLogo.HeroWidth)));
+
+    /// <summary>The height of the name, or of its logo's slot where that is taller, in px: the name may show until the logo comes.</summary>
+    public float TallestPx => url == null
+        ? name.SizeHeight
+        : Math.Max(name.SizeHeight, Ui.Dp(TitleLogo.Box(aspect, TitleLogo.HeroWidth, TitleLogo.HeroHeight).H));
 
     /// <summary>Called when <see cref="TopPx"/> changes: the name took the slot, or the logo the name's place.</summary>
     public Action? Moved { get; set; }

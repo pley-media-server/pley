@@ -1,0 +1,1631 @@
+{
+  "layout": {
+    "title": "Impostazioni",
+    "nav": {
+      "dashboard": "Dashboard",
+      "libraries": "Librerie",
+      "livetv": "TV in diretta",
+      "users": "Utenti",
+      "invitations": "Inviti",
+      "requests": "Richieste",
+      "server": "Server",
+      "metadata": "Metadati",
+      "transcoder": "Transcoder",
+      "network": "Rete",
+      "webhooks": "Webhook",
+      "troubleshooting": "Risoluzione dei problemi"
+    }
+  },
+  "form": {
+    "applyNow": "Le modifiche si applicano subito, senza riavviare.",
+    "couldntLoad": "Impossibile caricare le impostazioni",
+    "saved": "Impostazioni salvate",
+    "unsaved": "Modifiche non salvate",
+    "notSet": "Non impostato",
+    "test": "Prova",
+    "secret": {
+      "showKey": "Mostra chiave",
+      "hideKey": "Nascondi chiave",
+      "showPin": "Mostra PIN",
+      "hidePin": "Nascondi PIN"
+    }
+  },
+  "server": {
+    "documentTitle": "Impostazioni del server",
+    "title": "Server",
+    "general": "Generale",
+    "serverName": "Nome del server",
+    "serverNameHint": "Mostrato nella schermata di accesso.",
+    "country": "Paese",
+    "countryHint": "Usato per le classificazioni dei titoli, i limiti di età dei profili e la lista Prossimamente al cinema di Scopri.",
+    "scanning": {
+      "title": "Scansione delle librerie",
+      "watch": "Monitora le modifiche nelle cartelle",
+      "watchHint": "Rileva automaticamente i file nuovi, modificati ed eliminati.",
+      "watchToggle": "Monitora le cartelle",
+      "strm": "File .strm",
+      "strmHint": "Usa i file .strm per riprodurre video da indirizzi web.",
+      "strmToggle": "Leggi i file .strm",
+      "strmProbe": "Precarica le informazioni multimediali dei file .strm",
+      "strmProbeHint": "Dopo ogni scansione della libreria, interroga l’indirizzo di ogni nuovo file .strm e salva le informazioni del video (tracce, durata, dimensioni).",
+      "strmProbeToggle": "Precarica le informazioni multimediali dei file .strm",
+      "markers": "Rileva intro e titoli di coda",
+      "markersHint": "Confronta in background l’audio degli episodi per offrire Salta intro e Salta titoli di coda. I capitoli chiamati Intro o Credits vengono sempre usati.",
+      "introdbOn": "Usa anche TheIntroDB, configurato in <metadata>Impostazioni → Metadati</metadata>.",
+      "introdbOff": "Puoi usare anche TheIntroDB: attivalo in <metadata>Impostazioni → Metadati</metadata>.",
+      "introdbIdle": "TheIntroDB, attivato in <metadata>Impostazioni → Metadati</metadata>, richiede che questa opzione sia attiva.",
+      "noChromaprint": "Questo FFmpeg non ha Chromaprint, quindi solo i capitoli possono segnare intro e titoli di coda.",
+      "noChromaprintIntroDb": "Questo FFmpeg non ha Chromaprint, quindi solo i capitoli e TheIntroDB possono segnare intro e titoli di coda.",
+      "seekPreviews": "Anteprime di navigazione",
+      "seekPreviewsHint": "Crea in background le miniature mostrate sopra la barra di riproduzione, la prima volta che si apre un film o un episodio.",
+      "wholeLibraries": "Anteprime per intere librerie",
+      "wholeLibrariesHint": "Dopo ogni scansione, crea le anteprime di navigazione e le immagini dei capitoli mancanti.",
+      "needsSeekPreviews": "Richiede Anteprime di navigazione.",
+      "interval": "Intervallo di scansione periodica",
+      "intervalHint": "Minuti tra una scansione completa e l’altra. 0 disattiva le scansioni periodiche.",
+      "minutes": "minuti"
+    },
+    "libraryWork": {
+      "label": "Quando lavorare sulle librerie",
+      "hint": "Il rilevamento di intro e titoli di coda e le anteprime per intere librerie. Attendono sempre mentre qualcosa è in riproduzione; ciò che qualcuno apre o sta guardando ha la precedenza, a qualsiasi ora.",
+      "auto": "Automaticamente",
+      "hours": "In orari prestabiliti",
+      "idle": "Quando nulla è in riproduzione",
+      "needs": "Richiede Rileva intro e titoli di coda o Anteprime per intere librerie.",
+      "autoNote": "Le serie che le persone stanno guardando, i titoli nelle loro liste e le novità hanno la precedenza, a qualsiasi ora. Il resto attende le ore in cui si guarda di rado, che il server impara a conoscere.",
+      "from": "Dalle",
+      "to": "Alle",
+      "between": "alle",
+      "serverTime": "nell’ora del server",
+      "whenPeopleWatch": "Quando si guarda",
+      "learned": "Ricavato da ciò che è stato riprodotto nelle ultime settimane, con più peso alle più recenti, nell’ora del server.",
+      "learning": "Apprendimento in corso: finché non si conosce circa una settimana di riproduzioni, il resto delle librerie procede ogni volta che nulla è in riproduzione.",
+      "nextFrom": "Riprende a partire da {{time}}.",
+      "waitForOthers": "Attendi gli altri programmi",
+      "waitForOthersHint": "Il lavoro sulle librerie attende finché altri programmi occupano i processori più di così.",
+      "never": "Mai",
+      "over": "Quando usano oltre {{percent}}%"
+    },
+    "signIn": {
+      "title": "Accesso",
+      "requireTwoStep": "Rendi obbligatorio l’accesso in due passaggi",
+      "requireTwoStepHint": "Chiunque abbia una password accede con un codice di un’app di autenticazione. Chi non l’ha ancora configurato lo farà al prossimo accesso, nel browser (per una TV, sul telefono con cui accede).",
+      "ownFirst": "Attiva prima l’accesso in due passaggi per il tuo account, in <a>Account</a>.",
+      "everyoneHasIt": "Tutti quelli che hanno una password lo usano già.",
+      "signsOut_one": "Al salvataggio si chiude la sessione di {{count, number}} persona che non l’ha configurato, su tutti i dispositivi e le app, finché non lo configura.",
+      "signsOut_many": "Al salvataggio si chiude la sessione di {{count, number}} di persone che non l’hanno configurato, su tutti i dispositivi e le app, finché non lo configurano.",
+      "signsOut_other": "Al salvataggio si chiude la sessione di {{count, number}} persone che non l’hanno configurato, su tutti i dispositivi e le app, finché non lo configurano.",
+      "noSecretKey": "Il server non può usare il suo secret.key, quindi le app di autenticazione non possono essere configurate né verificate. Nel frattempo, chi non ha configurato l’accesso in due passaggi non può accedere, e chi l’ha configurato accede con un codice di recupero. Il log del server indica il motivo."
+    },
+    "apps": {
+      "title": "App",
+      "thirdParty": "App di altri editori",
+      "thirdPartyHint": "Le app di Pley possono sempre accedere. Attiva questa opzione per permettere alle persone di autorizzare app di altri editori; se la disattivi, le loro sessioni vengono chiuse."
+    }
+  },
+  "metadata": {
+    "documentTitle": "Impostazioni dei metadati",
+    "title": "Metadati",
+    "description": "Locandine, trame, valutazioni, cast, titoli degli episodi e sottotitoli.",
+    "sections": {
+      "video": "Film e serie",
+      "music": "Musica",
+      "audiobooks": "Audiolibri",
+      "intros": "Intro e titoli di coda da TheIntroDB"
+    },
+    "tmdbKey": "Chiave API di TMDB",
+    "tmdbKeyHint": "I film, le collezioni e “Correggi corrispondenza” usano TMDB. Chiave gratuita su <a>themoviedb.org/settings/api</a>. Senza, i film mantengono il nome del file e le immagini locali, o ciò che indicano i loro file NFO.",
+    "testTmdb": "Prova la chiave di TMDB",
+    "tvShows": "Serie",
+    "tvShowsHint": "Automatico usa TMDB se ha una chiave, altrimenti TheTVDB. TheTVDB e <a>TVmaze</a> non ti chiedono alcuna chiave. Se cambi la fonte, tutte le serie vengono recuperate di nuovo.",
+    "automatic": "Automatico ({{source}})",
+    "needsKey": "{{source}} (richiede una chiave API)",
+    "testTvmaze": "Prova TVmaze",
+    "tvdbKey": "Chiave API di TheTVDB",
+    "tvdbKeyHint": "La tua chiave, usata al posto di quella di Pley. Svuota il campo per usare quella di Pley.",
+    "tvdbKeyPlaceholder": "Chiave di Pley",
+    "tvdbPin": "PIN di TheTVDB",
+    "tvdbPinHint": "Facoltativo. Il tuo PIN di abbonamento, se hai un abbonamento a TheTVDB.",
+    "testTvdb": "Prova TheTVDB",
+    "music": "Metadati della musica",
+    "musicHint": "Generi e date di uscita da <a>MusicBrainz</a>, e copertine da Cover Art Archive per gli album che non ne hanno. I tag nei file hanno la precedenza. Non serve alcuna chiave; la prima ricerca richiede circa un secondo per album.",
+    "musicToggle": "Metadati della musica da MusicBrainz",
+    "testMusicBrainz": "Prova MusicBrainz",
+    "fanartKey": "Chiave API di fanart.tv",
+    "fanartKeyHint": "Immagini e sfondi degli artisti, che MusicBrainz non ha, e loghi dei titoli che mancano nelle fonti di film e serie. Chiave personale gratuita su <a>fanart.tv/get-an-api-key</a>. Le immagini nella cartella di un artista hanno la precedenza.",
+    "testFanart": "Prova la chiave di fanart.tv",
+    "books": "Metadati degli audiolibri",
+    "booksHint": "Trame, anni e copertine da <openlibrary>Open Library</openlibrary>, per titolo e autore. Per i libri i cui file contengono un ASIN di Audible, come lo scrivono Libation e OpenAudible, anche voci narranti, serie e generi, da <audnexus>Audnexus</audnexus>. I tag nei file hanno la precedenza. Non serve alcuna chiave.",
+    "booksToggle": "Metadati degli audiolibri da Open Library e Audnexus",
+    "testBooks": "Prova Open Library e Audnexus",
+    "titleLogos": "Loghi dei titoli",
+    "titleLogosHint": "I film e le serie che hanno un logo lo mostrano al posto del titolo, in ogni app.",
+    "titleLogosToggle": "Mostra i loghi dei titoli",
+    "nfo": "File NFO",
+    "nfoHint": "I file NFO che Kodi, Jellyfin, Radarr e Sonarr tengono accanto a film e serie: i loro ID decidono la corrispondenza e i loro dati prevalgono su quelli della fonte dei metadati. Le tue modifiche prevalgono su di loro. Pley non li modifica mai.",
+    "nfoToggle": "Leggi i file NFO",
+    "language": "Titoli e trame",
+    "languageHint": "Per TMDB e TheTVDB. TVmaze è in inglese.",
+    "originalLanguages": "Mantieni la lingua originale",
+    "originalLanguagesHint": "I film e le serie realizzati in queste lingue hanno titoli e trame nella propria lingua, e in quella qui sopra quando mancano. Non vale per TVmaze. Ogni modifica recupera di nuovo tutti i film e le serie.",
+    "originalLanguagesAdd": "Aggiungi una lingua…",
+    "originalLanguagesRemove": "Rimuovi {{language}}",
+    "attribution": "Questo prodotto usa l’API di TMDB ma non è approvato né certificato da TMDB. Metadati TV da <tvdb>TheTVDB</tvdb>. I dati TV di TVmaze sono concessi con licenza <license>CC BY-SA</license>; i dati musicali di MusicBrainz e quelli sugli audiolibri di Open Library sono di pubblico dominio; i dati e le copertine degli audiolibri di Audnexus e le immagini degli artisti e i loghi dei titoli di fanart.tv appartengono ai rispettivi proprietari.",
+    "introdb": {
+      "label": "Usa TheIntroDB",
+      "hint": "Tempi inviati dalla community per gli episodi che Pley non riesce a segnare da solo. Vengono inviati solo la serie e l’episodio.",
+      "key": "Chiave API",
+      "keyHint": "Facoltativa. Alza il limite da 5.000 a 100.000 ricerche al giorno.",
+      "noKey": "Nessuna chiave impostata: si applica il limite più basso.",
+      "needsDetection": "Richiede Rileva intro e titoli di coda, in <server>Impostazioni → Server</server>."
+    },
+    "subtitles": {
+      "title": "Sottotitoli",
+      "description": "Trova i sottotitoli di un film o di un episodio su OpenSubtitles, dal menu dei sottotitoli del player.",
+      "key": "Chiave API di OpenSubtitles",
+      "keyHint": "Ogni server ha bisogno della propria chiave: crea un “consumer” su <a>opensubtitles.com/consumers</a>. Senza, la ricerca dei sottotitoli è disattivata.",
+      "account": "Account OpenSubtitles",
+      "accountHint": "Facoltativo. I download contano per la quota giornaliera di questo account invece che per quella più piccola della chiave.",
+      "username": "Nome utente di OpenSubtitles",
+      "usernamePlaceholder": "Nome utente",
+      "password": "Password di OpenSubtitles",
+      "passwordPlaceholder": "Password",
+      "passwordSaved": "Salvata",
+      "test": "Prova OpenSubtitles"
+    }
+  },
+  "watchingHours": {
+    "rarely": "Si guarda di rado",
+    "often": "Spesso",
+    "notSeenYet": "Ancora nessun dato",
+    "mayBegin": "Il resto delle librerie può iniziare",
+    "hour": "{{day}} {{hour}}: {{what}}",
+    "hourOpen": "{{day}} {{hour}}: {{what}}, il lavoro sulle librerie può iniziare",
+    "notSeenEnough": "dati ancora insufficienti",
+    "played": "in riproduzione: {{percent}}% del tempo"
+  },
+  "transcoder": {
+    "documentTitle": "Impostazioni del transcoder",
+    "title": "Transcoder",
+    "description": "Converte i video che un player non può riprodurre direttamente. Le modifiche si applicano alle nuove transcodifiche.",
+    "running": "pley-transcoder {{version}} · ffmpeg {{ffmpeg}} · codificatore attivo: {{encoder}}",
+    "noEncoder": "nessuno",
+    "unavailable": "Transcoder non disponibile",
+    "unavailableBecause": "Transcoder non disponibile: {{error}}",
+    "connection": "Connessione",
+    "external": "Transcoder esterno su {{url}}",
+    "managed": "Avviato da Pley su questo computer.",
+    "test": "Prova il transcoder",
+    "folder": {
+      "label": "Cartella di transcodifica",
+      "hint": "Contiene i segmenti dei flussi, i download convertiti e le cache. Usa un disco locale veloce con spazio libero. Se non può essere usata, Pley ripiega sulla cartella dei dati.",
+      "savedNextStart": "Salvato: Pley la userà dal prossimo avvio",
+      "problem": "Impossibile usare <folder>{{folder}}</folder> ({{reason}}), quindi si usa la cartella predefinita. Pley riproverà al prossimo avvio.",
+      "next": "Dal prossimo avvio di Pley: <folder>{{folder}}</folder>",
+      "fixed": "Scelta nella riga di comando di Pley o nel suo ambiente (PLEY_TRANSCODE_DIR).",
+      "change": "Cambia…",
+      "useDefault": "Usa la predefinita"
+    },
+    "video": {
+      "title": "Video",
+      "description": "Come il video viene codificato, decodificato e sottoposto alla mappatura dei toni.",
+      "accel": "Accelerazione hardware",
+      "detected": "Codificatori rilevati: {{encoders}}",
+      "accelHint": "Codificatore usato per transcodificare il video.",
+      "softwareInstead": "{{reason}}: le transcodifiche vengono invece codificate via software.",
+      "rockchipChipUnknown": "I motori video di Rockchip non riescono a leggere su quale chip si trovano, quindi decodificano e codificano H.264 ma non HEVC, VP9 o AV1. In Docker, assegna al container security_opt: systempaths=unconfined, e apparmor=unconfined se AppArmor è attivo.",
+      "decoding": "Decodifica hardware",
+      "decodingHint": "Decodifica sulla GPU quando possibile.",
+      "decodedOnCpu": "{{reason}}: i video vengono decodificati sulla CPU.",
+      "vulkanAlwaysOn": "Sempre attiva con Vulkan, che decodifica sulla GPU.",
+      "vulkanNeedsIt": "Vulkan ne ha bisogno: le transcodifiche vengono invece codificate via software.",
+      "preset": "Preset del codificatore software",
+      "presetHint": "I preset più veloci usano meno CPU ma creano file più grandi (libx264 e libx265). Automatico si adatta al carico del computer.",
+      "presetAuto": "Automatico (si adatta al carico)",
+      "tonemap": "Mappatura dei toni HDR",
+      "tonemapAvailable": "Disponibili: {{list}}",
+      "tonemapAvailableDv": "Disponibili: {{list}} · Compatibile con Dolby Vision",
+      "tonemapHint": "Converte HDR10, HLG e Dolby Vision in SDR durante la transcodifica.",
+      "dolbyVisionNeeds": "Dolby Vision richiede un FFmpeg con libplacebo e una GPU raggiungibile tramite Vulkan: <builds/>. Indicalo a Pley con --ffmpeg e --ffprobe, o in pley.toml.",
+      "tonemapInstead": "{{reason}}: {{fallback}}",
+      "tonemapWithAnother": "{{reason}}: le transcodifiche usano invece un’altra mappatura dei toni.",
+      "builds": {
+        "windows": "quello incluso nel programma di installazione di Pley per Windows, <gyan>la build completa di gyan.dev</gyan> o <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "linux": "quello incluso nell’immagine Docker di Pley, o <jellyfin>jellyfin-ffmpeg</jellyfin>",
+        "macos": "quello incluso nell’app di Pley per Apple silicon, o ffmpeg-full di Homebrew",
+        "any": "quello incluso nell’immagine Docker, nel programma di installazione per Windows o nell’app per Apple silicon di Pley, <gyan>la build completa di gyan.dev</gyan> su Windows, <jellyfin>jellyfin-ffmpeg</jellyfin> su Windows e Linux, o ffmpeg-full di Homebrew su Mac"
+      }
+    },
+    "load": {
+      "title": "Carico",
+      "description": "Di cosa si occupa il transcoder, quanto ne fa alla volta e con quanto anticipo lavora rispetto al player.",
+      "allowVideo": "Consenti la transcodifica video",
+      "allowVideoHint": "Disattivato: si transcodifica solo l’audio, e il video viene copiato così com’è.",
+      "maxVideo": "Massimo di transcodifiche video simultanee",
+      "maxVideoHint": "Quante delle transcodifiche possono essere transcodifiche video complete.",
+      "max": "Massimo di transcodifiche simultanee <total>in totale</total>",
+      "maxHint": "Transcodifiche video, remux e transcodifiche audio insieme.",
+      "maxJobsManaged": "Il transcoder stesso ne esegue al massimo {{max}} (transcoder_max_jobs in pley.toml).",
+      "maxJobsExternal": "Il transcoder stesso ne esegue al massimo {{max}} (il suo --max-jobs).",
+      "throttle": "Limita le transcodifiche",
+      "throttleHint": "Una volta creato un buffer, converte in tempo reale. Risparmia CPU, GPU e disco per altre riproduzioni.",
+      "noThrottling": "Questo FFmpeg non può rallentare le transcodifiche: serve FFmpeg 6.1 o successivo.",
+      "memory": "Transcodifica in memoria",
+      "memoryHint": "Tiene i segmenti nella RAM invece che su disco.",
+      "memoryHintUpTo": "Tiene i segmenti nella RAM invece che su disco. Fino a {{size}}.",
+      "notInMemory": "{{reason}}."
+    }
+  },
+  "choices": {
+    "automatic": "Automatico",
+    "automaticWith": "Automatico · {{name}}",
+    "softwareOnly": "Solo software",
+    "softwareEncoding": "codifica software",
+    "disabled": "Disattivato",
+    "noneAvailable": "nessuno disponibile",
+    "accelNeeds": {
+      "nvenc": "richiede una scheda grafica NVIDIA",
+      "qsv": "richiede un chip grafico Intel",
+      "amf": "richiede una scheda grafica AMD",
+      "vaapi": "richiede un chip grafico Intel o AMD",
+      "videotoolbox": "richiede un FFmpeg con VideoToolbox",
+      "rkmpp": "richiede un chip Rockchip e il kernel di Rockchip"
+    },
+    "tonemapNeeds": {
+      "libplacebo": "richiede libplacebo e una GPU Vulkan",
+      "opencl": "richiede una GPU con OpenCL",
+      "zscale": "questo FFmpeg non ha zscale"
+    },
+    "linuxOnly": "solo su Linux",
+    "macosOnly": "solo su macOS",
+    "notOnMacos": "non su macOS",
+    "notWith": "non con {{name}}",
+    "noGpuDecoder": "qui non c’è una scheda grafica su cui FFmpeg decodifichi",
+    "fitLibplaceboOnly": "Impostato su Automatico: {{accel}} applica la mappatura dei toni solo con libplacebo.",
+    "fitUnreached": "Impostato su Automatico: {{tonemap}} non raggiunge {{accel}} qui.",
+    "fitDecoding": "Attivata: {{accel}} decodifica sulla GPU.",
+    "presetHevc": "Qui {{name}} codifica H.264: questo vale per HEVC e quando è il software a codificare.",
+    "presetHdr": "Qui codifica {{name}}: questo vale per le transcodifiche che mantengono l’HDR e quando è il software a codificare.",
+    "presetHdrDownloads": "Qui codifica {{name}}: questo vale per i download che mantengono l’HDR e quando è il software a codificare.",
+    "hdrToSdr": "Qui {{name}} non codifica HEVC a 10 bit: durante la riproduzione l’HDR viene convertito in SDR, anche sugli schermi HDR, invece di essere mantenuto dal codificatore software, molto più lento. I download lo mantengono.",
+    "presetSoftware": "Qui codifica {{name}}: questo vale solo quando è il software a codificare.",
+    "newerTranscoder": "richiede un transcoder più recente",
+    "notAvailableHere": "non disponibile qui",
+    "needsThrottling": "richiede la limitazione",
+    "tonemappedWith": "L’HDR viene invece convertito con {{name}}.",
+    "noTonemapper": "Qui non funziona alcuna mappatura dei toni, quindi l’HDR può apparire slavato."
+  },
+  "network": {
+    "documentTitle": "Impostazioni di rete",
+    "title": "Rete",
+    "description": "Dove Pley è in ascolto per browser e app. Le modifiche si applicano subito, e Pley le conserva in <file>{{file}}</file>.",
+    "couldntLoad": "Impossibile caricare le impostazioni di rete",
+    "modes": {
+      "local": {
+        "label": "Solo questo computer",
+        "hint": "Per un reverse proxy su questo computer che serve Pley in HTTPS (Caddy, nginx, IIS), o per Pley da solo."
+      },
+      "networks": {
+        "label": "Questo computer e le reti scelte",
+        "hint": "I dispositivi su quelle reti raggiungono Pley all’indirizzo che questo computer ha in ciascuna."
+      },
+      "all": {
+        "label": "Tutte le reti",
+        "hint": "Anche quelle che si aggiungeranno: un altro Wi-Fi, una VPN."
+      }
+    },
+    "kinds": {
+      "private": "Rete privata",
+      "domain": "Rete di dominio",
+      "public": "Rete pubblica"
+    },
+    "listeners": {
+      "jellyfin": "API compatibile con Jellyfin",
+      "plex": "API compatibile con Plex",
+      "discovery": "Rilevamento (UDP)"
+    },
+    "apis": {
+      "jellyfin": {
+        "portLabel": "Porta di Jellyfin",
+        "portHint": "Quella di Jellyfin è {{port}}.",
+        "hint": "Per app Jellyfin come Infuse.",
+        "fixed": "Impostato da --jellyfin-bind o PLEY_JELLYFIN_BIND.",
+        "portChoice": "Porta dell’API compatibile con Jellyfin",
+        "portRange": "La porta dell’API compatibile con Jellyfin è un numero da 1 a 65535.",
+        "samePort": "Scegli un’altra porta per l’API compatibile con Jellyfin, o la porta di Pley."
+      },
+      "plex": {
+        "portLabel": "Porta di Plex",
+        "portHint": "Quella di Plex è {{port}}.",
+        "hint": "Per strumenti come Kometa e Tautulli.",
+        "fixed": "Impostato da --plex-bind o PLEY_PLEX_BIND.",
+        "portChoice": "Porta dell’API compatibile con Plex",
+        "portRange": "La porta dell’API compatibile con Plex è un numero da 1 a 65535.",
+        "samePort": "Scegli un’altra porta per l’API compatibile con Plex, o la porta di Pley."
+      }
+    },
+    "onPleyPort": "Sulla porta di Pley ({{port}})",
+    "ownPort": "Su una porta dedicata",
+    "problems": {
+      "port": "La porta è un numero da 1 a 65535.",
+      "sharedPort": "Le API compatibili con Jellyfin e con Plex non possono condividere una porta.",
+      "noNetwork": "Scegli una rete, o Solo questo computer.",
+      "hostName": "Il nome host di Bonjour è fatto di lettere, cifre e trattini, 63 al massimo, e non inizia né finisce con un trattino."
+    },
+    "adapters": {
+      "label": "Reti",
+      "notConnected": "Non connessa",
+      "elsewhere": "Al momento non è su questo computer: Pley sarà in ascolto lì appena ci sarà.",
+      "none": "Nessuna scheda di rete trovata."
+    },
+    "listenOn": "In ascolto su",
+    "fixedBind": "Impostato da <code>--bind</code> o <code>PLEY_BIND</code>, nella riga di comando o nell’ambiente: modificalo lì.",
+    "firewall": "Windows Firewall decide quali tipi di rete raggiungono Pley: il programma di installazione di Pley lo lascia passare sulle reti private e di dominio, a meno che tu non abbia scelto diversamente (eseguilo di nuovo per cambiare).",
+    "port": "Porta",
+    "portHint": "Quella dell’app web e delle app Pley.",
+    "localOnly": "Solo sulle reti: i dispositivi non possono raggiungere l’indirizzo interno di questo computer.",
+    "containerNetwork": "Pley è sulla rete interna di Docker, dove i dispositivi della tua non possono trovarlo: hanno bisogno del suo indirizzo. La rete host, o br0 su Unraid, mette Pley sulla tua rete.",
+    "discovery": {
+      "label": "Visibile alle app Pley",
+      "fixed": "Disattivato da --no-discovery o PLEY_NO_DISCOVERY.",
+      "hint": "Le app Pley su queste reti trovano questo server da sole."
+    },
+    "bonjour": {
+      "label": "Visibile ai dispositivi Apple (Bonjour)",
+      "fixed": "Disattivato da --no-bonjour, --no-discovery, PLEY_NO_BONJOUR o PLEY_NO_DISCOVERY.",
+      "hint": "Disattivato se non lo attivi. I dispositivi Apple trovano questo server grazie a Bonjour; senza, hanno bisogno del suo indirizzo.",
+      "hostName": "Nome host",
+      "hostNameHint": "Dove i dispositivi Apple raggiungono Pley; {{host}}.local se lasciato vuoto. Lo mostrano con il nome del server (Impostazioni → Server).",
+      "announcedOn": "Annunciato su",
+      "announcedOnHint": "Con una VPN, la rete di una macchina virtuale o di un container, o un Wi-Fi per gli ospiti, scegli le reti i cui dispositivi devono trovare Pley. A ogni rete viene indicato solo l’indirizzo che Pley ha al suo interno.",
+      "every": "Tutte le reti su cui Pley è in ascolto",
+      "everyHint": "Anche quelle che si aggiungeranno. Quelle 100.64.x.x (Tailscale) solo se scelte.",
+      "elsewhere": "Al momento Pley non è in ascolto su questa rete: verrà annunciato lì appena lo sarà."
+    },
+    "listening": {
+      "title": "In ascolto adesso",
+      "retries": "Pley riprova ogni 30 secondi gli indirizzi su cui non riesce ancora a mettersi in ascolto.",
+      "onPleyPort": "{{name}}, sulla porta di Pley",
+      "cantListen": "Ascolto impossibile: {{error}}"
+    },
+    "unusual": "Pley è in ascolto su {{addresses}}, che questa pagina mostra nel modo più fedele possibile: al salvataggio verranno sostituiti.",
+    "savedWaiting": "Salvato: Pley sarà in ascolto sul resto appena possibile",
+    "listensNow": "Adesso Pley è in ascolto lì",
+    "wouldStop": "Pley non sarebbe più in ascolto dove si trova questa pagina: qui smetterebbe di funzionare.",
+    "pageMoves": "Questa pagina passa alla nuova porta."
+  },
+  "proxy": {
+    "title": "Accesso tramite un reverse proxy",
+    "description": "Alcuni proxy trasmettono l’indirizzo senza la porta (<code>$host</code> di nginx, Nginx Proxy Manager). Pley allora si presenta senza la porta, e le app lo rifiutano. Aggiungi gli indirizzi con porta a cui Pley è raggiungibile in questo modo, o fai in modo che il proxy trasmetta la porta (<code>proxy_set_header Host $http_host;</code>).",
+    "openedAt": "Hai aperto Pley su <address>{{here}}</address>, ma a Pley risulta <address>{{seen}}</address>: le app non possono accedere a questo indirizzo.",
+    "add": "Aggiungi {{address}}",
+    "remove": "Rimuovi {{address}}",
+    "address": "Indirizzo con porta"
+  },
+  "scanPhases": {
+    "queued": "In coda",
+    "walking": "Ricerca dei file",
+    "probing": "Analisi dei file multimediali",
+    "metadata": "Recupero dei metadati",
+    "done": "Finito"
+  },
+  "libraries": {
+    "title": "Librerie",
+    "description": "Le cartelle in cui Pley cerca film, serie e musica.",
+    "sharedOrder": "Tutti le vedono in quest’ordine, a meno che non ordinino le proprie.",
+    "items": {
+      "mixed_one": "{{count, number}} titolo",
+      "movies_one": "{{count, number}} film",
+      "mixed_many": "{{count, number}} di titoli",
+      "movies_many": "{{count, number}} di film",
+      "mixed_other": "{{count, number}} titoli",
+      "movies_other": "{{count, number}} film",
+      "shows_one": "{{count, number}} serie",
+      "shows_many": "{{count, number}} di serie",
+      "shows_other": "{{count, number}} serie",
+      "music_one": "{{count, number}} artista",
+      "music_many": "{{count, number}} di artisti",
+      "music_other": "{{count, number}} artisti",
+      "audiobooks_one": "{{count, number}} libro",
+      "audiobooks_many": "{{count, number}} di libri",
+      "audiobooks_other": "{{count, number}} libri"
+    },
+    "scanned": "scansionata {{when}}",
+    "neverScanned": "mai scansionata",
+    "scanning": "Scansione in corso",
+    "dragToReorder": "Trascina per riordinare",
+    "moveUp": "Sposta {{name}} su",
+    "moveDown": "Sposta {{name}} giù",
+    "scan": "Scansiona",
+    "moreActions": "Altre azioni",
+    "forceRescan": "Forza una nuova scansione completa",
+    "labelsPending": "In attesa delle etichette di Plex: i profili a cui alcune etichette sono nascoste non vedranno questa libreria finché non termina un’importazione che la include.",
+    "showNow": "Mostrala adesso",
+    "rescanStarted": "Nuova scansione completa di “{{name}}” avviata",
+    "scanStarted": "Scansione di “{{name}}”",
+    "moved": "{{name}} spostata in posizione {{position}} di {{total}}",
+    "notMoved": "Libreria {{name}} non spostata",
+    "movedBack": "{{name}} è di nuovo in posizione {{position}} di {{total}}",
+    "scanningAll": "Scansione di tutte le librerie",
+    "scanAll": "Scansiona tutto",
+    "add": "Aggiungi libreria",
+    "couldntLoad": "Impossibile caricare le librerie",
+    "emptyTitle": "Aggiungi la tua prima libreria",
+    "emptyDescription": "Scegli un tipo e le cartelle che contengono i tuoi file multimediali. Pley le scansiona e le tiene aggiornate.",
+    "deleteTitle": "Eliminare la libreria?",
+    "deleteMessage": "<name>{{name}}</name> e la sua cronologia di visione verranno rimosse da Pley. I tuoi file multimediali non vengono toccati.",
+    "deleted": "“{{name}}” eliminata",
+    "kinds": {
+      "mixed": {
+        "label": "Mista",
+        "layout": "Rileva film e serie nella stessa cartella, o scegli un tipo per ogni cartella.",
+        "defaultName": "Mista"
+      },
+      "movies": {
+        "label": "Film",
+        "layout": "Nome del film (Anno)/Nome del film (Anno).mkv",
+        "defaultName": "Film"
+      },
+      "shows": {
+        "label": "Serie",
+        "layout": "Nome della serie/Stagione 01/Nome della serie - S01E01.mkv",
+        "defaultName": "Serie"
+      },
+      "music": {
+        "label": "Musica",
+        "layout": "Artista/Album/01 - Brano.flac",
+        "defaultName": "Musica"
+      },
+      "audiobooks": {
+        "label": "Audiolibri",
+        "layout": "Autore/Titolo del libro/01 - Capitolo.mp3",
+        "defaultName": "Audiolibri"
+      }
+    },
+    "form": {
+      "addTitle": "Aggiungi libreria",
+      "editTitle": "Modifica {{name}}",
+      "saveChanges": "Salva modifiche",
+      "atLeastOneFolder": "Aggiungi almeno una cartella.",
+      "updated": "Libreria aggiornata",
+      "added": "“{{name}}” aggiunta, scansione in corso",
+      "type": "Tipo",
+      "name": "Nome",
+      "folders": "Cartelle",
+      "browse": "Sfoglia…",
+      "removePath": "Rimuovi {{path}}",
+      "typePath": "…o scrivi il percorso di una cartella",
+      "auto": "Automatico",
+      "mixedHint": "Riunisce film e serie in un’unica libreria.",
+      "mixedWarning": "Le librerie miste possono causare problemi nel rilevamento e nella corrispondenza dei metadati.",
+      "folderKind": "Tipo di contenuto di {{path}}",
+      "folderPath": "Percorso della cartella",
+      "mixedForGood": "Una volta salvato, non si può annullare.",
+      "layout": "Struttura consigliata: <path>{{layout}}</path>",
+      "tmdbCollections": "Crea collezioni da TMDB",
+      "tmdbCollectionsHint": "Raggruppa i film in collezioni da TMDB. Disattiva questa opzione se gestisci le collezioni con uno strumento esterno, come Kometa.",
+      "tmdbCollectionsOffTitle": "Rimuovere le collezioni di TMDB?",
+      "tmdbCollectionsOffMessage": "Le collezioni di TMDB in <name>{{name}}</name> verranno rimosse, comprese le modifiche che hai apportato.",
+      "nothingMounted": "Pley è in esecuzione in un container in cui non è ancora montata alcuna cartella multimediale. Monta la tua in <path>/media</path> (con Docker, <path>-v /i/tuoi/media:/media:ro</path>), poi riavvia il container."
+    },
+    "cover": {
+      "action": "Copertina…",
+      "title": "Copertina di {{name}}",
+      "loading": "Caricamento della copertina",
+      "custom": "Un’immagine che hai caricato",
+      "drawn": "Disegnata da Pley con i titoli di questa libreria",
+      "none": "Ancora nessuna copertina",
+      "noneHint": "Pley ne disegna una quando la libreria ha titoli con locandina.",
+      "hint": "Le app che mostrano un’immagine per ogni libreria usano questa.",
+      "shape": "L’ideale è un’immagine larga (16:9). Altre forme vengono ritagliate attorno al centro.",
+      "formats": "JPEG, PNG, WebP o GIF, fino a 25 MB.",
+      "upload": "Carica un’immagine",
+      "replace": "Sostituisci l’immagine",
+      "uploading": "Caricamento…",
+      "useDrawn": "Usa la copertina disegnata",
+      "tooLarge": "Questa immagine supera i 25 MB.",
+      "notPicture": "Pley non può leggere questo file come immagine. Scegli un JPEG, PNG, WebP o GIF."
+    }
+  },
+  "users": {
+    "title": "Utenti",
+    "description": "Chi può accedere, cosa può vedere ogni persona e i profili di casa tua.",
+    "add": "Aggiungi utente",
+    "couldntLoad": "Impossibile caricare gli utenti",
+    "empty": "Nessun utente",
+    "you": "(tu)",
+    "badges": {
+      "admin": "Admin",
+      "managed": "Gestito",
+      "home": "Casa",
+      "disabled": "Disattivato",
+      "pin": "PIN",
+      "twoStep": "2FA",
+      "twoStepMissing": "2FA non configurata"
+    },
+    "deleteTitle": "Eliminare l’utente?",
+    "deleteMessage": "<name>{{name}}</name> perderà l’accesso, e la sua cronologia di visione e le sue impostazioni verranno eliminate.",
+    "deleted": "Account di {{name}} eliminato",
+    "twoStep": {
+      "title": "Accesso in due passaggi",
+      "hint": "Accede con un codice di un’app di autenticazione dopo la password.",
+      "hintRequired": "Accede con un codice di un’app di autenticazione dopo la password. Se lo disattivi, le sessioni di {{name}} vengono chiuse ovunque, per configurarlo di nuovo al prossimo accesso.",
+      "keep": "Mantienilo",
+      "turnOff": "Disattiva",
+      "turnOffTitle": "Per chi ha perso il telefono e i codici di recupero",
+      "signedOut": "Sessioni di {{name}} chiuse: al prossimo accesso andrà configurato di nuovo l’accesso in due passaggi",
+      "off": "L’accesso in due passaggi è disattivato per {{name}}"
+    },
+    "devices": {
+      "title": "Dispositivi con accesso effettuato",
+      "signOutEverywhere": "Disconnetti ovunque",
+      "confirm": "Disconnettere {{name}} ovunque?",
+      "signedOut": "Sessioni di {{name}} chiuse ovunque",
+      "none": "Nessun dispositivo con accesso effettuato."
+    },
+    "apps": {
+      "title": "App",
+      "none": "Nessuna app usa questo account.",
+      "pleyApp": "App di Pley",
+      "callsItself": "si presenta come “{{name}}”",
+      "using": "Usa {{name}}",
+      "allowedBy": "Autorizzata da {{name}}",
+      "lastActive": "ultima attività {{when}}",
+      "signOut": "Disconnetti {{name}}",
+      "signedOut": "Sessione di {{name}} chiusa"
+    },
+    "dialog": {
+      "addTitle": "Aggiungi utente",
+      "editTitle": "Modifica {{name}}",
+      "regular": "Account normale",
+      "regularText": "Accede con un nome utente e una password.",
+      "managed": "Profilo gestito",
+      "managedText": "Senza password: un bambino o un ospite a cui passi dal tuo profilo.",
+      "administrator": "Amministratore",
+      "username": "Nome utente",
+      "usernameManagedHint": "I profili gestiti non lo usano per accedere, ma strumenti come Tautulli possono mostrarlo.",
+      "displayName": "Nome visualizzato",
+      "displayNameHint": "Mostrato nel selettore dei profili e nei menu.",
+      "password": "Password",
+      "newPassword": "Nuova password",
+      "ownPassword": "La tua password, il tuo PIN e il tuo accesso in due passaggi si cambiano in Account, che chiede la password attuale.",
+      "managedPasswordHint": "Se ne imposti una, questo profilo diventa un account normale.",
+      "noPasswordHint": "Questo account non ha una password: impostane una perché possa accedere.",
+      "keepPasswordHint": "Lascia vuoto per mantenere quella attuale.",
+      "adminHint": "Può gestire le librerie, gli utenti e le impostazioni del server.",
+      "managedNotAdmin": "I profili gestiti non possono essere amministratori.",
+      "home": "Membro di questa casa",
+      "homeHint": "Mostrato nel selettore dei profili, così i membri della casa possono passare da un profilo all’altro.",
+      "disabled": "Disattivato",
+      "disabledHint": "Non può accedere né riprodurre nulla finché non viene riattivato.",
+      "requests": "Richieste",
+      "requestsAdmin": "Le richieste degli amministratori vengono approvate appena le fanno.",
+      "requestsAgeLimit": "Richiedere film e serie in Scopri, che esclude i titoli oltre il limite di età.",
+      "requestsHint": "Richiedere in Scopri film e serie che le librerie non hanno.",
+      "requestAsk": "Può richiedere, con l’approvazione di un amministratore",
+      "requestAuto": "Può richiedere, con approvazione automatica",
+      "requestOff": "Non può richiedere",
+      "pin": "PIN del profilo",
+      "pinSet": "Questo profilo ha un PIN. Inseriscine uno nuovo per cambiarlo.",
+      "pinHint": "Facoltativo, da 4 a 8 cifre. Serve per passare a questo profilo.",
+      "keepPin": "Mantieni il PIN",
+      "removePin": "Rimuovi il PIN",
+      "enterUsername": "Inserisci un nome utente.",
+      "pinDigits": "Il PIN deve avere da 4 a 8 cifre.",
+      "pickLibrary": "Scegli almeno una libreria, o consentile tutte.",
+      "added": "Account di {{name}} creato",
+      "saved": "Account di {{name}} salvato",
+      "tabsLabel": "Impostazioni dell’account",
+      "tabs": {
+        "profile": "Profilo",
+        "access": "Accesso",
+        "devices": "Dispositivi"
+      },
+      "tabNeedsLook": "Qui c’è qualcosa da rivedere"
+    }
+  },
+  "invites": {
+    "title": "Inviti",
+    "description": "Condividi le tue librerie con gli amici: ogni link permette di creare un proprio account.",
+    "new": "Nuovo invito",
+    "couldntLoad": "Impossibile caricare gli inviti",
+    "emptyTitle": "Ancora nessun invito",
+    "emptyDescription": "Crea un link e invialo a qualcuno. Scegli tu quali librerie può vedere e un limite di età facoltativo.",
+    "copyLink": "Copia link",
+    "status": {
+      "used": "Usato",
+      "expired": "Scaduto",
+      "active": "Attivo"
+    },
+    "days_one": "{{count}} giorno",
+    "days_many": "{{count}} di giorni",
+    "days_other": "{{count}} giorni",
+    "never": "Mai",
+    "signUpsLeft_one": "{{count, number}} iscrizione rimanente",
+    "signUpsLeft_many": "{{count, number}} di iscrizioni rimanenti",
+    "signUpsLeft_other": "{{count, number}} iscrizioni rimanenti",
+    "expires": "scade {{when}}",
+    "expired": "scaduto {{when}}",
+    "neverExpires": "non scade mai",
+    "created": "creato {{when}}",
+    "delete": "Elimina invito",
+    "deleteTitle": "Eliminare l’invito?",
+    "deleteMessage": "Il link smetterà di funzionare. Gli account già creati con il link restano.",
+    "deleted": "Invito eliminato",
+    "create": {
+      "createLink": "Crea link",
+      "intro": "Chiunque abbia il link può creare il proprio account. Entra tra gli amici di questo server (non tra i membri della casa) con l’accesso che scegli qui.",
+      "expires": "Scadenza del link",
+      "uses": "Numero di iscrizioni",
+      "note": "Nota",
+      "noteHint": "La vedi solo tu: per esempio, a chi è destinato il link.",
+      "pickLibrary": "Scegli almeno una libreria, o condividile tutte.",
+      "atLeastOne": "Il link deve consentire almeno un’iscrizione."
+    },
+    "ready": {
+      "title": "Invito pronto",
+      "send": "Invia questo link alla persona che vuoi invitare:",
+      "link": "Link di invito",
+      "expires": "Scade {{when}}."
+    }
+  },
+  "requests": {
+    "title": "Richieste",
+    "unsupported": "Questo server non accetta richieste",
+    "unsupportedHint": "Aggiorna Pley per permettere di richiedere film e serie.",
+    "description": "Le persone richiedono film e serie che le librerie non hanno, trovati su TMDB. Tu approvi o rifiuti ogni richiesta.",
+    "take": "Accetta richieste",
+    "takeHint": "Scopri e Richieste compaiono nel menu di ogni account che può richiedere.",
+    "needsTmdb": "Richiede una chiave API di TMDB: aggiungine una in <a>Metadati</a>.",
+    "movies": "Film ogni 7 giorni",
+    "moviesHint": "Quanti ne può richiedere ogni account in 7 giorni qualsiasi. Gli amministratori non hanno limiti.",
+    "seasons": "Stagioni ogni 7 giorni",
+    "seasonsHint": "Di una serie si contano le stagioni.",
+    "noLimit": "Nessun limite",
+    "movieUnit_one": "film",
+    "movieUnit_many": "di film",
+    "movieUnit_other": "film",
+    "seasonUnit_one": "stagione",
+    "seasonUnit_many": "di stagioni",
+    "seasonUnit_other": "stagioni",
+    "whoMayAsk": "Chi può richiedere, e di chi si approvano subito le richieste, si decide per ogni account in <a>Utenti</a>. Quelle degli amministratori vengono sempre approvate.",
+    "arr": {
+      "radarr": "I film approvati vengono aggiunti a Radarr, che li cerca e li scarica.",
+      "sonarr": "Le serie approvate vengono aggiunte a Sonarr con le stagioni richieste, che Sonarr cerca e scarica.",
+      "connecting": "Connessione a {{name}}…",
+      "asking": "Interrogazione di {{name}}…",
+      "connectToChoose": "Connetti per scegliere un profilo di qualità e una cartella.",
+      "address": "Indirizzo",
+      "addressHint": "Dove Pley raggiunge {{name}}, ad esempio {{example}}. Se vuoto, ciò che viene approvato si aggiunge a mano.",
+      "forgetsKey": "Salvando senza indirizzo si cancella anche la chiave API.",
+      "apiKey": "Chiave API",
+      "apiKeyHint": "In {{name}}: Impostazioni, Generale, Sicurezza.",
+      "keySaved": "Salvata",
+      "typeKey": "Scrivi la chiave API di {{name}} per questo indirizzo: quella salvata viene inviata solo all’indirizzo con cui è stata salvata.",
+      "connect": "Connetti",
+      "qualityProfile": "Profilo di qualità",
+      "noneChosen": "Nessuno scelto",
+      "approvingFails": "L’approvazione non riesce finché non ne scegli uno.",
+      "rootFolder": "Cartella radice",
+      "minimumAvailability": "Disponibilità minima",
+      "minimumAvailabilityHint": "Quando Radarr può prendere una versione di un film richiesto.",
+      "availability": {
+        "announced": "Annunciato",
+        "in_cinemas": "Al cinema",
+        "released": "Uscito"
+      },
+      "languageProfile": "Profilo di lingua",
+      "languageProfileHint": "Quello di Sonarr 3. Sonarr 4 non ne ha.",
+      "sonarrFirst": "Il primo di Sonarr",
+      "animeProfile": "Profilo di qualità per gli anime",
+      "animeProfileHint": "Per i titoli che TMDB considera anime.",
+      "profileAbove": "Il profilo di qualità qui sopra",
+      "animeFolder": "Cartella radice per gli anime",
+      "folderAbove": "La cartella radice qui sopra",
+      "seasonFolders": "Cartelle delle stagioni",
+      "seasonFoldersHint": "Una cartella per ogni stagione di una serie.",
+      "search": "Cerca all’aggiunta",
+      "searchMovie": "Cerca il film appena viene approvato.",
+      "searchSeasons": "Cerca le stagioni richieste appena vengono approvate.",
+      "searchToggle": "{{name}}: cerca all’aggiunta",
+      "profile": "Profilo {{id}}",
+      "profileGone": "Profilo {{id}} (non esiste più)",
+      "folderGone": "{{path}} (non esiste più)",
+      "folderFree": "{{path}} ({{size}} liberi)"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "states": {
+      "playing": "In riproduzione",
+      "paused": "In pausa",
+      "buffering": "Caricamento",
+      "stopped": "Interrotto"
+    },
+    "methods": {
+      "direct": "Riproduzione diretta",
+      "remux": "Remux",
+      "transcode": "Transcodifica"
+    },
+    "players": {
+      "pley": "App Pley",
+      "plex": "API Plex",
+      "jellyfin": "API Jellyfin",
+      "cast": "Google Cast",
+      "airplay": "AirPlay"
+    },
+    "pipelines": {
+      "gpu": {
+        "label": "GPU",
+        "title": "Decodificato, filtrato e codificato sulla GPU senza copie"
+      },
+      "hybrid": {
+        "label": "Ibrido",
+        "title": "In parte sulla GPU, in parte sulla CPU"
+      },
+      "cpu": {
+        "label": "CPU",
+        "title": "Decodifica e codifica software"
+      },
+      "copy": {
+        "label": "Copia",
+        "title": "Flusso video copiato, non ricodificato"
+      }
+    },
+    "jobStates": {
+      "starting": "Avvio",
+      "running": "In corso",
+      "idle": "Inattiva",
+      "finished": "Terminata",
+      "failed": "Non riuscita"
+    },
+    "waits": {
+      "playing": "attende durante la riproduzione",
+      "busy": "attende mentre altri programmi occupano i processori",
+      "scanning": "attende mentre le nuove librerie vengono scansionate o importate",
+      "auto": "prima ciò che probabilmente si guarderà presto, il resto nelle ore più tranquille",
+      "autoFrom": "prima ciò che probabilmente si guarderà presto, il resto nelle ore più tranquille (a partire da {{time}})",
+      "hours": "attende i suoi orari",
+      "hoursFrom": "attende i suoi orari (a partire da {{time}})"
+    },
+    "stop": {
+      "title": "Interrompi la riproduzione",
+      "stopped": "Riproduzione interrotta",
+      "stop": "Interrompi",
+      "stopsFor": "<title>{{title}}</title> si interrompe subito per {{user}}.",
+      "message": "Messaggio",
+      "messageHint": "Facoltativo. Mostrato sul suo schermo.",
+      "label": "Interrompi {{title}} per {{user}}",
+      "labelOn": "Interrompi {{title}} per {{user}} su {{device}}"
+    },
+    "preparing": "Preparazione…",
+    "segments": "{{ready}}/{{total}} seg",
+    "transcoder": {
+      "title": "Transcoder",
+      "available": "Disponibile",
+      "unavailable": "Non disponibile",
+      "managed": "Gestito da Pley",
+      "external": "Esterno",
+      "status": "Stato",
+      "version": "Versione",
+      "encoders": "Codificatori",
+      "activeEncoder": "Codificatore attivo",
+      "hwAccel": "Accelerazione HW",
+      "toneMapping": "Mappatura dei toni",
+      "notAvailable": "Non disponibile",
+      "supported": "Compatibile",
+      "notSupported": "Non compatibile",
+      "jobs": "Attività",
+      "jobCount": "{{active}} attive / {{max}} max",
+      "statusUnavailable": "Stato del transcoder non disponibile: {{error}}"
+    },
+    "jobs": {
+      "none": "Nessuna attività di transcodifica al momento.",
+      "job": "Attività",
+      "state": "Stato",
+      "video": "Video",
+      "audio": "Audio",
+      "codecs": "Codificatore / decodificatore",
+      "toneMap": "Mappatura dei toni",
+      "speed": "Velocità",
+      "fps": "FPS",
+      "segments": "Segmenti",
+      "restarts_one": "{{count}} riavvio",
+      "restarts_many": "{{count}} di riavvii",
+      "restarts_other": "{{count}} riavvii",
+      "burnIn": "sottotitoli impressi",
+      "copied": "{{codec}} (copia)",
+      "preset": "preset {{preset}}",
+      "tonemapQuality": {
+        "high": "qualità alta",
+        "balanced": "qualità bilanciata",
+        "fast": "qualità rapida"
+      }
+    },
+    "live": {
+      "runningJobs": "Attività in corso",
+      "created_one": "{{count, number}} attività creata",
+      "created_many": "{{count, number}} di attività create",
+      "created_other": "{{count, number}} attività create",
+      "hwSessions": "Sessioni HW",
+      "segmentsServed": "Segmenti serviti",
+      "produced_one": "{{count, number}} segmento prodotto",
+      "produced_many": "{{count, number}} di segmenti prodotti",
+      "produced_other": "{{count, number}} segmenti prodotti",
+      "dataServed": "Dati serviti",
+      "onDisk": "{{size}} su disco",
+      "probes": "Analisi",
+      "average": "media {{ms}} ms",
+      "failures": "Errori",
+      "thumbsAndSubs": "miniature: {{thumbs}} · sottotitoli: {{subs}}"
+    },
+    "nowPlaying": "In riproduzione",
+    "nobodyWatching": "Nessuno sta guardando nulla al momento.",
+    "recentlyPlayed": "Riprodotti di recente",
+    "nothingPlayed": "Non è stato ancora riprodotto nulla fino alla fine.",
+    "libraryScans": "Scansioni delle librerie",
+    "findingMarkers": "Ricerca di intro e titoli di coda",
+    "fingerprints": "{{done}} / {{total}} impronte audio",
+    "seasonsLeft_one": "{{count, number}} stagione rimanente",
+    "seasonsLeft_many": "{{count, number}} di stagioni rimanenti",
+    "seasonsLeft_other": "{{count, number}} stagioni rimanenti",
+    "makingPreviews": "Creazione delle anteprime di navigazione",
+    "filesLeft_one": "{{count, number}} file rimanente",
+    "filesLeft_many": "{{count, number}} di file rimanenti",
+    "filesLeft_other": "{{count, number}} file rimanenti",
+    "atATime": "{{n}} alla volta",
+    "system": "Sistema",
+    "couldntLoadSystem": "Impossibile caricare le informazioni di sistema",
+    "version": "Versione",
+    "webApp": "App web",
+    "platform": "Piattaforma",
+    "uptime": "Tempo di attività",
+    "dataDirectory": "Cartella dei dati",
+    "counts": {
+      "movies": "Film",
+      "shows": "Serie",
+      "episodes_one": "{{count, number}} episodio",
+      "episodes_many": "{{count, number}} di episodi",
+      "episodes_other": "{{count, number}} episodi",
+      "artists": "Artisti",
+      "albums_one": "{{count, number}} album",
+      "albums_many": "{{count, number}} di album",
+      "albums_other": "{{count, number}} album",
+      "tracks": "Brani",
+      "files": "File",
+      "users": "Utenti",
+      "libraries_one": "{{count, number}} libreria",
+      "libraries_many": "{{count, number}} di librerie",
+      "libraries_other": "{{count, number}} librerie"
+    }
+  },
+  "resources": {
+    "title": "Risorse",
+    "pleyHint": "Il server, il suo transcoder e i loro FFmpeg",
+    "system": "Sistema",
+    "summary": "{{title}}: {{values}}",
+    "noReadings": "{{title}}: ancora nessuna misurazione",
+    "now": "{{title}} adesso",
+    "fiveMinutesAgo": "5 min fa",
+    "rightNow": "adesso",
+    "couldntRead": "Impossibile leggere i processori e la memoria: {{error}}",
+    "unmeasurable": "I processori e la memoria non possono essere misurati su questo sistema.",
+    "cpu": "CPU",
+    "processors_one": "{{count}} processore",
+    "processors_many": "{{count}} di processori",
+    "processors_other": "{{count}} processori",
+    "memory": "Memoria",
+    "inAll": "{{size}} in totale",
+    "network": "Rete",
+    "fastest": "Picco: {{speed}}",
+    "pleyNetworkHint": "Ciò che Pley invia alle sue app e ai browser",
+    "upload": "Upload",
+    "download": "Download",
+    "clients": "Client",
+    "clientCount_one": "{{count}} adesso",
+    "clientCount_many": "{{count}} adesso",
+    "clientCount_other": "{{count}} adesso",
+    "noClients": "Al momento Pley non sta inviando nulla.",
+    "others": "Altri"
+  },
+  "storage": {
+    "title": "Archiviazione",
+    "cleanUp": "Pulisci",
+    "removed_one": "Rimosso {{count, number}} file inutilizzato ({{size}})",
+    "removed_many": "Rimossi {{count, number}} di file inutilizzati ({{size}})",
+    "removed_other": "Rimossi {{count, number}} file inutilizzati ({{size}})",
+    "nothingToClean": "Nulla da pulire",
+    "damaged": "Il database è danneggiato",
+    "damagedHint": "{{problem}}. Arresta Pley, sposta altrove pley.db e i suoi file -wal e -shm, e copia al loro posto l’ultimo backup.",
+    "pictures": "Immagini",
+    "storedOnce_one": "{{count, number}}, salvata una sola volta",
+    "storedOnce_many": "{{count, number}}, ciascuna salvata una sola volta",
+    "storedOnce_other": "{{count, number}}, ciascuna salvata una sola volta",
+    "generated": "Generati",
+    "previewsOf_one": "anteprime di {{count, number}} file",
+    "previewsOf_many": "anteprime di {{count, number}} di file",
+    "previewsOf_other": "anteprime di {{count, number}} file",
+    "cache": "Cache",
+    "safeToDelete": "si può eliminare senza problemi",
+    "backups": "Backup del database",
+    "backUpNow": "Esegui backup adesso",
+    "backedUp": "Backup eseguito ({{size}})",
+    "noBackups": "Ancora nessun backup."
+  },
+  "troubleshooting": {
+    "title": "Risoluzione dei problemi",
+    "container": "in un container",
+    "up": "attivo da {{time}}",
+    "statuses": {
+      "error": "Problema",
+      "warning": "Avviso",
+      "note": "Nota",
+      "unknown": "Sconosciuto"
+    },
+    "titles": {
+      "database": "Database",
+      "transcoder": "Transcoder",
+      "hardware": "Conversione video",
+      "disk": "Spazio su disco",
+      "transcode_folder": "Cartella delle transcodifiche",
+      "libraries": "Librerie",
+      "watching": "Cartelle monitorate",
+      "metadata": "Metadati",
+      "live_tv": "TV in diretta",
+      "backups": "Backup",
+      "network": "Rete",
+      "memory": "Memoria",
+      "secret_key": "Chiave segreta"
+    },
+    "checks": {
+      "unanswered": "Non ha risposto in tempo.",
+      "database": {
+        "ok": "Nessun danno rilevato.",
+        "damaged": "È danneggiato. Ripristina un backup.",
+        "checking": "Verifica ancora in corso."
+      },
+      "transcoder": {
+        "ok": "In esecuzione, versione {{version}}.",
+        "down": "Non risponde, quindi non è possibile convertire nulla.",
+        "starting": "Avvio ancora in corso.",
+        "no_ffmpeg": "Manca FFmpeg o ffprobe.",
+        "other_api": "La versione {{version}} non funziona con questo server. Aggiorna entrambi.",
+        "other_version": "È alla versione {{version}}, il server alla {{server}}. Aggiorna entrambi."
+      },
+      "hardware": {
+        "ok": "Sulla scheda grafica, con {{name}}.",
+        "software": "Sul processore, come scelto.",
+        "none_found": "Nessuna scheda grafica trovata: è il processore a convertire i video.",
+        "none_in_container": "Nessuna scheda grafica trovata: è il processore a convertire i video. Un container ne vede una solo se gli viene assegnata.",
+        "unavailable": "{{name}} è la scelta attuale, ma non può essere usato qui.",
+        "video_off": "Disattivata."
+      },
+      "disk": {
+        "data": "{{free}} liberi di {{total}}, per i dati di Pley.",
+        "transcodes": "{{free}} liberi di {{total}}, per le transcodifiche."
+      },
+      "transcode_folder": {
+        "unusable": "Impossibile usare {{path}}. Pley usa invece {{used}}."
+      },
+      "libraries": {
+        "ok": "Le ultime scansioni non hanno avuto problemi.",
+        "looked": "Pley può aprire tutte le cartelle delle librerie.",
+        "unseen": "Non tutte le librerie sono state scansionate dall’avvio di Pley. “Controlla di nuovo” guarda nelle loro cartelle.",
+        "none": "Non ce ne sono ancora.",
+        "unlisted": "Impossibile leggerle dal database.",
+        "scan_failed": "{{library}}: l’ultima scansione non è riuscita ({{when}}).",
+        "missing": "{{library}}: {{folder}} non esiste.",
+        "unreadable": "{{library}}: impossibile leggere {{folder}}.",
+        "empty": "{{library}}: {{folder}} è vuota. Il suo disco è collegato?",
+        "stuck": "{{library}}: {{folder}} non risponde. Il suo disco o NAS è acceso?",
+        "asleep": "{{library}}: {{folder}} non ha ancora risposto. Forse il suo disco si sta riattivando.",
+        "offline": "{{library}}: l’ultima scansione non è riuscita ad accedere a {{folder}} ({{when}}).",
+        "partly_unreadable": "{{library}}: l’ultima scansione non è riuscita a leggere alcune cartelle in {{folder}} ({{when}})."
+      },
+      "watching": {
+        "ok": "I nuovi file vengono rilevati subito.",
+        "off": "Disattivato: solo le scansioni trovano i nuovi file.",
+        "failed": "Alcune cartelle non si possono monitorare: lì solo le scansioni trovano i nuovi file."
+      },
+      "metadata": {
+        "no_tmdb_key": "Nessuna chiave TMDB: i film non hanno locandine né trame.",
+        "key_refused": "{{name}} ha rifiutato la chiave: da lì non arrivano nuovi dati."
+      },
+      "live_tv": {
+        "ok": "Gli ultimi aggiornamenti non hanno avuto problemi.",
+        "channels": "{{source}}: non è stato possibile aggiornare i canali.",
+        "guide": "{{source}}: non è stato possibile aggiornare la guida."
+      },
+      "backups": {
+        "ok": "L’ultimo è stato creato {{when}}.",
+        "old": "L’ultimo è stato creato {{when}}. Non se ne stanno creando di nuovi.",
+        "none": "Non ce n’è ancora nessuno."
+      },
+      "network": {
+        "ok": "In ascolto su tutti gli indirizzi scelti.",
+        "not_listening": "Pley non può mettersi in ascolto su {{address}}.",
+        "this_computer_only": "Solo questo computer può raggiungere Pley.",
+        "container_network": "Pley è sulla rete interna di Docker: i dispositivi della tua rete hanno bisogno del suo indirizzo per trovarlo.",
+        "port_left_out": "Un reverse proxy omette la porta dall’indirizzo di Pley, quindi le app non possono accedere con questo indirizzo."
+      },
+      "memory": {
+        "ok": "{{percent}} in uso.",
+        "full": "{{percent}} in uso nell’ultimo minuto."
+      },
+      "secret_key": {
+        "ok": "Si può usare.",
+        "unusable": "Pley non può usare secret.key, quindi le app di autenticazione non si possono configurare né verificare."
+      }
+    },
+    "health": {
+      "title": "Stato",
+      "again": "Controlla di nuovo",
+      "noProblems": "Nessun problema trovato",
+      "fine": "A posto ({{n}})",
+      "checked": "Controllato {{when}}.",
+      "foldersHint": "Controlla di nuovo guarda anche nelle cartelle delle librerie."
+    },
+    "drive": {
+      "remove": "Rimuovi i titoli",
+      "title": "Rimuovere i titoli di questo disco?",
+      "message": "I titoli in <folder>{{folder}}</folder> verranno rimossi da {{library}} e dalle liste di tutti. I file sul disco non vengono toccati.",
+      "removing": "Rimozione dei titoli in {{folder}}"
+    },
+    "plays": {
+      "title": "Riproduzioni recenti",
+      "none": "Niente riprodotto dall’avvio di Pley.",
+      "untitled": "Titolo sconosciuto",
+      "failed": "Non avviata",
+      "left": "Il player si è chiuso prima di ricevere una risposta.",
+      "speed": "velocità {{speed}}×",
+      "slow": "La conversione è più lenta della riproduzione: aspettati delle pause.",
+      "limit": "limitata a {{bitrate}}",
+      "answered": "risposta in {{seconds}} s",
+      "again": "Richiesta di nuovo: {{why}}",
+      "after": {
+        "unplayable": "il player non è riuscito a riprodurla",
+        "audio_unplayable": "il player non è riuscito a riprodurre l’audio",
+        "not_smooth": "la riproduzione non era fluida",
+        "seek_refused": "il player non è riuscito a passare a un altro punto"
+      }
+    },
+    "log": {
+      "title": "Log",
+      "level": "Livello",
+      "filters": {
+        "all": "Tutto",
+        "info": "Info e più gravi",
+        "warn": "Avvisi ed errori",
+        "error": "Errori"
+      },
+      "search": "Cerca nel log",
+      "levels": {
+        "error": "Errore",
+        "warn": "Avviso",
+        "info": "Info",
+        "debug": "Debug",
+        "trace": "Trace"
+      },
+      "older": "Carica precedenti",
+      "shown": "Voci mostrate: {{n, number}}",
+      "noneYet": "Nulla nella parte più recente del log. Carica le voci precedenti per andare più indietro.",
+      "noMatch": "Nessuna corrispondenza nel log.",
+      "empty": "Il log è vuoto.",
+      "debug": "Log di debug",
+      "debugHint": "Scrive più dettagli nel log per 30 minuti, compreso ciò che apre ogni persona. La parte del transcoder non cambia.",
+      "debugUntil": "Attivato fino alle {{time}}.",
+      "noFile": "Questo server non scrive alcun file di log.",
+      "downloadHint": "Il log completo contiene nomi di persone, titoli e indirizzi. Condividilo solo con persone di cui ti fidi."
+    },
+    "report": {
+      "create": "Crea rapporto",
+      "title": "Rapporto",
+      "happened": "Che cosa è successo?",
+      "happenedHint": "Facoltativo. Che cosa hai fatto, che cosa ti aspettavi e che cosa hai visto.",
+      "log": "Includi gli avvisi e gli errori del log",
+      "logHint": "I più recenti.",
+      "private": "Pley omette le chiavi, gli indirizzi e i nomi degli account che conosce. Potrebbero restare titoli o nomi di cartelle: leggilo prima di condividerlo.",
+      "couldntCopy": "Impossibile copiare il rapporto"
+    }
+  },
+  "plexImport": {
+    "title": "Importa da Plex",
+    "setupTitle": "Da Plex a Pley",
+    "stepOf": "Passaggio {{step}} di {{total}}",
+    "signIn": {
+      "title": "Accedi con Plex",
+      "description": "Pley legge il tuo server Plex tramite l’accesso di Plex. Vede ciò che consenti e non conserva nulla al termine dell’importazione.",
+      "button": "Accedi con Plex",
+      "waiting": "In attesa di Plex…",
+      "noWindow": "Non si è aperta nessuna finestra?",
+      "openPage": "Apri la pagina di accesso di Plex",
+      "expired": "La pagina di accesso di Plex è scaduta. Accedi di nuovo.",
+      "again": "Accedi di nuovo",
+      "withToken": "Usa invece un token di Plex",
+      "token": "Token di Plex",
+      "tokenHint": "Per un server a cui accedi in un altro modo. Pley lo dimentica insieme al resto dell’accesso.",
+      "useToken": "Usa questo token"
+    },
+    "server": {
+      "title": "Quale server?",
+      "description": "I server Plex di proprietà del tuo account.",
+      "none": "Questo account Plex non possiede alcun server Plex. Accedi con l’account proprietario del tuo.",
+      "sharedOnly": "I server Plex che questo account può aprire sono di qualcun altro ({{servers}}). Solo l’account proprietario di un server può importare la cronologia di visione di tutti e le restrizioni di Plex Home, quindi accedi con quello. Nella pagina di Plex, passa prima a quell’account se Plex ti fa accedere direttamente.",
+      "otherAccount": "Accedi con un altro account",
+      "finding": "Ricerca dei tuoi server Plex…",
+      "connecting": "Connessione a {{name}}…",
+      "version": "Versione {{version}}",
+      "address": "O il suo indirizzo",
+      "addressHint": "Quando Pley non riesce a raggiungere il tuo server agli indirizzi forniti da Plex."
+    },
+    "plan": {
+      "reading": "Lettura delle tue librerie di Plex…",
+      "couldntRead": "Impossibile leggere il tuo server Plex"
+    },
+    "libraries": {
+      "title": "Librerie su {{server}}",
+      "description": "Scegli quali librerie importare.",
+      "none": "Questo server non ha librerie di film, serie o musica.",
+      "status": {
+        "matched": "In Pley",
+        "unsure": "Da controllare",
+        "not_in_pley": "Non in Pley"
+      },
+      "folders_one": "{{count, number}} cartella",
+      "folders_many": "{{count, number}} di cartelle",
+      "folders_other": "{{count, number}} cartelle",
+      "plexSees": "Plex vede <path>{{folder}}</path>. Dove la vede Pley?",
+      "browseFor": "Sfoglia per indicare dove Pley trova {{folder}}",
+      "unsureHint": "Alcuni dei suoi file non sono in questa libreria, quindi ciò che Plex sa di quei file non verrà importato.",
+      "problem": {
+        "no_folders": "Indica dove si trova per Pley almeno una delle sue cartelle."
+      },
+      "pickOne": "Scegli almeno una libreria da importare.",
+      "goesInto": "Va in <name>{{name}}</name>",
+      "bring": "Importa {{name}}",
+      "check": {
+        "found": "I file di Plex sono qui",
+        "none_found": "Nessuno dei file di Plex è qui",
+        "missing": "Pley non può aprire questa cartella"
+      },
+      "size": {
+        "movies_one": "{{count, number}} film",
+        "movies_other": "{{count, number}} film",
+        "movies_many": "{{count, number}} di film",
+        "shows_one": "{{count, number}} serie",
+        "shows_other": "{{count, number}} serie",
+        "shows_many": "{{count, number}} di serie",
+        "episodes_one": "{{count, number}} episodio",
+        "episodes_other": "{{count, number}} episodi",
+        "episodes_many": "{{count, number}} di episodi",
+        "artists_one": "{{count, number}} artista",
+        "artists_other": "{{count, number}} artisti",
+        "artists_many": "{{count, number}} di artisti",
+        "tracks_one": "{{count, number}} brano",
+        "tracks_other": "{{count, number}} brani",
+        "tracks_many": "{{count, number}} di brani"
+      }
+    },
+    "people": {
+      "title": "Chi importare",
+      "description": "Ogni persona della tua Plex Home diventa un profilo, con ciò che ha visto e i limiti che Plex le aveva impostato.",
+      "you": "Il tuo account: sei tu",
+      "found": "Il suo profilo da un’importazione precedente",
+      "newProfile": "Un nuovo profilo",
+      "bring": "Importa {{name}}",
+      "hasPin": "Ha un PIN di Plex",
+      "noLimits": "Nessun limite: vede tutto.",
+      "anyAge": "Qualsiasi età",
+      "showLabel": "Sempre: {{label}}",
+      "hideLabel": "Mai: {{label}}",
+      "leftOver_one": "Un profilo conserva 50 etichette di massimo 120 caratteri; questa resta esclusa: {{labels}}",
+      "leftOver_many": "Un profilo conserva 50 etichette di massimo 120 caratteri; queste restano escluse: {{labels}}",
+      "leftOver_other": "Un profilo conserva 50 etichette di massimo 120 caratteri; queste restano escluse: {{labels}}",
+      "notKept": "Pley non può mantenere queste regole di Plex, quindi nasconde di più:",
+      "pin": "PIN di Plex",
+      "pinHint": "Il suo profilo in Pley avrà lo stesso PIN, a meno che non ne abbia già uno. Se lasci vuoto, non ne avrà finché non gliene dai uno."
+    },
+    "bring": {
+      "title": "Che cosa importare",
+      "description": "Librerie e persone vengono importate in ogni caso. Disattiva ciò con cui preferisci ripartire da zero in Pley.",
+      "watchHistory": "Cronologia di visione",
+      "watchHistoryHint": "Titoli visti, punti di ripresa, valutazioni e ogni riproduzione.",
+      "collections": "Collezioni e playlist",
+      "collectionsHint": "Le collezioni nel loro ordine, con le loro etichette, e le playlist di ogni persona. Vengono importate anche le collezioni intelligenti, quando Pley può seguirne le regole; le playlist intelligenti restano in Plex.",
+      "edits": "Corrispondenze e modifiche",
+      "editsHint": "Titoli associati come in Plex, e campi modificati in Plex come modifiche in Pley. Kometa blocca i campi che imposta, quindi vengono importate anche le sue modifiche.",
+      "start": "Avvia l’importazione"
+    },
+    "progress": {
+      "title": "Importazione da Plex",
+      "description": "Con un server grande può volerci un po’. Puoi chiudere questa pagina e tornare: l’importazione continua.",
+      "starting": "Avvio…",
+      "scan": {
+        "queued": "{{library}}: in attesa di iniziare",
+        "walking": "{{library}}: ricerca dei file",
+        "probing": "{{library}}: lettura dei file"
+      },
+      "steps": {
+        "scanning": "Scansione delle nuove librerie",
+        "profiles": "Creazione dei profili",
+        "matching": "Ricerca dei titoli di Plex in Pley",
+        "labels": "Importazione di etichette e date di aggiunta",
+        "watch_state": "Importazione di ciò che ognuno ha visto",
+        "history": "Importazione delle riproduzioni di tutti",
+        "edits": "Importazione di corrispondenze e modifiche",
+        "collections": "Importazione delle collezioni",
+        "playlists": "Importazione delle playlist",
+        "fetching": "Recupero di locandine e dettagli",
+        "matching_again": "Ricerca degli altri titoli di Plex"
+      },
+      "stop": "Interrompi l’importazione",
+      "stopTitle": "Interrompere l’importazione?",
+      "stopMessage": "Ciò che è già stato importato resta. Pley dimentica anche il tuo accesso a Plex, quindi per importare di nuovo dovrai prima accedere.",
+      "inTitle": "Ecco i tuoi dati di Plex",
+      "inDescription": "Ciò che ognuno ha visto è in Pley. Ora recupera locandine e dettagli, poi cerca gli altri titoli di Plex. Puoi già iniziare a guardare: troverai il rapporto in Importa da Plex, in Impostazioni › Librerie.",
+      "counts": {
+        "profiles_one": "{{count, number}} profilo",
+        "profiles_many": "{{count, number}} di profili",
+        "profiles_other": "{{count, number}} profili",
+        "edits_one": "{{count, number}} modifica",
+        "edits_many": "{{count, number}} di modifiche",
+        "edits_other": "{{count, number}} modifiche"
+      },
+      "moreSteps_one": "{{count, number}} altro passaggio",
+      "moreSteps_many": "{{count, number}} di altri passaggi",
+      "moreSteps_other": "{{count, number}} altri passaggi",
+      "library": {
+        "walking": "Ricerca dei file",
+        "probing": "Lettura dei file",
+        "matching": "Ricerca dei titoli di Plex"
+      }
+    },
+    "report": {
+      "done": "La tua libreria di Plex è in Pley",
+      "failed": "Importazione non riuscita",
+      "cancelled": "Importazione interrotta",
+      "lost": "L’importazione si è interrotta",
+      "lostHint": "Pley si è riavviato durante l’importazione, quindi non c’è un rapporto. Ciò che era già stato importato resta; importando di nuovo arriva il resto, senza doppioni. Impostazioni › Librerie indica le librerie ancora in attesa delle etichette di Plex.",
+      "doneHint": "Ecco che cosa è stato importato. Se importi di nuovo più avanti, arrivano le novità, senza doppioni.",
+      "partHint": "Ciò che è stato importato prima dell’interruzione resta. Importando di nuovo arriva il resto, senza doppioni.",
+      "took": "Durata: {{time}}",
+      "again": "Importa di nuovo",
+      "labelsAdded_one": "{{count, number}} etichetta aggiunta",
+      "labelsAdded_many": "{{count, number}} di etichette aggiunte",
+      "labelsAdded_other": "{{count, number}} etichette aggiunte",
+      "datesMoved_one": "{{count, number}} data di aggiunta anticipata",
+      "datesMoved_many": "{{count, number}} di date di aggiunta anticipate",
+      "datesMoved_other": "{{count, number}} date di aggiunta anticipate",
+      "libraries": "Librerie",
+      "created": "Nuova",
+      "matched_one": "{{count, number}} titolo trovato",
+      "matched_many": "{{count, number}} di titoli trovati",
+      "matched_other": "{{count, number}} titoli trovati",
+      "missed_one": "{{count, number}} non trovato",
+      "missed_many": "{{count, number}} non trovati",
+      "missed_other": "{{count, number}} non trovati",
+      "missedTitles": "Alcuni titoli non trovati",
+      "people": "Persone",
+      "profileCreated": "Nuovo profilo",
+      "pinKept": "PIN preso da Plex",
+      "pinNone": "Nessun PIN in Pley, anche se in Plex questa persona ne aveva uno. Puoi darne uno al suo profilo in Impostazioni › Utenti.",
+      "watched_one": "{{count, number}} visto",
+      "watched_many": "{{count, number}} di visti",
+      "watched_other": "{{count, number}} visti",
+      "resumed_one": "{{count, number}} da riprendere",
+      "resumed_many": "{{count, number}} da riprendere",
+      "resumed_other": "{{count, number}} da riprendere",
+      "rated_one": "{{count, number}} valutato",
+      "rated_many": "{{count, number}} di valutati",
+      "rated_other": "{{count, number}} valutati",
+      "plays_one": "{{count, number}} riproduzione",
+      "plays_many": "{{count, number}} di riproduzioni",
+      "plays_other": "{{count, number}} riproduzioni",
+      "skipped": {
+        "pin_needed": "Non importato: Plex ha chiesto il suo PIN.",
+        "refused": "Non importato: Plex non ha fatto entrare Pley a suo nome.",
+        "no_access": "Non importato: non ha accesso a questo server Plex."
+      },
+      "incomplete": "Plex ha rifiutato alcune delle sue liste, quindi una parte di ciò che ha visto non è stata importata.",
+      "playlistsIncomplete": "Plex ha rifiutato alcune delle sue playlist, quindi non tutte sono state importate.",
+      "notKept": "Regole che Pley non ha potuto mantenere, quindi nasconde di più:",
+      "notKeptOwnLimit": "Regole che Pley non ha potuto mantenere; il profilo conserva il limite di età che ha in Pley:",
+      "closed_one": "{{libraries}} resta chiusa per questo profilo: contiene più di quanto Plex condivideva con questa persona. Puoi aprirla in Impostazioni › Utenti.",
+      "closed_many": "{{libraries}} restano chiuse per questo profilo: contengono più di quanto Plex condivideva con questa persona. Puoi aprirle in Impostazioni › Utenti.",
+      "closed_other": "{{libraries}} restano chiuse per questo profilo: contengono più di quanto Plex condivideva con questa persona. Puoi aprirle in Impostazioni › Utenti.",
+      "labelsPending": "Ancora in attesa delle etichette di Plex, quindi i profili con etichette nascoste non la vedono. Importando di nuovo questa libreria arrivano, oppure puoi mostrarla subito in Impostazioni › Librerie.",
+      "missedUnlabelled": "I titoli che Pley non ha trovato non hanno le etichette di Plex, quindi le etichette che questo profilo non vede mai non li nascondono.",
+      "matchesFixed_one": "{{count, number}} titolo associato come in Plex",
+      "matchesFixed_many": "{{count, number}} di titoli associati come in Plex",
+      "matchesFixed_other": "{{count, number}} titoli associati come in Plex",
+      "collectionsMade_one": "{{count, number}} collezione creata",
+      "collectionsMade_many": "{{count, number}} di collezioni create",
+      "collectionsMade_other": "{{count, number}} collezioni create",
+      "collectionItems_one": "{{count, number}} titolo aggiunto alle collezioni",
+      "collectionItems_many": "{{count, number}} di titoli aggiunti alle collezioni",
+      "collectionItems_other": "{{count, number}} titoli aggiunti alle collezioni",
+      "smartLeft_one": "{{count, number}} collezione o playlist intelligente rimasta in Plex",
+      "smartLeft_many": "{{count, number}} di collezioni e playlist intelligenti rimaste in Plex",
+      "smartLeft_other": "{{count, number}} collezioni e playlist intelligenti rimaste in Plex",
+      "playlists_one": "{{count, number}} playlist",
+      "playlists_many": "{{count, number}} di playlist",
+      "playlists_other": "{{count, number}} playlist",
+      "edits": "Modifiche da Plex",
+      "editsHint": "Strumenti come Kometa bloccano i campi che impostano, quindi un campo modificato nella maggior parte dei titoli è probabilmente opera loro.",
+      "fields": {
+        "title": "Titolo",
+        "sort_title": "Titolo di ordinamento",
+        "original_title": "Titolo originale",
+        "summary": "Trama",
+        "tagline": "Slogan",
+        "year": "Anno",
+        "release_date": "Data di uscita",
+        "content_rating": "Classificazione",
+        "studio": "Studio",
+        "genres": "Generi"
+      }
+    },
+    "startWatching": "Inizia a guardare",
+    "status": {
+      "fillingIn": "I titoli si completano con dettagli e locandine man mano che Pley li recupera.",
+      "running": "Importazione da Plex: {{step}}",
+      "runningStep": "Importazione da Plex, passaggio {{at}} di {{steps}}: {{step}}",
+      "runningAt": "Importazione da Plex, passaggio {{at}} di {{steps}}",
+      "overall": "L’intera importazione",
+      "count": "{{done}} di {{total}}",
+      "done": "Importato da Plex: {{date}}",
+      "failed": "Importazione da Plex non riuscita: {{date}}",
+      "cancelled": "Importazione da Plex interrotta: {{date}}",
+      "interrupted": "L’importazione da Plex iniziata in data {{date}} si è interrotta al riavvio di Pley",
+      "showSteps": "Mostra i passaggi",
+      "hideSteps": "Nascondi i passaggi",
+      "report": "Vedi che cosa è stato importato"
+    }
+  },
+  "castDevices": {
+    "label": "Trasmetti ai dispositivi Google Cast e AirPlay",
+    "hint": "Riproduci su… mostra a tutta la casa i Chromecast, le Google TV, le Apple TV e gli altri dispositivi Google Cast e AirPlay sulla rete del server, e Pley li usa per la riproduzione. Se è disattivato, Pley non li cerca."
+  },
+  "airplay": {
+    "title": "Dispositivi AirPlay",
+    "description": "Il server è abbinato a questi dispositivi. Se ne dimentichi uno, alla prossima trasmissione chiederà di nuovo il suo codice; rimuovi Pley anche dall’elenco del dispositivo stesso.",
+    "pairedBy": "Abbinato da {{name}}: {{date}}",
+    "paired": "Abbinato: {{date}}",
+    "forget": "Dimentica {{device}}",
+    "forgotten": "{{device}} dimenticato"
+  },
+  "webhooks": {
+    "title": "Webhook",
+    "beta": "Beta",
+    "description": "Avvisa altri servizi quando qualcosa viene riprodotto, aggiunto o richiesto.",
+    "add": "Aggiungi webhook",
+    "couldntLoad": "Impossibile caricare i webhook",
+    "unavailable": "I webhook richiedono il file secret.key, che il server non riesce a usare. Il suo log spiega perché.",
+    "atMost": "Un server può avere fino a {{max}} webhook.",
+    "empty": {
+      "title": "Ancora nessun webhook",
+      "description": "Scegli un servizio per iniziare."
+    },
+    "formats": {
+      "discord": {
+        "name": "Discord",
+        "hint": "Pubblica in un canale"
+      },
+      "slack": {
+        "name": "Slack o Mattermost",
+        "hint": "Pubblica in un canale"
+      },
+      "telegram": {
+        "name": "Telegram",
+        "hint": "Messaggi dal tuo bot"
+      },
+      "ntfy": {
+        "name": "ntfy",
+        "hint": "Notifiche push"
+      },
+      "gotify": {
+        "name": "Gotify",
+        "hint": "Notifiche push"
+      },
+      "homeassistant": {
+        "name": "Home Assistant",
+        "hint": "Avvia automazioni"
+      },
+      "pley": {
+        "name": "Personalizzato",
+        "hint": "JSON firmato per n8n, Node-RED o script"
+      }
+    },
+    "addressHelp": {
+      "discord": "Impostazioni canale → Integrazioni → Webhook → Nuovo webhook → Copia URL webhook.",
+      "slack": "Slack: la tua app → Incoming Webhooks → Add New Webhook to Workspace. Mattermost: Integrazioni → Webhook in ingresso.",
+      "telegram": "https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>. @BotFather ti dà il token.",
+      "ntfy": "L’indirizzo del tuo argomento, come https://ntfy.sh/<topic>. Se è protetto, aggiungi più sotto un’intestazione Authorization.",
+      "gotify": "L’indirizzo /message del tuo server con il token di un’applicazione: https://gotify.example.com/message?token=<token>.",
+      "homeassistant": "Aggiungi un trigger Webhook a un’automazione. Il suo indirizzo è http://<home assistant>:8123/api/webhook/<webhook id>.",
+      "pley": "Dove inviare il JSON."
+    },
+    "groups": {
+      "playback": "Riproduzione",
+      "library": "Libreria",
+      "requests": "Richieste"
+    },
+    "events": {
+      "playback": {
+        "started": {
+          "label": "Inizia una riproduzione",
+          "short": "Iniziata"
+        },
+        "paused": {
+          "label": "Una riproduzione va in pausa",
+          "short": "In pausa"
+        },
+        "resumed": {
+          "label": "Una riproduzione riprende",
+          "short": "Ripresa"
+        },
+        "stopped": {
+          "label": "Una riproduzione si interrompe",
+          "short": "Interrotta"
+        },
+        "watched": {
+          "label": "Un titolo è stato visto",
+          "short": "Titolo visto"
+        }
+      },
+      "library": {
+        "added": {
+          "label": "Vengono aggiunti titoli",
+          "short": "Titoli aggiunti"
+        }
+      },
+      "request": {
+        "created": {
+          "label": "Qualcuno richiede un titolo",
+          "short": "Richiesta ricevuta"
+        },
+        "approved": {
+          "label": "Una richiesta viene approvata",
+          "short": "Approvata"
+        },
+        "declined": {
+          "label": "Una richiesta viene rifiutata",
+          "short": "Rifiutata"
+        },
+        "available": {
+          "label": "Una richiesta è pronta da guardare",
+          "short": "Pronta da guardare"
+        },
+        "failed": {
+          "label": "Impossibile inviare una richiesta a Radarr o Sonarr",
+          "short": "Richiesta non riuscita"
+        }
+      },
+      "webhook": {
+        "test": {
+          "label": "Test",
+          "short": "Test"
+        }
+      }
+    },
+    "form": {
+      "newTitle": "Aggiungi un webhook",
+      "editTitle": "Modifica webhook",
+      "createdTitle": "{{name}} è pronto",
+      "newSecretTitle": "{{name}} ha un nuovo segreto di firma",
+      "sendTo": "Servizio",
+      "address": "Indirizzo",
+      "addressUnreadable": "Impossibile leggere l’indirizzo e le intestazioni salvati. Inseriscili di nuovo.",
+      "needAddress": "Inserisci un indirizzo.",
+      "plainHttp": "http non è crittografato. Usa https:// per un indirizzo su internet.",
+      "name": "Nome",
+      "needName": "Inserisci un nome.",
+      "events": "Eventi",
+      "noEvents": "Scegli almeno un evento.",
+      "limits": "Filtra per librerie o utenti",
+      "libraries": "Librerie",
+      "allLibraries": "Tutte le librerie",
+      "librariesHint": "La TV in diretta e le richieste vengono sempre inviate.",
+      "people": "Utenti",
+      "everyone": "Tutti gli utenti",
+      "peopleHint": "Le persone di cui inviare riproduzioni e richieste.",
+      "pickOne": "Scegli almeno una libreria e un utente.",
+      "headers": "Intestazioni",
+      "headersHint": "Per i servizi che richiedono una chiave in un’intestazione. I valori salvati non vengono più mostrati.",
+      "addHeader": "Aggiungi intestazione",
+      "preview": "Anteprima",
+      "previewEvent": "Evento dell’anteprima",
+      "previewHint": "I titoli e i nomi sono inventati.",
+      "headerName": "Nome dell’intestazione",
+      "headerValue": "Valore",
+      "headerSaved": "Valore salvato",
+      "removeHeader": "Rimuovi {{name}}",
+      "needHeaderName": "Inserisci un nome per ogni intestazione.",
+      "needValue": "Inserisci un valore per ogni intestazione.",
+      "retypeHeaders": "Inserisci di nuovo i valori delle intestazioni per il nuovo indirizzo.",
+      "secret": "Segreto di firma",
+      "secretHint": "Permette al tuo servizio di verificare che un invio provenga da Pley.",
+      "previousUntil": "Quello vecchio smette di funzionare {{when}}.",
+      "newSecret": "Nuovo segreto",
+      "rotateTitle": "Creare un nuovo segreto di firma?",
+      "rotateMessage": "Quello attuale continua a funzionare per 24 ore, così hai il tempo di sostituirlo.",
+      "test": "Invia test",
+      "testUnsigned": "I test non vengono firmati finché il webhook non è salvato.",
+      "save": "Salva",
+      "create": "Aggiungi webhook",
+      "saved": "Webhook salvato",
+      "created": "{{name}} aggiunto"
+    },
+    "secretShown": {
+      "title": "Copia il segreto di firma",
+      "text": "Non verrà più mostrato. Il tuo servizio lo usa per verificare l’intestazione webhook-signature di ogni invio:",
+      "notCopied": "Impossibile copiare: seleziona il segreto e copialo a mano."
+    },
+    "result": {
+      "delivered": "Consegnato",
+      "failed": "Non consegnato",
+      "ms": "{{ms}} ms"
+    },
+    "failure": {
+      "unreachable": "Impossibile connettersi: {{why}}",
+      "timeout": "Nessuna risposta entro 10 secondi",
+      "forbidden": "Pley non invia webhook a questo indirizzo",
+      "refused": "HTTP {{status}}",
+      "refusedSaid": "HTTP {{status}}: {{message}}",
+      "redirected": "HTTP {{status}}: reindirizza altrove. Usa l’indirizzo a cui porta.",
+      "sealed": "Impossibile leggere il suo indirizzo. Inseriscilo di nuovo",
+      "expired": "Troppo tardi per l’invio",
+      "dropped": "Scartato: troppi invii in attesa",
+      "disabled": "Non inviato: il webhook è stato disattivato",
+      "changed": "Non inviato: il webhook non lo accetta più"
+    },
+    "list": {
+      "off": "Disattivato",
+      "delivered": "Consegnato {{when}}",
+      "nothingYet": "Ancora nessun invio",
+      "failedInARow_one": "{{count}} errore",
+      "failedInARow_many": "{{count}} di errori di fila",
+      "failedInARow_other": "{{count}} errori di fila",
+      "waiting_one": "{{count}} in attesa di invio",
+      "waiting_many": "{{count}} in attesa di invio",
+      "waiting_other": "{{count}} in attesa di invio",
+      "unreadable": "Impossibile leggere il suo indirizzo. Modifica il webhook e inseriscilo di nuovo.",
+      "more": "+{{count}}",
+      "librariesGone_one": "{{count}} libreria rimossa",
+      "librariesGone_many": "{{count}} di librerie rimosse",
+      "librariesGone_other": "{{count}} librerie rimosse",
+      "usersGone_one": "{{count}} utente rimosso",
+      "usersGone_many": "{{count}} di utenti rimossi",
+      "usersGone_other": "{{count}} utenti rimossi",
+      "turnOn": "Attiva {{name}}",
+      "turnOff": "Disattiva {{name}}",
+      "test": "Invia un test a {{name}}",
+      "deliveries": "Invii di {{name}}",
+      "deliveriesTip": "Invii",
+      "edit": "Modifica {{name}}",
+      "remove": "Rimuovi {{name}}",
+      "removeTitle": "Rimuovere {{name}}?",
+      "removeMessage": "Non riceverà più eventi e i suoi invii verranno eliminati.",
+      "removed": "{{name}} rimosso"
+    },
+    "log": {
+      "title": "Invii · {{name}}",
+      "subtitle": "Gli ultimi 50 invii a {{origin}}, dal più recente.",
+      "couldntLoad": "Impossibile caricare gli invii",
+      "empty": "Ancora nessun invio",
+      "emptyHint": "Invia un test per vederne uno qui.",
+      "delivered": "Consegnato",
+      "failed": "Non riuscito",
+      "pending": "In attesa",
+      "test": "Test",
+      "attempts_one": "{{count}} tentativo",
+      "attempts_many": "{{count}} di tentativi",
+      "attempts_other": "{{count}} tentativi",
+      "nextTry": "prossimo tentativo {{when}}",
+      "sendAgain": "Invia di nuovo",
+      "sentAgain": "In coda per un nuovo invio",
+      "show": "Mostra il contenuto inviato",
+      "hide": "Nascondi il contenuto inviato"
+    }
+  }
+}

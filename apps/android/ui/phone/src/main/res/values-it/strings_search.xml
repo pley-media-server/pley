@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_field">Cerca film, serie, persone…</string>
+    <string name="search_clear_field">Cancella</string>
+    <string name="search_recent">Ricerche recenti</string>
+    <string name="search_recent_clear">Cancella</string>
+    <string name="search_empty_title">Cerca nelle tue librerie</string>
+    <string name="search_empty_body">Trova film, serie, episodi, persone, artisti, album, brani e canali della TV in diretta.</string>
+    <string name="search_results_for">Risultati per “%1$s”</string>
+    <string name="search_loading">Ricerca in corso…</string>
+    <string name="search_none_title">Nessun risultato per “%1$s”</string>
+    <string name="search_none_body">Prova a scrivere in un altro modo o con meno parole.</string>
+    <string name="search_failed">Ricerca non riuscita</string>
+
+    <string name="search_group_people">Persone</string>
+    <string name="search_group_live">TV in diretta</string>
+    <string name="search_group_movies">Film</string>
+    <string name="search_group_shows">Serie</string>
+    <string name="search_group_seasons">Stagioni</string>
+    <string name="search_group_episodes">Episodi</string>
+    <string name="search_group_artists">Artisti</string>
+    <string name="search_group_albums">Album</string>
+    <string name="search_group_tracks">Brani</string>
+    <plurals name="search_group_count">
+        <item quantity="one">%1$s, %2$s risultato</item>
+        <item quantity="many">%1$s, %2$s di risultati</item>
+        <item quantity="other">%1$s, %2$s risultati</item>
+    </plurals>
+</resources>

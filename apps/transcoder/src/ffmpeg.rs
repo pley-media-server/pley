@@ -6,7 +6,8 @@
 //! ([`crate::devices`]), because FFmpeg start-up can be slow (antivirus
 //! scanning of large static builds).
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
@@ -14,24 +15,71 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use futures::FutureExt;
 use futures::future::Either;
+use parking_lot::Mutex;
 use pley_transcoder_api::{
     Capabilities, EncoderInfo, GpuPipeline, HwAccel, TonemapMode, TonemapQuality, TonemapSpeed, Tonemapper, VideoCodec,
 };
 use serde::{Deserialize, Serialize};
 use tokio::io::AsyncWriteExt;
-use tokio::process::Command;
+use tokio::process::{Child, Command};
 use tokio::sync::Semaphore;
 
 use crate::devices::{self, ChipHidden};
 use crate::util::{self, resolve_executable};
 
 /// Bump when detection logic changes so stale caches are ignored.
-const DETECTION_REVISION: u32 = 41;
+const DETECTION_REVISION: u32 = 43;
 
 /// Why Dolby Vision profile 5 plays with off colors: no tone mapper chosen
 /// applies its reshaping.
 pub const DOLBY_VISION_P5_OFF_COLORS: &str = "Dolby Vision P5 plays with off colors: it needs libplacebo, OpenCL \
                                               with BT.2390, or Pley's FFmpeg's tonemapx";
+
+/// FFmpeg's programs found missing, which the log has said: a library scan
+/// asks for every file, and each would say it again.
+static MISSING: Mutex<BTreeSet<OsString>> = Mutex::new(BTreeSet::new());
+
+/// One of FFmpeg's programs (`ffmpeg`, `ffprobe`) isn't on this computer.
+#[derive(Debug, Clone)]
+pub struct NotInstalled(pub String);
+
+impl std::fmt::Display for NotInstalled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} is missing or doesn't work: install FFmpeg, then restart Pley", self.0)
+    }
+}
+
+impl std::error::Error for NotInstalled {}
+
+/// Starts `cmd`, one of FFmpeg's programs. One that is gone since the
+/// transcoder started (its package uninstalled) fails as [`NotInstalled`],
+/// and the log says so once, until it has started again.
+pub fn start(cmd: &mut Command) -> anyhow::Result<Child> {
+    let program = cmd.as_std().get_program().to_owned();
+    let name = Path::new(&program).file_stem().unwrap_or(&program).to_string_lossy().into_owned();
+    match cmd.spawn() {
+        Ok(child) => {
+            MISSING.lock().remove(&program);
+            Ok(child)
+        }
+        // (Not found is also what a working folder that is gone says.)
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound && resolve_executable(Path::new(&program)).is_none() => {
+            if newly_missing(&program) {
+                tracing::error!(
+                    "{name} is no longer at {}: what needs FFmpeg fails until it is installed again",
+                    Path::new(&program).display()
+                );
+            }
+            Err(NotInstalled(name).into())
+        }
+        Err(err) => Err(anyhow::Error::from(err).context(format!("failed to start {name}"))),
+    }
+}
+
+/// Whether `program` wasn't known to be missing, as it is from now on.
+fn newly_missing(program: &OsStr) -> bool {
+    MISSING.lock().insert(program.to_owned())
+}
 
 pub struct Ffmpeg {
     pub ffmpeg: PathBuf,
@@ -70,6 +118,7 @@ impl Ffmpeg {
             warn_of_unknown_chip(&cached.caps);
             warn_of_closed_rockchip_devices(&cached.caps);
             hint_at_mali(&cached.caps, cached.tonemap_opencl);
+            say_ffprobe_missing(&cached.caps, &ffprobe);
             return Self { ffmpeg, ffprobe, caps: cached.caps, segment_times_relative: cached.segment_times_relative };
         }
 
@@ -88,12 +137,14 @@ impl Ffmpeg {
             warn_of_unknown_chip(&caps);
             warn_of_closed_rockchip_devices(&caps);
             hint_at_mali(&caps, tonemap_opencl);
+            say_ffprobe_missing(&caps, &ffprobe);
             let file = CacheFile { key, caps: caps.clone(), segment_times_relative: relative, tonemap_opencl };
             if let Ok(json) = serde_json::to_vec_pretty(&file) {
                 let _ = std::fs::write(cache_path, json);
             }
         } else {
             tracing::error!("ffmpeg not found or not working at {}", ffmpeg.display());
+            newly_missing(ffmpeg.as_os_str());
         }
         Self { ffmpeg, ffprobe, caps, segment_times_relative: relative }
     }
@@ -280,6 +331,15 @@ fn gpu_summary(caps: &Capabilities) -> String {
         parts.push("turned pictures turned by RGA".to_owned());
     }
     parts.iter().map(|p| format!(", {p}")).collect()
+}
+
+/// At every start without ffprobe, as library scans then learn nothing of
+/// the files they find.
+fn say_ffprobe_missing(caps: &Capabilities, ffprobe: &Path) {
+    if !caps.ffprobe_available {
+        tracing::error!("ffprobe not found or not working at {}", ffprobe.display());
+        newly_missing(ffprobe.as_os_str());
+    }
 }
 
 /// At every start, as long as Rockchip's MPP can't tell the chip
@@ -976,6 +1036,12 @@ pub(crate) async fn test_keyframes_alone(ffmpeg: &Path) -> bool {
     })
 }
 
+/// The version a program of FFmpeg's says it is, after its `name`.
+pub fn version_named(text: &str, name: &str) -> Option<String> {
+    let rest = text.lines().next()?.strip_prefix(name)?;
+    rest.split_whitespace().next().map(str::to_owned)
+}
+
 /// The capabilities, whether `-segment_times` are relative, and whether
 /// FFmpeg has `tonemap_opencl` at all ([`hint_at_mali`]).
 async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bool, bool) {
@@ -985,7 +1051,7 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         ..Default::default()
     };
     let timeout = Duration::from_secs(30);
-    let (version, probe, encoders, hwaccels, filters, muxers, bsfs, placebo_help, opencl_help, lut_help) = tokio::join!(
+    let (version, probe, encoders, hwaccels, filters, muxers, bsfs, helps) = tokio::join!(
         run(ffmpeg, &["-hide_banner", "-version"], timeout),
         run(ffprobe, &["-hide_banner", "-version"], timeout),
         run(ffmpeg, &["-hide_banner", "-encoders"], timeout),
@@ -993,26 +1059,29 @@ async fn detect_capabilities(ffmpeg: &Path, ffprobe: &Path) -> (Capabilities, bo
         run(ffmpeg, &["-hide_banner", "-filters"], timeout),
         run(ffmpeg, &["-hide_banner", "-muxers"], timeout),
         run(ffmpeg, &["-hide_banner", "-bsfs"], timeout),
-        run(ffmpeg, &["-hide_banner", "-h", "filter=libplacebo"], timeout),
-        run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_opencl"], timeout),
-        run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_lut"], timeout),
+        async {
+            tokio::join!(
+                run(ffmpeg, &["-hide_banner", "-h", "filter=libplacebo"], timeout),
+                run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_opencl"], timeout),
+                run(ffmpeg, &["-hide_banner", "-h", "filter=tonemap_lut"], timeout),
+                run(ffmpeg, &["-hide_banner", "-h", "muxer=mp4"], timeout),
+            )
+        },
     );
+    let (placebo_help, opencl_help, lut_help, mp4_help) = helps;
     let Some(version) = version.filter(|o| o.success) else {
         return (caps, true, false);
     };
     caps.ffmpeg_available = true;
-    caps.ffprobe_available = probe.is_some_and(|o| o.success);
-    caps.ffmpeg_version = version
-        .text
-        .lines()
-        .next()
-        .and_then(|line| line.strip_prefix("ffmpeg version "))
-        .and_then(|rest| rest.split_whitespace().next())
-        .map(str::to_owned);
+    let probe = probe.filter(|o| o.success);
+    caps.ffprobe_available = probe.is_some();
+    caps.ffprobe_version = probe.and_then(|o| version_named(&o.text, "ffprobe version "));
+    caps.ffmpeg_version = version_named(&version.text, "ffmpeg version ");
 
     let encoder_names = second_column(encoders.map(|o| o.text).unwrap_or_default());
     let filter_names = second_column(filters.map(|o| o.text).unwrap_or_default());
     caps.chromaprint = second_column(muxers.map(|o| o.text).unwrap_or_default()).contains("chromaprint");
+    caps.movie_timescale = mp4_help.is_some_and(|o| lists_option(&o.text, "-movie_timescale"));
     // `-bsfs` lists one name a line.
     let has_bsf = |name: &str| bsfs.as_ref().is_some_and(|o| o.text.lines().any(|l| l.trim() == name));
     caps.h264_metadata = has_bsf("h264_metadata");
@@ -2085,8 +2154,8 @@ fn second_column(text: String) -> HashSet<String> {
         .collect()
 }
 
-/// Whether `ffmpeg -h filter=…` output lists the option `name`: one line
-/// an option, its name first.
+/// Whether `ffmpeg -h filter=…` (or `muxer=…`) output lists the option
+/// `name`: one line an option, its name first.
 fn lists_option(help: &str, name: &str) -> bool {
     help.lines().any(|line| line.split_whitespace().next() == Some(name))
 }
@@ -2094,6 +2163,37 @@ fn lists_option(help: &str, name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_program_that_is_gone_is_said_once_until_it_is_back() {
+        let dir = crate::testing::tempdir();
+        // (Windows starts a script that is gone all the same: a program.)
+        let program = match std::env::var_os("SystemRoot") {
+            Some(windows) => {
+                let program = dir.path().join("hostname.exe");
+                std::fs::copy(Path::new(&windows).join("System32").join("hostname.exe"), &program).unwrap();
+                program
+            }
+            None => crate::testing::program(dir.path(), "exit 0", ""),
+        };
+        let known = || MISSING.lock().contains(program.as_os_str());
+        let begin = || start(&mut util::command(&program));
+        begin().unwrap().wait().await.unwrap();
+        assert!(!known());
+        let aside = dir.path().join("aside");
+        std::fs::rename(&program, &aside).unwrap();
+        for _ in 0..2 {
+            assert!(begin().unwrap_err().is::<NotInstalled>());
+            assert!(known() && !newly_missing(program.as_os_str()), "nothing more to say");
+        }
+        // Installed again: the next time it goes is news.
+        std::fs::rename(&aside, &program).unwrap();
+        begin().unwrap().wait().await.unwrap();
+        assert!(!known());
+        // A working folder that is gone isn't FFmpeg's absence.
+        let nowhere = start(util::command(&program).current_dir(dir.path().join("nowhere")));
+        assert!(!nowhere.unwrap_err().is::<NotInstalled>() && !known());
+    }
 
     #[test]
     fn the_unknown_chip_warning_names_the_option_that_is_missing() {
@@ -2238,6 +2338,17 @@ mod tests {
         let seven = "libplacebo AVOptions:\n   extra_opts        <dictionary> ..FV....... unlike shader_cache\n";
         assert!(!lists_option(seven, "shader_cache"));
         assert!(!lists_option("Unknown filter 'libplacebo'.\n", "shader_cache"));
+    }
+
+    #[test]
+    fn finds_the_mp4_muxers_options() {
+        // `-h muxer=mp4`, cut down: a muxer's options have their dash.
+        let nine = "mov/mp4/tgp/psp/tg2/ipod/ismv/f4v muxer AVOptions:\n  -movflags          <flags>      E.......... MOV muxer flags\n  \
+            -movie_timescale   <int>        E.......... set movie timescale (from 0 to INT_MAX) (default 0)\n";
+        assert!(lists_option(nine, "-movie_timescale"));
+        // FFmpeg 4.4's has none.
+        let four = "mp4 muxer AVOptions:\n  -movflags          <flags>      E.......... MOV muxer flags\n";
+        assert!(!lists_option(four, "-movie_timescale"));
     }
 
     #[test]

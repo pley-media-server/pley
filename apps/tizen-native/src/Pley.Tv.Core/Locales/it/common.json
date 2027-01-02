@@ -1,0 +1,24 @@
+{
+  "actions": {
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "retry": "Riprova"
+  },
+  "network": {
+    "nothingAnswers": "lì non risponde nulla",
+    "noAnswerInTime": "nessuna risposta in tempo",
+    "unknownAddress": "questo indirizzo è sconosciuto su questa rete",
+    "secureConnection": "la sua connessione sicura non è riuscita",
+    "cancelled": "annullato",
+    "anotherDevice": "a quell’indirizzo risponde un altro dispositivo",
+    "serverFailed": "il server non è riuscito a rispondere",
+    "connectionFailed": "la connessione al server non è riuscita"
+  },
+  "errors": {
+    "notPley": "non è un server Pley",
+    "unreadable": "impossibile leggere la risposta del server: è Pley, ed è aggiornato?",
+    "refused": "il server ha rifiutato (HTTP {{status}})",
+    "offlineTitle": "Impossibile raggiungere il tuo server",
+    "offlineBody": "{{reason}} Controlla che il server sia acceso e che questo dispositivo sia sulla sua rete."
+  }
+}

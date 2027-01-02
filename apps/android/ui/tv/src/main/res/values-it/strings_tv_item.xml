@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_item_play">Riproduci</string>
+    <string name="tv_item_resume">Riprendi</string>
+    <string name="tv_item_play_episode">Riproduci %1$s</string>
+    <string name="tv_item_resume_episode">Riprendi %1$s</string>
+    <string name="tv_item_unavailable">Non disponibile</string>
+    <string name="tv_item_from_start">Dall’inizio</string>
+    <string name="tv_item_mark_watched">Segna come visto</string>
+    <string name="tv_item_mark_unwatched">Segna come non visto</string>
+    <string name="tv_item_tracks">Audio e sottotitoli</string>
+    <string name="tv_item_add_to_playlist">Aggiungi a una playlist</string>
+    <string name="tv_item_trailer">Trailer</string>
+    <string name="tv_item_more">Altro</string>
+    <string name="tv_item_full_summary">Trama completa</string>
+
+    <string name="tv_item_directed_by">Regia di</string>
+    <string name="tv_item_credits_created_by">Creata da</string>
+    <string name="tv_item_starring">Con</string>
+    <string name="tv_item_extras">Extra</string>
+    <string name="tv_item_cast">Cast</string>
+    <string name="tv_item_guest_stars">Guest star</string>
+    <string name="tv_item_cast_and_crew">Cast e troupe</string>
+    <string name="tv_item_guest_stars_and_crew">Guest star e troupe</string>
+    <string name="tv_item_crew">Troupe</string>
+    <string name="tv_item_creator">Creazione</string>
+    <string name="tv_item_more_like_this">Titoli simili</string>
+    <string name="tv_item_episodes">Episodi</string>
+    <string name="tv_item_details">Dettagli</string>
+    <string name="tv_item_versions">Versioni</string>
+    <string name="tv_item_media_info">Info multimediali</string>
+    <string name="tv_item_media_info_hint">I flussi video, audio e sottotitoli di ogni file</string>
+    <string name="tv_item_media_info_open">Aperto</string>
+    <string name="tv_item_media_info_closed">Chiuso</string>
+    <string name="tv_item_no_episodes">Nessun episodio trovato.</string>
+    <string name="tv_item_close">Chiudi</string>
+    <string name="tv_item_back">Indietro</string>
+    <string name="tv_item_retry">Riprova</string>
+    <string name="tv_item_part_of">Fa parte di %1$s</string>
+
+    <string name="tv_item_created_by">Creazione</string>
+    <string name="tv_item_director">Regia</string>
+    <string name="tv_item_directors">Regia</string>
+    <string name="tv_item_writer">Sceneggiatura</string>
+    <string name="tv_item_writers">Sceneggiatura</string>
+    <plurals name="tv_item_and_more">
+        <item quantity="one">e %1$d in più</item>
+        <item quantity="many">e %1$d in più</item>
+        <item quantity="other">e %1$d in più</item>
+    </plurals>
+    <string name="tv_item_original_title">Titolo originale</string>
+    <string name="tv_item_released">Data di uscita</string>
+    <string name="tv_item_studio">Studio</string>
+    <string name="tv_item_network">Rete</string>
+    <string name="tv_item_plays">Riproduzioni</string>
+
+    <string name="tv_item_version">Versione</string>
+    <string name="tv_item_version_default">Predefinito</string>
+    <string name="tv_item_audio">Audio</string>
+    <string name="tv_item_audio_automatic">Automatica</string>
+    <string name="tv_item_audio_automatic_language">Automatica (%1$s)</string>
+    <string name="tv_item_subtitles">Sottotitoli</string>
+    <string name="tv_item_subtitles_off">Disattivati</string>
+    <string name="tv_item_your_rating">La tua valutazione</string>
+    <string name="tv_item_no_rating">Nessuna valutazione</string>
+    <plurals name="tv_item_stars">
+        <item quantity="one">%1$s stella</item>
+        <item quantity="many">%1$s di stelle</item>
+        <item quantity="other">%1$s stelle</item>
+    </plurals>
+    <string name="tv_item_action_play">Riproduci</string>
+    <string name="tv_item_action_resume">Riprendi</string>
+    <string name="tv_item_action_from_start">Riproduci dall’inizio</string>
+    <string name="tv_item_action_go_to_show">Vai alla serie</string>
+    <string name="tv_item_action_go_to_season">Vai alla stagione</string>
+    <string name="tv_item_action_open">Apri</string>
+
+    <string name="tv_item_failed">Impossibile caricare questo elemento</string>
+    <string name="tv_item_not_found">Elemento non trovato</string>
+    <string name="tv_item_not_found_body">Potrebbe essere stato rimosso, oppure questo profilo non può vederlo.</string>
+    <string name="tv_item_nothing_to_play">Niente da riprodurre: questo elemento non ha file multimediali.</string>
+
+    <string name="tv_person_acting">Recitazione</string>
+    <string name="tv_person_directing">Regia</string>
+    <string name="tv_person_creating">Creazione</string>
+    <string name="tv_person_writing">Sceneggiatura</string>
+    <string name="tv_person_producing">Produzione</string>
+    <string name="tv_person_in_libraries">%1$s nelle tue librerie</string>
+    <string name="tv_person_not_found">Persona non trovata</string>
+    <string name="tv_person_not_found_body">Nessuno nelle tue librerie corrisponde a questo link.</string>
+    <string name="tv_person_failed">Impossibile caricare questa persona</string>
+</resources>

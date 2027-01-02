@@ -1,7 +1,9 @@
 //! Library scanning.
 //!
-//! A single worker processes scan requests one library at a time. A scan walks
-//! the library folders, diffs the files against the database (size + mtime),
+//! A single worker processes scan requests, reading the files of one library
+//! at a time. The titles it found are looked up beside that, one library at a
+//! time too: the next library's files are read while the details of the last
+//! are fetched ([`Scanner::worker`]). A scan walks the library folders, diffs the files against the database (size + mtime),
 //! probes new/changed files through the transcoder with bounded concurrency,
 //! writes items in short transactions, removes vanished files (unless their
 //! drive is offline; a file renamed or moved keeps its row, and its new title
@@ -16,7 +18,7 @@
 //! edits wait for: whatever takes time (matching sidecar files, deciding
 //! what changed) is done before taking it, and only changes are written.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -27,6 +29,7 @@ use pley_transcoder_api::{MediaInfo, StreamKind};
 use serde::{Deserialize, Serialize};
 use sqlx::{Connection, SqliteConnection};
 use tokio::sync::mpsc;
+use tokio::task::JoinHandle;
 
 use super::nfo::{self, Nfo, NfoFields, NfoIds, NfoKind};
 use super::parse::{
@@ -47,7 +50,9 @@ use crate::transcoder::{Transcoder, TranscoderError};
 use crate::util::{Pace, normalize_key, now, path_str, sort_title};
 
 const PROBE_CONCURRENCY: usize = 6;
-const WRITE_BATCH: usize = 64;
+/// Files read saved per transaction: each transaction writes the same pages of
+/// the indexes again, and holds the writer for as long as it takes.
+const WRITE_BATCH: usize = 256;
 /// Rows changed per transaction when a scan applies what changed.
 const CHANGE_BATCH: usize = 500;
 /// How often, at most, a scan writing titles has the query planner's
@@ -259,6 +264,10 @@ struct Phases {
     /// Subtitles, local artwork and NFO files next to unchanged files.
     sidecars: Duration,
     metadata: Duration,
+    /// Waiting for another library's details to be fetched.
+    waited: Duration,
+    /// All of it.
+    all: Duration,
 }
 
 /// Whether a scan walked a folder with all it holds, its sidecar files
@@ -353,10 +362,61 @@ impl ScanFailures {
 /// Moves the requests in `rx` to `pending`, one for each library.
 fn take_requests(rx: &mut mpsc::UnboundedReceiver<ScanRequest>, pending: &mut Vec<ScanRequest>) {
     while let Ok(req) = rx.try_recv() {
-        match pending.iter_mut().find(|p| p.library_id == req.library_id) {
-            Some(existing) => existing.merge(req),
-            None => pending.push(req),
+        add_request(pending, req);
+    }
+}
+
+fn add_request(pending: &mut Vec<ScanRequest>, req: ScanRequest) {
+    match pending.iter_mut().find(|p| p.library_id == req.library_id) {
+        Some(existing) => existing.merge(req),
+        None => pending.push(req),
+    }
+}
+
+/// How a scan ended; `None`: there was nothing to scan.
+type Ended = anyhow::Result<Option<(Totals, Phases)>>;
+
+/// A scan done with its files, its titles' details still to fetch.
+struct Scanned {
+    lib: LibraryRow,
+    req: ScanRequest,
+    /// The library's first scan.
+    first: bool,
+    /// The kinds of title to look up; none when that wasn't asked for, or no
+    /// source is on.
+    sources: Vec<LibraryKind>,
+    totals: Totals,
+    phases: Phases,
+    /// The files probed, of those to probe.
+    processed: u64,
+    total: u64,
+    started: Instant,
+    /// When its files were done.
+    found: Instant,
+}
+
+/// What came of the first half of a scan ([`Scanner::read`]).
+enum Read {
+    Found(Box<Scanned>),
+    Ended(Ended),
+}
+
+/// A half of a scan under way, in a task of its own.
+struct Running<T> {
+    library: i64,
+    first: bool,
+    task: JoinHandle<T>,
+}
+
+/// What `running` came to, and its library, once it ends: never, when there
+/// is none. One that panicked failed, so that its library is let go of.
+async fn ended<T>(running: &mut Option<Running<T>>) -> (i64, anyhow::Result<T>) {
+    match running {
+        Some(running) => {
+            let result = (&mut running.task).await;
+            (running.library, result.map_err(|err| anyhow::anyhow!("the scan broke off: {err}")))
         }
+        None => std::future::pending().await,
     }
 }
 
@@ -490,6 +550,23 @@ impl Scanner {
         self.request(ScanRequest::new(library_id, false, false, true, false), false);
     }
 
+    /// Scans the libraries whose details the server stopped before it
+    /// fetched: their turn hadn't come, or wasn't over. Their files too, for
+    /// what changed since: it would wait until all those details came. Only
+    /// titles that have none are looked up.
+    async fn resume(&self) -> sqlx::Result<()> {
+        let waiting: Vec<i64> = sqlx::query_scalar(
+            "SELECT id FROM libraries WHERE details_pending = 1 AND kind <> 'recordings'
+             ORDER BY position, name COLLATE NOCASE, id",
+        )
+        .fetch_all(&self.db.read)
+        .await?;
+        for library in waiting {
+            self.enqueue(library, false);
+        }
+        Ok(())
+    }
+
     /// Queues `req`; `first` when it's the library's first scan.
     fn request(&self, req: ScanRequest, first: bool) {
         let library_id = req.library_id;
@@ -542,97 +619,165 @@ impl Scanner {
         self.status.lock().get(&library_id).cloned()
     }
 
+    /// Runs the scans asked for: one reads files while another, done with
+    /// its own, fetches details, which wait for the metadata sources rather
+    /// than for the drives. A library is only ever in one of them, and what
+    /// is asked for it meanwhile waits until it's through both.
     async fn worker(self: Arc<Self>, mut rx: mpsc::UnboundedReceiver<ScanRequest>) {
         let mut pending: Vec<ScanRequest> = Vec::new();
+        // Scans done with their files, whose details wait for another's.
+        let mut found: VecDeque<Scanned> = VecDeque::new();
+        let mut reading: Option<Running<Read>> = None;
+        let mut fetching: Option<Running<Ended>> = None;
         // A new library's files and metadata go before other library work,
         // and so do other first scans queued behind it: released between
         // two, the seek previews of the first would start beside the next.
         // A later scan, with no first scan to come, lets it go.
         let mut hold = None;
+        if let Err(err) = self.resume().await {
+            tracing::warn!("details left to fetch weren't looked for: {err}");
+        }
         loop {
-            // One queued while the last ran keeps the hold; only an empty
-            // queue lets library work go.
-            if pending.is_empty()
-                && let Ok(req) = rx.try_recv()
-            {
-                pending.push(req);
-            }
-            if pending.is_empty() {
-                hold = None;
-                match rx.recv().await {
-                    Some(req) => pending.push(req),
-                    None => break,
-                }
-            }
             take_requests(&mut rx, &mut pending);
-            let req = pending.remove(0);
-            if req.files && self.first_scan(req.library_id).await {
-                hold.get_or_insert_with(|| self.hold.take());
-            } else if hold.is_some() && !self.first_pending(&pending).await {
-                // Only a library's first scan holds library work back: a
-                // later one, with none to come, lets it go.
+            if fetching.is_none()
+                && let Some(scanned) = found.pop_front()
+            {
+                let (library, first) = (scanned.lib.id, scanned.first);
+                if first {
+                    hold.get_or_insert_with(|| self.hold.take());
+                }
+                let scanner = self.clone();
+                let task = tokio::spawn(async move { scanner.finish(scanned).await });
+                fetching = Some(Running { library, first, task });
+            }
+            if reading.is_none() {
+                let busy = |library: i64| {
+                    found.iter().any(|s| s.lib.id == library) || fetching.as_ref().is_some_and(|f| f.library == library)
+                };
+                if let Some(next) = pending.iter().position(|req| !busy(req.library_id)) {
+                    let req = pending.remove(next);
+                    let library = req.library_id;
+                    let first = req.files && self.first_scan(library).await;
+                    if first {
+                        hold.get_or_insert_with(|| self.hold.take());
+                    }
+                    let scanner = self.clone();
+                    let task = tokio::spawn(async move { scanner.read(req, first).await });
+                    reading = Some(Running { library, first, task });
+                }
+            }
+            // Only a library's first scan holds library work back: with none
+            // under way or to come, it goes on. So it does while first scans
+            // wait behind the details of a library that isn't new: a refresh
+            // of all its titles takes hours.
+            if hold.is_some()
+                && !reading.as_ref().is_some_and(|r| r.first)
+                && !fetching.as_ref().is_some_and(|f| f.first)
+                && (fetching.is_some() || !self.first_pending(&pending).await)
+            {
                 hold = None;
             }
-            let started = Instant::now();
-            let result = self.scan(&req).await;
-            let scanned = matches!(result, Ok(Some(_)));
-            // A request that scanned nothing, or only where paths changed,
-            // says nothing of a library whose scans of all of it fail: it
-            // waits on.
-            let in_part = matches!(&result, Ok(Some((_, phases))) if phases.changed.is_some());
-            if (scanned && !in_part) || result.is_err() {
-                let error = result.as_ref().err().map(|err| format!("{err:#}"));
-                self.failures.lock().record(req.library_id, error, now());
-            }
-            match result {
-                Ok(Some((t, p))) => tracing::info!(
-                    "library {} scanned{} in {}: {} added, {} updated ({} moved), {} removed ({} folders, {} media files; \
-                     walk {}, diff {}, probe {}, write {}, sidecars {}, metadata {})",
-                    req.library_id,
-                    p.changed.map(|n| format!(" where {n} folders changed")).unwrap_or_default(),
-                    took(started.elapsed()),
-                    t.added,
-                    t.updated,
-                    t.moved,
-                    t.removed,
-                    p.folders,
-                    p.files,
-                    took(p.walk),
-                    took(p.diff),
-                    took(p.probe),
-                    took(p.write),
-                    took(p.sidecars),
-                    took(p.metadata)
-                ),
-                Ok(None) => {}
-                Err(err) => tracing::error!("scan of library {} failed: {err:#}", req.library_id),
-            }
-            // Asked for again while it was scanned: its next scan is queued.
-            let again = {
-                let mut status = self.status.lock();
-                let mut first_done = self.first_done.lock();
-                take_requests(&mut rx, &mut pending);
-                let again = pending.iter().any(|p| p.library_id == req.library_id);
-                if let Some(done) = status.remove(&req.library_id) {
-                    if again {
-                        let mut next = ScanStatus::queued(req.library_id, done.library_name.clone());
-                        next.first = done.first && !scanned;
-                        status.insert(req.library_id, next);
-                    }
-                    if done.first && scanned {
-                        first_done.retain(|s| s.library_id != req.library_id);
-                        first_done.push(ScanStatus { phase: ScanPhase::Done, left_secs: None, ..done });
+            tokio::select! {
+                req = rx.recv() => match req {
+                    Some(req) => add_request(&mut pending, req),
+                    None => break,
+                },
+                (library, read) = ended(&mut reading) => {
+                    reading = None;
+                    match read {
+                        Ok(Read::Found(scanned)) => found.push_back(*scanned),
+                        Ok(Read::Ended(result)) => self.ended(library, result, &mut rx, &mut pending),
+                        Err(err) => self.ended(library, Err(err), &mut rx, &mut pending),
                     }
                 }
-                if !status.values().any(|s| s.first) {
-                    first_done.clear();
+                (library, result) = ended(&mut fetching) => {
+                    fetching = None;
+                    self.ended(library, result.and_then(|result| result), &mut rx, &mut pending);
                 }
-                again
-            };
-            self.tell(req.library_id, ScanPhase::Done);
-            if again {
-                self.tell(req.library_id, ScanPhase::Queued);
             }
+        }
+    }
+
+    /// The first half of a scan: the library's files. One that looks up no
+    /// titles then ends at once, rather than wait for another's details.
+    async fn read(&self, req: ScanRequest, first: bool) -> Read {
+        match self.find(&req, first).await {
+            Ok(Some(scanned)) if scanned.sources.is_empty() => Read::Ended(self.finish(scanned).await),
+            Ok(Some(scanned)) => {
+                self.set_status(&scanned.lib, ScanPhase::Metadata, 0, 0);
+                Read::Found(Box::new(scanned))
+            }
+            Ok(None) => Read::Ended(Ok(None)),
+            Err(err) => Read::Ended(Err(err)),
+        }
+    }
+
+    /// A scan of `library` is over: logs it, and lets its status go, or
+    /// leaves it to the next scan of the library when one was asked for.
+    fn ended(
+        &self,
+        library: i64,
+        result: Ended,
+        rx: &mut mpsc::UnboundedReceiver<ScanRequest>,
+        pending: &mut Vec<ScanRequest>,
+    ) {
+        let scanned = matches!(result, Ok(Some(_)));
+        // A request that scanned nothing, or only where paths changed,
+        // says nothing of a library whose scans of all of it fail: it
+        // waits on.
+        let in_part = matches!(&result, Ok(Some((_, phases))) if phases.changed.is_some());
+        if (scanned && !in_part) || result.is_err() {
+            let error = result.as_ref().err().map(|err| format!("{err:#}"));
+            self.failures.lock().record(library, error, now());
+        }
+        match result {
+            Ok(Some((t, p))) => tracing::info!(
+                "library {library} scanned{} in {}: {} added, {} updated ({} moved), {} removed ({} folders, {} media files; \
+                 walk {}, diff {}, probe {}, write {}, sidecars {}, metadata {}, waited {})",
+                p.changed.map(|n| format!(" where {n} folders changed")).unwrap_or_default(),
+                took(p.all),
+                t.added,
+                t.updated,
+                t.moved,
+                t.removed,
+                p.folders,
+                p.files,
+                took(p.walk),
+                took(p.diff),
+                took(p.probe),
+                took(p.write),
+                took(p.sidecars),
+                took(p.metadata),
+                took(p.waited)
+            ),
+            Ok(None) => {}
+            Err(err) => tracing::error!("scan of library {library} failed: {err:#}"),
+        }
+        // Asked for again while it was scanned: its next scan is queued.
+        let again = {
+            let mut status = self.status.lock();
+            let mut first_done = self.first_done.lock();
+            take_requests(rx, pending);
+            let again = pending.iter().any(|p| p.library_id == library);
+            if let Some(done) = status.remove(&library) {
+                if again {
+                    let mut next = ScanStatus::queued(library, done.library_name.clone());
+                    next.first = done.first && !scanned;
+                    status.insert(library, next);
+                }
+                if done.first && scanned {
+                    first_done.retain(|s| s.library_id != library);
+                    first_done.push(ScanStatus { phase: ScanPhase::Done, left_secs: None, ..done });
+                }
+            }
+            if !status.values().any(|s| s.first) {
+                first_done.clear();
+            }
+            again
+        };
+        self.tell(library, ScanPhase::Done);
+        if again {
+            self.tell(library, ScanPhase::Queued);
         }
     }
 
@@ -670,8 +815,11 @@ impl Scanner {
         self.events.send(ServerEvent::ScanProgress { library_id: lib.id, phase, processed, total });
     }
 
-    async fn scan(&self, req: &ScanRequest) -> anyhow::Result<Option<(Totals, Phases)>> {
-        let &ScanRequest { library_id, force, refetch, .. } = req;
+    /// Scans a library's files, as `req` asks; the titles they make are
+    /// looked up by [`Self::finish`]. `None`: there was nothing to scan.
+    async fn find(&self, req: &ScanRequest, first: bool) -> anyhow::Result<Option<Scanned>> {
+        let started = Instant::now();
+        let &ScanRequest { library_id, force, .. } = req;
         let Some(lib) = get_library(&self.db, library_id).await? else {
             return Ok(None);
         };
@@ -708,12 +856,19 @@ impl Scanner {
             return Ok(None);
         }
         self.events.send(ServerEvent::ScanStarted { library_id });
+        // A scan of files says so itself, as it ends.
+        if !req.files && req.metadata && !req.refetch {
+            sqlx::query("UPDATE libraries SET details_pending = 1 WHERE id = ? AND details_pending = 0")
+                .bind(library_id)
+                .execute(&self.db.write)
+                .await?;
+        }
         let nothing = || (Totals::default(), Phases { changed: Some(0), ..Default::default() }, 0, 0);
-        let (totals, mut phases, processed, total) = match scope {
+        let (totals, phases, processed, total) = match scope {
             _ if idle => nothing(),
             // All of the library, where the part that changed isn't enough.
             mut scope if req.files => loop {
-                if let Some(scanned) = self.scan_files(&lib, force, scope.take(), req.meanwhile).await? {
+                if let Some(scanned) = self.scan_files(&lib, force, scope.take(), req.meanwhile, req.metadata).await? {
                     break scanned;
                 }
                 if req.meanwhile {
@@ -724,13 +879,31 @@ impl Scanner {
             },
             _ => (Totals::default(), Phases::default(), 0, 0),
         };
+        let mut sources = if lib.is_mixed() { vec![LibraryKind::Movies, LibraryKind::Shows] } else { vec![lib.kind()] };
+        sources.retain(|&kind| req.metadata && self.metadata.enabled_for(kind));
+        let req = req.clone();
+        let found = Instant::now();
+        Ok(Some(Scanned { lib, req, first, sources, totals, phases, processed, total, started, found }))
+    }
+
+    /// The second half of a scan: fetches the details of the titles its
+    /// files made, and settles what those tell.
+    async fn finish(&self, scanned: Scanned) -> Ended {
+        let Scanned { lib, req, sources, totals, mut phases, processed, total, started, found, .. } = scanned;
+        let &ScanRequest { library_id, refetch, .. } = &req;
+        phases.waited = found.elapsed();
         // Whether the whole library was walked: as asked, or because the
         // part that changed wasn't enough.
         let whole = phases.changed.is_none();
 
+        // How fast details come is measured from now, not from when they
+        // began to wait for another library's.
+        if let Some(status) = self.status.lock().get_mut(&library_id) {
+            status.pace = None;
+        }
+
         let mut phase = Instant::now();
-        let kinds = if lib.is_mixed() { vec![LibraryKind::Movies, LibraryKind::Shows] } else { vec![lib.kind()] };
-        for kind in kinds.into_iter().filter(|&k| req.metadata && self.metadata.enabled_for(k)) {
+        for kind in sources {
             self.set_status(&lib, ScanPhase::Metadata, 0, 0);
             let progress = |done: u64, total: u64| self.set_status(&lib, ScanPhase::Metadata, done, total);
             // Titles found nothing for are looked up again as the whole
@@ -759,6 +932,20 @@ impl Scanner {
             Ok(_) => {}
             Err(err) => tracing::warn!("giving titles of library {library_id} their watch state back failed: {err}"),
         }
+        // Nothing of it is left for a restart to fetch ([`Self::resume`]),
+        // unless this was a scan of files only, or the server is stopping:
+        // the database refuses reads from then on, and the titles' details
+        // with them.
+        if req.metadata
+            && !self.db.read.is_closed()
+            && let Err(err) =
+                sqlx::query("UPDATE libraries SET details_pending = 0 WHERE id = ? AND details_pending = 1")
+                    .bind(library_id)
+                    .execute(&self.db.write)
+                    .await
+        {
+            tracing::warn!("library {library_id}: its details are fetched again after a restart: {err}");
+        }
         if totals.removed > 0 || totals.moved > 0 {
             self.metadata.prune_people().await;
         }
@@ -786,6 +973,7 @@ impl Scanner {
         phase = Instant::now();
         self.db.optimize().await;
         phases.write += phase.elapsed();
+        phases.all = started.elapsed();
         Ok(Some((totals, phases)))
     }
 
@@ -795,13 +983,15 @@ impl Scanner {
     /// phases' times, and the files probed of those to probe; `None`, with
     /// nothing written, when that part isn't enough: a file may have moved
     /// to or from the rest of the library ([`Scope::missed`],
-    /// [`half_a_move`]), or may yet, `meanwhile`.
+    /// [`half_a_move`]), or may yet, `meanwhile`. With `details`, those of
+    /// the titles come next: kept, for a server that stops before they do.
     async fn scan_files(
         &self,
         lib: &LibraryRow,
         force: bool,
         scope: Option<Scope>,
         meanwhile: bool,
+        details: bool,
     ) -> anyhow::Result<Option<(Totals, Phases, u64, u64)>> {
         let library_id = lib.id;
         let kind = lib.kind();
@@ -1194,8 +1384,8 @@ impl Scanner {
         let mut totals = Totals { removed: removed.len() as u64, ..Default::default() };
         let total = to_process.len() as u64;
         self.set_status(lib, ScanPhase::Probing, 0, total);
-        // Probes and writes take turns: the time spent writing is taken out
-        // of the probing time.
+        // Probes go on during the writes: the probing time is what they take
+        // beyond those.
         phase = Instant::now();
         let mut writing = Duration::ZERO;
         // (Not for `.strm` files, which a scan doesn't probe, nor for files
@@ -1276,27 +1466,42 @@ impl Scanner {
             }))
             .buffer_unordered(PROBE_CONCURRENCY);
 
-            while let Some(result) = results.next().await {
-                batch.push(result);
-                processed += 1;
-                if batch.len() >= WRITE_BATCH || last_flush.elapsed() > Duration::from_millis(750) {
-                    let flushing = Instant::now();
-                    self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
-                    if last_statistics.elapsed() > STATISTICS_EVERY {
-                        self.db.optimize().await;
-                        last_statistics = Instant::now();
+            // The next files are read while those read are written: at most
+            // another batch waits for the database.
+            let (read, mut to_write) = mpsc::channel(WRITE_BATCH);
+            let reading = async move {
+                while let Some(result) = results.next().await {
+                    if read.send(result).await.is_err() {
+                        break;
                     }
-                    writing += flushing.elapsed();
-                    last_flush = Instant::now();
                 }
-                if last_emit.elapsed() > Duration::from_millis(400) {
-                    self.set_status(lib, ScanPhase::Probing, processed, total);
-                    last_emit = Instant::now();
+                anyhow::Ok(())
+            };
+            let writes = async {
+                while let Some(result) = to_write.recv().await {
+                    batch.push(result);
+                    processed += 1;
+                    if batch.len() >= WRITE_BATCH || last_flush.elapsed() > Duration::from_millis(750) {
+                        let flushing = Instant::now();
+                        self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
+                        if last_statistics.elapsed() > STATISTICS_EVERY {
+                            self.db.optimize().await;
+                            last_statistics = Instant::now();
+                        }
+                        writing += flushing.elapsed();
+                        last_flush = Instant::now();
+                    }
+                    if last_emit.elapsed() > Duration::from_millis(400) {
+                        self.set_status(lib, ScanPhase::Probing, processed, total);
+                        last_emit = Instant::now();
+                    }
                 }
-            }
-            let flushing = Instant::now();
-            self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
-            writing += flushing.elapsed();
+                let flushing = Instant::now();
+                self.flush(&mut writer, &mut batch, &existing_by_path, &mut totals, moves).await?;
+                writing += flushing.elapsed();
+                anyhow::Ok(())
+            };
+            tokio::try_join!(reading, writes)?;
         }
         self.set_status(lib, ScanPhase::Probing, processed, total);
         phases.probe = phase.elapsed().saturating_sub(writing);
@@ -1455,10 +1660,13 @@ impl Scanner {
         // The periodic scan, of the whole library, is due on time however
         // often parts of it change.
         sqlx::query(
-            "UPDATE libraries SET scanned_at = ?1, walked_at = CASE WHEN ?2 THEN ?1 ELSE walked_at END WHERE id = ?3",
+            "UPDATE libraries SET scanned_at = ?1, walked_at = CASE WHEN ?2 THEN ?1 ELSE walked_at END,
+                    details_pending = details_pending OR ?3
+             WHERE id = ?4",
         )
         .bind(now())
         .bind(scope.is_none())
+        .bind(details)
         .bind(library_id)
         .execute(&mut *tx)
         .await?;
@@ -1586,7 +1794,7 @@ impl Scanner {
                 }
                 (None, None) => None,
             };
-            let written = writer.write(&mut tx, &file, outcome).await;
+            let written = writer.write(&mut tx, &file, outcome, is_new).await;
             if written.is_ok() && (file.hinted.is_some() || !is_new) {
                 sqlx::query(
                     "UPDATE media_files SET hinted = ?1 WHERE library_id = ?2 AND path = ?3 AND hinted IS NOT ?1",
@@ -1773,13 +1981,15 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// Writes `file` and the item it is in, whose id it gives (none for
-    /// bonus material whose movie or show isn't in the library yet).
+    /// Writes `file`, new to the library or not, and the item it is in, whose
+    /// id it gives (none for bonus material whose movie or show isn't in the
+    /// library yet).
     async fn write(
         &mut self,
         conn: &mut SqliteConnection,
         file: &FoundFile,
         outcome: ProbeOutcome,
+        is_new: bool,
     ) -> anyhow::Result<Option<i64>> {
         let (info, probed, link, as_it_is) = match outcome {
             ProbeOutcome::Ok(info) => (Some(*info), true, None, None),
@@ -1822,7 +2032,13 @@ impl<'a> Writer<'a> {
                 Some(key) => {
                     upsert_link(conn, self.library_id, item_id, file, key.as_deref(), &subs, self.force).await?
                 }
-                None => upsert_file(conn, self.library_id, item_id, file, info.as_ref(), &subs, probed).await?,
+                None => {
+                    // Only a file there before has markers, of a cut it may no longer be.
+                    if !is_new {
+                        forget_other_cut(conn, self.library_id, file, info.as_ref()).await?;
+                    }
+                    upsert_file(conn, self.library_id, item_id, file, info.as_ref(), &subs, probed).await?
+                }
             }
             return Ok(Some(item_id));
         };
@@ -1837,7 +2053,10 @@ impl<'a> Writer<'a> {
             Some(key) => {
                 upsert_link(&mut both, self.library_id, item_id, file, key.as_deref(), &subs, self.force).await?
             }
-            None => upsert_file(&mut both, self.library_id, item_id, file, info.as_ref(), &subs, probed).await?,
+            None => {
+                forget_other_cut(&mut both, self.library_id, file, info.as_ref()).await?;
+                upsert_file(&mut both, self.library_id, item_id, file, info.as_ref(), &subs, probed).await?
+            }
         }
         both.commit().await?;
         self.relinked.insert(id);
@@ -2349,6 +2568,18 @@ async fn upsert_item(conn: &mut SqliteConnection, library_id: i64, item: &NewIte
     .await
 }
 
+/// See [`crate::markers::forget_other_cut`].
+async fn forget_other_cut(
+    conn: &mut SqliteConnection,
+    library_id: i64,
+    file: &FoundFile,
+    info: Option<&MediaInfo>,
+) -> sqlx::Result<()> {
+    let duration_ms = info.and_then(|i| i.duration_ms);
+    crate::markers::forget_other_cut(conn, library_id, &path_str(&file.path), (file.size, file.mtime), duration_ms)
+        .await
+}
+
 async fn upsert_file(
     conn: &mut SqliteConnection,
     library_id: i64,
@@ -2363,8 +2594,6 @@ async fn upsert_file(
     let container = info
         .and_then(|i| i.container.clone())
         .or_else(|| file.path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()));
-    let (path, duration_ms) = (path_str(&file.path), info.and_then(|i| i.duration_ms));
-    crate::markers::forget_other_cut(conn, library_id, &path, (file.size, file.mtime), duration_ms).await?;
     let now = now();
     sqlx::query(
         "INSERT INTO media_files (id, item_id, library_id, path, size, mtime, container, duration_ms, bitrate, width,
@@ -2384,11 +2613,11 @@ async fn upsert_file(
     )
     .bind(item_id)
     .bind(library_id)
-    .bind(path)
+    .bind(path_str(&file.path))
     .bind(file.size)
     .bind(file.mtime)
     .bind(container)
-    .bind(duration_ms)
+    .bind(info.and_then(|i| i.duration_ms))
     .bind(info.and_then(|i| i.bitrate))
     .bind(video.and_then(|v| v.width))
     .bind(video.and_then(|v| v.height))
@@ -2775,6 +3004,12 @@ const ORPHANS: &str =
     "SELECT id FROM items WHERE library_id = ? AND kind IN ('movie', 'episode', 'track', 'part', 'extra')
      AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = items.id)";
 
+/// What an item holds but for bonus material, through the index of parents:
+/// statistics from before the library had seasons or albums (of movies alone,
+/// which have no parent) have SQLite go through every item for each of them.
+const CHILDREN: &str =
+    "SELECT 1 FROM items c INDEXED BY items_parent WHERE c.parent_id = items.id AND c.kind != 'extra'";
+
 /// Removes the items left without files: titles, then the containers left
 /// empty. What people watched of the movies and episodes that go is kept a
 /// while ([`super::gone`]). A container whose titles were all renamed or
@@ -2806,7 +3041,7 @@ async fn cleanup_orphans(
             let Some(into) = into else { continue };
             let left: bool = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
                 "SELECT EXISTS (SELECT 1 FROM items WHERE id = ? AND kind IN {kinds}
-                     AND NOT EXISTS (SELECT 1 FROM items c WHERE c.parent_id = items.id AND c.kind != 'extra'))
+                     AND NOT EXISTS ({CHILDREN}))
                     AND EXISTS (SELECT 1 FROM items WHERE id = ?)"
             )))
             .bind(from)
@@ -2829,7 +3064,7 @@ async fn cleanup_orphans(
         }
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "DELETE FROM items WHERE library_id = ? AND kind IN {kinds}
-             AND NOT EXISTS (SELECT 1 FROM items c WHERE c.parent_id = items.id AND c.kind != 'extra')"
+             AND NOT EXISTS ({CHILDREN})"
         )))
         .bind(library_id)
         .execute(&mut *conn)
@@ -2839,16 +3074,18 @@ async fn cleanup_orphans(
 }
 
 async fn update_counts(conn: &mut SqliteConnection, library_id: i64) -> sqlx::Result<()> {
-    // `+kind`: children are counted through the parent indexes. Before the
-    // first `PRAGMA optimize` SQLite would otherwise go through every episode
-    // of the library for each show (seconds of holding the writer).
+    // `+kind` and `INDEXED BY`: children are counted through the parent
+    // indexes. Before the first `PRAGMA optimize`, or with the statistics of
+    // a library of movies alone, SQLite would otherwise go through every
+    // episode of the library for each show (seconds of holding the writer).
     // Only counts that changed are written: every write to an item makes
     // apps fetch the library's listings again (see `listing_versions`).
     let statements = [
         "UPDATE items SET leaf_count = c.leaves, child_count = c.children
          FROM (SELECT p.id,
                  (SELECT COUNT(*) FROM items e WHERE e.grandparent_id = p.id AND +e.kind = 'episode') AS leaves,
-                 (SELECT COUNT(*) FROM items s WHERE s.parent_id = p.id AND +s.kind = 'season') AS children
+                 (SELECT COUNT(*) FROM items s INDEXED BY items_parent
+                  WHERE s.parent_id = p.id AND +s.kind = 'season') AS children
                FROM items p WHERE p.library_id = ? AND p.kind = 'show') AS c
          WHERE items.id = c.id AND (items.leaf_count IS NOT c.leaves OR items.child_count IS NOT c.children)",
         "UPDATE items SET leaf_count = c.leaves
@@ -2864,7 +3101,7 @@ async fn update_counts(conn: &mut SqliteConnection, library_id: i64) -> sqlx::Re
         "UPDATE items SET leaf_count = c.leaves, duration_ms = c.duration
          FROM (SELECT p.id,
                  (SELECT COUNT(*) FROM items t WHERE t.parent_id = p.id) AS leaves,
-                 (SELECT SUM(t.duration_ms) FROM items t WHERE t.parent_id = p.id) AS duration
+                 (SELECT SUM(t.duration_ms) FROM items t INDEXED BY items_parent WHERE t.parent_id = p.id) AS duration
                FROM items p WHERE p.library_id = ? AND p.kind IN ('album', 'audiobook')) AS c
          WHERE items.id = c.id AND (items.leaf_count IS NOT c.leaves OR items.duration_ms IS NOT c.duration)",
     ];

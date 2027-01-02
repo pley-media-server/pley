@@ -32,7 +32,7 @@ describe("a title logo's rules", () => {
 type Done = (objectUrl: string | null) => void;
 
 /** TitleLogo in a UI whose pictures load when the test says: `ready` ones are in memory already. */
-function show(item: Partial<ItemSummary>, opts: { ready?: string[]; dark?: boolean } = {}) {
+function show(item: Partial<ItemSummary>, opts: { ready?: string[]; dark?: boolean; onSwap?: () => void } = {}) {
   const asked: { url: string; done: Done }[] = [];
   const ui = {
     api: { url: (p: string) => p },
@@ -54,7 +54,7 @@ function show(item: Partial<ItemSummary>, opts: { ready?: string[]; dark?: boole
     act(() =>
       render(
         <UiContext.Provider value={ui}>
-          <TitleLogo item={it} title="The Lantern House" textClass="t-hero" box={{ w: 464, h: 72 }} dark={opts.dark ?? true} />
+          <TitleLogo item={it} title="The Lantern House" textClass="t-hero" box={{ w: 464, h: 72 }} dark={opts.dark ?? true} onSwap={opts.onSwap} />
         </UiContext.Provider>,
         root,
       ),
@@ -121,6 +121,19 @@ describe("a title's logo", () => {
     });
     expect(logo(root)).not.toBeNull();
     expect(text(root)?.classList.contains("title-logo-out")).toBe(true);
+  });
+
+  it("says when the name and the logo swap, for the page to be measured again", async () => {
+    const onSwap = vi.fn();
+    const { asked } = show({ logo_url: "/api/items/5/images/logo?v=2", logo_aspect: 3 }, { onSwap });
+    onSwap.mockClear();
+    act(() => void vi.advanceTimersByTime(400));
+    expect(onSwap).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      asked[0]!.done(null);
+      await Promise.resolve();
+    });
+    expect(onSwap).toHaveBeenCalledTimes(2);
   });
 
   it("draws one in memory at once", () => {

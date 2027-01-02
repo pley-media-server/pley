@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
-import { Download, Ellipsis, FastForward, FolderPlus, ListPlus, RefreshCw } from "lucide-react";
+import { useNavigate } from "react-router";
+import { Download, Ellipsis, FastForward, FolderPlus, ListPlus, Plus, RefreshCw } from "lucide-react";
 import { api, errorMessage } from "@/api/client";
 import { useRefreshItem, useSettings } from "@/api/hooks";
 import { collectable } from "@/api/lists";
@@ -15,15 +16,16 @@ import { downloadName, fileUrl, saveFile } from "@/lib/download";
 import { formatBytes } from "@/lib/format";
 import { appShell } from "@/lib/shell";
 import { EditDialogs, editActions, type EditDialog } from "./EditMenu";
+import { useMoreSeasonsUrl } from "./ItemRequest";
 
 /** Kinds whose intro and credits can be detected. */
 const ANALYZABLE = new Set(["movie", "show", "season", "episode"]);
 
 /**
  * The "More" menu of an item page: downloading the file, playlists and
- * collections, then (for administrators) editing and maintenance, each
- * with its name. `file` is the version the page plays (the first if not
- * given).
+ * collections, requesting the seasons a show lacks, then (for
+ * administrators) editing and maintenance, each with its name. `file` is
+ * the version the page plays (the first if not given).
  */
 export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; file?: MediaFile }) {
   const { t } = useTranslation(["item", "common"]);
@@ -33,6 +35,8 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
   const refresh = useRefreshItem();
   const analyze = useMutation({ mutationFn: (id: number) => api.post<void>(`/api/items/${id}/analyze`) });
   const [dialog, setDialog] = useState<EditDialog | null>(null);
+  const navigate = useNavigate();
+  const moreSeasons = useMoreSeasonsUrl(item);
 
   const admin = user.is_admin;
   const settings = useSettings(admin);
@@ -43,7 +47,7 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
   const canAnalyze = admin && ANALYZABLE.has(item.kind);
   // The Android app's web view keeps no files (the app downloads on its own).
   const download = file && appShell() !== "android" ? file : null;
-  if (!playlists && !admin && !download) return null;
+  if (!playlists && !admin && !download && !moreSeasons) return null;
 
   const findMarkers = () => {
     const scope = item.kind === "episode" ? "season" : item.kind === "show" ? "show" : "item";
@@ -57,6 +61,7 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
     <>
       <Menu
         // Opens leftwards: the button sits at the end of the row (near the edge on phones).
+        className="w-max max-w-72"
         trigger={({ open, toggle }) => (
           <IconButton
             label={t("actions.more")}
@@ -90,7 +95,12 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
                 {t("actions.addToCollection")}
               </MenuItem>
             ) : null}
-            {edits.length && (download || playlists) ? <MenuSeparator /> : null}
+            {moreSeasons ? (
+              <MenuItem icon={<Plus />} onClick={() => (close(), void navigate(moreSeasons))}>
+                {t("request.moreSeasons")}
+              </MenuItem>
+            ) : null}
+            {edits.length && (download || playlists || moreSeasons) ? <MenuSeparator /> : null}
             {edits.map((edit) => (
               <MenuItem key={edit.dialog} icon={edit.icon} onClick={() => (close(), setDialog(edit.dialog))}>
                 {edit.label}

@@ -1,0 +1,173 @@
+{
+  "tabs": {
+    "recommended": "Consigliati",
+    "library": "Libreria",
+    "mixed": "Titoli",
+    "collections": "Collezioni"
+  },
+  "sorts": {
+    "title": "Titolo",
+    "year": "Anno",
+    "added": "Data di aggiunta",
+    "rating": "Valutazione",
+    "userRating": "La tua valutazione",
+    "release": "Data di uscita",
+    "duration": "Durata",
+    "lastPlayed": "Ultima riproduzione",
+    "bitrate": "Bitrate"
+  },
+  "panel": {
+    "sortBy": "Ordina per",
+    "order": "Ordine",
+    "ascending": "Crescente",
+    "descending": "Decrescente",
+    "filter": "Filtri",
+    "show": "Mostra",
+    "all": "Tutto",
+    "unwatched": "Non visto",
+    "watched": "Visto",
+    "genre": "Genere",
+    "allGenres": "Tutti i generi",
+    "year": "Anno",
+    "allYears": "Tutti gli anni",
+    "resolution": "Risoluzione",
+    "allResolutions": "Tutte le risoluzioni",
+    "dynamicRange": "Gamma dinamica",
+    "allDynamicRanges": "Tutte le gamme dinamiche",
+    "clearFilters": "Cancella filtri",
+    "saveAs": "Salva come…",
+    "unchosen": {
+      "genre": "Tutti",
+      "year": "Tutti",
+      "resolution": "Tutte",
+      "dynamicRange": "Tutte"
+    },
+    "category": "Categoria",
+    "allCategories": "Tutte le categorie"
+  },
+  "anyHdr": "Qualsiasi HDR",
+  "bitrateUnknown": "Bitrate sconosciuto",
+  "jump": "Vai a una lettera: {{letter}}",
+  "count": {
+    "movies_one": "{{count, number}} film",
+    "movies_many": "{{count, number}} di film",
+    "movies_other": "{{count, number}} film",
+    "shows_one": "{{count, number}} serie",
+    "shows_many": "{{count, number}} di serie",
+    "shows_other": "{{count, number}} serie",
+    "titles_one": "{{count, number}} titolo",
+    "titles_many": "{{count, number}} di titoli",
+    "titles_other": "{{count, number}} titoli",
+    "artists_one": "{{count, number}} artista",
+    "artists_many": "{{count, number}} di artisti",
+    "artists_other": "{{count, number}} artisti",
+    "items_one": "{{count, number}} elemento",
+    "items_many": "{{count, number}} di elementi",
+    "items_other": "{{count, number}} elementi",
+    "collections_one": "{{count, number}} collezione",
+    "collections_many": "{{count, number}} di collezioni",
+    "collections_other": "{{count, number}} collezioni"
+  },
+  "countOf": {
+    "movies_one": "{{shown, number}} su {{count, number}} film",
+    "movies_many": "{{shown, number}} su {{count, number}} di film",
+    "movies_other": "{{shown, number}} su {{count, number}} film",
+    "shows_one": "{{shown, number}} su {{count, number}} serie",
+    "shows_many": "{{shown, number}} su {{count, number}} di serie",
+    "shows_other": "{{shown, number}} su {{count, number}} serie",
+    "titles_one": "{{shown, number}} su {{count, number}} titolo",
+    "titles_many": "{{shown, number}} su {{count, number}} di titoli",
+    "titles_other": "{{shown, number}} su {{count, number}} titoli",
+    "artists_one": "{{shown, number}} su {{count, number}} artista",
+    "artists_many": "{{shown, number}} su {{count, number}} di artisti",
+    "artists_other": "{{shown, number}} su {{count, number}} artisti"
+  },
+  "messages": {
+    "failed": "Impossibile caricare questa libreria",
+    "missingTitle": "Questa libreria non è qui",
+    "missingBody": "Potrebbe essere stata rimossa, oppure questo profilo non può vederla.",
+    "emptyTitle": "Questa libreria è vuota",
+    "emptyBody": "Ancora niente qui. I titoli compaiono man mano che il server li aggiunge.",
+    "noMatchesTitle": "Nessun risultato",
+    "noMatchesBody": "Niente in questa libreria corrisponde ai filtri attuali.",
+    "recommendedFailed": "Impossibile caricare i consigli",
+    "recommendedEmptyTitle": "Ancora niente da consigliare",
+    "recommendedEmptyBody": "I consigli compaiono quando la libreria contiene qualche elemento.",
+    "collectionsFailed": "Impossibile caricare le collezioni",
+    "collectionsEmptyTitle": "Ancora nessuna collezione",
+    "collectionsEmptyMovies": "I film della stessa collezione TMDB vengono raggruppati qui appena ce ne sono due in questa libreria.",
+    "collectionsEmptyShows": "In questa libreria non ci sono ancora collezioni."
+  },
+  "retry": "Riprova",
+  "seeAll": "Vedi tutto",
+  "libraries": {
+    "title": "Librerie",
+    "failed": "Impossibile caricare le tue librerie",
+    "scanning": "Scansione in corso…",
+    "sort": "Ordina librerie",
+    "done": "Fine",
+    "serverOrder": "Usa l’ordine del server",
+    "open": "Apri",
+    "move": "Sposta",
+    "sortingHint": "Seleziona una libreria per spostarla. Il tuo ordine vale su tutti i tuoi dispositivi.",
+    "movingHint": "Frecce per spostarla, OK per lasciarla qui, Indietro per rimetterla a posto",
+    "needsNewerServer": "Per ordinare le librerie serve una versione più recente di Pley sul server.",
+    "noneTitle": "Ancora nessuna libreria",
+    "noneBody": "Chiedi al proprietario del server di aggiungere una libreria."
+  },
+  "smartFilter": {
+    "genre": "Genere: {{value}}",
+    "label": "Etichetta: {{value}}",
+    "studio": "Studio: {{value}}",
+    "rated": "Classificazione: {{value}}",
+    "watched": "Visto",
+    "unwatched": "Non visto",
+    "inProgress": "In corso",
+    "notInProgress": "Non in corso",
+    "from": "Anno: {{value}}",
+    "after": "Dopo: {{value}}",
+    "before": "Prima di: {{value}}",
+    "decade": "Anni {{value}}",
+    "limit": "Al massimo {{value}}",
+    "other": "{{name}}: {{value}}",
+    "sortedBy": "Ordinato per {{name}}",
+    "sort": {
+      "titleSort": {
+        "asc": "Per titolo",
+        "desc": "Per titolo, dalla Z alla A"
+      },
+      "year": {
+        "asc": "Prima i più vecchi",
+        "desc": "Prima i più recenti"
+      },
+      "originallyAvailableAt": {
+        "asc": "Prima le uscite meno recenti",
+        "desc": "Prima le uscite più recenti"
+      },
+      "addedAt": {
+        "asc": "Prima le aggiunte meno recenti",
+        "desc": "Prima le aggiunte più recenti"
+      },
+      "rating": {
+        "asc": "Prima le valutazioni più basse",
+        "desc": "Prima le valutazioni più alte"
+      },
+      "userRating": {
+        "asc": "Prima le tue valutazioni più basse",
+        "desc": "Prima le tue valutazioni più alte"
+      },
+      "lastViewedAt": {
+        "asc": "Prima le riproduzioni meno recenti",
+        "desc": "Prima le riproduzioni più recenti"
+      },
+      "duration": {
+        "asc": "Prima i più brevi",
+        "desc": "Prima i più lunghi"
+      },
+      "viewCount": {
+        "asc": "Prima i meno riprodotti",
+        "desc": "Prima i più riprodotti"
+      }
+    }
+  }
+}

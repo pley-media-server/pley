@@ -530,6 +530,20 @@ sub test_content_titles_in_german()
     tkEqual(contentSubtitleName({ title: "" }, "und"), "Unbekannt")
 end sub
 
+sub test_content_titles_in_italian()
+    i18nUse("it")
+    tkEqual(contentStarsLabel(1), "1 stella")
+    tkEqual(contentStarsLabel(5), "5 stelle")
+    tkEqual(contentMediaLine(invalid), "Bitrate sconosciuto")
+    seasons = contentSeasons([{ id: 98, kind: "season", title: "", index: 0 }, { id: 99, kind: "season", title: "", index: 2 }])
+    tkEqual(seasons[0].title, "Speciali")
+    tkEqual(seasons[1].title, "Stagione 2")
+    tkEqual(contentSubtitleName({ title: invalid, forced: true }, "eng"), "Inglese (forzati)")
+    tkEqual(contentSubtitleName({ title: "Italiano (forzati)", forced: true }, "ita"), "Italiano (forzati)", "said once, in Italian too")
+    tkEqual(contentSubtitleName({ title: "" }, "und"), "Sconosciuto")
+    i18nUse("en")
+end sub
+
 sub test_content_titles_in_turkish()
     i18nUse("tr")
     tkEqual(contentStarsLabel(1), "1 yıldız")

@@ -26,7 +26,7 @@ describes how they are made.
   one.
 - Sign-in with a code from your phone, and "Who's watching?" for the
   household's profiles.
-- The nine themes and six accents, in ten languages.
+- The nine themes and six accents, in eleven languages.
 
 ## [0.0.1] - 2026-12-23
 

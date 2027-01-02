@@ -1,0 +1,13 @@
+{
+  "title": "Chi sta guardando?",
+  "useAnother": "Usa un altro profilo",
+  "pin": {
+    "title": "Inserisci il PIN di {{name}}",
+    "keysHint": "Puoi anche digitarlo con i tasti numerici del telecomando."
+  },
+  "errors": {
+    "locked": "Questo profilo non si può usare dall’app.",
+    "cantSwitch": "Questo accesso non consente di cambiare profilo: accedi di nuovo per permetterlo.",
+    "notAllowed": "Non puoi passare a questo profilo."
+  }
+}

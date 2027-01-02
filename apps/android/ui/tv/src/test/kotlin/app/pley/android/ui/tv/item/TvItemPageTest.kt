@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -59,7 +60,7 @@ import org.robolectric.annotation.Config
  * keeps it, saves a choice, and Back closes it with focus back on its button;
  * the page glides to a row and back to its buttons as a page of rows does.
  * A movie or show from a request shows its stage, and a show with seasons
- * left to ask for offers Request more seasons. Up from a show's episodes
+ * left to ask for offers Request more seasons in More. Up from a show's episodes
  * goes to the shown season's tab, and tabs past the screen's edge scroll in.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -149,7 +150,7 @@ class TvItemPageTest {
     }
 
     @Test
-    fun aShowFromARequestShowsItsStageAndAsksForMoreSeasonsOnItsPage() {
+    fun aShowFromARequestShowsItsStageAndAsksForMoreSeasonsInMore() {
         val requests = FakeRequests()
         val downloading = Fixtures.decode<RequestList>("requests/list.json").requests.first { it.id == 42L }
         requests.api.answer("itemRequest", ItemRequest(TitleKind.Show, 1396, TitleStatus.Requested, downloading, askable = listOf(3)))
@@ -158,8 +159,14 @@ class TvItemPageTest {
         // Asked once the page has drawn.
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Downloading 42%", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(TestTags.ITEM_PLAY).assertIsFocused()
-        press(Key.DirectionRight)
-        compose.onNode(isFocused()).assert(hasContentDescription("Request more seasons"))
+        compose.onAllNodes(hasContentDescription("Request more seasons")).assertCountEquals(0)
+        press(Key.DirectionRight, 8)
+        compose.onNode(isFocused()).assert(hasContentDescription("More"))
+        press(Key.Enter)
+        // The panel starts on the rating; Request more seasons is above it.
+        compose.onNode(isFocused()).assert(hasText("No rating"))
+        press(Key.DirectionUp)
+        compose.onNode(isFocused()).assert(hasText("Request more seasons"))
         press(Key.Enter)
         assertEquals(PleyKey.DiscoverTitle(TitleKind.Show, 1396, pick = true), stack.last())
     }
@@ -169,8 +176,8 @@ class TvItemPageTest {
      * its own. [next] is the season of the episode to watch, its first: one the profile [started], or
      * the one the server names when nothing of the show has been watched.
      */
-    private fun showOf(count: Int, posters: Boolean = false, next: Int? = null, started: Boolean = true, wordy: Boolean = false): ItemData {
-        val plain = movie().copy(kind = ItemKind.Show, title = "Driftline", files = emptyList(), leafCount = count * 4)
+    private fun showOf(count: Int, posters: Boolean = false, next: Int? = null, started: Boolean = true, wordy: Boolean = false, tagline: String? = null): ItemData {
+        val plain = movie().copy(kind = ItemKind.Show, title = "Driftline", tagline = tagline, files = emptyList(), leafCount = count * 4)
         // With [wordy], a hero that asks for all its room: a summary past three lines, genres and credits.
         val show = if (!wordy) {
             plain
@@ -349,8 +356,27 @@ class TvItemPageTest {
     @Test
     fun aShowWithALongSummaryAndCreditsStillShowsItsSeasonsNames() = seasonNamesAreOnScreen(wordy = true)
 
-    private fun seasonNamesAreOnScreen(wordy: Boolean) {
-        show(showOf(3, posters = true, wordy = wordy))
+    @Test
+    fun aShowWithATaglineAndALongSummaryShowsItAboveItAndItsSeasonsNames() {
+        seasonNamesAreOnScreen(wordy = true, tagline = "Salt remembers.")
+        val tagline = compose.onNodeWithText("Salt remembers.").getBoundsInRoot()
+        val summary = compose.onNode(hasText("Three salt traders", substring = true)).getBoundsInRoot()
+        assertTrue("$tagline over $summary", tagline.bottom <= summary.top)
+    }
+
+    @Test
+    fun aTaglineOverAShortSummaryShowsAndMoreOffersBoth() {
+        show(ItemData(movie().copy(summary = "Short.", tagline = "Salt remembers.")))
+        compose.onNodeWithText("Salt remembers.").assertExists()
+        compose.onNodeWithText("Short.").assertExists()
+        press(Key.DirectionRight, 9)
+        compose.onNode(isFocused()).assert(hasContentDescription("More"))
+        press(Key.Enter)
+        compose.onNodeWithText("Full summary").assertExists()
+    }
+
+    private fun seasonNamesAreOnScreen(wordy: Boolean, tagline: String? = null) {
+        show(showOf(3, posters = true, wordy = wordy, tagline = tagline))
         // Focus is on Play, the page at rest: the posters and the two lines under them are on screen.
         val poster = compose.onNode(hasContentDescription("Season 1, 4 episodes", substring = true)).getBoundsInRoot()
         val names = poster.bottom.value + PleyTv.TilesToCaption.value + PleyTv.CaptionHeight.value

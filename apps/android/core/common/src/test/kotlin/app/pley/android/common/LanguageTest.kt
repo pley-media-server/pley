@@ -7,7 +7,7 @@ import org.junit.Test
 
 /** Which language Pley is shown in: the account's, else the device's (one picked on it, else the system's), else the server language, else English. */
 class LanguageTest {
-    private val italian = listOf(Locale.ITALY)
+    private val dutch = listOf(Locale.forLanguageTag("nl-NL"))
 
     @Test
     fun aTagCountsByItsLanguage() {
@@ -27,6 +27,9 @@ class LanguageTest {
         assertEquals(Language.Polish, Language.of("pl"))
         assertEquals(Language.Polish, Language.of("pl-PL"))
         assertEquals(Language.Polish, Language.of("pl_PL"))
+        assertEquals(Language.Italian, Language.of("it"))
+        assertEquals(Language.Italian, Language.of("it-IT"))
+        assertEquals(Language.Italian, Language.of("IT_ch"))
         assertEquals(Language.Turkish, Language.of("tr"))
         assertEquals(Language.Turkish, Language.of("tr-TR"))
         assertEquals(Language.Turkish, Language.of("TR_tr"))
@@ -37,7 +40,7 @@ class LanguageTest {
         assertEquals(Language.Korean, Language.of("ko-KR"))
         assertEquals(Language.Korean, Language.of("ko_KR"))
         assertEquals(Language.Korean, Language.of("ko-Kore-KR"))
-        assertNull(Language.of("it"))
+        assertNull(Language.of("nl"))
         assertNull(Language.of("français"))
         assertNull(Language.of(""))
         assertNull(Language.of(null))
@@ -48,46 +51,47 @@ class LanguageTest {
         assertEquals(Language.Spanish, Language.pick("es", "fr", listOf(Locale.FRANCE)))
         // The device's English before the server's French; a German device's, the server's.
         assertEquals(Language.English, Language.pick(null, "fr", listOf(Locale.US)))
-        assertEquals(Language.French, Language.pick(null, "fr", italian))
+        assertEquals(Language.French, Language.pick(null, "fr", dutch))
         assertEquals(Language.Spanish, Language.pick(null, null, listOf(Locale.forLanguageTag("es-MX"))))
-        assertEquals(Language.English, Language.pick(null, null, italian))
+        assertEquals(Language.English, Language.pick(null, null, dutch))
         assertEquals(Language.English, Language.pick(null, null, emptyList()))
     }
 
     @Test
     fun aLanguagePickedOnTheDeviceComesAfterTheAccountsBeforeTheSystems() {
         assertEquals(Language.Spanish, Language.pick(null, "fr", listOf(Locale.FRANCE), picked = Language.Spanish))
-        assertEquals(Language.Spanish, Language.pick(null, "fr", italian, picked = Language.Spanish))
-        assertEquals(Language.French, Language.pick("fr", "en", italian, picked = Language.Spanish))
+        assertEquals(Language.Spanish, Language.pick(null, "fr", dutch, picked = Language.Spanish))
+        assertEquals(Language.French, Language.pick("fr", "en", dutch, picked = Language.Spanish))
         // An account's language Pley doesn't have counts as none: the device's pick.
-        assertEquals(Language.English, Language.pick("it", "fr", listOf(Locale.FRANCE), picked = Language.English))
+        assertEquals(Language.English, Language.pick("nl", "fr", listOf(Locale.FRANCE), picked = Language.English))
     }
 
     @Test
     fun aCodePleyDoesntHaveCountsAsNone() {
-        assertEquals(Language.French, Language.pick("it", "fr", italian))
-        assertEquals(Language.Spanish, Language.pick("it", "pt", listOf(Locale.ITALY, Locale.forLanguageTag("es-ES"))))
-        assertEquals(Language.English, Language.pick("", "xx", italian))
+        assertEquals(Language.French, Language.pick("nl", "fr", dutch))
+        assertEquals(Language.Spanish, Language.pick("nl", "pt", listOf(Locale.forLanguageTag("nl-NL"), Locale.forLanguageTag("es-ES"))))
+        assertEquals(Language.English, Language.pick("", "xx", dutch))
     }
 
     @Test
     fun theDevicesFirstLanguagePleyHasIsTheDevices() {
-        // An Italian device that reads French next: French, not English.
-        assertEquals(Language.French, Language.ofDevice(listOf(Locale.ITALY, Locale.forLanguageTag("fr-CA"), Locale.US)))
-        assertEquals(Language.English, Language.ofDevice(listOf(Locale.ITALY, Locale.UK, Locale.FRANCE)))
-        assertEquals(Language.SimplifiedChinese, Language.ofDevice(listOf(Locale.ITALY, Locale.CHINA)))
-        assertEquals(Language.TraditionalChinese, Language.ofDevice(listOf(Locale.ITALY, Locale.TAIWAN)))
-        assertEquals(Language.TraditionalChinese, Language.ofDevice(listOf(Locale.ITALY, Locale.forLanguageTag("zh-Hant"))))
-        assertEquals(Language.Polish, Language.ofDevice(listOf(Locale.ITALY, Locale.forLanguageTag("pl-PL"), Locale.US)))
-        assertEquals(Language.Turkish, Language.ofDevice(listOf(Locale.ITALY, Locale.forLanguageTag("tr-TR"), Locale.US)))
-        assertEquals(Language.Japanese, Language.ofDevice(listOf(Locale.ITALY, Locale.JAPAN, Locale.US)))
-        assertEquals(Language.Korean, Language.ofDevice(listOf(Locale.ITALY, Locale.KOREA, Locale.US)))
-        assertNull(Language.ofDevice(italian))
+        // A Dutch device that reads French next: French, not English.
+        assertEquals(Language.French, Language.ofDevice(listOf(Locale.forLanguageTag("nl-NL"), Locale.forLanguageTag("fr-CA"), Locale.US)))
+        assertEquals(Language.English, Language.ofDevice(listOf(Locale.forLanguageTag("nl-NL"), Locale.UK, Locale.FRANCE)))
+        assertEquals(Language.SimplifiedChinese, Language.ofDevice(listOf(Locale.forLanguageTag("nl-NL"), Locale.CHINA)))
+        assertEquals(Language.TraditionalChinese, Language.ofDevice(listOf(Locale.forLanguageTag("nl-NL"), Locale.TAIWAN)))
+        assertEquals(Language.TraditionalChinese, Language.ofDevice(listOf(Locale.forLanguageTag("nl-NL"), Locale.forLanguageTag("zh-Hant"))))
+        assertEquals(Language.Italian, Language.ofDevice(listOf(Locale.forLanguageTag("nl-NL"), Locale.ITALY, Locale.US)))
+        assertEquals(Language.Polish, Language.ofDevice(listOf(Locale.forLanguageTag("nl-NL"), Locale.forLanguageTag("pl-PL"), Locale.US)))
+        assertEquals(Language.Turkish, Language.ofDevice(listOf(Locale.forLanguageTag("nl-NL"), Locale.forLanguageTag("tr-TR"), Locale.US)))
+        assertEquals(Language.Japanese, Language.ofDevice(listOf(Locale.forLanguageTag("nl-NL"), Locale.JAPAN, Locale.US)))
+        assertEquals(Language.Korean, Language.ofDevice(listOf(Locale.forLanguageTag("nl-NL"), Locale.KOREA, Locale.US)))
+        assertNull(Language.ofDevice(dutch))
     }
 
     @Test
     fun theDevicesRegionStaysWhereTheDeviceIsInThatLanguage() {
-        val device = listOf(Locale.ITALY, Locale.UK, Locale.forLanguageTag("fr-CA"), Locale.forLanguageTag("zh-TW"))
+        val device = listOf(Locale.forLanguageTag("nl-NL"), Locale.UK, Locale.forLanguageTag("fr-CA"), Locale.forLanguageTag("zh-TW"))
         // en-GB keeps its day before the month and its 24-hour clock.
         assertEquals(Locale.UK, Language.localeOf(Language.English, device))
         assertEquals(Locale.forLanguageTag("fr-CA"), Language.localeOf(Language.French, device))
@@ -99,6 +103,8 @@ class LanguageTest {
             Locale.forLanguageTag("zh-HK"),
             Language.localeOf(Language.TraditionalChinese, listOf(Locale.forLanguageTag("zh-HK"))),
         )
+        assertEquals(Locale.forLanguageTag("it"), Language.localeOf(Language.Italian, device))
+        assertEquals(Locale.ITALY, Language.localeOf(Language.Italian, listOf(Locale.ITALY)))
         assertEquals(Locale.forLanguageTag("pl"), Language.localeOf(Language.Polish, device))
         assertEquals(Locale.forLanguageTag("pl-PL"), Language.localeOf(Language.Polish, listOf(Locale.forLanguageTag("pl-PL"))))
         assertEquals(Locale.forLanguageTag("tr"), Language.localeOf(Language.Turkish, device))
@@ -119,7 +125,7 @@ class LanguageTest {
             assertEquals(Language.SimplifiedChinese, Language.of("ZH-HANS"))
             assertEquals(Language.Turkish, Language.of("TR"))
             assertEquals(Language.Korean, Language.of("KO-KR"))
-            assertNull(Language.of("IT"))
+            assertEquals(Language.Italian, Language.of("IT"))
         } finally {
             Locale.setDefault(before)
         }

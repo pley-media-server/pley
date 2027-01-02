@@ -922,6 +922,7 @@ fn error_text(e: &ApiError) -> String {
         | ApiError::Failed(m)
         | ApiError::Unreadable(m) => m.clone(),
         ApiError::Unauthorized => "unauthorized".into(),
+        ApiError::NoFfmpeg(missing) => missing.to_string(),
         ApiError::Internal(e) => format!("{e:#}"),
     }
 }

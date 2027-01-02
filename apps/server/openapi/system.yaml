@@ -1735,7 +1735,7 @@ components:
           description: >-
             The language for people and devices that have none of their own. `""` when none is
             chosen, which is English.
-          enum: ["", en, fr, es, de, pl, tr, zh-CN, zh-TW, ja, ko]
+          enum: ["", en, fr, es, it, de, pl, tr, zh-CN, zh-TW, ja, ko]
         tmdb_api_key:
           type: string
           description: >-

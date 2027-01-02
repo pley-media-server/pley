@@ -55,6 +55,8 @@ const ROWS_LINE = 172;
  */
 const HERO_PAD = 52 + 23 + 8;
 const HERO_H = 371;
+/** How much higher the hero starts with a tagline (`.risen`). */
+const HERO_RISE = 52 - 27;
 
 type PanelKind = null | "tracks" | "more" | { actions: ItemSummary };
 
@@ -311,12 +313,13 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
   const requested = titleRequest?.request ?? null;
   const askMore = titleRequest && titleRequest.askable && titleRequest.askable.length > 0 && mayAsk(app.requests.value) ? titleRequest : null;
   // The hero's height, measured when what it says changes: reading it lays the page out.
-  useLayoutEffect(() => {
+  const measureHero = () => {
     const el = heroEl.current;
     if (!el) return;
-    const h = HERO_PAD + el.offsetHeight;
+    const h = HERO_PAD - (item.tagline ? HERO_RISE : 0) + el.offsetHeight;
     if (h !== heroH) setHeroH(h);
-  }, [item, target, file, partOf.data, !!requested, !!askMore]);
+  };
+  useLayoutEffect(measureHero, [item, target, file, partOf.data, !!requested]);
 
   // ---- the primary button
   const playable = kind === "movie" || kind === "episode" ? item.files.length > 0 : !!target;
@@ -364,6 +367,7 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
       <ItemHero
         key="hero"
         heroRef={heroEl}
+        onTitle={measureHero}
         item={item}
         target={target}
         file={file}
@@ -399,7 +403,6 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
         onMore={() => setPanel("more")}
         onSummaryCut={setSummaryCut}
         request={requested}
-        onRequestMore={askMore ? () => ui.nav.open({ name: "title", kind: askMore.kind, tmdbId: askMore.tmdb_id, pick: true }) : null}
       />,
     ],
   });
@@ -608,6 +611,14 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
           summaryCut={summaryCut}
           partOf={partOf.data ?? []}
           showId={showId}
+          onRequestMore={
+            askMore
+              ? () => {
+                  setPanel(null);
+                  ui.nav.open({ name: "title", kind: askMore.kind, tmdbId: askMore.tmdb_id, pick: true });
+                }
+              : null
+          }
           onSummary={() => {
             setPanel(null);
             setSummaryOpen(true);
@@ -733,6 +744,8 @@ function MetaLineOf(p: { text: string | null; contentRating: string | null | und
 
 function ItemHero(p: {
   heroRef: { current: HTMLDivElement | null };
+  /** The title's name took its logo's place, or the other way round: the hero may be taller or shorter. */
+  onTitle: () => void;
   item: ItemDetail;
   target: ItemSummary | null;
   file: MediaFile | null;
@@ -759,8 +772,6 @@ function ItemHero(p: {
   onSummaryCut: (cut: boolean) => void;
   /** The title's request (any of its stage); `null` without one. */
   request: MediaRequest | null;
-  /** The title's page with its season picker; `null` when nothing more may be asked for. */
-  onRequestMore: (() => void) | null;
 }) {
   const app = useApp();
   const item = p.item;
@@ -772,7 +783,7 @@ function ItemHero(p: {
   useEffect(() => {
     const el = summary.current;
     if (el) p.onSummaryCut(el.scrollHeight > el.clientHeight + 1);
-  }, [item.summary]);
+  }, [item.summary, item.tagline]);
   const listable = kind === "movie" || kind === "show";
   const focus = () => {
     p.onFocus();
@@ -780,9 +791,9 @@ function ItemHero(p: {
   };
   const timeLeft = p.resume && p.target ? formatTimeLeft(p.target.user_state.position_ms, p.target.duration_ms) : "";
   return (
-    <div ref={p.heroRef} class={`item-hero${p.hidden ? " hidden" : ""}`}>
+    <div ref={p.heroRef} class={`item-hero${item.tagline ? " risen" : ""}${p.hidden ? " hidden" : ""}`}>
       <div class="hero-title">
-        <TitleLogo item={item} title={title} textClass="t-hero c-fg lines-2" box={HERO_LOGO_BOX} dark={drawnDark(app)} />
+        <TitleLogo item={item} title={title} textClass="t-hero c-fg lines-2" box={HERO_LOGO_BOX} dark={drawnDark(app)} onSwap={p.onTitle} />
       </div>
       {context && (
         <div class="t-title c-fg one-line" style="margin-top:8px">
@@ -803,6 +814,7 @@ function ItemHero(p: {
           {genres}
         </div>
       )}
+      {item.tagline && <div class="t-body one-line hero-tagline">{item.tagline}</div>}
       {item.summary && (
         <div ref={summary} class="t-body-large lines-3 hero-summary">
           {item.summary}
@@ -833,7 +845,6 @@ function ItemHero(p: {
           </F>
         </div>
         {p.resume && <Round label={t("browse.actions.fromStart")} icon="rotate-ccw" fid="fromStart" onFocus={focus} onSelect={() => p.onPlay(true)} />}
-        {p.onRequestMore && <Round label={t("browse.item.requestMore")} icon="plus" fid="requestMore" onFocus={focus} onSelect={p.onRequestMore} />}
         <Round
           label={p.watched ? t("browse.actions.markUnwatched") : t("browse.actions.markWatched")}
           icon={p.watched ? "eye-off" : "circle-check"}
@@ -1124,12 +1135,14 @@ function TrackRows(p: TracksProps) {
   );
 }
 
-/** More (TvPanels): the full summary, the person's rating, the show and season, the collections. */
+/** More (TvPanels): the full summary, Request more seasons of a show that lacks some, the person's rating, the show and season, the collections. */
 function MorePanel(p: {
   item: ItemDetail;
   summaryCut: boolean;
   partOf: { id: number; title: string }[];
   showId: number | null;
+  /** The title's page with its season picker; `null` when nothing more may be asked for. */
+  onRequestMore: (() => void) | null;
   onSummary: () => void;
   onClose: () => void;
 }) {
@@ -1154,7 +1167,8 @@ function MorePanel(p: {
   return (
     <SidePanel onClose={p.onClose} label={t("browse.actions.more")}>
       <PanelTitle>{t("browse.actions.more")}</PanelTitle>
-      {p.summaryCut && <PanelRow label={t("browse.item.fullSummary")} icon="info" onSelect={p.onSummary} />}
+      {(p.summaryCut || item.tagline) && <PanelRow label={t("browse.item.fullSummary")} icon="info" onSelect={p.onSummary} />}
+      {p.onRequestMore && <PanelRow label={t("browse.item.requestMore")} icon="plus" onSelect={p.onRequestMore} />}
       {rateable && (
         <>
           <PanelHeading>{t("browse.item.yourRating")}</PanelHeading>

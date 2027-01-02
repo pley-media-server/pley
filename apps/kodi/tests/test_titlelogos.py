@@ -277,6 +277,15 @@ class HeroLinesTest(unittest.TestCase):
         self.assertEqual(win.c(L.ITEM_CONTEXT).position, (L.GUTTER, 268), "nothing under it moves")
         self.assertEqual(bottom, self.lines(logo=(640, 160))[1])
 
+    def test_a_logo_over_a_tagline_rises_as_far_as_the_screen_shows(self):
+        for height, top in ((100, 248 - 52 - 100), (160, L.SAFE_Y)):
+            for late in (False, True):
+                win = FakeWindow()
+                info = {"title": "Harbor Lights", "context": "2024", "logo": (640, height), "logo_late": late}
+                window.hero_lines(win, self.IDS, info, self.GAPS, up=52)
+                self.assertEqual(win.c(L.ITEM_LOGO).position, (L.GUTTER, top))
+                self.assertEqual(win.c(L.ITEM_CONTEXT).position, (L.GUTTER, top + height + 20))
+
 
 if __name__ == "__main__":
     unittest.main()

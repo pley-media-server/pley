@@ -87,7 +87,7 @@ it for that profile, the start asks "Who's watching?".
 
 ### Language
 
-Pley is in English, French, Spanish, German, Polish, Turkish, Simplified
+Pley is in English, French, Spanish, Italian, German, Polish, Turkish, Simplified
 Chinese, Traditional Chinese, Japanese and Korean. The app shows the language of the account, else this device's
 (one picked with the globe, below, else the first of the device's
 languages that Pley has), else the server language, else English
@@ -96,7 +96,7 @@ languages that Pley has), else the server language, else English
 (no server chosen, or signed out of the one chosen), it shows this
 device's. A code Pley doesn't have counts as none, and a region doesn't
 count but in Chinese (`fr-CA` is French, `pl-PL` and `pl_PL` Polish,
-`de-AT` German, `tr-TR` Turkish, `ja-JP` Japanese, `ko-KR` Korean).
+`it-IT` Italian, `de-AT` German, `tr-TR` Turkish, `ja-JP` Japanese, `ko-KR` Korean).
 Chinese is the one pair a tag's region or script chooses: `zh-CN`,
 `zh-Hans` and plain `zh` are Simplified, `zh-TW`, `zh-Hant`, `zh-HK` and
 `zh-MO` Traditional.
@@ -111,7 +111,7 @@ bottom right of "Choose your server", on the forget hint's line, and at
 the top right of the code screen, on the logo's line: Down from the
 buttons, or Up from Change server, reaches it, and Left or Right never
 does. It opens **Automatic (English)** (the device's language where Pley
-has it, else English), then English, Français, Español, Deutsch,
+has it, else English), then English, Français, Español, Italiano, Deutsch,
 Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each named in itself,
 the current choice checked: in a sheet on phones, in a side panel on TVs,
 as Settings' choices open. A pick shows at once and is this device's
@@ -122,7 +122,7 @@ Automatic means this one.
 Settings has a **Language** row, on phones at the top and on TVs under
 Profile: **Automatic**, naming what that is on this device ("Automatic
 (Français)": this device's language, or the server's on a device in a
-language Pley doesn't have), then English, Français, Español, Deutsch,
+language Pley doesn't have), then English, Français, Español, Italiano, Deutsch,
 Polski, Türkçe, 简体中文, 繁體中文, 日本語 and 한국어, each named in itself. A choice is the account's, on every
 device it signs in on (`PUT /api/me/language`); it shows at once, and is
 put back, with a word, if the server refuses. A Pley from before languages
@@ -1236,7 +1236,7 @@ On Android TV and Fire TV, as on the Samsung, LG and Xbox apps:
   the row says why, with Retry where trying again may help.
 - **A library title** from a request shows its stage under its facts,
   with the download's progress, and a show with seasons left to ask for
-  offers Request more seasons beside its play button.
+  offers Request more seasons in its … menu.
 - **News**: only what became ready to watch pops up, at the bottom right
   with the title's poster, Open and Close, once the remote has rested for
   1.5 s and nothing else holds focus (the open rail, a panel, a dialog,
@@ -1556,7 +1556,7 @@ last half minute of each track.
 
 "Hey Google, play … on Pley" plays the music playlist named so (by the
 name the Assistant heard, or said with a word for a playlist, as in "my
-Night Drive playlist", in English, French, Spanish, German, Polish, Turkish, Japanese and Korean), else the closest
+Night Drive playlist", in English, French, Spanish, Italian, German, Polish, Turkish, Japanese and Korean), else the closest
 artist (shuffled), album, track or book (where the profile is in it).
 Asked for as an artist, an album or a song ("play the album Night Drive
 by …"), as the Assistant tells apps, it plays the closest of that kind,
@@ -1847,9 +1847,9 @@ Rules the build keeps:
 Each module keeps the words people read in
 `src/main/res/values/strings_<area>.xml`, with the same file in
 `values-fr/`, `values-es/`, `values-zh-rCN/`, `values-zh-rTW/`,
-`values-pl/`, `values-de/`, `values-tr/`, `values-ja/` and `values-ko/`; a count is a
-`<plurals>` (English, German and Turkish one and other, French and
-Spanish one, many and other, Chinese, Japanese and Korean only `other`, Polish
+`values-pl/`, `values-it/`, `values-de/`, `values-tr/`, `values-ja/` and `values-ko/`; a count is a
+`<plurals>` (English, German and Turkish one and other, French,
+Spanish and Italian one, many and other, Chinese, Japanese and Korean only `other`, Polish
 one, few, many and other). Lint
 fails on a word, or a count's form, missing in one of them
 (`MissingTranslation`, `MissingQuantity`, set in `build-logic`).

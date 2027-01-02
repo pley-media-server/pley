@@ -620,9 +620,16 @@ sub test_requests_a_library_page_s_request()
     tkFalse(shown.askMore)
     data.askable = [3]
     tkFalse(reqItemRequest(data, reqTestSummary({ access: "off", own: 2 }), now, 0).askMore, "may not ask")
-    tile = reqAskMoreTile("show", 1396, "Breaking Bad")
-    tkEqual(tile.title, "Request more seasons")
-    tkEqual(navForTile(tile), { to: "requestTitle", params: { kind: "show", tmdbId: 1396, title: "Breaking Bad", pick: true } })
+    tkInvalid(reqAskMorePlace(shown, "Breaking Bad"), "nothing left to ask for")
+    place = reqAskMorePlace(reqItemRequest(data, summary, now, 0), "Breaking Bad")
+    tkEqual(place, { to: "requestTitle", params: { kind: "show", tmdbId: 1396, title: "Breaking Bad", pick: true } })
+    more = [{ label: "Rate", action: "rate" }, { label: "Add to playlist", action: "playlist" }]
+    tkEqual(reqMoreEntries(more, invalid), more)
+    tkEqual(reqMoreEntries(more, place), [{ label: "Rate", action: "rate" }, { label: "Request more seasons", action: "askMore" }, { label: "Add to playlist", action: "playlist" }])
+    tkEqual(reqMoreEntries([], place), [{ label: "Request more seasons", action: "askMore" }])
+    tkEqual(reqEntryAt(more, "playlist"), 1)
+    tkEqual(reqEntryAt(reqMoreEntries(more, place), "playlist"), 2, "moved down by Request more seasons")
+    tkEqual(reqEntryAt(more, "askMore"), -1)
 end sub
 
 sub test_requests_hero()
@@ -963,6 +970,34 @@ sub test_requests_words_in_polish()
     tkEqual(reqStage(partial, false, now, 0).text, "Gotowe: Sezony 1–2")
     failed = reqTestRequest({ status: "failed", stage: "failed", reason: "Sonarr isn't answering", retry_at: now + 300 })
     tkEqual(reqStage(failed, true, now, 0), { text: "Nie udało się wysłać: Sonarr isn't answering", tone: "problem", line: "Ponowna próba za 5 min.", progress: -1 })
+end sub
+
+' Italian: “…”, no space before a percent sign or a question mark.
+sub test_requests_words_in_italian()
+    i18nUse("it")
+    now = reqTestNow()
+    labels = []
+    for each tab in reqTabs(true)
+        labels.Push(tab.label)
+    end for
+    tkEqual(labels, ["Da gestire", "Tutte", "In attesa", "Approvate", "Disponibili", "Rifiutate", "Non riuscite", "Le tue"])
+    both = reqAllowance({ moviesLeft: 2, seasonsLeft: 5, moviesLimit: 3, seasonsLimit: 10, moviesNextAt: 0, seasonsNextAt: 0 }, now)
+    tkEqual(both.text, "Puoi richiedere ancora 2 film e ancora 5 stagioni.")
+    tkEqual(both.limits, "Limiti: 3 film e 10 stagioni ogni 7 giorni.")
+    mixed = reqAllowance({ moviesLeft: 1, seasonsLeft: 0, moviesLimit: 3, seasonsLimit: 10, moviesNextAt: 0, seasonsNextAt: now + 86400 }, now)
+    tkEqual(mixed.text, "Puoi richiedere ancora 1 film, e altre stagioni domani.")
+    movies = reqAllowance({ moviesLeft: 0, seasonsLeft: -1, moviesLimit: 1, seasonsLimit: -1, moviesNextAt: now + 3 * 86400, seasonsNextAt: 0 }, now)
+    tkEqual(movies.text, "Hai già richiesto tutti i film che puoi per ora: potrai richiederne altri tra 3 giorni.")
+    tkEqual(movies.limits, "Limite: 1 film ogni 7 giorni.")
+    tkEqual(reqAskConfirm("Dune", "auto", reqNoSummary(false), now).title, "Richiedere “Dune”?")
+    tkEqual(reqSeasonsLabel([0, 1, 2]), "Stagioni 1–2 e speciali")
+    tkEqual(reqReadyText("Severance", "show", [2]), "Stagione 2 di “Severance” è pronta da guardare.")
+    tkEqual(reqReadyText("Severance", "show", [0]), "Gli speciali di “Severance” sono pronti da guardare.")
+    tkEqual(reqReadyText("Dune", "movie", []), "“Dune” è pronto da guardare.")
+    tkEqual(reqNotice([{}, {}, {}], "").text, "3 delle tue richieste hanno novità")
+    tkEqual(reqPickerButton(1, 5, ""), { label: "Richiedi 1 stagione", line: "" })
+    tkEqual(reqPickerButton(3, 2, "").line, "Puoi richiedere ancora 2 stagioni.")
+    i18nUse("en")
 end sub
 
 ' Turkish: “…”, a noun after a number as it is, the percent sign before

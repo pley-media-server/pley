@@ -89,9 +89,9 @@ sub onContent()
     ' A rewatch stopped part way shows its bar, not the tick.
     m.watched.visible = item.hasField("watched") and item.watched = true and m.progress <= 0
     m.title.text = item.title
-    ' See all, a row's Try again or note, a grid's Look further and Request
-    ' more seasons: their words in the well only.
-    words = item.hasField("kind") and (item.kind = "more" or item.kind = "retry" or item.kind = "note" or item.kind = "further" or item.kind = "askMore")
+    ' See all, a row's Try again or note and a grid's Look further: their
+    ' words in the well only.
+    words = item.hasField("kind") and (item.kind = "more" or item.kind = "retry" or item.kind = "note" or item.kind = "further")
     if words then m.title.text = ""
     m.subtitle.text = item.subtitle
     m.subtitle.color = m.c.muted

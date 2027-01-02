@@ -46,7 +46,9 @@ fn opened_to_pick_the_picker_comes_with_the_page_and_unticks() {
     let mut app = TestApp::start_as(ids::SAM, |_| {});
     app.open(title(TitleKind::Show, titles::SHOW_NEW, true));
     assert!(app.until_shows("Which seasons?"), "no picker");
-    assert!(app.shows("Request 1 season") && app.shows("Airs Mar 4, 2099"));
+    assert!(app.shows("Request 1 season"));
+    // With the year only until it is this year.
+    assert!(app.list.texts().any(|t| t.starts_with("Airs Mar 4")), "no date");
     // OK on the ticked season unticks it: nothing to ask for.
     app.press(Key::Ok);
     assert!(app.until(|a| a.shows("Pick a season.")), "still ticked");
