@@ -42,6 +42,8 @@ describes how they are made.
   Settings → Troubleshooting shows that it is missing.
 - Tools that read a Jellyfin server's libraries, such as Reviewarr, find
   Pley's with a token that may see everyone's activity.
+- Albums and audiobooks without a cover show the one inside their files, even
+  when it couldn't be read at first or was added later.
 - Skipping or resuming far into some MP4 movies no longer stops playback on
   iPhone, iPad, Mac and Apple TV, and in some Jellyfin apps.
 - Subtitles, NFO files and pictures with accents in their names are found beside

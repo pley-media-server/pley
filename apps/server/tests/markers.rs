@@ -755,13 +755,17 @@ async fn a_season_keeps_its_intros_without_ffmpeg() {
     add(&app, 1);
     add(&app, 3);
     let tv = app.library(&admin, "TV", "shows", "tv").await;
+    app.state.markers.enqueue_all().await;
     let show = app.ids(tv, &admin).await["Show"];
     let season = app.children(show, &admin).await["Season 1"];
     let episodes = app.children(season, &admin).await;
     let had = markers(&app, &admin, episodes["Episode 1"], 2).await;
+    // The analysis a scan is followed by, which a server that just started
+    // puts off for half a minute.
     let scan = async |app: &TestApp| {
         app.state.scanner.enqueue(tv, false);
         app.wait_for_scans().await;
+        app.state.markers.enqueue_all().await;
     };
 
     stand.0.store(false, Ordering::SeqCst);
