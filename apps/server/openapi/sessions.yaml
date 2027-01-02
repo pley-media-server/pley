@@ -855,7 +855,7 @@ components:
         - `queued`: it waits for its turn
         - `walking`: it looks for files
         - `probing`: it reads the files
-        - `metadata`: it fetches details and pictures
+        - `metadata`: it fetches details and pictures, or waits to while `total` is 0
         - `done`
     SessionInfo:
       type: object

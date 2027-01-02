@@ -1723,8 +1723,8 @@ impl Run {
             if scans.is_empty() {
                 break;
             }
-            // One library is scanned at a time: the one under way, else the
-            // next in line.
+            // One library's files are read at a time: the one under way,
+            // else the next in line.
             let now = scans.iter().find(|s| s.phase != ScanPhase::Queued).or(scans.first()).map(|s| ScanNow {
                 library: names.get(&s.library_id).cloned().unwrap_or_else(|| s.library_name.clone()),
                 phase: s.phase,
@@ -1807,7 +1807,8 @@ impl Run {
                 match scanner.status_of(library.library_id) {
                     Some(status) => {
                         busy = true;
-                        if status.phase == ScanPhase::Metadata {
+                        // One waiting for another's fetch has counted nothing.
+                        if status.phase == ScanPhase::Metadata && status.total > 0 {
                             counts.insert(library.library_id, (status.processed, status.total));
                         } else {
                             uncounted = true;

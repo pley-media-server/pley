@@ -20,6 +20,10 @@ describes how they are made.
 ### Changed
 
 - First scans of more MP4 films, and of MKV films with HE-AAC sound, are faster.
+- When several libraries are scanned, the files of the next are read while the
+  details of the one before are still being fetched.
+- Details that a scan had yet to fetch when the server stopped are fetched when
+  it starts again, rather than by the next scan.
 
 ### Fixed
 
