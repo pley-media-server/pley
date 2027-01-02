@@ -12,7 +12,7 @@ after the channel's name:
 |---|---|
 | **the provider doesn't have this channel now (404)** or **the provider sent nothing** | Try later. The channel is down |
 | **the provider refused it** | Check that your account hasn't expired, and that no other app uses its connections |
-| **the provider's stream is encrypted** | Nothing. Pley can't play it |
+| **the provider's stream is encrypted** | Ask your provider for an unencrypted stream or an HLS stream that uses AES-128 with an identity key. Pley can't play streams that require SAMPLE-AES, SAMPLE-AES-CTR or DRM |
 | **The server answered 503** | Find the reason in **Settings → Troubleshooting → Log**, on the line with `connection broke` |
 
 If the channel plays in another player, your provider may refuse apps it doesn't

@@ -11,6 +11,7 @@ describes how they are made.
 
 ### Added
 
+- Live TV plays HLS channels encrypted with AES-128.
 - The log says when a Plex or Jellyfin tool is refused: what it asked for, its
   address and its token's name.
 - Italian (`it`) for the server's own words and the web app: hub titles, why

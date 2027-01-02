@@ -49,6 +49,7 @@ use crate::playback::{CommandWindow, Controls, DeviceKind};
 use crate::transcoder::Transcoder;
 use crate::util::{now, now_ms};
 
+mod aes;
 mod audio;
 mod fmp4;
 mod mpegts;
@@ -1994,7 +1995,12 @@ async fn read_text(mut resp: reqwest::Response) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
-async fn get_text(tuner: &Tuner, http: &reqwest::Client, url: &url::Url, wait: Duration) -> Result<String, String> {
+async fn get_text(
+    tuner: &Tuner,
+    http: &reqwest::Client,
+    url: &url::Url,
+    wait: Duration,
+) -> Result<(url::Url, String), String> {
     let mut req = http.get(url.clone()).timeout(wait);
     if !tuner.user_agent.is_empty() {
         req = req.header(reqwest::header::USER_AGENT, &tuner.user_agent);
@@ -2003,7 +2009,8 @@ async fn get_text(tuner: &Tuner, http: &reqwest::Client, url: &url::Url, wait: D
     if !resp.status().is_success() {
         return Err(format!("the provider answered {} for its playlist", resp.status()));
     }
-    read_text(resp).await
+    // Relative key and segment URIs start at the playlist after redirects.
+    Ok((resp.url().clone(), read_text(resp).await?))
 }
 
 /// How far a channel served as HLS was read, kept from one connection to
@@ -2039,20 +2046,21 @@ async fn pull_hls(
 ) -> Result<(), String> {
     tuner.state.lock().hls = true;
     let mut sound = None;
+    let mut base = url.clone();
     if let Some(variant) = best_variant(&text) {
         if let Some(uri) = variant.audio.and_then(|group| audio::rendition(&text, &group)) {
             sound = Some(audio::Rendition::new(url.join(&uri).map_err(|_| BAD_ADDRESS.to_owned())?));
         }
         url = url.join(&variant.uri).map_err(|_| BAD_ADDRESS.to_owned())?;
         let (got, ()) = tokio::join!(get_text(tuner, http, &url, PLAYLIST_WAIT), refresh(&mut sound, tuner, http));
-        text = got?;
+        (base, text) = got?;
     }
     let mut playlist = media_playlist(&text)?;
     let remux = place.segments.take().map(|s| s.remux).unwrap_or_default();
     if place.next.is_some_and(|next| !playlist.goes_on_from(next)) {
         *place = Place::default();
     }
-    let segments = place.segments.insert(Segments { remux, ..Segments::new(url.clone()) });
+    let segments = place.segments.insert(Segments { remux, ..Segments::new(base) });
     let mut held = false;
     let mut last_new = Instant::now();
     loop {
@@ -2088,7 +2096,8 @@ async fn pull_hls(
         let wait = Duration::from_secs_f64((playlist.target_duration / 2.0).clamp(1.0, 5.0));
         tokio::time::sleep(wait).await;
         let (got, ()) = tokio::join!(get_text(tuner, http, &url, PLAYLIST_WAIT), refresh(&mut sound, tuner, http));
-        playlist = media_playlist(&got?)?;
+        (segments.playlist, text) = got?;
+        playlist = media_playlist(&text)?;
     }
 }
 
@@ -2130,12 +2139,12 @@ async fn hand_on(
             }
             push_whole(tuner, rendition.join(tuner.channel_id, &video, &audio));
         }
-        None if segment.init.is_some() => {
+        None if segment.init.is_some() || segment.key.is_some() => {
             push_whole(tuner, segments.read(tuner, http, segment, SEGMENT_BYTES, SEGMENT_WAIT).await?);
         }
         None => {
             let url = segments.at(&segment.uri)?;
-            let mut coming = get_segment(tuner, http, url, segment.range, SEGMENT_WAIT).await?;
+            let mut coming = get_segment(tuner, http, url, Part::Segment(segment.range), SEGMENT_WAIT).await?;
             while let Some(chunk) = coming.chunk().await? {
                 tuner.push(chunk);
             }
@@ -2163,13 +2172,22 @@ const BAD_ADDRESS: &str = "the provider's playlist names a bad address";
 const BAD_RANGE: &str = "the provider's playlist names bytes that can't be";
 const ENCRYPTED: &str = "the provider's stream is encrypted";
 
+enum Part {
+    Key,
+    Segment(Option<Range>),
+}
+
 async fn get_segment(
     tuner: &Tuner,
     http: &reqwest::Client,
     url: url::Url,
-    range: Option<Range>,
+    part: Part,
     wait: Duration,
 ) -> Result<Coming, String> {
+    let (name, range) = match part {
+        Part::Key => ("key", None),
+        Part::Segment(range) => ("segment", range),
+    };
     let mut req = http.get(url).timeout(wait);
     if !tuner.user_agent.is_empty() {
         req = req.header(reqwest::header::USER_AGENT, &tuner.user_agent);
@@ -2179,7 +2197,7 @@ async fn get_segment(
     }
     let resp = req.send().await.map_err(|e| super::describe(&e))?;
     if !resp.status().is_success() {
-        return Err(format!("the provider answered {} for a segment", resp.status()));
+        return Err(format!("the provider answered {} for a {name}", resp.status()));
     }
     // A server that knows no ranges gives the file from its start.
     let whole = resp.status() != reqwest::StatusCode::PARTIAL_CONTENT;
@@ -2253,6 +2271,7 @@ impl From<Unread> for String {
 struct Segments {
     /// The playlist's address.
     playlist: url::Url,
+    keys: aes::Keys,
     /// The initialization section read last, and where it was.
     init: Option<(Arc<Init>, Kept)>,
     remux: fmp4::Remux,
@@ -2271,7 +2290,7 @@ enum Kept {
 
 impl Segments {
     fn new(playlist: url::Url) -> Self {
-        Self { playlist, init: None, remux: fmp4::Remux::default(), said_left_out: false }
+        Self { playlist, keys: aes::Keys::default(), init: None, remux: fmp4::Remux::default(), said_left_out: false }
     }
 
     fn at(&self, uri: &str) -> Result<url::Url, String> {
@@ -2290,15 +2309,26 @@ impl Segments {
         limit: usize,
         wait: Duration,
     ) -> Result<Vec<u8>, Unread> {
-        let get = async |at, range, limit| get_segment(tuner, http, at, range, wait).await?.whole(limit).await;
-        let data = get(self.at(&segment.uri)?, segment.range, limit);
-        let Some(init) = &segment.init else { return Ok(data.await?) };
+        // Fetching a key shares the segment's deadline, including for separate audio.
+        let by = Instant::now() + wait;
+        let get = async |at, range, limit, cipher: Option<aes::Cipher>| {
+            let wait = by.saturating_duration_since(Instant::now());
+            let mut data = get_segment(tuner, http, at, Part::Segment(range), wait).await?.whole(limit).await?;
+            if let Some(cipher) = cipher {
+                cipher.decrypt(&mut data).map_err(Unread::Broken)?;
+            }
+            Ok::<_, Unread>(data)
+        };
+        let cipher = self.cipher(tuner, http, segment.key.as_deref(), segment.sequence, by).await?;
+        let data = get(self.at(&segment.uri)?, segment.range, limit, cipher);
+        let Some(init) = &segment.init else { return data.await };
         let kept = self.init.take().filter(|(last, _)| last == init && !segment.discontinuity);
         let (data, kept) = match kept {
             Some((_, kept @ Kept::Unreadable(_))) => (Ok(Vec::new()), kept),
             Some((_, kept)) => (data.await, kept),
             None => {
-                let (data, read) = tokio::join!(data, get(self.at(&init.uri)?, init.range, INIT_BYTES));
+                let cipher = self.cipher(tuner, http, init.key.as_deref(), segment.sequence, by).await?;
+                let (data, read) = tokio::join!(data, get(self.at(&init.uri)?, init.range, INIT_BYTES, cipher));
                 (data, self.read_init(tuner, read?)?)
             }
         };
@@ -2340,6 +2370,7 @@ struct Segment {
     /// Its `#EXTINF`, in seconds.
     duration: f64,
     uri: String,
+    key: Option<Arc<aes::Key>>,
     range: Option<Range>,
     /// The initialization section it needs (`#EXT-X-MAP`).
     init: Option<Arc<Init>>,
@@ -2351,6 +2382,7 @@ struct Segment {
 #[derive(Debug, PartialEq)]
 struct Init {
     uri: String,
+    key: Option<Arc<aes::Key>>,
     range: Option<Range>,
 }
 
@@ -2444,6 +2476,7 @@ fn best_variant(text: &str) -> Option<Variant> {
 
 fn media_playlist(text: &str) -> Result<MediaPlaylist, String> {
     let mut sequence = 0u64;
+    let mut keys = aes::PlaylistKeys::default();
     let mut target_duration = 6.0;
     let (mut segments, mut listed) = (Vec::new(), 0u64);
     let mut ended = false;
@@ -2462,15 +2495,20 @@ fn media_playlist(text: &str) -> Result<MediaPlaylist, String> {
                 Some(range) => Some(Range::read(range, 0).ok_or(BAD_RANGE)?),
                 None => None,
             };
-            init = Some(Arc::new(Init { uri, range }));
+            // An initialization section has no sequence number to use as its IV.
+            let key = keys.current()?;
+            if key.as_ref().is_some_and(|k| k.iv.is_none()) {
+                return Err(ENCRYPTED.into());
+            }
+            init = Some(Arc::new(Init { uri, range, key }));
         } else if let Some(text) = line.strip_prefix("#EXT-X-BYTERANGE:") {
             range = Some(text);
         } else if line == "#EXT-X-DISCONTINUITY" {
             discontinuity = true;
-        } else if let Some(key) = line.strip_prefix("#EXT-X-KEY:") {
-            if !key.contains("METHOD=NONE") {
-                return Err(ENCRYPTED.into());
-            }
+        } else if line == "#EXT-X-KEY" {
+            return Err(ENCRYPTED.into());
+        } else if let Some(attrs) = line.strip_prefix("#EXT-X-KEY:") {
+            keys.update(attrs)?;
         } else if line.starts_with("#EXT-X-ENDLIST") {
             ended = true;
         } else if let Some(info) = line.strip_prefix("#EXTINF:") {
@@ -2492,6 +2530,7 @@ fn media_playlist(text: &str) -> Result<MediaPlaylist, String> {
                 sequence,
                 duration,
                 uri: line.to_owned(),
+                key: keys.current()?,
                 range,
                 init: init.clone(),
                 discontinuity: std::mem::take(&mut discontinuity),
@@ -2560,13 +2599,14 @@ mod tests {
             sequence,
             duration,
             uri: uri.to_owned(),
+            key: None,
             range: None,
             init: None,
             discontinuity: false,
         };
         assert_eq!(p.segments, [segment(100, 4.0, "a.ts"), segment(101, 3.5, "b.ts")]);
         assert_eq!((p.target_duration, p.ended, p.last_sequence()), (4.0, false, 101));
-        assert!(media_playlist("#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n#EXTINF:4,\na.ts\n").is_err());
+        assert!(media_playlist("#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n#EXTINF:4,\na.ts\n").is_ok());
         // Durations that aren't a number of seconds above 0 are the target.
         let text = "#EXTM3U\n#EXT-X-TARGETDURATION:NaN\n#EXTINF:0,\na.ts\n#EXTINF:-3,\nb.ts\n#EXTINF:inf,\nc.ts\n";
         let p = media_playlist(text).unwrap();
@@ -2975,7 +3015,7 @@ mod tests {
     }
 
     /// A provider's channel at `path` of `provider`, once it listens.
-    async fn channel_of(provider: axum::Router, path: &str) -> (url::Url, Tuner) {
+    pub(super) async fn channel_of(provider: axum::Router, path: &str) -> (url::Url, Tuner) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url: url::Url = format!("http://{}{path}", listener.local_addr().unwrap()).parse().unwrap();
         tokio::spawn(async move { axum::serve(listener, provider).await.unwrap() });
@@ -2998,6 +3038,234 @@ mod tests {
             played: mpsc::unbounded_channel().0,
         };
         (url, tuner)
+    }
+
+    #[test]
+    fn unsupported_or_malformed_keys_are_refused() {
+        for attrs in [
+            r#"METHOD=SAMPLE-AES,URI="key,METHOD=NONE""#,
+            r#"METHOD=SAMPLE-AES-CTR,URI="key""#,
+            r#"METHOD=AES-128,URI="key",KEYFORMAT="com.apple.streamingkeydelivery""#,
+            r#"METHOD=AES-128,URI="key",KEYFORMAT="identity",KEYFORMAT="other""#,
+            r#"METHOD=AES-128,URI="key",KEYFORMATVERSIONS="1",KEYFORMATVERSIONS="1""#,
+            r#"METHOD=AES-128,URI="key",URI="other""#,
+            r#"METHOD=AES-128,METHOD=AES-128,URI="key""#,
+            r#"METHOD=AES-128,URI="key",IV=0x1,IV=0x2"#,
+            r#"METHOD=AES-128,URI="key",IV=0xz"#,
+            r#"METHOD=AES-128,URI="key"#,
+            r#"METHOD=AES-128,URI="""#,
+            r#"METHOD=AES-128,URI="key","#,
+            "METHOD=AES-128",
+            "METHOD=NONE,IV=0x1",
+        ] {
+            let text = format!("#EXTM3U\n#EXT-X-KEY:{attrs}\n#EXTINF:4,\na.ts\n");
+            assert_eq!(media_playlist(&text).err().as_deref(), Some(ENCRYPTED), "{attrs}");
+        }
+    }
+
+    pub(super) fn encrypt(key: [u8; 16], iv: u128, mut data: Vec<u8>) -> Vec<u8> {
+        use aws_lc_rs::cipher::{AES_128, EncryptionContext, PaddedBlockEncryptingKey, UnboundCipherKey};
+        let key = UnboundCipherKey::new(&AES_128, &key).unwrap();
+        let cipher = PaddedBlockEncryptingKey::cbc_pkcs7(key).unwrap();
+        cipher.less_safe_encrypt(&mut data, EncryptionContext::Iv128(iv.to_be_bytes().into())).unwrap();
+        data
+    }
+
+    #[tokio::test]
+    async fn encrypted_segments_change_keys_and_return_to_clear_ts() {
+        use axum::routing::get;
+
+        const PLAYLIST: &str = "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:300\n\
+            #EXT-X-KEY:METHOD=AES-128,URI=\"keys/a,b\",IV=0x1234,KEYFORMAT=\"identity\"\n#EXTINF:4,\na.ts\n\
+            #EXT-X-DISCONTINUITY\n#EXT-X-KEY:METHOD=AES-128,URI=\"keys/c\"\n#EXTINF:4,\nb.ts\n\
+            #EXT-X-KEY:METHOD=NONE\n#EXTINF:4,\nc.ts\n#EXT-X-ENDLIST\n";
+        let packet = |n| {
+            let mut data = vec![n; 188];
+            data[..4].copy_from_slice(&[0x47, 0x1f, 0xff, 0x10 | n]);
+            data
+        };
+        let provider = axum::Router::new()
+            .route("/master.m3u8", get(|| async { "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nvariant.m3u8\n" }))
+            .route("/variant.m3u8", get(|| async { axum::response::Redirect::temporary("/live/list.m3u8") }))
+            .route("/live/list.m3u8", get(|| async { PLAYLIST }))
+            .route(
+                "/live/keys/a,b",
+                get(|headers: axum::http::HeaderMap| async move {
+                    assert_eq!(headers["user-agent"], "TestPlayer");
+                    vec![7u8; 16]
+                }),
+            )
+            .route("/live/keys/c", get(|| async { vec![8u8; 16] }))
+            .route("/live/a.ts", get(move || async move { encrypt([7; 16], 0x1234, packet(1)) }))
+            .route("/live/b.ts", get(move || async move { encrypt([8; 16], 301, packet(2)) }))
+            .route("/live/c.ts", get(move || async move { packet(3) }));
+        let (_, mut tuner) = channel_of(provider, "/master.m3u8").await;
+        tuner.user_agent = "TestPlayer".into();
+        let mut handed_on = tuner.feed.lock().tx.as_ref().unwrap().subscribe();
+        pull_once(&tuner, &reqwest::Client::new(), &mut Place::default()).await.unwrap();
+        let got: Vec<_> = std::iter::from_fn(|| handed_on.try_recv().ok()).collect();
+        assert_eq!(got.concat(), [packet(1), packet(2), packet(3)].concat());
+    }
+
+    #[tokio::test]
+    async fn a_key_repeated_with_a_new_iv_is_fetched_once() {
+        let list = "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:300\n\
+            #EXT-X-KEY:METHOD=AES-128,X-PROVIDER=\"a,b\",URI=\"key\",IV=0x1\n#EXTINF:4,\na.ts\n\
+            #EXT-X-KEY:METHOD=AES-128,URI=\"key\",IV=0x2\n#EXTINF:4,\nb.ts\n#EXT-X-ENDLIST\n";
+        let all = vec![
+            ("live.m3u8", list.into()),
+            ("key", vec![7; 16]),
+            ("a.ts", encrypt([7; 16], 1, vec![0x47; 188])),
+            ("b.ts", encrypt([7; 16], 2, vec![0x48; 188])),
+        ];
+        let (ended, stream, asked) = handed_on(files(all, true).await).await;
+        assert_eq!(ended, Ok(()));
+        assert_eq!(stream, [[0x47; 188], [0x48; 188]].concat());
+        assert_eq!(asked, ["key", "a.ts", "b.ts"]);
+    }
+
+    #[tokio::test]
+    async fn fairplay_neither_replaces_nor_prevents_an_identity_key() {
+        let fairplay =
+            "#EXT-X-KEY:METHOD=SAMPLE-AES,KEYFORMAT=\"com.apple.streamingkeydelivery\",URI=\"skd://other\"\n";
+        let identity = "#EXT-X-KEY:METHOD=AES-128,URI=\"key\"\n";
+        let provider = |keys: String| {
+            let list = format!("#EXTM3U\n{keys}#EXTINF:4,\na.ts\n#EXT-X-ENDLIST\n");
+            files(
+                vec![("live.m3u8", list.into()), ("key", vec![7; 16]), ("a.ts", encrypt([7; 16], 0, vec![0x47; 188]))],
+                true,
+            )
+        };
+        for keys in [[fairplay, identity], [identity, fairplay]] {
+            let (ended, stream, asked) = handed_on(provider(keys.concat()).await).await;
+            assert_eq!(ended, Ok(()));
+            assert_eq!(stream, vec![0x47; 188]);
+            assert_eq!(asked, ["key", "a.ts"]);
+        }
+        let (ended, stream, asked) = handed_on(provider(fairplay.into()).await).await;
+        assert_eq!(ended, Err(ENCRYPTED.into()));
+        assert!(stream.is_empty() && asked.is_empty());
+    }
+
+    #[tokio::test]
+    async fn picture_and_separate_sound_use_their_own_explicit_ivs() {
+        let master = "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",NAME=\"x\",URI=\"a.m3u8\"\n\
+                      #EXT-X-STREAM-INF:BANDWIDTH=1,AUDIO=\"a\"\nv.m3u8\n";
+        let list = |name, sequence, iv| {
+            format!(
+                "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:{sequence}\n#EXT-X-MAP:URI=\"{name}\"\n\
+                #EXT-X-KEY:METHOD=AES-128,URI=\"{name}.key\",IV=0x{iv:x}\n#EXTINF:1,\n{name}1\n#EXT-X-ENDLIST\n"
+            )
+        };
+        let all = vec![
+            ("live.m3u8", master.into()),
+            ("v.m3u8", list("v", 300, 12).into()),
+            ("a.m3u8", list("a", 10, 13).into()),
+            ("v", fmp4::tests::h264_alone()),
+            ("a", fmp4::tests::aac_alone()),
+            ("v.key", vec![7; 16]),
+            ("a.key", vec![8; 16]),
+            ("v1", encrypt([7; 16], 12, m4s(1, &[1]))),
+            ("a1", encrypt([8; 16], 13, m4s(1, &[2]))),
+        ];
+        let (ended, stream, _) = handed_on(files(all, true).await).await;
+        assert_eq!(ended, Ok(()));
+        let mut shown = fmp4::tests::shown(&stream);
+        shown.sort();
+        assert_eq!(shown, [(0x100, 90_000), (0x101, 90_000)]);
+    }
+
+    #[tokio::test]
+    async fn a_missing_key_can_be_retried_but_bad_padding_cant() {
+        let list = "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"key\"\n#EXTINF:4,\na.ts\n#EXT-X-ENDLIST\n";
+        let playlist = media_playlist(list).unwrap();
+        let http = reqwest::Client::new();
+        let read = async |all| {
+            let (url, tuner, _) = files(all, true).await;
+            Segments::new(url).read(&tuner, &http, &playlist.segments[0], SEGMENT_BYTES, SEGMENT_WAIT).await
+        };
+        let missing = read(vec![]).await;
+        assert!(matches!(missing, Err(Unread::Failed(why)) if why == "the provider answered 404 Not Found for a key"));
+        // Drop the padding block, leaving a full block ending in zero.
+        let mut bad = encrypt([7; 16], 0, vec![0; 16]);
+        bad.truncate(16);
+        let broken = read(vec![("key", vec![7; 16]), ("a.ts", bad)]).await;
+        assert!(matches!(broken, Err(Unread::Broken(why)) if why == ENCRYPTED));
+    }
+
+    #[tokio::test]
+    async fn clear_ts_is_handed_on_before_the_segment_ends() {
+        use axum::routing::get;
+        use tokio_stream::wrappers::ReceiverStream;
+
+        let (tx, rx) = mpsc::channel::<Result<Bytes, std::io::Error>>(1);
+        let rx = Arc::new(Mutex::new(Some(rx)));
+        let provider =
+            axum::Router::new()
+                .route("/live.m3u8", get(|| async { "#EXTM3U\n#EXTINF:4,\na.ts\n#EXT-X-ENDLIST\n" }))
+                .route(
+                    "/a.ts",
+                    get(move || async move {
+                        axum::body::Body::from_stream(ReceiverStream::new(rx.lock().take().unwrap()))
+                    }),
+                );
+        let (_, tuner) = channel_of(provider, "/live.m3u8").await;
+        let mut coming = tuner.feed.lock().tx.as_ref().unwrap().subscribe();
+        let send = async {
+            for n in [1, 2] {
+                let packet = Bytes::from(vec![n; 188]);
+                tx.send(Ok(packet.clone())).await.unwrap();
+                assert_eq!(tokio::time::timeout(SEGMENT_WAIT, coming.recv()).await.unwrap().unwrap(), packet);
+            }
+            drop(tx);
+        };
+        let (http, mut place) = (reqwest::Client::new(), Place::default());
+        let (ended, ()) = tokio::join!(pull_once(&tuner, &http, &mut place), send);
+        assert_eq!(ended, Ok(()));
+    }
+
+    #[tokio::test]
+    async fn an_encrypted_map_keeps_its_own_key_and_needs_an_iv() {
+        use axum::routing::get;
+
+        const PLAYLIST: &str = "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"key\",IV=0x2\n\
+            #EXT-X-MAP:URI=\"tables\"\n#EXT-X-KEY:METHOD=NONE\n#EXTINF:4,\na.ts\n#EXT-X-ENDLIST\n";
+        assert_eq!(media_playlist(&PLAYLIST.replace(",IV=0x2", "")).err().as_deref(), Some(ENCRYPTED));
+        let provider = axum::Router::new()
+            .route("/list.m3u8", get(|| async { PLAYLIST }))
+            .route("/key", get(|| async { vec![3u8; 16] }))
+            .route("/tables", get(|| async { encrypt([3; 16], 2, vec![0x47; 188]) }))
+            .route("/a.ts", get(|| async { vec![0x47u8; 188] }));
+        let (_, tuner) = channel_of(provider, "/list.m3u8").await;
+        let mut handed_on = tuner.feed.lock().tx.as_ref().unwrap().subscribe();
+        pull_once(&tuner, &reqwest::Client::new(), &mut Place::default()).await.unwrap();
+        assert_eq!(handed_on.try_recv().unwrap(), vec![0x47; 376]);
+    }
+
+    #[tokio::test]
+    async fn a_bad_key_or_segment_hands_on_nothing() {
+        use axum::routing::get;
+
+        for size in [15, 16, 17] {
+            let provider = axum::Router::new()
+                .route(
+                    "/list.m3u8",
+                    get(|| async {
+                        "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"key\"\n#EXTINF:4,\na.ts\n#EXT-X-ENDLIST\n"
+                    }),
+                )
+                .route("/key", get(move || async move { vec![1u8; size] }))
+                .route(
+                    "/a.ts",
+                    get(
+                        move || async move { if size == 16 { vec![0; 15] } else { encrypt([1; 16], 0, vec![1; 188]) } },
+                    ),
+                );
+            let (_, tuner) = channel_of(provider, "/list.m3u8").await;
+            let read = pull_once(&tuner, &reqwest::Client::new(), &mut Place::default()).await;
+            assert_eq!(read, Err(ENCRYPTED.into()));
+            assert_eq!(tuner.state.lock().bytes_in, 0);
+        }
     }
 
     #[tokio::test]

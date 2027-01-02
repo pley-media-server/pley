@@ -5393,8 +5393,10 @@ interface LiveTuner {                  // a connection in use
   the transcoder and recordings get the same kind of stream either way.
   That takes H.264 and HEVC, and AAC, AC-3 and E-AC-3; a variant in these
   goes before one with more bits. Without one, other sound (Opus, FLAC) is
-  left out, and a channel in other video (AV1, VP9) doesn't play. Neither
-  does an encrypted one. Its tuner's `error` says why.
+  left out, and a channel in other video (AV1, VP9) doesn't play. The server
+  decrypts AES-128 segments with identity keys for both video and separate
+  audio. SAMPLE-AES, SAMPLE-AES-CTR and DRM are unsupported. The tuner's
+  `error` says why a channel doesn't play.
 - **Direct Play.** A player that reads MPEG-TS plays the channel from
   `stream.ts` when it decodes what the provider sends: the plan's video
   (`video_codec`, at its `bit_depth` and size) and sound (`audio_codec`),

@@ -42,6 +42,7 @@ pley-transcoder-api = { path = "../../packages/transcoder-api" }
 
 anyhow = "1"
 argon2 = "0.6"
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys", "alloc", "prebuilt-nasm"] }
 axum = { version = "0.8", features = ["macros", "ws"] }
 base64 = "0.23"
 bytes = "1"
