@@ -2639,8 +2639,8 @@ msgstr "햇살"
 
 #. A theme's name
 msgctxt "#30814"
-msgid "Blacklight"
-msgstr "블랙라이트"
+msgid "Eclipse"
+msgstr "이클립스"
 
 #. A theme's caption, under its name
 msgctxt "#30815"

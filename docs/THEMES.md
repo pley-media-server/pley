@@ -40,12 +40,13 @@ theme](guide/watch/your-account.md#choose-a-theme) in the user guide.
 | `nightshade` | Nightshade | Dark | Green-black with a soft mint accent and a faint green light. Success leans teal, so it never reads as the accent. |
 | `greenlight` | Greenlight | Light | Nightshade in daylight: soft sage surfaces and a deep green accent. |
 | `sunshine` | Sunshine | Light | For children: sunny cream with bubbles of colored light, a sidebar in a soft rainbow, sky and lilac controls, a bright violet, rounder shapes and a toy-box logo. |
-| `blacklight` | Blacklight | Dark | Black and white: white words on black, and a white accent unless another is picked. States differ by their gray, and by their words and icons as everywhere. |
+| `blacklight` | Eclipse | Dark | Black and white: white words on black, and a white accent unless another is picked. States differ by their gray, and by their words and icons as everywhere. |
 
 A device keeps each profile's pick in its own storage (the web app:
 `pley.theme.<profile id>` in `localStorage`); the server keeps none. A
 profile that picked none on the device, or whose stored id the device
-doesn't know, shows Midnight.
+doesn't know, shows Midnight. So a theme's id never changes, even when its
+name does: Eclipse was first called Blacklight, and is still `blacklight`.
 
 Outside a profile, Pley is drawn in Midnight in its own accent: choosing a
 server, signing in, "Who's watching?", setup, and the screen that says the
@@ -144,8 +145,8 @@ Each accent has a color for the dark themes and a deeper one for the light
 themes, each with its hover and the words on it. In a light theme the players
 take the dark one, as they take the dark twin's colors.
 
-Over Blacklight, an accent takes the white's place on buttons, links, focus
-and the logo, and is the only color Blacklight draws: its states stay gray
+Over Eclipse, an accent takes the white's place on buttons, links, focus
+and the logo, and is the only color Eclipse draws: its states stay gray
 under any accent.
 
 An accent never reads as a state. Where one comes near a state color, that

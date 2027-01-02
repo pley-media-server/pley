@@ -42,7 +42,7 @@ public enum PleyTheme: String, CaseIterable, Codable, Hashable, Sendable {
         case .nightshade: localized("Nightshade")
         case .greenlight: localized("Greenlight")
         case .sunshine: localized("Sunshine")
-        case .blacklight: localized("Blacklight")
+        case .blacklight: localized("Eclipse")
         }
     }
 

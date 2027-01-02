@@ -26,6 +26,7 @@ describes how they are made.
   details of the one before are still being fetched.
 - Details that a scan had yet to fetch when the server stopped are fetched when
   it starts again, rather than by the next scan.
+- The Blacklight theme is now called Eclipse.
 
 ### Fixed
 
