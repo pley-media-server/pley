@@ -27,6 +27,12 @@
 //! A folder that leaves its show takes what was watched of its episodes
 //! along, as files renamed do (the scanner's `relink`).
 //!
+//! The folders of a show that went into another, matched to the same title
+//! ([`super::merge`]), stay in that one whatever their names and the ids they
+//! had then. One that got other ids since was corrected by its owner
+//! ([`corrected`]): its name makes a show again, or, while other folders of
+//! that name stay, its ids or the folder itself do ([`Folder::apart`]).
+//!
 //! A show's folders are placed together. A scan of the part of a library
 //! that changed takes those of the rest to be as they were: when a folder
 //! would go into or out of a show that has folders there, comes with its
@@ -59,10 +65,16 @@ pub(super) fn name_key(title: &str, year: Option<i32>, tmdb_id: Option<i64>) -> 
     }
 }
 
+/// The key of the show the name of an episode's file, or of its folder, makes.
+pub(super) fn show_key(path: &Path, root: &Path) -> String {
+    let name = parse_episode(path, root);
+    name_key(&name.show, name.show_year, name.show_tmdb_id)
+}
+
 /// Of a show's key, the key its folders' name makes: the key itself, or
 /// what comes before the id that tells it apart. Titles in keys hold no
 /// colons ([`normalize_key`]).
-fn name_key_of(key: &str) -> &str {
+pub(super) fn name_key_of(key: &str) -> &str {
     match key.match_indices(':').nth(2) {
         Some((at, _)) => &key[..at],
         None => key,
@@ -98,7 +110,12 @@ fn apart_key(key: &str, ids: &ItemIds, folder: &Path, taken: impl Fn(&str) -> bo
     .into_iter()
     .flatten()
     .find(|key| !taken(key))
-    .unwrap_or_else(|| format!("{key}:folder:{}", path_str(folder)))
+    .unwrap_or_else(|| folder_key(key, folder))
+}
+
+/// The key of a show of the name `key` that only its folder tells apart.
+fn folder_key(key: &str, folder: &Path) -> String {
+    format!("{key}:folder:{}", path_str(folder))
 }
 
 /// The ids in a show folder's name.
@@ -122,6 +139,13 @@ pub(super) struct Folder {
     pub key: String,
     /// The show most of its episodes are in, when any are known.
     pub current: Option<i64>,
+    /// It stays in that one whatever its ids: another show, such as the one
+    /// its name makes, went into it ([`super::merge`]).
+    pub settled: bool,
+    /// The show it leaves for one of its own, told apart from the one its
+    /// name makes: that went into this show, and other folders of the name
+    /// stay there ([`follow_merged`]), or fixing the show's match let it go.
+    pub apart: Option<i64>,
 }
 
 /// A show of the library as the database has it.
@@ -138,6 +162,16 @@ pub(super) struct KnownShow {
     pub rematched: bool,
     #[sqlx(flatten)]
     pub matched: ItemIds,
+}
+
+/// What a [`KnownShow`] is read with, of the items `i`.
+macro_rules! known_shows {
+    () => {
+        "SELECT i.id, i.key, i.path, n.ids AS nfo_ids, n.plexmatch,
+                i.tmdb_id, i.imdb_id, i.tvdb_id, i.tvmaze_id,
+                EXISTS (SELECT 1 FROM item_overrides o WHERE o.item_id = i.id AND o.field = 'match') AS rematched
+         FROM items i LEFT JOIN item_nfo n ON n.item_id = i.id"
+    };
 }
 
 impl KnownShow {
@@ -235,6 +269,272 @@ fn join_hinted(folders: &mut [Folder], shows: &[KnownShow], hinted: &HashMap<Pat
     }
 }
 
+/// The shows merged into others of a library ([`super::merge`]).
+#[derive(Default)]
+struct Merged {
+    /// Their keys, each with the show it went into.
+    aliases: Vec<(String, i64)>,
+    /// The ids their folders had, by the show they went into ([`each_id`]).
+    ids: HashMap<i64, HashSet<String>>,
+    /// The keys that fixing a show's match let go of it, with that show
+    /// ([`super::merge::split_show`]).
+    apart: HashSet<(String, i64)>,
+}
+
+impl Merged {
+    async fn load(db: &Db, library_id: i64) -> sqlx::Result<Self> {
+        let aliases: Vec<(String, i64)> = sqlx::query_as(
+            "SELECT a.key, a.item_id FROM item_aliases a JOIN items i ON i.id = a.item_id
+             WHERE a.library_id = ? AND i.kind = 'show'",
+        )
+        .bind(library_id)
+        .fetch_all(&db.read)
+        .await?;
+        let mut ids: HashMap<i64, HashSet<String>> = HashMap::new();
+        if !aliases.is_empty() {
+            let rows: Vec<(i64, String)> = sqlx::query_as(
+                "SELECT m.item_id, m.id FROM merged_ids m JOIN items i ON i.id = m.item_id WHERE i.library_id = ?",
+            )
+            .bind(library_id)
+            .fetch_all(&db.read)
+            .await?;
+            for (show, id) in rows {
+                ids.entry(show).or_default().insert(id);
+            }
+        }
+        let apart: Vec<(String, i64)> = sqlx::query_as(
+            "SELECT p.key, p.item_id FROM titles_apart p JOIN items i ON i.id = p.item_id
+             WHERE p.library_id = ? AND i.kind = 'show'",
+        )
+        .bind(library_id)
+        .fetch_all(&db.read)
+        .await?;
+        Ok(Self { aliases, ids, apart: apart.into_iter().collect() })
+    }
+
+    /// The show each of `folders` follows: the one it is in, when its name
+    /// made a show merged into that one, and for a new folder the one that
+    /// the show of its name went into. A name let go of a show that still has
+    /// another of that name, told apart by an id, is that other's folder's only.
+    /// `ids` are those of folders.
+    fn followed(&self, folders: &[Folder], ids: &HashMap<PathBuf, ItemIds>) -> Vec<Option<i64>> {
+        let names: HashSet<(i64, &str)> = self.aliases.iter().map(|(key, show)| (*show, name_key_of(key))).collect();
+        let keys: HashMap<&str, i64> = self.aliases.iter().map(|(key, show)| (key.as_str(), *show)).collect();
+        let others = |folder: &Folder, show: i64| {
+            let ids = ids.get(&folder.path).cloned().unwrap_or_else(|| named_ids(&folder.path));
+            self.aliases.iter().any(|(key, into)| *into == show && tells(key, &folder.key, &ids, &folder.path))
+        };
+        folders
+            .iter()
+            .map(|folder| match folder.current {
+                Some(show) => Some(show).filter(|show| {
+                    names.contains(&(*show, folder.key.as_str()))
+                        && (!self.apart.contains(&(folder.key.clone(), *show)) || others(folder, *show))
+                }),
+                None => keys.get(folder.key.as_str()).copied(),
+            })
+            .collect()
+    }
+
+    /// Whether fixing the match of `show` let go of the show that `folder`,
+    /// whose name makes the key `name`, was told apart as, by one of its
+    /// `ids` or by the folder.
+    fn let_go(&self, show: i64, name: &str, ids: &ItemIds, folder: &Path) -> bool {
+        self.apart.iter().any(|(key, from)| *from == show && tells(key, name, ids, folder))
+    }
+
+    /// The names of the shows merged into `show`.
+    fn names(&self, show: i64) -> impl Iterator<Item = &str> {
+        self.aliases.iter().filter(move |(_, into)| *into == show).map(|(key, _)| name_key_of(key))
+    }
+}
+
+/// Whether a folder in `show` has `ids` that say it is another title, which
+/// neither the folders merged into the show nor its match had (`known` are
+/// those of the folders): none of its ids is known, or a new one differs from
+/// the match's. Ids that were there as the shows were merged don't say so,
+/// for a source matched them to the same title all the same. A match made by
+/// hand comes before what files say.
+fn corrected(show: &KnownShow, ids: &ItemIds, known: Option<&HashSet<String>>) -> bool {
+    if show.rematched {
+        return false;
+    }
+    let matched: Vec<String> = each_id(&show.matched).collect();
+    let (old, new): (Vec<String>, Vec<String>) =
+        each_id(ids).partition(|id| matched.contains(id) || known.is_some_and(|known| known.contains(id)));
+    // (A new id of a source the match has one of differs from that one.)
+    let source = |id: &str| id.split(':').next().map(str::to_owned);
+    let differs = |id: &String| matched.iter().any(|matched| source(matched) == source(id));
+    !new.is_empty() && (old.is_empty() || new.iter().any(differs))
+}
+
+/// Folders whose show went into another ([`super::merge`]) take the key of
+/// that one's name: those in it, and new ones with a name that made a show
+/// merged into it. Not one that was corrected since ([`corrected`], by the
+/// `ids` of folders): its name makes a show again, unless other folders of
+/// the name stay, which it is told apart from then ([`Folder::apart`]). When
+/// it is the folder the show is named after, every name merged into the show
+/// is let go, as the show goes by what that folder says now. Folders that
+/// can't be read stay: `away` are the shows that have some, which may have
+/// the name. Returns what is let go so.
+fn follow_merged(
+    folders: &mut [Folder],
+    shows: &[KnownShow],
+    merged: &Merged,
+    ids: &HashMap<PathBuf, ItemIds>,
+    away: &HashSet<i64>,
+) -> LetGo {
+    let by_id: HashMap<i64, &KnownShow> = shows.iter().map(|s| (s.id, s)).collect();
+    let followed = merged.followed(folders, ids);
+    let mut gone = LetGo::default();
+    let into: HashSet<i64> = merged.aliases.iter().map(|(_, show)| *show).collect();
+    let mut leaving: Vec<(usize, i64, &ItemIds)> = Vec::new();
+    for (i, (folder, follows)) in folders.iter().zip(&followed).enumerate() {
+        let Some(ids) = ids.get(&folder.path) else { continue };
+        let own = |id: &i64| {
+            into.contains(id)
+                && by_id.get(id).is_some_and(|s| s.path.as_deref().map(Path::new) == Some(folder.path.as_path()))
+        };
+        let Some(show) = follows.or(folder.current.filter(own)).and_then(|id| by_id.get(&id)) else { continue };
+        if !corrected(show, ids, merged.ids.get(&show.id)) {
+            continue;
+        }
+        gone.shows.insert(show.id);
+        if own(&show.id) {
+            gone.ids.extend(each_id(ids).map(|id| (show.id, id)));
+            gone.names.extend(merged.names(show.id).map(|name| (show.id, name.to_owned())));
+        } else {
+            leaving.push((i, show.id, ids));
+        }
+    }
+    let left: HashSet<usize> = leaving.iter().map(|(i, ..)| *i).collect();
+    let staying: HashSet<(i64, String)> = (folders.iter().zip(&followed).enumerate())
+        .filter(|(i, _)| !left.contains(i))
+        .filter_map(|(_, (folder, show))| Some(((*show)?, folder.key.clone())))
+        .collect();
+    for (i, show, ids) in leaving {
+        let name = (show, folders[i].key.clone());
+        // (Folders with one TMDB id in their names are always one show.)
+        let one_show = name.1.starts_with("show:tmdb:");
+        let stays = staying.contains(&name) || away.contains(&show);
+        if stays && !gone.names.contains(&name) && !one_show {
+            folders[i].apart = Some(show);
+            continue;
+        }
+        gone.ids.extend(each_id(ids).map(|id| (show, id)));
+        if !one_show || !staying.contains(&name) {
+            gone.names.insert(name);
+        }
+    }
+    for (folder, show) in folders.iter_mut().zip(followed) {
+        let Some(show) = show.and_then(|id| by_id.get(&id)) else { continue };
+        if folder.apart.is_none() && !gone.names.contains(&(show.id, folder.key.clone())) {
+            folder.key = name_key_of(&show.key).to_owned();
+            folder.settled = folder.current.is_some();
+        }
+    }
+    gone
+}
+
+/// Names that make a show again, which one went into another before
+/// ([`follow_merged`]).
+#[derive(Debug, Default)]
+pub(super) struct LetGo {
+    /// The show each was merged into, and the name.
+    names: HashSet<(i64, String)>,
+    /// The ids that said so, with that show: a folder that is merged into it
+    /// with them again stays.
+    ids: HashSet<(i64, String)>,
+    /// The shows that a folder leaves, also alone ([`Folder::apart`]).
+    shows: HashSet<i64>,
+}
+
+impl LetGo {
+    pub fn is_empty(&self) -> bool {
+        self.names.is_empty() && self.ids.is_empty()
+    }
+}
+
+/// Before show `from` goes into show `into`: the ids their folders have and
+/// those they're matched to are remembered ([`corrected`]).
+pub(super) async fn remember_ids(conn: &mut SqliteConnection, into: i64, from: i64) -> sqlx::Result<()> {
+    sqlx::query("INSERT OR IGNORE INTO merged_ids (item_id, id) SELECT ?, id FROM merged_ids WHERE item_id = ?")
+        .bind(into)
+        .bind(from)
+        .execute(&mut *conn)
+        .await?;
+    let shows: Vec<KnownShow> = sqlx::query_as(concat!(known_shows!(), " WHERE i.id IN (?, ?)"))
+        .bind(into)
+        .bind(from)
+        .fetch_all(&mut *conn)
+        .await?;
+    let named = |show: &KnownShow| show.path.as_deref().map(|path| named_ids(Path::new(path))).unwrap_or_default();
+    let ids: HashSet<String> = shows
+        .iter()
+        .flat_map(|show| {
+            let hinted = show.hinted_ids().unwrap_or_default();
+            [show.matched.clone(), show.ids(), named(show), hinted, ids_in_key(&show.key)]
+        })
+        .flat_map(|ids| each_id(&ids).collect::<Vec<_>>())
+        .collect();
+    for id in ids {
+        sqlx::query("INSERT OR IGNORE INTO merged_ids (item_id, id) VALUES (?, ?)")
+            .bind(into)
+            .bind(id)
+            .execute(&mut *conn)
+            .await?;
+    }
+    Ok(())
+}
+
+/// Whether the key `key` is told apart from others of the name `name` by one
+/// of `folder`'s `ids`, or by that folder.
+fn tells(key: &str, name: &str, ids: &ItemIds, folder: &Path) -> bool {
+    name_key_of(key) == name && (ids_in_key(key).shares_with(ids) || key == folder_key(name, folder))
+}
+
+/// Of the keys of the shows merged into the show `key` (`aliases`), the one
+/// whose files are in `folder`, whose name makes the key `name`. By the id or
+/// folder that tells the key apart from others of that name; else the name
+/// itself, when no other key has it. `None` for the show's own, and for those
+/// the name alone can't tell apart: a scan reads what their files say.
+pub(super) fn merged_from<'a>(
+    name: &str,
+    folder: Option<&Path>,
+    key: &str,
+    aliases: &'a [String],
+) -> Option<&'a String> {
+    let tells = |key: &str| folder.is_some_and(|folder| tells(key, name, &named_ids(folder), folder));
+    let own = name_key_of(key) == name;
+    if own && tells(key) {
+        return None;
+    }
+    let named: Vec<&String> = aliases.iter().filter(|alias| name_key_of(alias) == name).collect();
+    if let Some(alias) = named.iter().find(|alias| tells(alias)) {
+        return Some(alias);
+    }
+    match named[..] {
+        [only] if !own && only == name => Some(only),
+        _ => None,
+    }
+}
+
+/// The show that the show of `key` went into ([`super::merge`]), and its key.
+pub(super) async fn merged_into(
+    conn: &mut SqliteConnection,
+    library_id: i64,
+    key: &str,
+) -> sqlx::Result<Option<(i64, String)>> {
+    sqlx::query_as(
+        "SELECT i.id, i.key FROM item_aliases a JOIN items i ON i.id = a.item_id
+         WHERE a.library_id = ? AND a.key = ? AND i.kind = 'show'",
+    )
+    .bind(library_id)
+    .bind(key)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
 /// Each of `ids`, told apart by whose it is.
 fn each_id(ids: &ItemIds) -> impl Iterator<Item = String> {
     let ItemIds { tmdb_id, imdb_id, tvdb_id, tvmaze_id } = ids;
@@ -261,6 +561,8 @@ pub(super) struct Placement {
     /// Shows whose key changes, with the new key: all their folders go to a
     /// show of that key, which there isn't yet.
     pub keys_changed: Vec<(i64, String)>,
+    /// Names that make a show of their own again.
+    pub let_go: LetGo,
 }
 
 /// The ids of the show `key` fit `ids`: none of them differs.
@@ -287,10 +589,12 @@ fn join(of: &mut ItemIds, ids: &ItemIds) {
 /// Which show each of `folders` goes into, of the library's `shows`.
 /// `unavailable` are the folders the scan couldn't read; `held` keeps every
 /// folder in its show (while an import brings what was done with them);
-/// `nfo_ids` gives the ids of a folder's `.plexmatch` or `tvshow.nfo` file.
+/// `merged` are the keys of shows merged into others; `nfo_ids` gives the ids
+/// of a folder's `.plexmatch` or `tvshow.nfo` file.
 pub(super) fn place(
     folders: Vec<Folder>,
     shows: &[KnownShow],
+    merged: &HashSet<String>,
     unavailable: &[PathBuf],
     held: bool,
     mut nfo_ids: impl FnMut(&Path) -> Option<ItemIds>,
@@ -344,7 +648,9 @@ pub(super) fn place(
         // A show found by its TMDB id, and a folder alone with its name
         // whose show knows no ids, have nothing to be told apart from.
         if key.starts_with("show:tmdb:")
-            || (folders.len() == 1 && ids_of.iter().all(|(k, ids)| *k == key && *ids == ItemIds::default()))
+            || (folders.len() == 1
+                && folders[0].apart.is_none()
+                && ids_of.iter().all(|(k, ids)| *k == key && *ids == ItemIds::default()))
         {
             for folder in folders {
                 let target = stays_in(&folder).map_or_else(|| key.clone(), |s| s.key.clone());
@@ -369,9 +675,10 @@ pub(super) fn place(
         let mut others = Vec::new();
         for folder in folders {
             let ids = folder_ids(nfo_ids(&folder.path), &folder.path);
-            let stays = stays_in(&folder).filter(|s| {
-                held || (fits(&ids_of, &s.key, &ids)
-                    && (named_by(&s.key, &ids) || !group.iter().any(|t| named_by(&t.key, &ids))))
+            let stays = stays_in(&folder).filter(|_| folder.apart.is_none()).filter(|s| {
+                held || folder.settled
+                    || (fits(&ids_of, &s.key, &ids)
+                        && (named_by(&s.key, &ids) || !group.iter().any(|t| named_by(&t.key, &ids))))
             });
             match stays {
                 Some(show) => {
@@ -386,17 +693,25 @@ pub(super) fn place(
         // the show their name makes (the only show of the name, for a folder
         // without ids, when the name makes none), else one of their own.
         for (folder, ids) in others {
+            // One that leaves a merged show, or one told apart from it, isn't
+            // of the show its name made, which is in that one.
+            let left = folder.apart.and_then(|id| by_id.get(&id)).map(|show| show.key.as_str());
+            let apart = left.is_some() || (stays_in(&folder).is_some() && merged.contains(&key));
             let only = match ids_of.as_slice() {
-                [(only, _)] if ids == ItemIds::default() => Some(only.clone()),
+                [(only, _)] if ids == ItemIds::default() && !apart => Some(only.clone()),
                 _ => None,
             };
             let target = ids_of
                 .iter()
-                .find(|(_, of)| ids.shares_with(of) && !ids.conflicts_with(of))
+                .find(|(k, of)| left != Some(k.as_str()) && ids.shares_with(of) && !ids.conflicts_with(of))
                 .map(|(k, _)| k.clone())
                 .or(only)
-                .or_else(|| fits(&ids_of, &key, &ids).then(|| key.clone()))
-                .unwrap_or_else(|| apart_key(&key, &ids, &folder.path, |k| ids_of.iter().any(|(s, _)| s == k)));
+                .or_else(|| (!apart && fits(&ids_of, &key, &ids)).then(|| key.clone()))
+                .unwrap_or_else(|| {
+                    apart_key(&key, &ids, &folder.path, |k| {
+                        ids_of.iter().any(|(s, _)| s == k) || (apart && merged.contains(k))
+                    })
+                });
             add(&mut ids_of, &target, &ids);
             settle(&mut out, folder, target);
         }
@@ -448,7 +763,42 @@ fn read_nfo_ids(path: &Path) -> Option<Option<ItemIds>> {
 /// The `tvshow.nfo` files a scan read, by path: their size and
 /// modification time, and the ids they gave. The next scan reads only
 /// those that changed.
-pub(super) type NfoCache = HashMap<PathBuf, (i64, i64, Option<ItemIds>)>;
+pub(super) type NfoCache = HashMap<PathBuf, NfoEntry>;
+type NfoEntry = (i64, i64, Option<ItemIds>);
+
+/// The `tvshow.nfo` and `.plexmatch` files a scan knows of.
+struct NfoFiles<'a> {
+    sidecars: &'a Sidecars,
+    listed: &'a HashMap<PathBuf, (i64, i64)>,
+    cache: &'a NfoCache,
+    /// The ids `.plexmatch` files give folders, which come first.
+    hinted: &'a HashMap<PathBuf, ItemIds>,
+    read_nfo: bool,
+}
+
+impl NfoFiles<'_> {
+    /// `folder`'s `tvshow.nfo` file.
+    fn of(&self, folder: &Path) -> Option<PathBuf> {
+        self.sidecars.folder_nfo(folder, &["tvshow"]).filter(|_| self.read_nfo)
+    }
+
+    /// The ids of `folder`'s files, and the `tvshow.nfo` file they come from
+    /// with what the next scan knows it by. One that couldn't be read is
+    /// read again the next time.
+    fn ids(&self, folder: &Path) -> (Option<ItemIds>, Option<(PathBuf, NfoEntry)>) {
+        if let Some(ids) = self.hinted.get(folder) {
+            return (Some(ids.clone()), None);
+        }
+        let Some(path) = self.of(folder) else { return (None, None) };
+        let listed = self.listed.get(&path).copied();
+        let ids = match (listed, self.cache.get(&path)) {
+            (Some(now), Some((size, mtime, ids))) if now == (*size, *mtime) => Some(ids.clone()),
+            _ => read_nfo_ids(&path),
+        };
+        let file = listed.zip(ids.clone()).map(|((size, mtime), ids)| (path, (size, mtime, ids)));
+        (ids.flatten(), file)
+    }
+}
 
 /// What a scan knows when it places a TV library's show folders.
 pub(super) struct Scan<'a> {
@@ -490,16 +840,10 @@ pub(super) async fn plan(
     scan: Scan<'_>,
     nfos: &Mutex<HashMap<i64, NfoCache>>,
 ) -> anyhow::Result<Option<(Placement, HashMap<String, Option<i64>>)>> {
-    let shows: Vec<KnownShow> = sqlx::query_as(
-        "SELECT i.id, i.key, i.path, n.ids AS nfo_ids, n.plexmatch,
-                i.tmdb_id, i.imdb_id, i.tvdb_id, i.tvmaze_id,
-                EXISTS (SELECT 1 FROM item_overrides o WHERE o.item_id = i.id AND o.field = 'match') AS rematched
-         FROM items i LEFT JOIN item_nfo n ON n.item_id = i.id
-         WHERE i.library_id = ? AND i.kind = 'show'",
-    )
-    .bind(scan.library_id)
-    .fetch_all(&db.read)
-    .await?;
+    let shows: Vec<KnownShow> = sqlx::query_as(concat!(known_shows!(), " WHERE i.library_id = ? AND i.kind = 'show'"))
+        .bind(scan.library_id)
+        .fetch_all(&db.read)
+        .await?;
 
     // The show folders, an episode of each (whose name is the folder's),
     // and how many of their episodes each show has; then their bonus
@@ -533,6 +877,7 @@ pub(super) async fn plan(
             .map(|name| name_key(&name.show, name.show_year, None))
             .collect()
     };
+    let merged = Merged::load(db, scan.library_id).await?;
     let by_hand: HashMap<i64, &KnownShow> = shows.iter().filter(|s| s.rematched).map(|s| (s.id, s)).collect();
     let mut folders: Vec<Folder> = found
         .into_iter()
@@ -540,15 +885,23 @@ pub(super) async fn plan(
             let name = parse_episode(&file.path, file.naming_root());
             // The show with the most of them, the oldest of those.
             let current = counts.iter().max_by_key(|&(id, n)| (*n, Reverse(*id))).map(|(id, _)| *id);
-            // In a show matched by hand, a folder stays, whatever its files say.
-            let key = match (current.and_then(|id| by_hand.get(&id)), hints.get(&path)) {
-                (Some(show), Some(_)) => {
+            let hint = hints.get(&path);
+            let key = hinted_key(&name, hint, &shared);
+            // In a show matched by hand, a folder stays, whatever its files
+            // say, unless that match let it go.
+            let fixed = hint.zip(current.and_then(|id| by_hand.get(&id)));
+            let apart = fixed
+                .filter(|(hint, show)| !scan.held && merged.let_go(show.id, &key, &hint.ids(), &path))
+                .map(|(_, show)| show.id);
+            let stays = fixed.filter(|(_, show)| apart.is_none() && !merged.apart.contains(&(key.clone(), show.id)));
+            let (key, settled) = match stays {
+                Some((_, show)) => {
                     hints.remove(&path);
-                    name_key_of(&show.key).to_owned()
+                    (name_key_of(&show.key).to_owned(), merged.names(show.id).next().is_some())
                 }
-                (_, hint) => hinted_key(&name, hint, &shared),
+                None => (key, false),
             };
-            Folder { key, path, current }
+            Folder { key, path, current, settled, apart }
         })
         .collect();
     let hinted: HashMap<PathBuf, ItemIds> = hints
@@ -557,6 +910,36 @@ pub(super) async fn plan(
         .filter(|(_, ids)| *ids != ItemIds::default())
         .collect();
     join_hinted(&mut folders, &shows, &hinted);
+    let (library_id, whole) = (scan.library_id, scan.outside.is_none());
+    let cache = nfos.lock().remove(&library_id).unwrap_or_default();
+    // The ids of the folders of merged shows, which say whether they still
+    // follow them. (While an import holds folders in their shows, they do.)
+    let (ids, cache) = if merged.aliases.is_empty() || scan.held {
+        (HashMap::new(), cache)
+    } else {
+        let into: HashSet<i64> = merged.aliases.iter().map(|(_, show)| *show).collect();
+        let names: HashSet<&str> = merged.aliases.iter().map(|(key, _)| key.as_str()).collect();
+        let asked: Vec<PathBuf> = folders
+            .iter()
+            .filter(|f| f.current.map_or_else(|| names.contains(f.key.as_str()), |show| into.contains(&show)))
+            .map(|folder| folder.path.clone())
+            .collect();
+        let (sidecars, listed, hinted, read_nfo) =
+            (scan.sidecars.clone(), scan.listed.clone(), hinted.clone(), scan.read_nfo);
+        crate::util::blocking(move || {
+            let files = NfoFiles { sidecars: &sidecars, listed: &listed, cache: &cache, hinted: &hinted, read_nfo };
+            let ids = asked.into_iter().map(|path| (path.clone(), folder_ids(files.ids(&path).0, &path))).collect();
+            Ok((ids, cache))
+        })
+        .await?
+    };
+    let away: HashSet<i64> = if scan.unavailable.is_empty() || ids.is_empty() {
+        HashSet::new()
+    } else {
+        let unread = |file: &str| scan.unavailable.iter().any(|folder| Path::new(file).starts_with(folder));
+        scan.known.iter().filter(|(file, _)| unread(file)).map(|(_, (show, _))| *show).collect()
+    };
+    let let_go = follow_merged(&mut folders, &shows, &merged, &ids, &away);
     // Of a scan of part of the library, the shows it touches (by their files,
     // or by their folders' names) that have show folders in the rest too.
     let spread: HashSet<i64> = match &scan.outside {
@@ -582,15 +965,14 @@ pub(super) async fn plan(
     let currents: Vec<(PathBuf, String, Option<i64>)> =
         folders.iter().map(|f| (f.path.clone(), f.key.clone(), f.current)).collect();
 
-    let (library_id, whole) = (scan.library_id, scan.outside.is_none());
-    let cache = nfos.lock().remove(&library_id).unwrap_or_default();
-    let (placement, changed, cache) = {
+    let (mut placement, changed, cache) = {
         let shows = shows.clone();
+        let merged: HashSet<String> = merged.aliases.into_iter().map(|(key, _)| key).collect();
         let Scan { sidecars, hints, read_nfo, listed, mut unavailable, held, .. } = scan;
         unavailable.extend(kept);
         let spread = spread.clone();
         crate::util::blocking(move || {
-            let nfo_of = |folder: &Path| sidecars.folder_nfo(folder, &["tvshow"]).filter(|_| read_nfo);
+            let files = NfoFiles { sidecars: &sidecars, listed: &listed, cache: &cache, hinted: &hinted, read_nfo };
             // The folders of shows with folders in the rest whose
             // `tvshow.nfo` or `.plexmatch` files came or changed since they
             // were last read.
@@ -599,7 +981,8 @@ pub(super) async fn plan(
                 .filter(|f| f.current.is_some_and(|show| spread.contains(&show)))
                 .filter(|f| {
                     hints.changed_in(&f.path)
-                        || nfo_of(&f.path)
+                        || files
+                            .of(&f.path)
                             .and_then(|nfo| Some((listed.get(&nfo)?, cache.get(&nfo))))
                             .is_some_and(|(now, before)| before.is_none_or(|(size, mtime, _)| *now != (*size, *mtime)))
                 })
@@ -607,22 +990,11 @@ pub(super) async fn plan(
                 .collect();
             let mut read = NfoCache::new();
             let nfo_ids = |folder: &Path| {
-                if let Some(ids) = hinted.get(folder) {
-                    return Some(ids.clone());
-                }
-                let path = nfo_of(folder)?;
-                let listed = listed.get(&path).copied();
-                let ids = match (listed, cache.get(&path)) {
-                    (Some(now), Some((size, mtime, ids))) if now == (*size, *mtime) => Some(ids.clone()),
-                    _ => read_nfo_ids(&path),
-                };
-                // One that couldn't be read is read again the next time.
-                if let (Some((size, mtime)), Some(ids)) = (listed, &ids) {
-                    read.insert(path, (size, mtime, ids.clone()));
-                }
-                ids.flatten()
+                let (ids, file) = files.ids(folder);
+                read.extend(file);
+                ids
             };
-            let placement = place(folders, &shows, &unavailable, held, nfo_ids);
+            let placement = place(folders, &shows, &merged, &unavailable, held, nfo_ids);
             // A scan of part of the library listed only its files: those of
             // the rest are as they were.
             if !whole {
@@ -635,6 +1007,11 @@ pub(super) async fn plan(
         .await?
     };
     nfos.lock().insert(library_id, cache);
+    placement.let_go = let_go;
+    // What a show with folders in the rest lets go may be those's too.
+    if scan.outside.as_ref().is_some_and(|outside| placement.let_go.shows.iter().any(|show| outside.contains(show))) {
+        return Ok(None);
+    }
 
     if !spread.is_empty() {
         let key_of: HashMap<i64, &str> = shows.iter().map(|s| (s.id, s.key.as_str())).collect();
@@ -673,10 +1050,27 @@ pub(super) async fn plan(
     Ok(Some((placement, moving)))
 }
 
-/// Before the scan writes: shows take the keys and are named after the
-/// folders [`place`] says, and the seasons of a show in a folder that leaves it lose their
-/// folder until [`season_folders`] finds them another.
+/// Before the scan writes: names let go make shows of their own again, and
+/// the ids that said so are remembered; shows take the keys and are named after the
+/// folders [`place`] says, and folders leave their shows ([`leave_folder`]).
 pub(super) async fn prepare(conn: &mut SqliteConnection, placement: &Placement) -> sqlx::Result<()> {
+    for (show, name) in &placement.let_go.names {
+        sqlx::query(
+            "DELETE FROM item_aliases
+             WHERE item_id = ?1 AND (key = ?2 OR substr(key, 1, length(?2) + 1) = ?2 || ':')",
+        )
+        .bind(show)
+        .bind(name)
+        .execute(&mut *conn)
+        .await?;
+    }
+    for (show, id) in &placement.let_go.ids {
+        sqlx::query("INSERT OR IGNORE INTO merged_ids (item_id, id) SELECT id, ?2 FROM items WHERE id = ?1")
+            .bind(show)
+            .bind(id)
+            .execute(&mut *conn)
+            .await?;
+    }
     for (show, key) in &placement.keys_changed {
         sqlx::query("UPDATE items SET key = ? WHERE id = ?").bind(key).bind(show).execute(&mut *conn).await?;
     }
@@ -688,15 +1082,22 @@ pub(super) async fn prepare(conn: &mut SqliteConnection, placement: &Placement) 
             .await?;
     }
     for (folder, show) in &placement.leaving {
-        let seasons: Vec<(i64, Option<String>)> =
-            sqlx::query_as("SELECT id, path FROM items WHERE parent_id = ? AND kind = 'season'")
-                .bind(show)
-                .fetch_all(&mut *conn)
-                .await?;
-        for (season, path) in seasons {
-            if path.is_some_and(|path| Path::new(&path).starts_with(folder)) {
-                sqlx::query("UPDATE items SET path = NULL WHERE id = ?").bind(season).execute(&mut *conn).await?;
-            }
+        leave_folder(conn, *show, folder).await?;
+    }
+    Ok(())
+}
+
+/// The seasons of show `show` in `folder`, which leaves it, lose their folder
+/// until [`season_folders`] finds them another.
+pub(super) async fn leave_folder(conn: &mut SqliteConnection, show: i64, folder: &Path) -> sqlx::Result<()> {
+    let seasons: Vec<(i64, String)> =
+        sqlx::query_as("SELECT id, path FROM items WHERE parent_id = ? AND kind = 'season' AND path IS NOT NULL")
+            .bind(show)
+            .fetch_all(&mut *conn)
+            .await?;
+    for (season, path) in seasons {
+        if Path::new(&path).starts_with(folder) {
+            sqlx::query("UPDATE items SET path = NULL WHERE id = ?").bind(season).execute(&mut *conn).await?;
         }
     }
     Ok(())
@@ -744,7 +1145,7 @@ mod tests {
     const KEY: &str = "show:lantern bay:0";
 
     fn folder(path: &str, current: Option<i64>) -> Folder {
-        Folder { path: PathBuf::from(path), key: KEY.to_owned(), current }
+        Folder { path: PathBuf::from(path), key: KEY.to_owned(), current, settled: false, apart: None }
     }
 
     fn show(id: i64, key: &str, path: &str) -> KnownShow {
@@ -770,11 +1171,135 @@ mod tests {
     }
 
     fn place_all(folders: Vec<Folder>, shows: &[KnownShow], ids: impl FnMut(&Path) -> Option<ItemIds>) -> Placement {
-        place(folders, shows, &[], false, ids)
+        place(folders, shows, &HashSet::new(), &[], false, ids)
     }
 
     fn key<'a>(placed: &'a Placement, folder: &str) -> &'a str {
         &placed.keys[Path::new(folder)]
+    }
+
+    #[test]
+    fn the_first_source_both_have_an_id_of_says_whether_they_match() {
+        let ids = |tmdb_id, tvdb_id, tvmaze_id| ItemIds { tmdb_id, tvdb_id, tvmaze_id, imdb_id: None };
+        let same = |a: &ItemIds, b: &ItemIds| a.same_match(b) && b.same_match(a);
+        assert!(same(&ids(Some(1), Some(2), None), &ids(Some(1), Some(3), None)), "TMDB before TheTVDB");
+        assert!(!same(&ids(Some(1), Some(2), None), &ids(Some(4), Some(2), None)));
+        assert!(same(&ids(Some(1), Some(2), None), &ids(None, Some(2), Some(5))));
+        assert!(same(&ids(None, Some(2), Some(5)), &ids(Some(1), None, Some(5))));
+        assert!(!same(&ids(Some(1), None, None), &ids(None, Some(1), Some(1))), "ids of different sources");
+        assert!(!same(&ItemIds::default(), &ItemIds::default()));
+    }
+
+    #[test]
+    fn a_merged_folder_is_corrected_by_ids_that_neither_it_nor_the_match_had() {
+        let matched = ItemIds { tmdb_id: Some(1), tvdb_id: Some(10), ..Default::default() };
+        let show = KnownShow { matched, ..show(7, KEY, "/a/Lantern Bay") };
+        let known = HashSet::from(["tvdb:20".to_owned()]);
+        let tmdb = |id| ItemIds { tmdb_id: Some(id), ..Default::default() };
+        let corrected = |ids: ItemIds| corrected(&show, &ids, Some(&known));
+        assert!(!corrected(ItemIds::default()));
+        assert!(!corrected(tmdb(1)) && !corrected(tvdb(10)), "the match's");
+        assert!(!corrected(tvdb(20)), "what it had when it was merged");
+        assert!(corrected(tmdb(2)) && corrected(tvdb(30)));
+        assert!(corrected(ItemIds { tmdb_id: Some(2), ..tvdb(20) }), "a new one that isn't the match's");
+        let imdb_id = Some("tt1".to_owned());
+        assert!(!corrected(ItemIds { imdb_id: imdb_id.clone(), ..tvdb(20) }), "one more id of the same title");
+        assert!(corrected(ItemIds { imdb_id, ..Default::default() }));
+        let by_hand = KnownShow { rematched: true, ..show.clone() };
+        assert!(!super::corrected(&by_hand, &tmdb(2), Some(&known)), "a match made by hand stays");
+    }
+
+    /// Places folders of the name "Lantern Bay", whose show went into show 1,
+    /// of the key `into`.
+    fn place_merged(
+        folders: Vec<Folder>,
+        into: &str,
+        others: &[KnownShow],
+        ids: &[(&str, ItemIds)],
+    ) -> (Placement, LetGo) {
+        place_merged_while(folders, into, others, ids, &HashSet::new())
+    }
+
+    /// As [`place_merged`], while shows `away` have folders that can't be read.
+    fn place_merged_while(
+        mut folders: Vec<Folder>,
+        into: &str,
+        others: &[KnownShow],
+        ids: &[(&str, ItemIds)],
+        away: &HashSet<i64>,
+    ) -> (Placement, LetGo) {
+        let matched = ItemIds { tmdb_id: Some(1), ..Default::default() };
+        let mut shows = vec![KnownShow { matched, ..show(1, into, "/a/Lantern Bay (2020)") }];
+        shows.extend_from_slice(others);
+        let merged = Merged { aliases: vec![(KEY.to_owned(), 1)], ..Default::default() };
+        let of = ids.iter().map(|(path, ids)| (PathBuf::from(path), ids.clone())).collect();
+        let gone = follow_merged(&mut folders, &shows, &merged, &of, away);
+        (place(folders, &shows, &HashSet::from([KEY.to_owned()]), &[], false, nfo(ids)), gone)
+    }
+
+    #[test]
+    fn a_corrected_folder_leaves_the_others_of_its_name_in_the_merged_show() {
+        let into = "show:lantern bay:2020";
+        let own = format!("{KEY}:tvdb:9");
+        // Each time until it is there, and so does a new one once it is:
+        // what says so isn't taken for an id of the merged show's folders.
+        let folders = vec![folder("/a/Lantern Bay", Some(1)), folder("/b/Lantern Bay", Some(1))];
+        let (placed, gone) = place_merged(folders, into, &[], &[("/b/Lantern Bay", tvdb(9))]);
+        assert_eq!((key(&placed, "/a/Lantern Bay"), key(&placed, "/b/Lantern Bay")), (into, own.as_str()));
+        assert!(gone.is_empty() && gone.shows.contains(&1), "{gone:?}");
+        let apart = show(2, &own, "/b/Lantern Bay");
+        let folders = ["/a/Lantern Bay", "/b/Lantern Bay", "/c/Lantern Bay"];
+        let folders = folders.into_iter().zip([Some(1), Some(2), None]).map(|(path, show)| folder(path, show));
+        let ids = [("/b/Lantern Bay", tvdb(9)), ("/c/Lantern Bay", tvdb(9))];
+        let (placed, _) = place_merged(folders.collect(), into, std::slice::from_ref(&apart), &ids);
+        assert_eq!((key(&placed, "/a/Lantern Bay"), key(&placed, "/b/Lantern Bay")), (into, own.as_str()));
+        assert_eq!(key(&placed, "/c/Lantern Bay"), own);
+        // One that leaves that show doesn't go by the name, which is merged.
+        let folders = vec![folder("/a/Lantern Bay", Some(1)), folder("/b/Lantern Bay", Some(2))];
+        let (placed, _) = place_merged(folders, into, &[apart], &[("/b/Lantern Bay", tvdb(8))]);
+        assert_eq!(key(&placed, "/b/Lantern Bay"), format!("{KEY}:tvdb:8"));
+        // The only folder of the name takes the name along.
+        let (placed, gone) =
+            place_merged(vec![folder("/b/Lantern Bay", Some(1))], into, &[], &[("/b/Lantern Bay", tvdb(9))]);
+        assert_eq!(key(&placed, "/b/Lantern Bay"), KEY);
+        assert_eq!(gone.names, HashSet::from([(1, KEY.to_owned())]));
+        // Not while a folder that can't be read may have it too.
+        let folders = vec![folder("/b/Lantern Bay", Some(1))];
+        let (placed, gone) =
+            place_merged_while(folders, into, &[], &[("/b/Lantern Bay", tvdb(9))], &HashSet::from([1]));
+        assert_eq!(key(&placed, "/b/Lantern Bay"), own);
+        assert!(gone.is_empty(), "{gone:?}");
+    }
+
+    #[test]
+    fn a_corrected_folder_leaves_a_merged_show_of_its_own_name() {
+        let into = format!("{KEY}:tvdb:5");
+        let imdb = ItemIds { imdb_id: Some("tt1".to_owned()), ..Default::default() };
+        let folders = vec![folder("/a/Lantern Bay", Some(1)), folder("/b/Lantern Bay", Some(1))];
+        let (placed, _) = place_merged(folders, &into, &[], &[("/b/Lantern Bay", imdb)]);
+        assert_eq!(key(&placed, "/a/Lantern Bay"), into);
+        assert_eq!(key(&placed, "/b/Lantern Bay"), format!("{KEY}:imdb:tt1"));
+    }
+
+    #[test]
+    fn a_merged_shows_files_are_known_by_their_folder() {
+        let [plain, second] = [KEY.to_owned(), format!("{KEY}:tvdb:2")];
+        let by_folder = format!("{KEY}:folder:/b/Lantern.Bay");
+        let other = "show:lantern bay:2020";
+        let from = |folder: &str, key: &str, aliases: &[&String]| {
+            let aliases: Vec<String> = aliases.iter().map(|alias| (*alias).clone()).collect();
+            merged_from(KEY, Some(Path::new(folder)), key, &aliases).cloned()
+        };
+        assert_eq!(from("/a/Lantern Bay", other, &[&plain]), Some(plain.clone()));
+        assert_eq!(from("/a/Lantern Bay {tvdb-2}", other, &[&plain, &second]), Some(second.clone()));
+        assert_eq!(from("/b/Lantern.Bay", other, &[&by_folder]), Some(by_folder.clone()));
+        // Never to the show its name alone makes, which is another one's.
+        assert_eq!(from("/a/Lantern Bay", other, &[&second]), None);
+        assert_eq!(from("/a/Lantern Bay", other, &[&plain, &second]), None, "one of two");
+        // Nor the show's own files, which another of its name went into.
+        assert_eq!(from("/a/Lantern Bay {tvdb-1}", KEY, &[&second]), None);
+        assert_eq!(from("/a/Lantern Bay {tvdb-2}", KEY, &[&second]), Some(second.clone()));
+        assert_eq!(from("/a/Lantern Bay {tvdb-2}", &second, &[&plain]), None);
     }
 
     #[test]
@@ -802,6 +1327,8 @@ mod tests {
             path: PathBuf::from(path),
             key: name_key(title, None, None),
             current,
+            settled: false,
+            apart: None,
         };
         let joined = |shows: &[KnownShow], hinted: &[(&str, ItemIds)], current| {
             let mut folders = vec![
@@ -842,7 +1369,7 @@ mod tests {
             let mut folders: Vec<Folder> = ["Part One", "Part Two", "Part Three"]
                 .map(|name| {
                     let path = PathBuf::from(format!("/a/{name}"));
-                    Folder { path, key: name_key(name, None, None), current: Some(7) }
+                    Folder { path, key: name_key(name, None, None), current: Some(7), settled: false, apart: None }
                 })
                 .into();
             let hinted = ["/a/Part Two", "/a/Part Three"].map(|path| (PathBuf::from(path), tvdb(1)));
@@ -988,14 +1515,24 @@ mod tests {
         let mut own = show(7, KEY, "/a/Lantern Bay");
         own.nfo_ids = Some(r#"{"tvdb":1}"#.to_owned());
         // Alone with its name, a new folder with other ids is another show.
-        let placed = place(vec![folder("/b/Lantern Bay", None)], &[own.clone()], &[PathBuf::from("/a")], false, {
-            nfo(&[("/b/Lantern Bay", tvdb(2))])
-        });
+        let placed = place(
+            vec![folder("/b/Lantern Bay", None)],
+            &[own.clone()],
+            &HashSet::new(),
+            &[PathBuf::from("/a")],
+            false,
+            { nfo(&[("/b/Lantern Bay", tvdb(2))]) },
+        );
         assert_eq!(key(&placed, "/b/Lantern Bay"), "show:lantern bay:0:tvdb:2");
         // The show stays named after its folder; one with its ids joins it.
-        let placed = place(vec![folder("/c/Lantern Bay", None)], &[own.clone()], &[PathBuf::from("/a")], false, {
-            nfo(&[("/c/Lantern Bay", tvdb(1))])
-        });
+        let placed = place(
+            vec![folder("/c/Lantern Bay", None)],
+            &[own.clone()],
+            &HashSet::new(),
+            &[PathBuf::from("/a")],
+            false,
+            { nfo(&[("/c/Lantern Bay", tvdb(1))]) },
+        );
         assert_eq!(key(&placed, "/c/Lantern Bay"), KEY);
         assert!(placed.paths.is_empty());
         // A folder gone for good: the show is named after the one that came.
@@ -1042,7 +1579,7 @@ mod tests {
         let shows = [show(9, "show:tv:0", "/media/tv")];
         for held in [false, true] {
             let folders = vec![folder("/media/tv/Lantern Bay", Some(9))];
-            let placed = place(folders, &shows, &[], held, |_: &Path| None);
+            let placed = place(folders, &shows, &HashSet::new(), &[], held, |_: &Path| None);
             assert_eq!(key(&placed, "/media/tv/Lantern Bay"), if held { "show:tv:0" } else { KEY });
             // Its only folder: the show takes the key, keeping its items.
             let renamed: &[(i64, String)] = if held { &[] } else { &[(9, KEY.to_owned())] };
@@ -1063,7 +1600,7 @@ mod tests {
         let shows = [show(7, KEY, "/a/Lantern Bay")];
         let folders = vec![folder("/a/Lantern Bay", Some(7)), folder("/b/Lantern Bay", Some(7))];
         let ids = nfo(&[("/a/Lantern Bay", tvdb(1)), ("/b/Lantern Bay", tvdb(2))]);
-        let placed = place(folders, &shows, &[], true, ids);
+        let placed = place(folders, &shows, &HashSet::new(), &[], true, ids);
         assert_eq!(key(&placed, "/b/Lantern Bay"), KEY);
         assert!(placed.leaving.is_empty());
     }

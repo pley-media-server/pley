@@ -70,6 +70,7 @@ without the year.
 - **It shows twice in one library:** use **Fix match…** on the copy with the
   wrong match.
 - **Two movies became one:** use **Fix match…** to choose the right movie.
+- **A show does either:** the same helps.
 - **It shows in two libraries:** each library has its own, even when both use
   the same folder.
 

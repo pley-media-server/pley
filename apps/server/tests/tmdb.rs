@@ -268,6 +268,14 @@ fn answer(path: &str, query: &[(String, String)], added: bool) -> Option<Value> 
             Some("Lost") => vec![json!({"id": 4607, "name": "Lost", "original_name": "Lost", "first_air_date": "2004-09-22", "popularity": 80.0})],
             _ => vec![],
         }}),
+        "/find/8" => json!({"movie_results": [], "tv_results": [
+            {"id": 9001, "name": "Harbor Lights", "original_name": "Harbor Lights", "first_air_date": "2019-05-01",
+             "popularity": 1.0}
+        ]}),
+        "/find/9" => json!({"movie_results": [], "tv_results": [
+            {"id": 9002, "name": "Quay Street", "original_name": "Quay Street", "first_air_date": "2021-03-01",
+             "popularity": 1.0}
+        ]}),
         "/find/tt0078748" => {
             json!({"movie_results": [search_result(348, "Alien", "1979-05-25", 40.0)], "tv_results": []})
         }
@@ -799,7 +807,8 @@ async fn a_library_can_go_without_collections_from_tmdb() {
 }
 
 /// The probes [`start_transcoder`]'s stand-in was asked for: those of files
-/// in `held/`, which wait while `open` is false, and the others.
+/// in `held/`, which wait while `open` is false, and the others (those in
+/// `slow/` take a second).
 #[derive(Clone)]
 struct Probes {
     others: Arc<AtomicUsize>,
@@ -816,6 +825,9 @@ async fn start_transcoder(probes: Probes) -> String {
             let _ = probes.open.subscribe().wait_for(|open| *open).await;
         } else {
             probes.others.fetch_add(1, Ordering::SeqCst);
+            if req.path.replace('\\', "/").contains("/slow/") {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
         }
         Json(MediaInfo {
             container: Some("matroska".into()),
@@ -1816,4 +1828,787 @@ async fn a_merged_movie_whose_own_copy_went_keeps_the_other() {
     let item = app.get(&format!("/api/items/{movie}"), &admin).await.body;
     assert_eq!(item["user_state"]["watched"], json!(true), "{item}");
     assert!(item["files"][0]["path"].as_str().unwrap().contains("1987"), "{item}");
+}
+
+/// The episodes of the library's shows matched to TMDB's Harbor Lights, as
+/// "season x episode" with how many versions each has, by show.
+async fn harbor_lights(app: &TestApp) -> Vec<(i64, Vec<(String, i64)>)> {
+    let rows: Vec<(i64, String, i64)> = sqlx::query_as(
+        "SELECT s.id, n.idx || 'x' || e.idx, (SELECT COUNT(*) FROM media_files f WHERE f.item_id = e.id)
+         FROM items s JOIN items n ON n.parent_id = s.id AND n.kind = 'season'
+         JOIN items e ON e.parent_id = n.id AND e.grandparent_id = s.id
+         WHERE s.kind = 'show' AND s.tmdb_id = 9001 ORDER BY s.id, n.idx, e.idx",
+    )
+    .fetch_all(&app.state.db.read)
+    .await
+    .unwrap();
+    let mut shows: Vec<(i64, Vec<(String, i64)>)> = Vec::new();
+    for (show, episode, files) in rows {
+        match shows.last_mut().filter(|(id, _)| *id == show) {
+            Some((_, episodes)) => episodes.push((episode, files)),
+            None => shows.push((show, vec![(episode, files)])),
+        }
+    }
+    shows
+}
+
+fn episodes(list: &[(&str, i64)]) -> Vec<(String, i64)> {
+    list.iter().map(|(episode, files)| ((*episode).to_owned(), *files)).collect()
+}
+
+/// As [`rescan`], writing every file again when `force`.
+async fn scan_again(app: &TestApp, admin: &str, library: i64, force: bool) {
+    app.post(&format!("/api/libraries/{library}/scan"), admin, json!({"force": force})).await;
+    app.wait_for_scans().await;
+}
+
+/// A show in two folders, only one of whose names has the year (and an id),
+/// is one show once both are matched to the same title: an episode both have
+/// has two versions, and what was done with either stays. Later scans keep
+/// it one, with what comes into either folder; fixing its match lets the
+/// other folder go, until that one's is fixed to the same title.
+#[tokio::test]
+async fn folders_matched_to_the_same_title_are_one_show() {
+    let (app, _tmdb, admin, _) = world().await;
+    for file in [
+        "tv/Harbor Lights (2019) [tvdbid-123456]/Season 01/Harbor Lights - S01E01.mkv",
+        "tv/Harbor Lights (2019) [tvdbid-123456]/Season 01/Harbor Lights - S01E02.mkv",
+    ] {
+        app.media_file(file, 1024);
+    }
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    for file in [
+        "Harbor.Lights.S01E02.720p.WEB-GROUP/Harbor.Lights.S01E02.720p.WEB-GROUP.mkv",
+        "Harbor.Lights.S01E03.720p.WEB-GROUP/Harbor.Lights.S01E03.720p.WEB-GROUP.mkv",
+        "Harbor.Lights.S02E01.720p.WEB-GROUP/Harbor.Lights.S02E01.720p.WEB-GROUP.mkv",
+    ] {
+        app.media_file(&format!("tv/Harbor.Lights/{file}"), 2048);
+    }
+    rescan(&app, &admin, tv).await;
+    // Without a key, nothing tells them apart from two shows.
+    let shows: Vec<i64> = sqlx::query_scalar("SELECT id FROM items WHERE kind = 'show' ORDER BY id")
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    let [first, second] = shows[..] else { panic!("{shows:?}") };
+    let episode = |show: i64, season: i64, number: i64| {
+        let db = app.state.db.read.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>(
+                "SELECT e.id FROM items e JOIN items n ON n.id = e.parent_id
+                 WHERE e.grandparent_id = ? AND n.idx = ? AND e.idx = ?",
+            )
+            .bind(show)
+            .bind(season)
+            .bind(number)
+            .fetch_one(&db)
+            .await
+            .unwrap()
+        }
+    };
+    for (season, number) in [(1, 2), (2, 1)] {
+        let id = episode(second, season, number).await;
+        let watched = app.post(&format!("/api/items/{id}/watched"), &admin, json!({})).await;
+        assert_eq!(watched.status, StatusCode::NO_CONTENT);
+    }
+    assert!(app.put(&format!("/api/watchlist/{second}"), &admin, json!({})).await.status.is_success());
+
+    use_key(&app, &admin, KEY).await;
+    let whole = [(first, episodes(&[("1x1", 1), ("1x2", 2), ("1x3", 1), ("2x1", 1)]))];
+    assert_eq!(harbor_lights(&app).await, whole);
+    assert_eq!(app.get(&format!("/api/items/{second}"), &admin).await.status, StatusCode::NOT_FOUND);
+    let show = app.get(&format!("/api/items/{first}"), &admin).await.body;
+    assert_eq!(show["in_watchlist"], json!(true), "{show}");
+    let counts: (i64, i64) = sqlx::query_as("SELECT leaf_count, child_count FROM items WHERE id = ?")
+        .bind(first)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(counts, (4, 2));
+    for (season, number, watched) in [(1, 1, false), (1, 2, true), (1, 3, false), (2, 1, true)] {
+        let id = episode(first, season, number).await;
+        let item = app.get(&format!("/api/items/{id}"), &admin).await.body;
+        assert_eq!(item["user_state"]["watched"].as_bool().unwrap_or(false), watched, "{season}x{number}: {item}");
+    }
+
+    // Scans that write its files again, and find new ones in either folder.
+    app.media_file(
+        "tv/Harbor.Lights/Harbor.Lights.S01E03.720p.WEB-GROUP/Harbor.Lights.S01E03.720p.WEB-GROUP.mkv",
+        4096,
+    );
+    scan_again(&app, &admin, tv, true).await;
+    assert_eq!(harbor_lights(&app).await, whole);
+    app.media_file(
+        "tv/Harbor.Lights/Harbor.Lights.S02E02.720p.WEB-GROUP/Harbor.Lights.S02E02.720p.WEB-GROUP.mkv",
+        2048,
+    );
+    app.media_file("tv/Harbor Lights (2019) [tvdbid-123456]/Season 02/Harbor Lights - S02E01.mkv", 1024);
+    rescan(&app, &admin, tv).await;
+    let more = [(first, episodes(&[("1x1", 1), ("1x2", 2), ("1x3", 1), ("2x1", 2), ("2x2", 1)]))];
+    assert_eq!(harbor_lights(&app).await, more);
+
+    // Fixed to the title it has, the other folder goes, and stays apart.
+    let fixed = app.post(&format!("/api/items/{first}/match"), &admin, json!({"tmdb_id": 9001})).await;
+    assert_eq!((fixed.status, &fixed.body["id"]), (StatusCode::OK, &json!(first)), "{:?}", fixed.body);
+    for force in [false, true] {
+        let apart = harbor_lights(&app).await;
+        assert_eq!(apart.len(), 2, "{apart:?}");
+        assert_eq!(apart[0], (first, episodes(&[("1x1", 1), ("1x2", 1), ("2x1", 1)])));
+        assert_eq!(apart[1].1, episodes(&[("1x2", 1), ("1x3", 1), ("2x1", 1), ("2x2", 1)]));
+        scan_again(&app, &admin, tv, force).await;
+    }
+
+    // Until it is fixed to that title too.
+    let other = harbor_lights(&app).await[1].0;
+    let fixed = app.post(&format!("/api/items/{other}/match"), &admin, json!({"tmdb_id": 9001})).await;
+    assert_eq!((fixed.status, &fixed.body["id"]), (StatusCode::OK, &json!(first)), "{:?}", fixed.body);
+    assert_eq!(harbor_lights(&app).await, more);
+}
+
+/// Folders whose own ids differ, matched to one title all the same, don't
+/// become two shows again at each scan; and the show keeps what is left of
+/// it when the folder it is named after goes.
+#[tokio::test]
+async fn a_merged_show_stays_one_whatever_its_folders_ids() {
+    let (app, _tmdb, admin, _) = world().await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("tv/Harbor Lights {tvdb-1}/Season 01/Harbor Lights - S01E01.mkv", 1024);
+    app.media_file("tv/Harbor.Lights {tvdb-2}/Season 01/Harbor Lights - S01E02.mkv", 1024);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let merged = harbor_lights(&app).await;
+    assert_eq!(merged.iter().map(|(_, e)| e.clone()).collect::<Vec<_>>(), [episodes(&[("1x1", 1), ("1x2", 1)])]);
+    for force in [false, true] {
+        let last: i64 = sqlx::query_scalar("SELECT last FROM item_ids").fetch_one(&app.state.db.read).await.unwrap();
+        scan_again(&app, &admin, tv, force).await;
+        assert_eq!(harbor_lights(&app).await, merged);
+        let now: i64 = sqlx::query_scalar("SELECT last FROM item_ids").fetch_one(&app.state.db.read).await.unwrap();
+        assert_eq!(now, last, "no show was made and merged again");
+    }
+    std::fs::remove_dir_all(app.media_path("tv/Harbor Lights {tvdb-1}")).unwrap();
+    for _ in 0..2 {
+        rescan(&app, &admin, tv).await;
+        assert_eq!(harbor_lights(&app).await, [(merged[0].0, episodes(&[("1x2", 1)]))]);
+    }
+}
+
+/// A merged show whose own folder went keeps the folder left, and what was
+/// done with it, through a fix of its match and the scans after it.
+#[tokio::test]
+async fn a_merged_show_whose_own_folder_went_keeps_the_other() {
+    let (app, _tmdb, admin, _) = world().await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("tv/Harbor Lights (2019)/Season 01/Harbor Lights - S01E01.mkv", 1024);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    app.media_file("tv/Harbor.Lights/Season 01/Harbor Lights - S01E02.mkv", 1024);
+    rescan(&app, &admin, tv).await;
+    let merged = harbor_lights(&app).await;
+    assert_eq!(merged.len(), 1, "{merged:?}");
+    let show = merged[0].0;
+    std::fs::remove_dir_all(app.media_path("tv/Harbor Lights (2019)")).unwrap();
+    rescan(&app, &admin, tv).await;
+    let left = [(show, episodes(&[("1x2", 1)]))];
+    assert_eq!(harbor_lights(&app).await, left);
+    let episode: i64 = sqlx::query_scalar("SELECT id FROM items WHERE kind = 'episode' AND grandparent_id = ?")
+        .bind(show)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    let watched = app.post(&format!("/api/items/{episode}/watched"), &admin, json!({})).await;
+    assert_eq!(watched.status, StatusCode::NO_CONTENT);
+
+    let fixed = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9001})).await;
+    assert_eq!((fixed.status, &fixed.body["id"]), (StatusCode::OK, &json!(show)), "{:?}", fixed.body);
+    assert_eq!(harbor_lights(&app).await, left);
+    for force in [false, true] {
+        scan_again(&app, &admin, tv, force).await;
+        assert_eq!(harbor_lights(&app).await, left);
+        let item = app.get(&format!("/api/items/{episode}"), &admin).await.body;
+        assert_eq!(item["user_state"]["watched"], json!(true), "{item}");
+    }
+}
+
+/// Fixing the match of a merged show lets go what each name of a folder or
+/// loose file made, at once: also with a `.plexmatch` file in the folder.
+#[tokio::test]
+async fn a_merged_show_lets_every_other_go() {
+    let (app, _tmdb, admin, _) = world().await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("tv/Harbor Lights (2019)/Season 01/Harbor Lights - S01E01.mkv", 1024);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    app.media_file("tv/Harbor.Lights/Season 02/Harbor Lights - S02E01.mkv", 1024);
+    std::fs::write(app.media_path("tv/Harbor.Lights/.plexmatch"), "tmdbid: 9001\n").unwrap();
+    app.media_file("tv/Harbor.Lights.(2018).S01E01.mkv", 1024);
+    app.media_file("tv/Harbor.Lights.(2018).S01E02.mkv", 1024);
+    rescan(&app, &admin, tv).await;
+    let merged = harbor_lights(&app).await;
+    assert_eq!(merged.len(), 1, "{merged:?}");
+    let (show, all) = merged[0].clone();
+    assert_eq!(all, episodes(&[("1x1", 2), ("1x2", 1), ("2x1", 1)]));
+    let ids = "SELECT e.id FROM items e JOIN items n ON n.id = e.parent_id WHERE e.kind = 'episode' AND n.idx = 2";
+    let second: i64 = sqlx::query_scalar(ids).fetch_one(&app.state.db.read).await.unwrap();
+    let watched = app.post(&format!("/api/items/{second}/watched"), &admin, json!({})).await;
+    assert_eq!(watched.status, StatusCode::NO_CONTENT);
+
+    let fixed = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9002})).await;
+    assert_eq!(fixed.status, StatusCode::OK, "{:?}", fixed.body);
+    for force in [false, true] {
+        // The two let go were kept apart from the show, not from each other.
+        let others = harbor_lights(&app).await;
+        let count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM media_files f JOIN items e ON e.id = f.item_id WHERE e.grandparent_id = ?",
+        )
+        .bind(show)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+        assert_eq!(count, 1, "{others:?}");
+        let mut listed: Vec<_> = others.into_iter().flat_map(|(_, episodes)| episodes).collect();
+        listed.sort();
+        assert_eq!(listed, episodes(&[("1x1", 1), ("1x2", 1), ("2x1", 1)]));
+        let second: i64 = sqlx::query_scalar(ids).fetch_one(&app.state.db.read).await.unwrap();
+        let item = app.get(&format!("/api/items/{second}"), &admin).await.body;
+        assert_eq!(item["user_state"]["watched"], json!(true), "{item}");
+        scan_again(&app, &admin, tv, force).await;
+    }
+}
+
+/// Shows merged that only ids told apart, or whose first was of loose files,
+/// are two again after a fix of the match and the next scan, and stay so.
+#[tokio::test]
+async fn a_merged_show_is_let_go_by_ids_and_by_loose_files() {
+    for (first, second) in [
+        ("Harbor Lights {tvdb-1}/Season 01/Harbor Lights - S01E01.mkv", "Harbor.Lights {tvdb-2}/Season 01/S01E02.mkv"),
+        ("Harbor.Lights.(2018).S01E01.mkv", "Harbor.Lights/Season 01/S01E02.mkv"),
+    ] {
+        let (app, _tmdb, admin, _) = world().await;
+        use_key(&app, &admin, KEY).await;
+        app.media_file(&format!("tv/{first}"), 1024);
+        let tv = app.library(&admin, "TV", "shows", "tv").await;
+        app.media_file(&format!("tv/{second}"), 1024);
+        for _ in 0..2 {
+            rescan(&app, &admin, tv).await;
+            let merged = harbor_lights(&app).await;
+            assert_eq!(merged.len(), 1, "{first}: {merged:?}");
+        }
+        let show = harbor_lights(&app).await[0].0;
+        let fixed = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9001})).await;
+        assert_eq!(fixed.status, StatusCode::OK, "{:?}", fixed.body);
+        for force in [false, true, false] {
+            scan_again(&app, &admin, tv, force).await;
+            let apart = harbor_lights(&app).await;
+            assert_eq!(apart.len(), 2, "{first}: {apart:?}");
+            assert_eq!(apart[0], (show, episodes(&[("1x1", 1)])), "{first}");
+        }
+    }
+}
+
+/// The show and episode that the file whose path has `part` is in, its
+/// folders parted by `/` on Windows too.
+async fn file_in(app: &TestApp, part: &str) -> (i64, i64) {
+    sqlx::query_as(
+        r"SELECT e.grandparent_id, e.id FROM media_files f JOIN items e ON e.id = f.item_id
+          WHERE instr(replace(f.path, '\', '/'), ?) > 0",
+    )
+    .bind(part)
+    .fetch_one(&app.state.db.read)
+    .await
+    .unwrap()
+}
+
+/// Renames a folder once its files were fingerprinted: a scan knows them by
+/// that after, and Windows moves no folder with a file that is being read.
+async fn rename(app: &TestApp, from: &str, to: &str) {
+    app.state.store.fingerprint_pending().await;
+    let [from, to] = [from, to].map(|path| app.media_path(path));
+    for _ in 0..100 {
+        if std::fs::rename(&from, &to).is_ok() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    std::fs::rename(&from, &to).unwrap();
+}
+
+/// The TMDB entry show `id` is matched to.
+async fn matched_to(app: &TestApp, id: i64) -> Option<i64> {
+    sqlx::query_scalar("SELECT tmdb_id FROM items WHERE id = ?").bind(id).fetch_one(&app.state.db.read).await.unwrap()
+}
+
+/// What a merged show lets go never lands in another show that only an id
+/// tells apart from it, nor what was done with it and who it is kept from.
+#[tokio::test]
+async fn a_show_let_go_stays_out_of_another_of_its_name() {
+    let (app, _tmdb, admin, _) = world().await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("tv/Harbor Lights {tvdb-1}/Season 01/Harbor Lights - S01E01.mkv", 1024);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let (other, others_episode) = file_in(&app, "{tvdb-1}").await;
+    let fixed = app.post(&format!("/api/items/{other}/match"), &admin, json!({"tmdb_id": 9002})).await;
+    assert_eq!(fixed.status, StatusCode::OK, "{:?}", fixed.body);
+    app.media_file("tv/Harbor Lights (2019) {tvdb-2}/Season 01/Harbor Lights - S01E02.mkv", 1024);
+    rescan(&app, &admin, tv).await;
+    app.media_file("tv/Harbor.Lights {tvdb-2}/Season 01/Harbor Lights - S01E01.mkv", 1024);
+    rescan(&app, &admin, tv).await;
+    let (show, _) = file_in(&app, "(2019)").await;
+    let (merged, episode) = file_in(&app, "Harbor.Lights").await;
+    assert_eq!(merged, show);
+    let watched = app.post(&format!("/api/items/{episode}/watched"), &admin, json!({})).await;
+    assert_eq!(watched.status, StatusCode::NO_CONTENT);
+    sqlx::query("INSERT INTO item_labels (item_id, label) VALUES (?, 'Not for kids')")
+        .bind(show)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+
+    let fixed = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9001})).await;
+    assert_eq!(fixed.status, StatusCode::OK, "{:?}", fixed.body);
+    for _ in 0..2 {
+        let (_, its_episode) = file_in(&app, "Harbor.Lights").await;
+        assert_ne!(its_episode, others_episode);
+        let item = app.get(&format!("/api/items/{others_episode}"), &admin).await.body;
+        assert_eq!(item["files"].as_array().map(Vec::len), Some(1), "{item}");
+        assert_ne!(item["user_state"]["watched"], json!(true), "{item}");
+        let item = app.get(&format!("/api/items/{its_episode}"), &admin).await.body;
+        assert_eq!(item["user_state"]["watched"], json!(true), "{item}");
+        rescan(&app, &admin, tv).await;
+    }
+    let (its_own, _) = file_in(&app, "Harbor.Lights").await;
+    assert!(its_own != show && its_own != other, "{its_own}");
+    let labels: Vec<String> = sqlx::query_scalar("SELECT label FROM item_labels WHERE item_id = ?")
+        .bind(its_own)
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    assert_eq!(labels, ["Not for kids"]);
+}
+
+/// In a mixed library, shows in a folder of their group are let go at once
+/// too, by the names the scan reads.
+#[tokio::test]
+async fn a_merged_show_of_a_mixed_library_lets_the_other_go_at_once() {
+    let (app, _tmdb, admin, _) = world().await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("docs/Group/Harbor Lights (2019)/Season 01/Harbor Lights S01E01.mkv", 2000);
+    let config = json!({"name": "Docs", "kind": "shows", "paths": [app.media_path("docs")], "folder_kinds": ["auto"]});
+    let made = app.post("/api/libraries", &admin, config).await;
+    assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
+    app.wait_for_scans().await;
+    app.media_file("docs/Group/Harbor.Lights/Season 01/Harbor Lights S01E02.mkv", 2000);
+    rescan(&app, &admin, made.body["id"].as_i64().unwrap()).await;
+    let (show, _) = file_in(&app, "(2019)").await;
+    assert_eq!(file_in(&app, "Harbor.Lights").await.0, show);
+
+    let fixed = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9001})).await;
+    assert_eq!(fixed.status, StatusCode::OK, "{:?}", fixed.body);
+    let (let_go, _) = file_in(&app, "Harbor.Lights").await;
+    assert_ne!(let_go, show);
+    rescan(&app, &admin, made.body["id"].as_i64().unwrap()).await;
+    assert_eq!(file_in(&app, "Harbor.Lights").await.0, let_go);
+    assert_eq!(file_in(&app, "(2019)").await.0, show);
+}
+
+/// A show that goes into another while its library is scanned gets the
+/// episodes and bonus material that scan has yet to write, in the show it
+/// went into: whether the scan wrote some of it before or not.
+#[tokio::test]
+async fn a_show_merged_during_a_scan_gets_the_episodes_still_to_come() {
+    for written_before in [true, false] {
+        let probes = Probes {
+            others: Arc::default(),
+            held: Arc::default(),
+            open: Arc::new(tokio::sync::watch::channel(false).0),
+        };
+        let transcoder = start_transcoder(probes.clone()).await;
+        let (app, _tmdb, admin, _) = world_with_transcoder(Some(transcoder)).await;
+        use_key(&app, &admin, KEY).await;
+        app.media_file("tv/Harbor Lights (2019)/Season 01/Harbor Lights - S01E01.mkv", 1024);
+        let tv = app.library(&admin, "TV", "shows", "tv").await;
+        app.media_file("tv/Quay Street/Season 01/Quay Street - S01E01.mkv", 1024);
+        rescan(&app, &admin, tv).await;
+        let (show, _) = file_in(&app, "Harbor Lights").await;
+        let (quay, _) = file_in(&app, "Quay Street").await;
+
+        // A probe that takes a while has the scan write what it has.
+        let early = if written_before { "slow" } else { "held" };
+        app.media_file(&format!("tv/Quay Street/{early}/Quay Street - S01E02.mkv"), 1024);
+        app.media_file("tv/Quay Street/held/Quay Street - S01E03.mkv", 1024);
+        app.media_file("tv/Quay Street/held/Quay Street - S02E01.mkv", 1024);
+        app.media_file("tv/Quay Street/Trailers/Coming soon.mkv", 1024);
+        app.post(&format!("/api/libraries/{tv}/scan"), &admin, json!({})).await;
+        let under_way = async {
+            let written = "SELECT COUNT(*) FROM media_files WHERE path LIKE '%Quay Street - S01E02.mkv'";
+            while sqlx::query_scalar::<_, i64>(written).fetch_one(&app.state.db.read).await.unwrap()
+                != i64::from(written_before)
+                || probes.held.load(Ordering::SeqCst) == 0
+            {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(20), under_way).await.expect("the scan got to the held files");
+        let fixed = app.post(&format!("/api/items/{quay}/match"), &admin, json!({"tmdb_id": 9001})).await;
+        assert_eq!((fixed.status, &fixed.body["id"]), (StatusCode::OK, &json!(show)), "{:?}", fixed.body);
+        let last: i64 = sqlx::query_scalar("SELECT last FROM item_ids").fetch_one(&app.state.db.read).await.unwrap();
+        probes.open.send_replace(true);
+        app.wait_for_scans().await;
+        let whole = [(show, episodes(&[("1x1", 2), ("1x2", 1), ("1x3", 1), ("2x1", 1)]))];
+        assert_eq!(harbor_lights(&app).await, whole);
+        let remade: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM items WHERE kind = 'show' AND id > ?")
+            .bind(last)
+            .fetch_one(&app.state.db.read)
+            .await
+            .unwrap();
+        assert_eq!(remade, 0);
+        let trailer: Option<i64> = sqlx::query_scalar("SELECT parent_id FROM items WHERE kind = 'extra'")
+            .fetch_one(&app.state.db.read)
+            .await
+            .unwrap();
+        assert_eq!(trailer, Some(show));
+        rescan(&app, &admin, tv).await;
+        assert_eq!(harbor_lights(&app).await, whole);
+    }
+}
+
+/// A folder whose show went into another by a wrong match becomes its own
+/// show when it is corrected on disk, by an id in its name or its NFO file,
+/// with what was done with it, and stays that.
+#[tokio::test]
+async fn a_merged_folder_corrected_on_disk_is_its_own_show() {
+    for by_name in [true, false] {
+        let (app, _tmdb, admin, _) = world().await;
+        use_key(&app, &admin, KEY).await;
+        app.media_file("tv/Harbor Lights (2019)/Season 01/Harbor Lights - S01E01.mkv", 1024);
+        let tv = app.library(&admin, "TV", "shows", "tv").await;
+        app.media_file("tv/Harbor.Lights/Season 01/Harbor Lights - S01E02.mkv", 1024);
+        rescan(&app, &admin, tv).await;
+        let (show, _) = file_in(&app, "(2019)").await;
+        let (merged, episode) = file_in(&app, "Harbor.Lights").await;
+        assert_eq!(merged, show);
+        let watched = app.post(&format!("/api/items/{episode}/watched"), &admin, json!({})).await;
+        assert_eq!(watched.status, StatusCode::NO_CONTENT);
+
+        if by_name {
+            rename(&app, "tv/Harbor.Lights", "tv/Harbor.Lights {tvdb-9}").await;
+        } else {
+            std::fs::write(
+                app.media_path("tv/Harbor.Lights/tvshow.nfo"),
+                "<tvshow><title>Quay Street</title><uniqueid type=\"tmdb\" default=\"true\">9002</uniqueid></tvshow>",
+            )
+            .unwrap();
+        }
+        let mut own = None;
+        for force in [false, false, true] {
+            scan_again(&app, &admin, tv, force).await;
+            let (corrected, episode) = file_in(&app, "Harbor.Lights").await;
+            assert_ne!(corrected, show, "by name: {by_name}");
+            assert_eq!(*own.get_or_insert(corrected), corrected);
+            assert_eq!(matched_to(&app, corrected).await, Some(9002));
+            let item = app.get(&format!("/api/items/{episode}"), &admin).await.body;
+            assert_eq!(item["user_state"]["watched"], json!(true), "by name: {by_name}: {item}");
+            assert_eq!(file_in(&app, "(2019)").await.0, show);
+            assert_eq!(matched_to(&app, show).await, Some(9001));
+        }
+    }
+}
+
+/// A merged folder's new id that names the title it was merged for doesn't
+/// take it out of the show at each scan.
+#[tokio::test]
+async fn a_merged_folder_with_another_id_of_its_title_stays() {
+    let (app, _tmdb, admin, _) = world().await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("tv/Harbor Lights (2019) {tvdb-1}/Season 01/Harbor Lights - S01E01.mkv", 1024);
+    app.media_file("tv/Harbor.Lights {tvdb-2}/Season 01/Harbor Lights - S01E02.mkv", 1024);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let merged = harbor_lights(&app).await;
+    assert_eq!(merged.len(), 1, "{merged:?}");
+    rename(&app, "tv/Harbor.Lights {tvdb-2}", "tv/Harbor.Lights {tvdb-8}").await;
+    rescan(&app, &admin, tv).await;
+    assert_eq!(harbor_lights(&app).await, merged);
+    let last = "SELECT last FROM item_ids";
+    let before: i64 = sqlx::query_scalar(last).fetch_one(&app.state.db.read).await.unwrap();
+    for force in [false, true] {
+        scan_again(&app, &admin, tv, force).await;
+        assert_eq!(harbor_lights(&app).await, merged);
+    }
+    let now: i64 = sqlx::query_scalar(last).fetch_one(&app.state.db.read).await.unwrap();
+    assert_eq!(now, before, "no show was made and merged again");
+}
+
+/// The folder a merged show is named after, corrected on disk, takes the
+/// show to its own title and leaves the others theirs.
+#[tokio::test]
+async fn a_merged_shows_own_folder_corrected_leaves_the_others() {
+    let (app, _tmdb, admin, _) = world().await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("tv/Harbor.Lights/Season 01/Harbor Lights - S01E01.mkv", 1024);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    app.media_file("tv/Harbor Lights (2019)/Season 01/Harbor Lights - S01E02.mkv", 1024);
+    rescan(&app, &admin, tv).await;
+    let (show, _) = file_in(&app, "Harbor.Lights").await;
+    assert_eq!(file_in(&app, "(2019)").await.0, show);
+    std::fs::write(
+        app.media_path("tv/Harbor.Lights/tvshow.nfo"),
+        "<tvshow><title>Quay Street</title><uniqueid type=\"tmdb\" default=\"true\">9002</uniqueid></tvshow>",
+    )
+    .unwrap();
+    for force in [false, false, true] {
+        scan_again(&app, &admin, tv, force).await;
+        assert_eq!(file_in(&app, "Harbor.Lights").await.0, show);
+        assert_eq!(matched_to(&app, show).await, Some(9002));
+        let (other, _) = file_in(&app, "(2019)").await;
+        assert_ne!(other, show);
+        assert_eq!(matched_to(&app, other).await, Some(9001));
+    }
+}
+
+/// Two shows of one name, told apart by their ids, that went into a third
+/// are let go of it, with what was done with them (not of each other, as
+/// both are matched to one title still); when the third's own folder went, it
+/// keeps one of them.
+#[tokio::test]
+async fn shows_of_one_name_are_let_go_of_the_one_they_went_into() {
+    for own_went in [false, true] {
+        let (app, _tmdb, admin, _) = world().await;
+        use_key(&app, &admin, KEY).await;
+        app.media_file("tv/Harbor Lights (2019)/Season 01/Harbor Lights - S01E01.mkv", 1024);
+        let tv = app.library(&admin, "TV", "shows", "tv").await;
+        for id in [1, 2] {
+            app.media_file(&format!("tv/Harbor Lights {{tvdb-{id}}}/Season 01/Harbor Lights - S01E02.mkv"), 1024);
+        }
+        rescan(&app, &admin, tv).await;
+        let (show, _) = file_in(&app, "(2019)").await;
+        for id in [1, 2] {
+            assert_eq!(file_in(&app, &format!("{{tvdb-{id}}}")).await.0, show);
+        }
+        if own_went {
+            std::fs::remove_dir_all(app.media_path("tv/Harbor Lights (2019)")).unwrap();
+            rescan(&app, &admin, tv).await;
+        }
+        let (_, both) = file_in(&app, "{tvdb-1}").await;
+        let watched = app.post(&format!("/api/items/{both}/watched"), &admin, json!({})).await;
+        assert_eq!(watched.status, StatusCode::NO_CONTENT);
+
+        let fixed = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9001})).await;
+        assert_eq!(fixed.status, StatusCode::OK, "{:?}", fixed.body);
+        for force in [false, true] {
+            scan_again(&app, &admin, tv, force).await;
+            let (first, _) = file_in(&app, "{tvdb-1}").await;
+            let (second, second_episode) = file_in(&app, "{tvdb-2}").await;
+            if own_went {
+                assert!((first == show) != (second == show), "{first} {second}");
+            } else {
+                let item = app.get(&format!("/api/items/{second_episode}"), &admin).await.body;
+                assert_eq!(item["user_state"]["watched"], json!(true), "{item}");
+                assert!(first != show && second != show, "{first} {second}");
+                assert_eq!(file_in(&app, "(2019)").await.0, show);
+            }
+            assert_eq!(matched_to(&app, show).await, Some(9001));
+        }
+    }
+}
+
+/// A folder that a `.plexmatch` file gives another title is let go too by
+/// fixing the match of the show it went into.
+#[tokio::test]
+async fn a_merged_folder_named_by_its_plexmatch_file_is_let_go() {
+    let (app, _tmdb, admin, _) = world().await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("tv/Harbor Lights (2019)/Season 01/Harbor Lights - S01E01.mkv", 1024);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    app.media_file("tv/HL/Season 01/HL - S01E02.mkv", 1024);
+    std::fs::write(app.media_path("tv/HL/.plexmatch"), "title: Harbor Lights\n").unwrap();
+    rescan(&app, &admin, tv).await;
+    let (show, _) = file_in(&app, "(2019)").await;
+    assert_eq!(file_in(&app, "/HL/").await.0, show);
+    let fixed = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9002})).await;
+    assert_eq!(fixed.status, StatusCode::OK, "{:?}", fixed.body);
+    // By a scan that no one asks for, and for good.
+    app.wait_for_scans().await;
+    for force in [false, true] {
+        let (other, _) = file_in(&app, "/HL/").await;
+        assert_ne!(other, show);
+        assert_eq!((matched_to(&app, other).await, matched_to(&app, show).await), (Some(9001), Some(9002)));
+        scan_again(&app, &admin, tv, force).await;
+    }
+}
+
+/// So are the others where a `.plexmatch` file names the folder that stays,
+/// and where such files' ids tell folders of one name apart.
+#[tokio::test]
+async fn folders_told_apart_by_plexmatch_files_are_let_go() {
+    for (own, hint, other, others_hint, down_first) in [
+        ("HL", "title: Harbor Lights\nyear: 2019\n", "Harbor.Lights", "", false),
+        ("Harbor Lights", "tvdbid: 1\n", "Harbor.Lights", "tvdbid: 2\n", false),
+        ("Harbor Lights", "tvdbid: 1\n", "Harbor.Lights", "tvdbid: 2\n", true),
+    ] {
+        let (app, tmdb, admin, _) = world().await;
+        use_key(&app, &admin, KEY).await;
+        app.media_file(&format!("tv/{own}/Season 01/S01E01.mkv"), 1024);
+        std::fs::write(app.media_path(&format!("tv/{own}/.plexmatch")), hint).unwrap();
+        let tv = app.library(&admin, "TV", "shows", "tv").await;
+        app.media_file(&format!("tv/{other}/Season 01/S01E02.mkv"), 1024);
+        std::fs::write(app.media_path(&format!("tv/{other}/.plexmatch")), others_hint).unwrap();
+        rescan(&app, &admin, tv).await;
+        let [own, other] = [own, other].map(|folder| format!("/{folder}/"));
+        let (show, _) = file_in(&app, &own).await;
+        assert_eq!(file_in(&app, &other).await.0, show, "{own}");
+        let keys = "SELECT COUNT(*) FROM item_aliases WHERE item_id = ?";
+        let merged: i64 = sqlx::query_scalar(keys).bind(show).fetch_one(&app.state.db.read).await.unwrap();
+        assert_eq!(merged, 1, "{own}: two shows that were merged");
+        if down_first {
+            // Fixed again after TMDB didn't answer.
+            tmdb.down.store(true, Ordering::SeqCst);
+            let failed = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9002})).await;
+            assert_eq!(failed.status, StatusCode::INTERNAL_SERVER_ERROR, "{:?}", failed.body);
+            tmdb.down.store(false, Ordering::SeqCst);
+        }
+        let fixed = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9002})).await;
+        assert_eq!(fixed.status, StatusCode::OK, "{:?}", fixed.body);
+        app.wait_for_scans().await;
+        if down_first {
+            rescan(&app, &admin, tv).await;
+        }
+        for force in [false, true] {
+            assert_eq!(file_in(&app, &own).await.0, show, "{own}");
+            let let_go = file_in(&app, &other).await.0;
+            assert_ne!(let_go, show, "{own}");
+            assert_eq!(
+                (matched_to(&app, let_go).await, matched_to(&app, show).await),
+                (Some(9001), Some(9002)),
+                "{own}"
+            );
+            scan_again(&app, &admin, tv, force).await;
+        }
+    }
+}
+
+/// A show let go has been in the library since its files were, and the one
+/// it leaves reads no season from its folder.
+#[tokio::test]
+async fn a_show_let_go_was_added_when_its_files_were() {
+    let (app, _tmdb, admin, _) = world().await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("tv/Harbor Lights (2019)/Season 01/Harbor Lights - S01E01.mkv", 1024);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    for number in [1, 2] {
+        app.media_file(&format!("tv/Harbor.Lights/Season 01/Harbor Lights - S01E0{number}.mkv"), 1024);
+    }
+    rescan(&app, &admin, tv).await;
+    let (show, _) = file_in(&app, "(2019)").await;
+    for sql in [
+        "UPDATE media_files SET added_at = 1000 WHERE path LIKE '%Harbor.Lights%'",
+        "UPDATE items SET path = (SELECT substr(path, 1, instr(path, 'Season 01') + 8) FROM media_files
+                                  WHERE path LIKE '%Harbor.Lights%' LIMIT 1)
+         WHERE kind = 'season' AND parent_id IN (SELECT grandparent_id FROM items e JOIN media_files f ON f.item_id = e.id
+                                                 WHERE f.path LIKE '%(2019)%')",
+    ] {
+        sqlx::query(sql).execute(&app.state.db.write).await.unwrap();
+    }
+    let fixed = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9002})).await;
+    assert_eq!(fixed.status, StatusCode::OK, "{:?}", fixed.body);
+    app.wait_for_scans().await;
+    let (let_go, _) = file_in(&app, "Harbor.Lights").await;
+    assert_ne!(let_go, show);
+    let added: Vec<i64> = sqlx::query_scalar(
+        "SELECT added_at FROM items WHERE kind <> 'extra' AND ?1 IN (id, parent_id, grandparent_id)",
+    )
+    .bind(let_go)
+    .fetch_all(&app.state.db.read)
+    .await
+    .unwrap();
+    assert_eq!(added, [1000; 4], "the show, its season and both episodes");
+    let season: String = sqlx::query_scalar("SELECT path FROM items WHERE kind = 'season' AND parent_id = ?")
+        .bind(show)
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    assert!(season.contains("(2019)"), "{season}");
+}
+
+/// Another show's folder of a merged folder's name, told by its id, is that
+/// show's: the merged folder stays where it is, whether the other one is new,
+/// was merged too and corrected since, or only part of the library is
+/// scanned.
+#[tokio::test]
+async fn a_folder_of_a_merged_ones_name_is_told_apart_by_its_id() {
+    for case in ["new", "corrected", "in part"] {
+        let (app, _tmdb, admin, _) = world().await;
+        use_key(&app, &admin, KEY).await;
+        app.media_file("tv/Harbor Lights (2019)/Season 01/Harbor Lights - S01E01.mkv", 1024);
+        let tv = app.library(&admin, "TV", "shows", "tv").await;
+        app.media_file("tv/Harbor Lights/Season 01/Harbor Lights - S01E02.mkv", 1024);
+        if case != "new" {
+            app.media_file("tv/Harbor.Lights/Season 01/Harbor Lights - S01E03.mkv", 1024);
+        }
+        rescan(&app, &admin, tv).await;
+        let (show, _) = file_in(&app, "(2019)").await;
+        let (merged, episode) = file_in(&app, "/Harbor Lights/").await;
+        assert_eq!(merged, show);
+        if case != "new" {
+            assert_eq!(file_in(&app, "Harbor.Lights").await.0, show);
+        }
+        let other = match case {
+            "new" => {
+                app.media_file("tv/Harbor Lights {tvdb-9}/Season 01/Harbor Lights - S01E01.mkv", 1024);
+                "{tvdb-9}"
+            }
+            "corrected" => {
+                let nfo = "<tvshow><uniqueid type=\"tmdb\" default=\"true\">9002</uniqueid></tvshow>";
+                std::fs::write(app.media_path("tv/Harbor.Lights/tvshow.nfo"), nfo).unwrap();
+                "Harbor.Lights"
+            }
+            _ => {
+                let [from, to] = ["tv/Harbor.Lights", "tv/Harbor.Lights {tvdb-9}"];
+                rename(&app, from, to).await;
+                let [from, to] = [from, to].map(|path| app.media_path(path));
+                app.state.scanner.enqueue_changes(tv, vec![from.into(), to.into()]);
+                app.wait_for_scans().await;
+                "{tvdb-9}"
+            }
+        };
+        for (n, force) in [false, false, true].into_iter().enumerate() {
+            if n > 0 || case != "in part" {
+                scan_again(&app, &admin, tv, force).await;
+            }
+            assert_eq!(file_in(&app, "/Harbor Lights/").await, (show, episode), "{case}, scan {n}");
+            assert_eq!(matched_to(&app, show).await, Some(9001), "{case}, scan {n}");
+            let own = file_in(&app, other).await.0;
+            assert_ne!(own, show, "{case}, scan {n}");
+            assert_eq!(matched_to(&app, own).await, Some(9002), "{case}, scan {n}");
+        }
+        // So is the next folder of that id.
+        if case != "corrected" {
+            let own = file_in(&app, other).await.0;
+            app.media_file("tv/Harbor-Lights {tvdb-9}/Season 01/Harbor Lights - S01E04.mkv", 1024);
+            rescan(&app, &admin, tv).await;
+            assert_eq!(file_in(&app, "Harbor-Lights").await.0, own, "{case}");
+        }
+    }
+}
+
+/// A merged folder told apart from others of its name by its NFO file alone
+/// stays in its show, also once a folder of that name was let go of it.
+#[tokio::test]
+async fn a_merged_folder_known_by_its_nfo_file_stays() {
+    let (app, _tmdb, admin, _) = world().await;
+    use_key(&app, &admin, KEY).await;
+    app.media_file("tv/Harbor Lights (2019)/Season 01/Harbor Lights - S01E01.mkv", 1024);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    app.media_file("tv/Harbor Lights {tvdb-1}/Season 01/Harbor Lights - S01E02.mkv", 1024);
+    rescan(&app, &admin, tv).await;
+    let (show, _) = file_in(&app, "(2019)").await;
+    assert_eq!(file_in(&app, "{tvdb-1}").await.0, show);
+    let fixed = app.post(&format!("/api/items/{show}/match"), &admin, json!({"tmdb_id": 9001})).await;
+    assert_eq!(fixed.status, StatusCode::OK, "{:?}", fixed.body);
+    assert_ne!(file_in(&app, "{tvdb-1}").await.0, show);
+    app.media_file("tv/Harbor.Lights/Season 01/Harbor Lights - S01E03.mkv", 1024);
+    let nfo = "<tvshow><uniqueid type=\"tvdb\" default=\"true\">2</uniqueid></tvshow>";
+    std::fs::write(app.media_path("tv/Harbor.Lights/tvshow.nfo"), nfo).unwrap();
+    rescan(&app, &admin, tv).await;
+    assert_eq!(file_in(&app, "Harbor.Lights").await.0, show);
+    std::fs::remove_dir_all(app.media_path("tv/Harbor Lights {tvdb-1}")).unwrap();
+    for force in [false, true] {
+        scan_again(&app, &admin, tv, force).await;
+        assert_eq!(file_in(&app, "Harbor.Lights").await.0, show);
+    }
 }

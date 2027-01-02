@@ -873,7 +873,6 @@ async fn apply_match(
         .and_then(|v| v.as_str().map(str::to_owned).or_else(|| v.as_i64().map(|n| n.to_string())))
         .and_then(|v| v.trim().parse::<i64>().ok())
         .ok_or_else(|| JfError::BadRequest("Pley matches by TMDB id (ProviderIds.Tmdb)".into()))?;
-    state.metadata.rematch(id, tmdb).await.map_err(JfError::Internal)?;
-    state.events.send(ServerEvent::LibraryChanged { library_id: current.library_id });
+    state.scanner.fix_match(current.library_id, id, tmdb).await.map_err(JfError::Internal)?;
     Ok(StatusCode::NO_CONTENT)
 }
