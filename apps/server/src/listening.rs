@@ -195,23 +195,16 @@ async fn because(
         return Ok(None);
     }
     let genres = artist_genres(db, library_id).await?;
+    let mut by_artist = albums_left(db, user_id, library_id, shown).await?;
+    by_artist.values_mut().for_each(|albums| shuffle_for(albums, day));
     // Each of them has its day; one with nothing to suggest gives its day up.
     for turn in 0..seeds.len() {
         let (seed, name) = &seeds[(day as usize).wrapping_add(turn) % seeds.len()];
-        let similar = most_alike(similar_artists(*seed, &genres), day);
-        let albums: Vec<(i64, i64)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-            "{ME_CTE} SELECT i.parent_id, i.id FROM {VISIBLE_ITEMS}
-             WHERE i.parent_id IN (SELECT value FROM json_each(?)) AND i.kind = 'album' AND {VISIBLE}"
-        )))
-        .bind(user_id)
-        .bind(serde_json::to_string(&similar).unwrap_or_else(|_| "[]".into()))
-        .fetch_all(&db.read)
-        .await?;
-        let mut by_artist: HashMap<i64, Vec<i64>> = HashMap::new();
-        for (artist, album) in albums.into_iter().filter(|(_, album)| !shown.contains(album)) {
-            by_artist.entry(artist).or_default().push(album);
-        }
-        by_artist.values_mut().for_each(|albums| shuffle_for(albums, day));
+        // Of those with an album to suggest: the most alike are often the
+        // ones just played, and would leave the row without any.
+        let mut similar = similar_artists(*seed, &genres);
+        similar.retain(|(artist, _)| by_artist.contains_key(artist));
+        let similar = most_alike(similar, day);
         // An album of each artist, the most alike first, then a second.
         let mut ids: Vec<i64> = (0..ALBUMS_EACH)
             .flat_map(|n| similar.iter().map(move |artist| (artist, n)))
@@ -223,6 +216,28 @@ async fn because(
         }
     }
     Ok(None)
+}
+
+/// The albums of each artist of a library that `user_id` can see, without those of `shown`.
+async fn albums_left(
+    db: &Db,
+    user_id: i64,
+    library_id: i64,
+    shown: &HashSet<i64>,
+) -> sqlx::Result<HashMap<i64, Vec<i64>>> {
+    let albums: Vec<(i64, i64)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{ME_CTE} SELECT i.parent_id, i.id FROM {VISIBLE_ITEMS}
+         WHERE i.library_id = ? AND i.kind = 'album' AND i.parent_id IS NOT NULL AND {VISIBLE}"
+    )))
+    .bind(user_id)
+    .bind(library_id)
+    .fetch_all(&db.read)
+    .await?;
+    let mut by_artist: HashMap<i64, Vec<i64>> = HashMap::new();
+    for (artist, album) in albums.into_iter().filter(|(_, album)| !shown.contains(album)) {
+        by_artist.entry(artist).or_default().push(album);
+    }
+    Ok(by_artist)
 }
 
 /// The genres of each artist of a library, in lower case: theirs and their albums'.

@@ -152,3 +152,68 @@ async fn albums_hidden_from_someone_stay_out_of_their_rows() {
         assert_eq!(titles(&hub), ["Thing"], "{key}");
     }
 }
+
+#[tokio::test]
+async fn because_you_played_goes_on_past_artists_with_nothing_to_suggest() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let (kid, kid_id) = app.user(&admin, "kid", json!({"all_libraries": true})).await;
+    // More artists just like Band than the row looks at, and one a little less so.
+    let alike: Vec<String> = (1..=25).map(|n| format!("Alike {n}")).collect();
+    for artist in alike.iter().map(String::as_str).chain(["Band", "Cousin"]) {
+        app.media_file(&format!("music/{artist}/{artist} Album/01 - Song.mp3"), 512);
+    }
+    let lib = app.library(&admin, "Music", "music", "music").await;
+    let artists = app.ids(lib, &admin).await;
+    let albums: HashMap<String, i64> = sqlx::query_as("SELECT title, id FROM items WHERE kind = 'album'")
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap()
+        .into_iter()
+        .collect();
+    let genre = async |artist: &str, genre: &str| {
+        sqlx::query("INSERT INTO item_genres (genre, library_id, kind, item_id) VALUES (?, ?, 'artist', ?)")
+            .bind(genre)
+            .bind(lib)
+            .bind(artists[artist])
+            .execute(&app.state.db.write)
+            .await
+            .unwrap();
+    };
+    for artist in alike.iter().map(String::as_str).chain(["Band", "Cousin"]) {
+        genre(artist, "House").await;
+    }
+    genre("Cousin", "Disco").await;
+    let because = async |token: &str| {
+        let rows = rows(&app, token, lib).await;
+        let row = rows.iter().find(|(key, _)| key == "because_you_played");
+        row.map(|(_, hub)| titles(hub).into_iter().map(str::to_owned).collect::<Vec<_>>())
+    };
+
+    // Theirs are in Jump Back In: played in its 90 days, before the 60 the artist comes from.
+    let name: String = sqlx::query_scalar("SELECT username FROM users WHERE is_admin = 1")
+        .fetch_one(&app.state.db.read)
+        .await
+        .unwrap();
+    played(&app, &name, albums["Band Album"], 1, 1).await;
+    for artist in &alike {
+        played(&app, &name, albums[&format!("{artist} Album")], 1, 70).await;
+    }
+    assert_eq!(because(&admin).await, Some(vec!["Cousin Album".to_owned()]));
+
+    // Or they are hidden from who asks.
+    played(&app, "kid", albums["Band Album"], 1, 1).await;
+    for artist in &alike {
+        sqlx::query("INSERT INTO item_labels (item_id, label) VALUES (?, 'grown-ups')")
+            .bind(artists[artist])
+            .execute(&app.state.db.write)
+            .await
+            .unwrap();
+    }
+    sqlx::query("INSERT INTO user_label_rules (user_id, label, kind) VALUES (?, 'grown-ups', 'hide')")
+        .bind(kid_id)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    assert_eq!(because(&kid).await, Some(vec!["Cousin Album".to_owned()]));
+}
