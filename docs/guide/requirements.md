@@ -9,10 +9,10 @@ devices that can't play it takes a faster one.
 |---|---|
 | [Windows](install/windows.md) | Windows 11, or 64-bit Windows 10 version 1809 or newer |
 | [Mac](install/macos.md) | Apple silicon and macOS 12 or newer |
-| [Synology](install/synology.md) | DSM 7.1 or newer, an Intel or AMD processor, and FFmpeg from SynoCommunity |
+| [Synology](install/synology.md) | DSM 7.1 or newer, an Intel or AMD processor, and FFmpeg from SynoCommunity to convert video |
 | [Unraid](install/unraid.md) | Unraid 6.12 or newer |
 | [Docker](install/docker.md) | Linux on a 64-bit Intel, AMD or ARM processor |
-| [Linux](install/linux.md) | The same processors, a system as recent as Ubuntu 22.04, and FFmpeg 7.1 or newer |
+| [Linux](install/linux.md) | The same processors, a system as recent as Ubuntu 22.04, and FFmpeg 7.1 or newer to convert video |
 
 - **Raspberry Pi** and other ARM boards need a 64-bit system.
 - **Synology with an ARM processor** can run Pley in
@@ -26,7 +26,8 @@ devices that can't play it takes a faster one.
 
 If your devices play your files as they are, almost any computer will do. Each video
 that Pley [has to convert](watch/playback.md#see-how-a-video-plays) needs a graphics
-card or several fast processor cores, and about 1 GB of memory.
+card or several fast processor cores, and about 1 GB of memory. To only play files as
+they are, Pley [doesn't need FFmpeg](server/transcoding.md#without-ffmpeg).
 
 If your computer is too slow for that, turn off **Settings → Transcoder → Allow video
 transcoding**. Videos that need converting then don't start.

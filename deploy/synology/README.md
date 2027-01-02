@@ -5,6 +5,7 @@ To install, update and use Pley on a Synology NAS, follow
 [pley.media/docs/install/synology](https://pley.media/docs/install/synology).
 
 There are two packages, for DSM 7.1 or newer, as SynoCommunity's FFmpeg needs.
+Pley also runs [without FFmpeg](../../docs/guide/server/transcoding.md#without-ffmpeg).
 They aren't signed by Synology, and install through Package Center's **Manual
 Install**:
 
@@ -28,7 +29,8 @@ Other ARM models are 32-bit, which Pley doesn't run on.
   names another. It waits up to 15 seconds for Pley to listen, and shows the
   setup link in Package Center until the administrator account exists. When it
   stops Pley, it gives it 30 seconds.
-- `scripts/preinst` refuses to install without an FFmpeg package.
+- Without an FFmpeg package, Pley starts all the same and plays files as they
+  are. Package Center says so, and how to add FFmpeg.
 - The programs are static Linux builds (`x86_64-unknown-linux-musl` and
   `aarch64-unknown-linux-musl`), so DSM's C library doesn't matter. The same
   builds are published as `pley-server-<version>-linux-x86_64-static.tar.gz` and

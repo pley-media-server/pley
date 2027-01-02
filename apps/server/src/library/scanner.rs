@@ -819,12 +819,14 @@ impl Scanner {
         // In a TV library, with the show each episode and bonus material is
         // in (see `super::shows`).
         let mut existing: Vec<KnownFile> = sqlx::query_as(if has_shows {
-            "SELECT f.id, f.item_id, f.path, COALESCE(f.link_size, f.size) AS size, f.mtime, f.probed, f.external_subs,
+            "SELECT f.id, f.item_id, f.path, COALESCE(f.link_size, f.size) AS size, f.mtime, f.probed,
+                    f.media_info IS NOT NULL AS read, f.external_subs,
                     f.duration_ms, f.hinted, CASE i.kind WHEN 'episode' THEN i.grandparent_id WHEN 'extra' THEN (SELECT id FROM items WHERE id = i.parent_id AND kind = 'show') END
                     AS show_id
                  FROM media_files f JOIN items i ON i.id = f.item_id WHERE f.library_id = ?"
         } else {
-            "SELECT id, item_id, path, COALESCE(link_size, size) AS size, mtime, probed, external_subs, duration_ms, hinted,
+            "SELECT id, item_id, path, COALESCE(link_size, size) AS size, mtime, probed,
+                    media_info IS NOT NULL AS read, external_subs, duration_ms, hinted,
                     NULL AS show_id
                  FROM media_files WHERE library_id = ?"
         })
@@ -951,6 +953,10 @@ impl Scanner {
         }
         let existing_by_path: HashMap<&str, &KnownFile> = existing.iter().map(|f| (f.path.as_str(), f)).collect();
 
+        // Without ffprobe, what is known of a file is all there is to know: it
+        // is probed once more when there is one.
+        let no_ffprobe = self.transcoder.info().is_some_and(|info| !info.capabilities.ffprobe_available);
+        let probed = |known: &KnownFile| known.probed || (known.read && no_ffprobe);
         let mut to_process = Vec::new();
         let mut unchanged = Vec::new();
         let mut reclassified = HashMap::new();
@@ -973,13 +979,13 @@ impl Scanner {
                 // A `.plexmatch` file makes it another episode now, or no
                 // longer does. One to probe goes there even if it can't be.
                 Some(known) if known.hinted != file.hinted && known.size == file.size && known.mtime == file.mtime => {
-                    if force || !known.probed {
+                    if force || !probed(known) {
                         unread.insert(key.clone());
                     }
                     reclassified.insert(key.clone(), known.duration_ms);
                     to_process.push(file.clone());
                 }
-                Some(known) if !force && known.size == file.size && known.mtime == file.mtime && known.probed => {
+                Some(known) if !force && known.size == file.size && known.mtime == file.mtime && probed(known) => {
                     unchanged.push((known.id, file.path.clone(), known.external_subs.clone()));
                 }
                 _ => to_process.push(file.clone()),
@@ -1671,6 +1677,8 @@ struct KnownFile {
     size: i64,
     mtime: i64,
     probed: bool,
+    /// Something is known of it, maybe less than a probe would say now.
+    read: bool,
     external_subs: String,
     duration_ms: Option<i64>,
     /// The season and episode `.plexmatch` files gave it ([`FoundFile`]).
@@ -1798,7 +1806,11 @@ impl<'a> Writer<'a> {
         is_new: bool,
     ) -> anyhow::Result<Option<i64>> {
         let (info, probed, link, as_it_is) = match outcome {
-            ProbeOutcome::Ok(info) => (Some(*info), true, None, None),
+            // (One read without ffprobe is probed again when there is one.)
+            ProbeOutcome::Ok(info) => {
+                let whole = !info.unfinished;
+                (Some(*info), whole, None, None)
+            }
             ProbeOutcome::Unavailable => (None, false, None, None),
             ProbeOutcome::Failed => (None, true, None, None),
             ProbeOutcome::Link(key) => (None, true, Some(key), None),

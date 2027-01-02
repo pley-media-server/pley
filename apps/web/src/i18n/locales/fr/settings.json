@@ -985,7 +985,7 @@
         "ok": "En marche, version {{version}}.",
         "down": "Il ne répond pas : rien ne peut être converti.",
         "starting": "Démarrage en cours.",
-        "no_ffmpeg": "FFmpeg ou ffprobe est introuvable.",
+        "no_ffmpeg": "FFmpeg ou ffprobe est introuvable : les fichiers sont lus tels quels, mais rien ne peut être converti.",
         "other_api": "La version {{version}} ne fonctionne pas avec ce serveur. Mettez les deux à jour.",
         "other_version": "Il est en version {{version}}, le serveur en {{server}}. Mettez les deux à jour."
       },

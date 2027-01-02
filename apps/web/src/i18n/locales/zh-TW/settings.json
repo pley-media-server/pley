@@ -939,7 +939,7 @@
         "ok": "正在執行，版本 {{version}}。",
         "down": "轉碼器沒有回應，因此無法轉換任何內容。",
         "starting": "仍在啟動。",
-        "no_ffmpeg": "缺少 FFmpeg 或 ffprobe。",
+        "no_ffmpeg": "缺少 FFmpeg 或 ffprobe：檔案可以依原樣播放，但無法轉換。",
         "other_api": "版本 {{version}} 無法與此伺服器搭配使用。請將兩者都更新。",
         "other_version": "轉碼器版本為 {{version}}，伺服器版本為 {{server}}。請將兩者都更新。"
       },

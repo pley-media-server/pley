@@ -282,6 +282,18 @@ slow share, reading the file first could only add to the wait. Before a
 version is added to `KNOWN_VERSIONS`, `says_the_same_both_ways` compares
 both over a folder of files.
 
+Without ffprobe, never installed or uninstalled since, the same reader answers
+by itself. Of a Matroska or MP4 file it isn't sure of, it reads only the headers
+(`reader::headers`), past what it doesn't know in them: the tracks, their codecs,
+sizes and languages, the length and the chapters. What is missing then, such as
+HDR10+ in the frames or where the tracks end, stays unknown, and `MediaInfo` says
+`unfinished`: the server keeps it and probes the file again in the first scan with
+an ffprobe. A file that isn't read at all answers `no_ffmpeg`, and the next scan
+asks again.
+
+An `.srt` file is made WebVTT without FFmpeg too (`webvtt::from_srt`), and a text
+track in a Matroska file is read through its Cues as it is with FFmpeg.
+
 #### Remote inputs
 
 Where a request names a media file by its path, `POST /v1/probe`,

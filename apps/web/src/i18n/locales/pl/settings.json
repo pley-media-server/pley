@@ -1008,7 +1008,7 @@
         "ok": "Działa, wersja {{version}}.",
         "down": "Nie odpowiada, więc niczego nie można przekonwertować.",
         "starting": "Jeszcze się uruchamia.",
-        "no_ffmpeg": "Brakuje FFmpeg lub ffprobe.",
+        "no_ffmpeg": "Brakuje FFmpeg lub ffprobe: pliki są odtwarzane bez zmian, ale niczego nie można przekonwertować.",
         "other_api": "Wersja {{version}} nie działa z tym serwerem. Zaktualizuj oba programy.",
         "other_version": "Ma wersję {{version}}, a serwer {{server}}. Zaktualizuj oba programy."
       },

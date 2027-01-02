@@ -58,6 +58,10 @@ pub struct MediaInfo {
     /// found or not: older probes didn't.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ends_read: bool,
+    /// Read without ffprobe, which is missing, as far as that goes: some of
+    /// it may be unknown, and a probe with ffprobe says the rest.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unfinished: bool,
 }
 
 impl MediaInfo {

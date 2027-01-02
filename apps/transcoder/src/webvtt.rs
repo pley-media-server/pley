@@ -81,6 +81,84 @@ pub fn to_webvtt(
     Ok(out)
 }
 
+/// The `.srt` file `raw` as WebVTT, for where there is no FFmpeg to convert
+/// it: its charset is told as for FFmpeg, and its cues are found as FFmpeg
+/// finds them (`srtdec.c`).
+pub fn from_srt(raw: &[u8]) -> Result<String, String> {
+    let text = decoded(raw);
+    let lines: Vec<&str> = text.lines().map(|line| line.trim_end_matches('\r')).collect();
+    let starts: Vec<(usize, (i64, i64))> =
+        lines.iter().enumerate().filter_map(|(at, line)| Some((at, srt_times(line)?))).collect();
+    let mut events = Vec::with_capacity(starts.len());
+    for (nth, &(at, (start_ms, end_ms))) in starts.iter().enumerate() {
+        let next = starts.get(nth + 1).map(|(at, _)| *at);
+        let mut cue = &lines[at + 1..next.unwrap_or(lines.len())];
+        // The next cue's number, just before its times.
+        if next.is_some()
+            && let [rest @ .., number] = cue
+            && !number.trim().is_empty()
+            && number.trim().bytes().all(|b| b.is_ascii_digit())
+        {
+            cue = rest;
+        }
+        while let [rest @ .., blank] = cue
+            && blank.trim().is_empty()
+        {
+            cue = rest;
+        }
+        let data = cue.join("\n").into_bytes();
+        events.push(Event { start_ms, duration_ms: (end_ms - start_ms).max(0), data });
+    }
+    if events.is_empty() {
+        return Err("the subtitle file has no cues".into());
+    }
+    events.sort_by_key(|event| event.start_ms);
+    to_webvtt(TextCodec::Subrip, b"", &events, |_| Ok(()))
+}
+
+/// The start and end (ms) of a cue's line of times,
+/// `00:01:02,500 --> 00:01:04,000`, whatever follows them.
+fn srt_times(line: &str) -> Option<(i64, i64)> {
+    let (start, end) = line.split_once("-->")?;
+    let time = |text: &str| {
+        let mut fields = text.trim().splitn(3, ':');
+        let (hours, minutes, rest) = (fields.next()?, fields.next()?, fields.next()?);
+        let (seconds, ms) = rest.split_once([',', '.', ':'])?;
+        let number = |digits: &str| digits.trim().parse::<u32>().ok().map(i64::from);
+        Some(((number(hours)? * 60 + number(minutes)?) * 60 + number(seconds)?) * 1000 + number(ms)?)
+    };
+    Some((time(start)?, time(end.split_whitespace().next()?)?))
+}
+
+/// The text of a subtitle file: UTF-16 that says so, UTF-8, or else
+/// Windows-1252 ([`crate::extract::guess_charset`]).
+fn decoded(raw: &[u8]) -> String {
+    let utf16 = |from: fn([u8; 2]) -> u16| {
+        let units: Vec<u16> = raw[2..].as_chunks().0.iter().map(|pair| from(*pair)).collect();
+        String::from_utf16_lossy(&units)
+    };
+    match raw {
+        [0xFF, 0xFE, ..] => utf16(u16::from_le_bytes),
+        [0xFE, 0xFF, ..] => utf16(u16::from_be_bytes),
+        _ if crate::extract::guess_charset(raw).is_none() => {
+            String::from_utf8_lossy(raw).trim_start_matches('\u{feff}').to_owned()
+        }
+        _ => raw.iter().map(|byte| windows_1252(*byte)).collect(),
+    }
+}
+
+fn windows_1252(byte: u8) -> char {
+    /// 0x80 to 0x9F, where it isn't Latin-1.
+    const OWN: [char; 32] = [
+        '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}', '\u{90}', '‘',
+        '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ',
+    ];
+    match byte {
+        0x80..=0x9F => OWN[usize::from(byte - 0x80)],
+        _ => char::from(byte),
+    }
+}
+
 /// `vtt`, FFmpeg's WebVTT of an ASS track, without what ASS doesn't show as
 /// text: its drawings (`{\p1}`: FFmpeg drops the code and leaves the path,
 /// "m 0 0 l 100 0 100 50") and the notes its authors keep in braces. A cue
@@ -1011,6 +1089,54 @@ mod tests {
 
     /// SubRip from SRT files muxed into Matroska by FFmpeg, then extracted
     /// by it with `-c:s webvtt`.
+    /// `.srt` files as they come: what is read here is what FFmpeg makes of
+    /// them (the same clip by both, where FFmpeg is).
+    #[test]
+    fn srt_files_are_read_as_ffmpeg_reads_them() {
+        let plain = "1\n00:00:01,000 --> 00:00:02,500\nHello <i>there</i>\nyou\n\n\
+                     2\n01:00:03.000 --> 01:00:04,000  X1:0 X2:9\n1984\n\n";
+        let made = "WEBVTT\n\n00:01.000 --> 00:02.500\nHello <i>there</i>\nyou\n\n\
+                    01:00:03.000 --> 01:00:04.000\n1984\n";
+        let utf16: Vec<u8> = [0xFF, 0xFE].into_iter().chain(plain.encode_utf16().flat_map(u16::to_le_bytes)).collect();
+        let files: [(&str, Vec<u8>, Option<&str>); 7] = [
+            ("plain", plain.into(), Some(made)),
+            ("crlf and a mark", format!("\u{feff}{}", plain.replace('\n', "\r\n")).into(), Some(made)),
+            ("utf-16", utf16, Some(made)),
+            (
+                "a cue without a number",
+                "1\n00:00:01,000 --> 00:00:02,000\nA\n\n00:00:03,000 --> 00:00:04,000\nB".into(),
+                None,
+            ),
+            ("out of order", "1\n0:0:5,0 --> 0:0:6,0\nlate\n\n2\n0:0:1,0 --> 0:0:2,0\nsoon\n".into(), None),
+            ("markup", "1\n00:00:01,000 --> 00:00:02,000\n{\\an8}<b>a</b> <font color=\"red\">b</font>\n".into(), None),
+            (
+                "windows-1252",
+                b"1\n00:00:01,000 --> 00:00:02,000\nCaf\xe9 \x93ok\x94\n".to_vec(),
+                Some("WEBVTT\n\n00:01.000 --> 00:02.000\nCaf\u{e9} \u{201c}ok\u{201d}\n"),
+            ),
+        ];
+        let ffmpeg = crate::testing::has_ffmpeg();
+        let dir = tempfile::tempdir().unwrap();
+        for (name, raw, expected) in files {
+            let read = from_srt(&raw).unwrap();
+            if let Some(expected) = expected {
+                assert_eq!(read, expected, "{name}");
+            }
+            if ffmpeg {
+                let file = dir.path().join("a.srt");
+                std::fs::write(&file, &raw).unwrap();
+                let mut cmd = std::process::Command::new("ffmpeg");
+                cmd.args(["-v", "error"]);
+                if let Some(charset) = crate::extract::guess_charset(&raw) {
+                    cmd.args(["-sub_charenc", charset]);
+                }
+                let out = cmd.arg("-i").arg(&file).args(["-c:s", "webvtt", "-f", "webvtt", "pipe:1"]).output().unwrap();
+                assert_eq!(read, String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n"), "{name}");
+            }
+        }
+        assert!(from_srt(b"no cues").is_err() && from_srt(b"").is_err());
+    }
+
     #[test]
     fn subrip_matches_ffmpeg() {
         check(

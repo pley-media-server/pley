@@ -580,7 +580,9 @@ fn transcoder(state: &AppState, info: Option<&TranscoderInfo>) -> Vec<Check> {
     let mut checks = Vec::new();
     let caps = &info.capabilities;
     if !caps.ffmpeg_available || !caps.ffprobe_available || (state.transcoder.is_managed() && ffmpeg_gone(caps)) {
-        checks.push(check(Status::Error, "no_ffmpeg"));
+        // Files play as they are all the same, which may be all that is wanted.
+        let wanted = state.settings.get().transcode_video;
+        checks.push(check(if wanted { Status::Warning } else { Status::Note }, "no_ffmpeg"));
     }
     if info.api_version != API_VERSION {
         checks.push(check(Status::Error, "other_api").with("version", &*info.version));

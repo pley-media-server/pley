@@ -23,6 +23,7 @@ mod dts;
 mod flac;
 mod flac_file;
 mod h264;
+mod headers;
 mod hevc;
 mod id3;
 mod layout;
@@ -239,18 +240,7 @@ impl Video {
             color_transfer: said(colors.transfer, nal::transfer_name(colors.transfer).ok_or(unnamed)?),
             color_primaries: said(colors.primaries, nal::primaries_name(colors.primaries).ok_or(unnamed)?),
             color_space: said(colors.matrix, nal::matrix_name(colors.matrix).ok_or(unnamed)?),
-            side_data_list: shown
-                .dovi
-                .map(|[profile, level, compatibility]| {
-                    json!({
-                        "side_data_type": "DOVI configuration record",
-                        "dv_profile": profile,
-                        "dv_level": level,
-                        "dv_bl_signal_compatibility_id": compatibility,
-                    })
-                })
-                .into_iter()
-                .collect(),
+            side_data_list: shown.dovi.map(headers::dolby_vision).into_iter().collect(),
             ..Default::default()
         })
     }
@@ -764,6 +754,25 @@ fn all_differ(ids: impl IntoIterator<Item = u64>) -> bool {
 /// tracks end, whether its first frames were read, and the file, to read
 /// where they end from.
 pub fn read(path: &Path) -> Sure<(Reader, MediaInfo, bool)> {
+    read_or(path, false)
+}
+
+/// [`read`] where there is no ffprobe to leave anything to: what isn't
+/// certain stays unknown, and of a file that isn't read whole, its
+/// [`headers`] are, without the file to read more from.
+pub fn read_alone(path: &Path) -> Sure<(Option<Reader>, MediaInfo)> {
+    let (reader, mut info, whole) = match read_or(path, true) {
+        Ok((reader, info, frames_read)) => (Some(reader), info, frames_read),
+        Err(Unsure(why)) => {
+            tracing::debug!("{}: only its headers are read: {why}", path.display());
+            (None, crate::probe::media_info(headers::read(path)?, path), false)
+        }
+    };
+    info.unfinished = !whole && (reader.is_none() || info.video().is_some());
+    Ok((reader, info))
+}
+
+fn read_or(path: &Path, alone: bool) -> Sure<(Reader, MediaInfo, bool)> {
     let (mut reader, said) = Reader::open(path)?;
     let mut info = crate::probe::media_info(said, path);
     let mut frames_read = false;
@@ -775,8 +784,8 @@ pub fn read(path: &Path) -> Sure<(Reader, MediaInfo, bool)> {
             }
             // H.264's messages may replace the transfer its parameters say, in
             // what ffprobe says of the stream too: HLG that is SDR without.
-            Err(unsure) if video.codec == "h264" => return Err(unsure),
-            Err(Unsure(why)) => tracing::debug!("{}: its first frames are left to ffprobe: {why}", path.display()),
+            Err(unsure) if video.codec == "h264" && !alone => return Err(unsure),
+            Err(Unsure(why)) => tracing::debug!("{}: its first frames are for ffprobe to read: {why}", path.display()),
         }
     }
     Ok((reader, info, frames_read))

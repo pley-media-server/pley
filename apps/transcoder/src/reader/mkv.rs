@@ -3,6 +3,8 @@
 //! tracks, tags and chapters, the packets a file starts with, and those it
 //! ends with.
 
+pub(super) mod headers;
+
 use std::collections::{HashMap, VecDeque};
 
 use super::bits::Window;
@@ -2050,13 +2052,60 @@ mod tests {
         }
     }
 
-    fn open(file: &[u8]) -> Sure<(Mkv, RawOutput)> {
+    /// `file`, in a folder that goes with what this gives.
+    fn written_out(file: &[u8]) -> (tempfile::TempDir, std::path::PathBuf) {
         let dir = crate::testing::tempdir();
         let path = dir.path().join("film.mkv");
         std::fs::write(&path, file).unwrap();
-        let mut file = Mkv::open(Window::new(Source::open(&path).unwrap(), MOST_READ).unwrap())?;
+        (dir, path)
+    }
+
+    fn open(file: &[u8]) -> Sure<(Mkv, RawOutput)> {
+        let (_dir, path) = written_out(file);
+        open_at(&path)
+    }
+
+    fn open_at(path: &std::path::Path) -> Sure<(Mkv, RawOutput)> {
+        let mut file = Mkv::open(Window::new(Source::open(path).unwrap(), MOST_READ).unwrap())?;
         let said = file.streams()?;
         Ok((file, said))
+    }
+
+    /// What the headers of `file` say.
+    fn headers_of(file: &[u8]) -> Sure<crate::probe::RawOutput> {
+        let (_dir, path) = written_out(file);
+        crate::reader::headers::read(&path)
+    }
+
+    /// Files that are left to ffprobe where there is one.
+    #[test]
+    fn headers_say_what_plays() {
+        let chapter = [n(0x73C4, 1), n(0x91, 0), n(0x92, 5_000_000_000), el(0x80, &[&el(0x85, &[b"One"])])].concat();
+        let film = Film {
+            codec: "A_AAC",
+            sound: [n(0x88, 0), el(0x22_B59C, &[b"fre"]), el(0x536E, &[b"Loud"]), n(0x7F7F, 1)].concat(),
+            before: el(CHAPTERS, &[&el(0x45B9, &[&el(0xB6, &[&chapter])])]),
+            ..Default::default()
+        };
+        assert!(open(&film.file()).is_err());
+        let said = headers_of(&film.file()).unwrap();
+        let [video, sound] = &said.streams[..] else { panic!("{} streams", said.streams.len()) };
+        assert_eq!((video.codec_name.as_deref(), video.pix_fmt.as_deref()), (Some("h264"), Some("yuv420p")));
+        assert_eq!((video.width, video.height, video.index), (Some(320), Some(180), 0));
+        assert_eq!(
+            (video.avg_frame_rate.as_deref(), &video.tags["title"][..]),
+            (Some("1000000000/40000000"), "A film")
+        );
+        assert_eq!((sound.codec_name.as_deref(), sound.channels, sound.index), (Some("aac"), Some(6), 1));
+        assert_eq!((sound.sample_rate.as_deref(), &sound.tags["language"][..]), (Some("48000"), "fre"));
+        assert_eq!((sound.tags["title"].as_str(), sound.disposition["default"]), ("Loud", 0));
+        assert_eq!(said.chapters[0].tags["title"], "One");
+        assert_eq!(said.format.unwrap().duration.as_deref(), Some("20.040000"));
+        // In fields, and in a codec whose private data isn't read.
+        let fields = el(0xE0, &[&n(0xB0, 720), &n(0xBA, 576), &n(0x9A, 1)]);
+        let said = headers_of(&Film { video: fields, ..film }.file()).unwrap();
+        assert_eq!((said.streams[0].width, said.streams[0].field_order.as_deref()), (Some(720), Some("tt")));
+        assert!(headers_of(b"RIFF\x10\0\0\0AVI LIST").is_err());
     }
 
     fn why_not(film: Film) -> &'static str {
@@ -2324,11 +2373,13 @@ mod tests {
         };
         let limit = |file: &Bytes| (32 << 20) + 64 * file.0.len();
         fuzz::check("Matroska files for the reader", 1000, input, limit, |file| {
-            if let Ok((mut file, _)) = open(&file.0) {
+            let (_dir, path) = written_out(&file.0);
+            if let Ok((mut file, _)) = open_at(&path) {
                 let _ = file.first_frames();
                 let _ = file.last_packets(0, 19_000, false);
                 let _ = file.last_packets(0, 1_000, true);
             }
+            let _ = crate::reader::headers::read(&path);
         });
     }
 }

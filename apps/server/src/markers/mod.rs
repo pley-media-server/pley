@@ -1539,6 +1539,7 @@ impl MarkerService {
                 Ok(Some(fp))
             }
             Err(TranscoderError::Api { status: 400, .. }) => Err(FpError::Unsupported),
+            Err(err) if err.is_no_ffmpeg() => Err(FpError::Unsupported),
             Err(TranscoderError::Api { message, .. }) => {
                 // No audio, unreadable file, …: nothing to compare for this one.
                 tracing::debug!("no fingerprint for {}: {message}", file.path);

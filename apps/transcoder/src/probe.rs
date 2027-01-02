@@ -171,6 +171,10 @@ impl Prober {
         match result {
             Ok(info) => {
                 let info = Arc::new(info);
+                // Read while ffprobe is away, which may be back for the next.
+                if info.unfinished && self.ff.caps.ffprobe_available {
+                    return Ok(info);
+                }
                 let mut cache = self.cache.lock();
                 // Another may have said meanwhile what this one had no time to.
                 if let Some(whole) = cache.map.get(&key).filter(|known| known.ends_read && !info.ends_read) {
@@ -249,7 +253,7 @@ impl Prober {
     /// ([`crate::reader`]), and by ffprobe otherwise.
     async fn run_probe(&self, path: &Path, urgent: bool) -> anyhow::Result<MediaInfo> {
         if !self.ff.caps.ffprobe_available {
-            return Err(NotInstalled("ffprobe".into()).into());
+            return self.read_alone(path, urgent).await;
         }
         let limit = if urgent { TAIL_WAIT_PLAYER } else { TAIL_WAIT };
         // A playback waits for no more than it ever did: a file on a slow
@@ -268,7 +272,41 @@ impl Prober {
             let read = tokio::time::timeout(limit, self.read_ends(path, &mut info, Some(&reader), None)).await;
             return Ok(self.ended(path, info, read.is_ok(), urgent));
         }
-        self.run_ffprobe(path, urgent).await
+        match self.run_ffprobe(path, urgent).await {
+            // Uninstalled since the transcoder started.
+            Err(err) if err.is::<NotInstalled>() => self.read_alone(path, urgent).await,
+            probed => probed,
+        }
+    }
+
+    /// What is read of `path` here where there is no ffprobe to ask for the
+    /// rest: enough to play the file as it is. What isn't certain of it stays
+    /// unknown, and a file that isn't read here at all fails for want of
+    /// ffprobe, which a later scan may have.
+    async fn read_alone(&self, path: &Path, urgent: bool) -> anyhow::Result<MediaInfo> {
+        let missing = || NotInstalled("ffprobe".into());
+        let file = path.to_owned();
+        let read = self.blocking(move || crate::reader::read_alone(&file));
+        let read = tokio::time::timeout(READ_WAIT, read).await.context("reading the file took too long")?;
+        let (reader, mut info) = match read {
+            Some(Ok(read)) => read,
+            Some(Err(Unsure(why))) => {
+                tracing::debug!("{}: only ffprobe can read it, which is missing: {why}", path.display());
+                return Err(missing().into());
+            }
+            None => return Err(missing().into()),
+        };
+        // (Its headers don't say where its tracks end.)
+        let Some(reader) = reader else { return Ok(info) };
+        let reader = Mutex::new(Some(reader));
+        let limit = if urgent { TAIL_WAIT_PLAYER } else { TAIL_WAIT };
+        let read = tokio::time::timeout(limit, self.read_ends(path, &mut info, Some(&reader), None)).await;
+        let mut info = self.ended(path, info, read.is_ok(), urgent);
+        // A job asks for the ends again when they aren't read: with ffprobe then.
+        let timed = |s: &MediaStream| !matches!(s.kind, StreamKind::Video | StreamKind::Audio) || s.ends_ms.is_some();
+        info.ends_read &= info.video().is_none() || info.streams.iter().all(timed);
+        info.unfinished |= !info.ends_read;
+        Ok(info)
     }
 
     /// What ffprobe says of `path`, in as few runs as is certain to say the
@@ -1419,6 +1457,7 @@ pub(crate) fn media_info(raw: RawOutput, path: &Path) -> MediaInfo {
 
     MediaInfo {
         ends_read: false,
+        unfinished: false,
         container: normalize_container(format_name.as_deref(), path, &streams),
         format_name,
         duration_ms,
@@ -1598,6 +1637,44 @@ mod tests {
         };
         let ff = Ffmpeg { ffmpeg: "ffmpeg".into(), ffprobe: "ffprobe".into(), caps, segment_times_relative: true };
         Prober::new(Arc::new(ff), Arc::new(Metrics::default()), 8)
+    }
+
+    /// Without ffprobe, never there or gone since, a film is known well
+    /// enough to play as it is; one that isn't read here waits for ffprobe.
+    #[tokio::test]
+    async fn films_are_read_without_ffprobe() {
+        if !crate::testing::has_encoder("libx264") {
+            return;
+        }
+        let dir = crate::testing::tempdir();
+        let make = |name: &str| {
+            let film = dir.path().join(name);
+            let mut cmd = std::process::Command::new("ffmpeg");
+            cmd.args(["-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=25:duration=4"]);
+            cmd.args(["-f", "lavfi", "-i", "sine=duration=4", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac"]);
+            assert!(cmd.arg(&film).status().unwrap().success());
+            film
+        };
+        let (films, other) = ([make("film.mkv"), make("film.mp4")], make("film.avi"));
+        for available in [false, true] {
+            let caps = pley_transcoder_api::Capabilities { ffprobe_available: available, ..Default::default() };
+            let ff = Ffmpeg {
+                ffmpeg: dir.path().join("no-ffmpeg"),
+                ffprobe: dir.path().join("no-ffprobe"),
+                caps,
+                segment_times_relative: true,
+            };
+            let prober = Prober::new(Arc::new(ff), Arc::new(Metrics::default()), 1);
+            for film in &films {
+                for info in [prober.probe_to_keep(film).await.unwrap(), prober.probe_now(film).await.unwrap()] {
+                    let codecs: Vec<&str> = info.streams.iter().map(|s| s.codec.as_str()).collect();
+                    assert_eq!(codecs, ["h264", "aac"], "{film:?}");
+                    assert_eq!(info.video().and_then(|v| v.width), Some(320));
+                    assert!(info.duration_ms.is_some_and(|ms| (3_900..4_200).contains(&ms)), "{:?}", info.duration_ms);
+                }
+            }
+            assert!(prober.probe(&other).await.unwrap_err().is::<NotInstalled>());
+        }
     }
 
     /// What `prober` says of a file, as JSON.

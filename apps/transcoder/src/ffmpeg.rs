@@ -143,7 +143,10 @@ impl Ffmpeg {
                 let _ = std::fs::write(cache_path, json);
             }
         } else {
-            tracing::error!("ffmpeg not found or not working at {}", ffmpeg.display());
+            tracing::warn!(
+                "ffmpeg not found or not working at {}: files play as they are, and nothing is converted",
+                ffmpeg.display()
+            );
             newly_missing(ffmpeg.as_os_str());
         }
         Self { ffmpeg, ffprobe, caps, segment_times_relative: relative }
@@ -334,10 +337,13 @@ fn gpu_summary(caps: &Capabilities) -> String {
 }
 
 /// At every start without ffprobe, as library scans then learn nothing of
-/// the files they find.
+/// some of the files they find ([`crate::reader`]).
 fn say_ffprobe_missing(caps: &Capabilities, ffprobe: &Path) {
     if !caps.ffprobe_available {
-        tracing::error!("ffprobe not found or not working at {}", ffprobe.display());
+        tracing::warn!(
+            "ffprobe not found or not working at {}: only what Pley reads itself is known of files",
+            ffprobe.display()
+        );
         newly_missing(ffprobe.as_os_str());
     }
 }
