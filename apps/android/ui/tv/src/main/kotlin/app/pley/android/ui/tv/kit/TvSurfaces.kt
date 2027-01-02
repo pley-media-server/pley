@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -64,6 +65,7 @@ import app.pley.android.designsystem.image.ArtworkImage
 import app.pley.android.designsystem.image.ArtworkLoad
 import app.pley.android.designsystem.image.GradientBitmaps
 import app.pley.android.designsystem.image.LocalArtworkImageLoader
+import app.pley.android.designsystem.image.TitleLogos
 import app.pley.android.designsystem.image.drawStretched
 import app.pley.android.designsystem.reducedMotion
 import app.pley.android.ui.tv.theme.LocalTvTier
@@ -328,6 +330,11 @@ fun rememberBackdropPrefetcher(): BackdropPrefetcher {
     val gate = LocalKeyRepeatGate.current
     return remember(context, loader, tier, size, gate) { BackdropPrefetcher(context, loader, tier, size, gate) }
 }
+
+/** How long a title logo fades in on this TV: none on T0, whose pictures don't fade either. */
+@Composable
+@ReadOnlyComposable
+fun tvLogoFade(): Int = if (LocalTvTier.current == Tier.T0) 0 else TitleLogos.TV_FADE_MS
 
 /** Subjects sit right of center and above the middle. */
 private val SubjectAlignment = BiasAlignment(0.4f, -0.6f)

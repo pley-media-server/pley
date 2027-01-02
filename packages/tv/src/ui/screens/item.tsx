@@ -37,9 +37,10 @@ import { Icon } from "../kit/icons";
 import { PanelHeading, PanelTitle, SidePanel, TextDialog } from "../kit/panel";
 import { Row, rowHeight, SectionPage, type Section } from "../kit/row";
 import { ArtTile, Tile, TILES } from "../kit/tile";
+import { HERO_LOGO_BOX, TitleLogo } from "../kit/title-logo";
 import type { Entry } from "../shell/navigator";
 import { ActionsPanel } from "./actions";
-import { failedTitle, Message, PageBadge, problem, sentence, useApp, useLoad } from "./common";
+import { drawnDark, failedTitle, Message, PageBadge, problem, sentence, useApp, useLoad } from "./common";
 import { openPlayer, pageOf, prefetchPlayback, setInMyList, setWatched } from "./item-actions";
 import { ItemRequestLine, useItemRequest } from "./request-kit";
 
@@ -312,12 +313,13 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
   const requested = titleRequest?.request ?? null;
   const askMore = titleRequest && titleRequest.askable && titleRequest.askable.length > 0 && mayAsk(app.requests.value) ? titleRequest : null;
   // The hero's height, measured when what it says changes: reading it lays the page out.
-  useLayoutEffect(() => {
+  const measureHero = () => {
     const el = heroEl.current;
     if (!el) return;
     const h = HERO_PAD - (item.tagline ? HERO_RISE : 0) + el.offsetHeight;
     if (h !== heroH) setHeroH(h);
-  }, [item, target, file, partOf.data, !!requested]);
+  };
+  useLayoutEffect(measureHero, [item, target, file, partOf.data, !!requested]);
 
   // ---- the primary button
   const playable = kind === "movie" || kind === "episode" ? item.files.length > 0 : !!target;
@@ -365,6 +367,7 @@ function ItemPage(p: { entry: Entry; item: ItemDetail; reload: () => void }) {
       <ItemHero
         key="hero"
         heroRef={heroEl}
+        onTitle={measureHero}
         item={item}
         target={target}
         file={file}
@@ -741,6 +744,8 @@ function MetaLineOf(p: { text: string | null; contentRating: string | null | und
 
 function ItemHero(p: {
   heroRef: { current: HTMLDivElement | null };
+  /** The title's name took its logo's place, or the other way round: the hero may be taller or shorter. */
+  onTitle: () => void;
   item: ItemDetail;
   target: ItemSummary | null;
   file: MediaFile | null;
@@ -788,7 +793,7 @@ function ItemHero(p: {
   return (
     <div ref={p.heroRef} class={`item-hero${item.tagline ? " risen" : ""}${p.hidden ? " hidden" : ""}`}>
       <div class="hero-title">
-        <div class="t-hero c-fg lines-2">{title}</div>
+        <TitleLogo item={item} title={title} textClass="t-hero c-fg lines-2" box={HERO_LOGO_BOX} dark={drawnDark(app)} onSwap={p.onTitle} />
       </div>
       {context && (
         <div class="t-title c-fg one-line" style="margin-top:8px">

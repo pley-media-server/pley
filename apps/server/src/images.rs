@@ -299,6 +299,48 @@ impl Images {
         Ok(ImageBytes { bytes: bytes.into(), content_type, etag })
     }
 
+    /// A title logo, as [`Self::load`] serves a picture, made to show on a
+    /// screen of tone `on` ([`toned`]). Always made here (an unchanged one
+    /// too, at its own size without `width`), and cached by its tone.
+    pub async fn load_toned(&self, source: &Path, width: Option<u32>, on: On) -> Result<ImageBytes, AppError> {
+        let named = source.to_path_buf();
+        let (file, meta) = tokio::task::spawn_blocking(move || crate::library::walk::open_of_its_kind(&named))
+            .await
+            .map_err(|e| AppError::Internal(e.into()))?
+            .ok_or_else(|| AppError::not_found("image not found"))?;
+        if meta.len() > MAX_PICTURE_BYTES {
+            return Err(AppError::not_found("image not found"));
+        }
+        let mtime = meta.modified().ok().map(crate::util::system_time_secs).unwrap_or(0);
+        let bucket = width.map(|w| *BUCKETS.iter().find(|b| **b >= w).unwrap_or(&BUCKETS[BUCKETS.len() - 1]));
+        let mut hasher = Sha256::new();
+        hasher.update(source.to_string_lossy().as_bytes());
+        hasher.update(meta.len().to_le_bytes());
+        hasher.update(mtime.to_le_bytes());
+        hasher.update(bucket.unwrap_or(0).to_le_bytes());
+        hasher.update(match on {
+            On::Dark => b"on dark",
+            On::Light => b"on lite",
+        });
+        let key = hex::encode(&hasher.finalize()[..16]);
+        let etag = format!("\"{key}\"");
+        let out = self.cache_dir.join(&key[..2]).join(&key);
+        if let Some((bytes, content_type)) = kept(&out).await {
+            return Ok(ImageBytes { bytes, content_type, etag });
+        }
+        // Whoever asks for it meanwhile waits for this one.
+        let _turn = self.turn(&key).await;
+        if let Some((bytes, content_type)) = kept(&out).await {
+            return Ok(ImageBytes { bytes, content_type, etag });
+        }
+        let _permit = self.limiter.acquire().await.map_err(|e| AppError::Internal(e.into()))?;
+        match crate::util::blocking(move || toned_to_file(file, bucket, on, &out)).await.map_err(AppError::Internal)? {
+            Some((bytes, content_type)) => Ok(ImageBytes { bytes: bytes.into(), content_type, etag }),
+            // Not a picture that decodes: none.
+            None => Err(AppError::not_found("image not found")),
+        }
+    }
+
     /// Waits until nobody else resizes the picture kept as `key`.
     async fn turn(&self, key: &str) -> Turn<'_> {
         let lock = self.resizing.entry(key.to_owned()).or_default().clone();
@@ -324,7 +366,7 @@ impl Drop for Turn<'_> {
 }
 
 /// The resized picture kept as `out`: a JPEG, or a PNG when it is
-/// see-through (a channel's logo).
+/// see-through (a channel's logo, a title's).
 async fn kept(out: &Path) -> Option<(Bytes, &'static str)> {
     for (ext, content_type) in [("jpg", "image/jpeg"), ("png", "image/png")] {
         if let Ok(bytes) = tokio::fs::read(out.with_extension(ext)).await {
@@ -332,6 +374,43 @@ async fn kept(out: &Path) -> Option<(Bytes, &'static str)> {
         }
     }
     None
+}
+
+/// A picture made to show on a screen of tone `on` ([`toned`]), resized to
+/// `width` when wider, and kept beside `out` as [`resize_to_file`] does;
+/// `None` when the file isn't a picture that decodes. One that can't be kept
+/// is served all the same.
+fn toned_to_file(
+    mut file: std::fs::File,
+    width: Option<u32>,
+    on: On,
+    out: &Path,
+) -> anyhow::Result<Option<(Vec<u8>, &'static str)>> {
+    file.seek(SeekFrom::Start(0))?;
+    let reader = ImageReader::new(BufReader::new(&mut file)).with_guessed_format()?;
+    let Ok(img) = limited(reader, MAX_DIMENSION, MAX_DECODE_BYTES) else { return Ok(None) };
+    // Judged before it is resized: one answer for a logo, whatever its width.
+    let lost = lost_on(&img, on);
+    let img = match width {
+        Some(width) if img.width() > width => {
+            let height = (f64::from(img.height()) * f64::from(width) / f64::from(img.width())).round().max(1.0) as u32;
+            scaled(&img, width, height)
+        }
+        _ => img,
+    };
+    let img = if lost { DynamicImage::ImageRgba8(turned_around(&img)) } else { img };
+    let mut buf = Vec::new();
+    let (ext, content_type) = if see_through(&img) {
+        img.to_rgba8().write_to(&mut Cursor::new(&mut buf), image::ImageFormat::Png)?;
+        ("png", "image/png")
+    } else {
+        JpegEncoder::new_with_quality(&mut buf, JPEG_QUALITY).encode_image(&img.to_rgb8())?;
+        ("jpg", "image/jpeg")
+    };
+    if let Err(e) = keep(&buf, &out.with_extension(ext)) {
+        tracing::debug!("a title logo couldn't be kept: {e}");
+    }
+    Ok(Some((buf, content_type)))
 }
 
 /// The largest picture file read here (artwork is a few MB): a file of a
@@ -442,6 +521,105 @@ fn scaled(img: &DynamicImage, width: u32, height: u32) -> DynamicImage {
         _ => None,
     };
     scaled.unwrap_or_else(|| img.resize_exact(width, height, image::imageops::FilterType::Triangle))
+}
+
+/// The tone of the screen a logo is shown on: the app's theme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum On {
+    Dark,
+    Light,
+}
+
+impl On {
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "dark" => Some(Self::Dark),
+            "light" => Some(Self::Light),
+            _ => None,
+        }
+    }
+}
+
+/// A logo that is lost on the screen it is shown on ([`lost_on`]) with its
+/// lightness turned around; `None` for any other, which already shows.
+pub fn toned(img: &DynamicImage, on: On) -> Option<image::RgbaImage> {
+    lost_on(img, on).then(|| turned_around(img))
+}
+
+/// Whether a logo is drawn on nothing in the tone of the screen it is shown
+/// on, and so is lost there: black lettering or a navy badge on a dark
+/// screen, white lettering on a light one. Not a colorful one, nor one on a
+/// background of its own.
+fn lost_on(img: &DynamicImage, on: On) -> bool {
+    if !img.color().has_alpha() {
+        return false;
+    }
+    let sample = small_copy(&img.to_rgba8());
+    let (mut clear, mut solid, mut lost) = (0usize, 0usize, 0usize);
+    for p in sample.pixels() {
+        match p[3] {
+            0..32 => clear += 1,
+            32..160 => {}
+            _ => {
+                solid += 1;
+                let luma = 0.2126 * f32::from(p[0]) + 0.7152 * f32::from(p[1]) + 0.0722 * f32::from(p[2]);
+                // Dim with no bright channel (a strong red isn't dark on
+                // black), or pale with no deep one (a strong yellow isn't
+                // white on white).
+                let like_the_screen = match on {
+                    On::Dark => luma < 0.3 * 255.0 && p[0].max(p[1]).max(p[2]) < 140,
+                    On::Light => luma > 0.8 * 255.0 && p[0].min(p[1]).min(p[2]) > 170,
+                };
+                if like_the_screen {
+                    lost += 1;
+                }
+            }
+        }
+    }
+    let total = sample.pixels().len();
+    // A tenth of it see-through, and most of what shows in the screen's tone.
+    clear * 10 >= total && solid > 0 && lost * 10 >= solid * 7
+}
+
+/// `rgba` averaged down to 64 by 64 at most, each color weighed by how solid
+/// it is: the black that see-through pixels mostly hold doesn't dim the thin
+/// strokes beside them, which `imageops::thumbnail` would let it do.
+fn small_copy(rgba: &image::RgbaImage) -> image::RgbaImage {
+    let (width, height) = rgba.dimensions();
+    let (columns, rows) = (width.min(64), height.min(64));
+    let cell = |at: u32, of: u32, cells: u32| (u64::from(at) * u64::from(cells) / u64::from(of)) as usize;
+    // Red, green and blue times alpha, alpha, and how many pixels.
+    let mut sums = vec![[0u64; 5]; columns as usize * rows as usize];
+    for (x, y, p) in rgba.enumerate_pixels() {
+        let sum = &mut sums[cell(y, height, rows) * columns as usize + cell(x, width, columns)];
+        let alpha = u64::from(p[3]);
+        for c in 0..3 {
+            sum[c] += u64::from(p[c]) * alpha;
+        }
+        sum[3] += alpha;
+        sum[4] += 1;
+    }
+    image::RgbaImage::from_fn(columns, rows, |x, y| {
+        let [red, green, blue, alpha, pixels] = sums[(y * columns + x) as usize];
+        let color = |sum: u64| sum.checked_div(alpha).unwrap_or(0) as u8;
+        image::Rgba([color(red), color(green), color(blue), (alpha / pixels) as u8])
+    })
+}
+
+/// A logo with its lightness turned around, black becoming white and navy
+/// light blue, or white black, colors keeping their hue.
+fn turned_around(img: &DynamicImage) -> image::RgbaImage {
+    let mut rgba = img.to_rgba8();
+    for p in rgba.pixels_mut() {
+        // Hue and saturation kept: each channel moves by 255 − max − min
+        // (HSL keeps its chroma).
+        let (max, min) = (p[0].max(p[1]).max(p[2]), p[0].min(p[1]).min(p[2]));
+        let shift = 255 - i16::from(max) - i16::from(min);
+        for c in &mut p.0[..3] {
+            *c = (i16::from(*c) + shift).clamp(0, 255) as u8;
+        }
+    }
+    rgba
 }
 
 /// Whether any of a picture is see-through.
@@ -657,6 +835,88 @@ mod tests {
             let decoded = image::load_from_memory(&small.bytes).unwrap().to_rgba8();
             assert_eq!((decoded.width(), decoded[(0, 0)][3]), (240, 0), "no black box behind it");
         }
+    }
+
+    /// A logo of `color` lettering on nothing.
+    fn lettering(color: [u8; 3], width: u32) -> image::RgbaImage {
+        let mut logo = image::RgbaImage::from_pixel(width, width / 4, image::Rgba([0, 0, 0, 0]));
+        for x in width / 4..width * 3 / 4 {
+            for y in width / 16..width * 3 / 16 {
+                logo.put_pixel(x, y, image::Rgba([color[0], color[1], color[2], 255]));
+            }
+        }
+        logo
+    }
+
+    fn middle(bytes: &[u8]) -> image::Rgba<u8> {
+        let img = image::load_from_memory(bytes).unwrap().to_rgba8();
+        img[(img.width() / 2, img.height() / 2)]
+    }
+
+    #[tokio::test]
+    async fn logos_show_on_either_screen_and_are_cached_by_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let images = Images::new(dir.path().join("cache"));
+        let black = dir.path().join("black.png");
+        lettering([0, 0, 0], 400).save(&black).unwrap();
+        let white = dir.path().join("white.png");
+        lettering([250, 250, 250], 400).save(&white).unwrap();
+        let red = dir.path().join("red.png");
+        lettering([200, 30, 30], 400).save(&red).unwrap();
+
+        for _ in 0..2 {
+            // Black lettering turns white on a dark screen and stays black on a light one.
+            let dark = images.load_toned(&black, Some(240), On::Dark).await.unwrap();
+            assert_eq!(dark.content_type, "image/png");
+            assert_eq!(middle(&dark.bytes), image::Rgba([255, 255, 255, 255]));
+            let light = images.load_toned(&black, Some(240), On::Light).await.unwrap();
+            assert_eq!(middle(&light.bytes), image::Rgba([0, 0, 0, 255]));
+            assert_ne!(dark.etag, light.etag, "cached apart");
+        }
+        // White turns black on a light screen; a strong red is left as it is.
+        let light = images.load_toned(&white, None, On::Light).await.unwrap();
+        assert_eq!(middle(&light.bytes), image::Rgba([5, 5, 5, 255]));
+        assert_eq!(image::load_from_memory(&light.bytes).unwrap().width(), 400, "its own size without a width");
+        let red = images.load_toned(&red, Some(240), On::Light).await.unwrap();
+        assert_eq!(middle(&red.bytes), image::Rgba([200, 30, 30, 255]));
+        // A logo narrower than the width asked for is toned too.
+        let small = images.load_toned(&black, Some(960), On::Dark).await.unwrap();
+        assert_eq!(middle(&small.bytes), image::Rgba([255, 255, 255, 255]));
+    }
+
+    /// White lettering of thin strokes, `stroke` pixels wide every `every`,
+    /// on nothing (transparent black, as PNGs mostly have it).
+    fn strokes(width: u32, stroke: u32, every: u32) -> image::RgbaImage {
+        image::RgbaImage::from_fn(width, width / 4, |x, y| {
+            let drawn = x % every < stroke && y > width / 40 && y < width / 4 - width / 40;
+            if drawn { image::Rgba([255, 255, 255, 255]) } else { image::Rgba([0, 0, 0, 0]) }
+        })
+    }
+
+    #[tokio::test]
+    async fn thin_white_lettering_shows_on_a_light_screen_at_every_size() {
+        let dir = tempfile::tempdir().unwrap();
+        let images = Images::new(dir.path().join("cache"));
+        for (width, stroke, every) in [(1000, 13, 60), (1000, 14, 200), (2000, 27, 150)] {
+            let path = dir.path().join(format!("{width}-{stroke}-{every}.png"));
+            strokes(width, stroke, every).save(&path).unwrap();
+            for asked in [None, Some(480), Some(240)] {
+                let shown = images.load_toned(&path, asked, On::Light).await.unwrap();
+                let shown = image::load_from_memory(&shown.bytes).unwrap().to_rgba8();
+                let brightest = shown.pixels().filter(|p| p[3] > 200).map(|p| p[0]).max().unwrap();
+                assert!(brightest < 80, "{stroke} of {every} px at {asked:?}: {brightest}");
+            }
+        }
+    }
+
+    #[test]
+    fn colorful_or_backed_logos_keep_their_tone() {
+        let lost = |color, on| lost_on(&DynamicImage::ImageRgba8(lettering(color, 200)), on);
+        assert!(lost([0, 0, 128], On::Dark), "navy on dark");
+        assert!(!lost([255, 220, 0], On::Light), "a strong yellow shows on white");
+        assert!(!lost([20, 20, 20], On::Light), "dark on light already");
+        let opaque = DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(200, 50, image::Rgba([255, 255, 255, 255])));
+        assert!(!lost_on(&opaque, On::Light), "a background of its own");
     }
 
     fn jpeg(exif: Option<Vec<u8>>) -> Vec<u8> {

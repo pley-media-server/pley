@@ -176,7 +176,8 @@ paths:
       description: |
         At most 60 pictures from TMDB for a movie, show, season or episode: those in the metadata
         language first, then those without words, then the others, each group by its votes. TMDB has
-        `thumb` pictures for episodes only.
+        `thumb` pictures for episodes only, and `logo` ones, always as PNGs, for movies and shows only:
+        another kind's `logo` is `404`.
 
         For an audiobook, the covers Audible and Open Library have of it. A book has no other
         pictures, so any `kind` but `poster` answers an empty list.
@@ -206,7 +207,8 @@ paths:
       summary: Use a picture from the internet for a title
       description: |
         The server downloads the picture, keeps its own copy and locks it, so that scans and
-        refreshes don't change it. Larger than 25 MiB is `400`.
+        refreshes don't change it. Larger than 25 MiB is `400`. Only movies and shows have a `logo`:
+        another kind's is `404`.
 
         The address starts with `https://` and is on a host Pley takes pictures from: TMDB, TheTVDB,
         TVmaze, the Cover Art Archive, Open Library, Audible, fanart.tv, ThePosterDB or GitHub's raw
@@ -267,7 +269,9 @@ paths:
         a side. The server goes by what it holds, not by its `Content-Type`.
 
         It is kept as a JPEG of at most 3,840 pixels a side, without the file's own metadata, and
-        locked, so that scans and refreshes don't change it.
+        locked, so that scans and refreshes don't change it. A `logo` is kept at most 1,920 pixels
+        wide, and as a PNG while any of it is see-through. Only movies and shows have one: another
+        kind's is `404`.
       security: [{session: [admin]}]
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -677,13 +681,14 @@ paths:
       tags: [Items]
       summary: Get a title's picture
       description: |
-        The `poster_url`, `backdrop_url` and `thumb_url` of titles lead here, with `v` in them. Add
-        `&w=` for the width.
+        The `poster_url`, `backdrop_url`, `thumb_url` and `logo_url` of titles lead here, with `v` in
+        them. Add `&w=` for the width, and `&on=light` for a logo shown on a light screen.
 
         A title without a picture of its own answers its parent's: a season its show's poster, a
-        track its album's, an episode its show's backdrop. A movie, an episode or an extra without a
-        `thumb` gets one from its video the first time it is asked for, and an album or an audiobook
-        without a `poster` the cover in its files. `404` means there is none.
+        track its album's, an episode its show's backdrop, a season or an episode its show's logo. A
+        movie, an episode or an extra without a `thumb` gets one from its video the first time it is
+        asked for, and an album or an audiobook without a `poster` the cover in its files. `404` means
+        there is none.
       security: [{session: []}, {app: [library]}]
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -693,6 +698,12 @@ paths:
           description: Which of the title's pictures.
           schema: {$ref: '#/components/schemas/ArtworkKind'}
         - $ref: '#/components/parameters/w'
+        - name: "on"
+          in: query
+          description: >-
+            For a `logo`: the tone of the screen it is shown on. A logo too dark for a dark screen is
+            made light, and one too light for a light screen dark. Any other comes as it is.
+          schema: {type: string, enum: [dark, light], default: dark}
         - $ref: '#/components/parameters/v'
       responses:
         '200': {$ref: '#/components/responses/Picture'}
@@ -1006,8 +1017,8 @@ components:
               type: array
               description: >-
                 The fields an administrator edited or locked, which scans and refreshes keep, named as
-                in `PATCH /api/items/{id}`. Also `poster`, `backdrop` and `thumb` for a picture that was
-                chosen or uploaded, and `match` after Fix Match.
+                in `PATCH /api/items/{id}`. Also `poster`, `backdrop`, `thumb` and `logo` for a picture
+                that was chosen or uploaded, and `match` after Fix Match.
               items: {type: string}
             nfo_fields:
               type: array
@@ -1057,6 +1068,8 @@ components:
           poster_url: /api/items/42/images/poster?v=1767200100
           backdrop_url: /api/items/42/images/backdrop?v=1767200100
           thumb_url: /api/items/42/images/thumb?v=1767200100
+          logo_url: /api/items/42/images/logo?v=1767200100
+          logo_aspect: 3.2
           user_state:
             position_ms: 1260000
             watched: false
@@ -1213,6 +1226,17 @@ components:
           description: >-
             A picture from a movie, an episode or an extra, in the same way. Without one from the
             metadata source, it is taken from the video when it is first asked for.
+        logo_url:
+          type: string
+          description: >-
+            A movie's or a show's title drawn as a picture, in the same way, to show in place of its
+            name: a season's or an episode's is its show's. Add `&on=light` on a light screen. Left out
+            when there is none.
+        logo_aspect:
+          type: number
+          description: >-
+            The logo's width over its height, to make room for it before it loads. Left out until the
+            server has measured it.
         user_state: {$ref: '#/components/schemas/UserState'}
         leaf_count:
           type: integer
@@ -1694,9 +1718,9 @@ components:
     ArtworkKind:
       type: string
       description: >-
-        `poster` is the upright picture or the cover, `backdrop` the wide one for the background, and
-        `thumb` a picture from the video.
-      enum: [poster, backdrop, thumb]
+        `poster` is the upright picture or the cover, `backdrop` the wide one for the background,
+        `thumb` a picture from the video, and `logo` a movie's or a show's title drawn as a picture.
+      enum: [poster, backdrop, thumb, logo]
     ArtworkCandidate:
       type: object
       description: A picture that can be chosen for a title.

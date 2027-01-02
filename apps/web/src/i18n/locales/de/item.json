@@ -116,6 +116,7 @@
       "poster": "Poster auswählen…",
       "cover": "Cover auswählen…",
       "backdrop": "Hintergrund auswählen…",
+      "logo": "Titellogo auswählen…",
       "version": "Standardversion…",
       "editions": "Fassungen…"
     },
@@ -191,7 +192,8 @@
         "poster": "Poster auswählen",
         "cover": "Cover auswählen",
         "backdrop": "Hintergrund auswählen",
-        "thumb": "Vorschaubild auswählen"
+        "thumb": "Vorschaubild auswählen",
+        "logo": "Titellogo auswählen"
       },
       "reset": "Automatisches Bildmaterial verwenden",
       "resetDone": "Wieder automatisches Bildmaterial",

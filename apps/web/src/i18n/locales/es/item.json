@@ -130,6 +130,7 @@
       "poster": "Elegir póster…",
       "cover": "Elegir portada…",
       "backdrop": "Elegir fondo…",
+      "logo": "Elegir logotipo del título…",
       "version": "Versión predeterminada…",
       "editions": "Ediciones…"
     },
@@ -205,7 +206,8 @@
         "poster": "Elegir póster",
         "cover": "Elegir portada",
         "backdrop": "Elegir fondo",
-        "thumb": "Elegir miniatura"
+        "thumb": "Elegir miniatura",
+        "logo": "Elegir logotipo del título"
       },
       "reset": "Usar la ilustración automática",
       "resetDone": "Ilustración automática restablecida",

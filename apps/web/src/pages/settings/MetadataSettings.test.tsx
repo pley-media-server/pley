@@ -203,6 +203,24 @@ describe("MetadataSettings", () => {
     await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ original_languages: ["sv-SE"] }));
   });
 
+  it("turns title logos off, and has no such setting on a server before them", async () => {
+    const user = userEvent.setup();
+    const requests = mockApi({
+      "GET /api/settings": () => ({ ...SETTINGS, title_logos: true }),
+      "PUT /api/settings": (req) => ({ ...SETTINGS, ...(req.body as Partial<Settings>) }),
+    });
+    const { unmount } = renderWithProviders(<MetadataSettings />);
+    await user.click(await screen.findByRole("switch", { name: "Show title logos" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.find((r) => r.method === "PUT")?.body).toEqual({ title_logos: false }));
+    unmount();
+
+    mockApi({ "GET /api/settings": () => SETTINGS });
+    renderWithProviders(<MetadataSettings />);
+    expect(await screen.findByLabelText("Titles and summaries")).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Show title logos" })).not.toBeInTheDocument();
+  });
+
   it("has no original languages on a server before them", async () => {
     mockApi({ "GET /api/settings": () => SETTINGS });
     renderWithProviders(<MetadataSettings />);

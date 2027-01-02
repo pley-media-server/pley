@@ -102,6 +102,7 @@
       "poster": "选择海报…",
       "cover": "选择封面…",
       "backdrop": "选择背景图…",
+      "logo": "选择标题标志…",
       "version": "默认版本…",
       "editions": "剪辑版…"
     },
@@ -177,7 +178,8 @@
         "poster": "选择海报",
         "cover": "选择封面",
         "backdrop": "选择背景图",
-        "thumb": "选择缩略图"
+        "thumb": "选择缩略图",
+        "logo": "选择标题标志"
       },
       "reset": "使用自动封面",
       "resetDone": "已恢复自动封面",

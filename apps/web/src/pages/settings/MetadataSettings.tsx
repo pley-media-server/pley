@@ -12,6 +12,7 @@ const KEYS = [
   "tmdb_api_key",
   "metadata_language",
   "original_languages",
+  "title_logos",
   "tv_metadata",
   "tvdb_api_key",
   "tvdb_pin",
@@ -112,6 +113,11 @@ ${form.tvdb_pin}`}
               {form.original_languages !== undefined ? (
                 <Row label={t("metadata.originalLanguages")} htmlFor="original-languages" hint={t("metadata.originalLanguagesHint")}>
                   <OriginalLanguages id="original-languages" value={form.original_languages} onChange={(v) => set("original_languages", v)} />
+                </Row>
+              ) : null}
+              {form.title_logos !== undefined ? (
+                <Row label={t("metadata.titleLogos")} hint={t("metadata.titleLogosHint")}>
+                  <Toggle checked={form.title_logos} onChange={(v) => set("title_logos", v)} label={t("metadata.titleLogosToggle")} />
                 </Row>
               ) : null}
               {form.read_nfo !== undefined ? (

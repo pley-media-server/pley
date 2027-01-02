@@ -233,3 +233,52 @@ async fn an_edit_with_no_known_default_stays_until_a_refresh() {
     let reset = w.edit(w.movie, json!({"summary": null})).await;
     assert_eq!((&reset["summary"], &reset["locked_fields"]), (&json!("Mine."), &json!([])));
 }
+
+/// A title logo stands for the title shown: one found online goes when the
+/// title is edited, and is looked for again once the edit is reset. One chosen
+/// by hand is no field to edit, and stays through both.
+#[tokio::test]
+async fn a_title_logo_follows_the_title() {
+    let w = world().await;
+    let db = &w.app.state.db;
+    let logo = async || -> (Option<String>, Option<i64>) {
+        sqlx::query_as("SELECT logo, logo_at FROM items WHERE id = ?").bind(w.movie).fetch_one(&db.read).await.unwrap()
+    };
+    let found = async |logo: Option<&str>| {
+        sqlx::query("UPDATE items SET logo = ?, logo_at = 5 WHERE id = ?")
+            .bind(logo)
+            .bind(w.movie)
+            .execute(&db.write)
+            .await
+            .unwrap();
+    };
+    found(Some("blob:found.png")).await;
+    w.edit(w.movie, json!({"title": "Mine"})).await;
+    assert_eq!(logo().await, (None, None));
+
+    // Looked for while the title was edited, with none to show.
+    let edits = format!("/api/items/{}/edits", w.movie);
+    for reset_all in [false, true] {
+        w.edit(w.movie, json!({"title": "Mine"})).await;
+        found(None).await;
+        if reset_all {
+            assert_eq!(w.app.delete(&edits, &w.admin).await.status, StatusCode::OK);
+        } else {
+            w.edit(w.movie, json!({"title": null})).await;
+        }
+        assert_eq!(logo().await, (None, None), "to be looked for again");
+    }
+
+    w.refused(w.movie, json!({"logo": "blob:x.png"})).await;
+    w.refused(w.movie, json!({"lock": ["logo"]})).await;
+    found(Some("blob:chosen.png")).await;
+    sqlx::query("INSERT INTO item_overrides (item_id, field, value) VALUES (?, 'logo', 'blob:chosen.png')")
+        .bind(w.movie)
+        .execute(&db.write)
+        .await
+        .unwrap();
+    w.edit(w.movie, json!({"title": "Mine"})).await;
+    let reset = w.app.delete(&edits, &w.admin).await;
+    assert_eq!(reset.body["locked_fields"], json!(["logo"]));
+    assert_eq!(logo().await.0.as_deref(), Some("blob:chosen.png"));
+}

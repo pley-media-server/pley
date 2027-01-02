@@ -26,7 +26,7 @@ You can change the source of TV shows, but not turn it off.
 |---|---|---|
 | **TMDB**: movies, shows, collections and Discover | Titles, years and ids. With Requests on, also what people search for there | **Settings → Metadata → TMDB API key** |
 | **TVmaze**: TV shows | Show titles and ids | **Settings → Metadata → TV shows** |
-| **fanart.tv**: pictures of artists | The artist's MusicBrainz id | **Settings → Metadata → fanart.tv API key** |
+| **fanart.tv**: pictures of artists, title logos of movies and shows | The artist's MusicBrainz id, the movie's TMDB id or the show's TheTVDB id | **Settings → Metadata → fanart.tv API key** |
 | **OpenSubtitles**: subtitles | A fingerprint of the file, the title or its ids, the languages, and your account if you enter one | **Settings → Metadata → OpenSubtitles API key** |
 | **TheIntroDB**: times of intros and credits | The show's ids, the episode's numbers and the file's length | **Settings → Metadata → Use TheIntroDB** |
 | **Radarr** and **Sonarr**: requests | The requests you approve | **Settings → Requests** |
@@ -84,6 +84,6 @@ data from TVmaze is licensed
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). TV metadata
 from TheTVDB; please consider adding missing information or subscribing.
 Music data from MusicBrainz is public domain (CC0); covers from the Cover Art
-Archive and artists' pictures from fanart.tv belong to their owners. Open
-Library's data is public domain (CC0); audiobook data and covers from Audnexus
-belong to their owners.
+Archive, and artists' pictures and title logos from fanart.tv, belong to their
+owners. Open Library's data is public domain (CC0); audiobook data and covers
+from Audnexus belong to their owners.

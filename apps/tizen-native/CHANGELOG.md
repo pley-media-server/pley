@@ -13,6 +13,8 @@ describes how they are made.
 - Italian (Italiano).
 - A movie's or show's page shows its tagline above the summary, and More
   always offers Full summary when there is one.
+- A movie's or show's page and Home's hero show its title logo when it
+  has one.
 
 ### Fixed
 

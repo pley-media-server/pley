@@ -187,9 +187,10 @@ you choose **Connect**.
 | **TheTVDB PIN** | For subscribers to TheTVDB | None |
 | **Titles and summaries** | Their language, except from TVmaze, which is in English | Chosen in setup |
 | **Keep original language** | Movies and shows made in these languages keep their titles and summaries in them. A change fetches every movie and show again | None |
+| **Title logos** | Shows a movie's or show's title as its logo where it has one. Off, every app shows plain titles | On |
 | **NFO files** | Reads `.nfo` files next to movies and shows. A change scans every library | On |
 | **Music metadata** | Genres, dates and missing covers from MusicBrainz | On |
-| **fanart.tv API key** | Artists' pictures and backgrounds | None |
+| **fanart.tv API key** | Artists' pictures and backgrounds, and title logos that TMDB and TheTVDB lack | None |
 | **Audiobook metadata** | Summaries, years and covers from Open Library and Audnexus | On |
 | **Use TheIntroDB** | Asks TheIntroDB for the times of intros and credits. Needs **Detect intros and credits** | Off |
 | **API key** (TheIntroDB) | Raises the limit from 5,000 to 100,000 lookups a day | None |

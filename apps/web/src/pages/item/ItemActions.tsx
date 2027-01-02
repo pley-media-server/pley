@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { Download, Ellipsis, FastForward, FolderPlus, ListPlus, Plus, RefreshCw } from "lucide-react";
 import { api, errorMessage } from "@/api/client";
-import { useRefreshItem } from "@/api/hooks";
+import { useRefreshItem, useSettings } from "@/api/hooks";
 import { collectable } from "@/api/lists";
 import type { ItemDetail, MediaFile } from "@/api/types";
 import { useAuth } from "@/auth";
@@ -39,7 +39,8 @@ export function MoreActions({ item, file = item.files[0] }: { item: ItemDetail; 
   const moreSeasons = useMoreSeasonsUrl(item);
 
   const admin = user.is_admin;
-  const edits = admin ? editActions(item) : [];
+  const settings = useSettings(admin);
+  const edits = admin ? editActions(item, settings.data?.title_logos !== false) : [];
   // No playlist holds an audiobook's parts.
   const playlists = item.kind === "audiobook" ? null : lists;
   const canCollect = admin && collectable(item);

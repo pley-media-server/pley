@@ -35,6 +35,7 @@ pub const FIELDS: &[&str] = &[
     "poster",
     "backdrop",
     "thumb",
+    "logo",
     "authors",
     "narrators",
     "series",
@@ -43,7 +44,7 @@ pub const FIELDS: &[&str] = &[
 
 /// The fields that are pictures: chosen, uploaded and reset one by one
 /// (`api/editing.rs`), never typed.
-pub const PICTURES: &[&str] = &["poster", "backdrop", "thumb"];
+pub const PICTURES: &[&str] = &["poster", "backdrop", "thumb", "logo"];
 
 /// The kinds of item with a `rating`, the one from 0 to 10 their source
 /// gives (a user's own stars are `user_item_state.rating`).
@@ -80,6 +81,7 @@ const COLUMNS: &[&str] = &[
     "poster",
     "backdrop",
     "thumb",
+    "logo",
     "authors",
     "narrators",
     "series",
@@ -338,6 +340,9 @@ async fn restore_defaults(
         .execute(&mut *conn)
         .await?;
         forget_default(conn, item_id, column).await?;
+    }
+    if field == "title" {
+        logo_goes(conn, item_id).await?;
     }
     if field == "content_rating" {
         let (kind, rating, country): (String, Option<String>, Option<String>) =
@@ -620,6 +625,7 @@ async fn write(conn: &mut SqliteConnection, item_ids: &[i64], known: &[&str], re
         }
     }
     let mut changed = BTreeSet::new();
+    let mut retitled = BTreeSet::new();
     for (item, column, value) in &changes {
         // `column` is one of COLUMNS, so formatting it into SQL is safe. The
         // comparison is SQLite's: "7" is the rating 7.0. A rating from an
@@ -637,11 +643,33 @@ async fn write(conn: &mut SqliteConnection, item_ids: &[i64], known: &[&str], re
             > 0;
         if written {
             changed.insert(*item);
+            if *column == "title" {
+                retitled.insert(*item);
+            }
         }
+    }
+    for item in retitled {
+        logo_goes(conn, item).await?;
     }
     for item in changed {
         sqlx::query("UPDATE items SET updated_at = ? WHERE id = ?").bind(now()).bind(item).execute(&mut *conn).await?;
     }
+    Ok(())
+}
+
+/// A movie's or show's title changed: its logo found online, which stood for
+/// the title it showed, goes, and is looked for again (`logo_at`), which
+/// gives none unless the source's title is the one shown. One chosen by hand,
+/// or a local file, stays.
+async fn logo_goes(conn: &mut SqliteConnection, item_id: i64) -> sqlx::Result<()> {
+    sqlx::query(
+        "UPDATE items SET logo = NULL, logo_at = NULL
+         WHERE id = ? AND kind IN ('movie', 'show') AND (logo IS NULL OR logo LIKE 'blob:%')
+           AND NOT EXISTS (SELECT 1 FROM item_overrides o WHERE o.item_id = items.id AND o.field = 'logo')",
+    )
+    .bind(item_id)
+    .execute(conn)
+    .await?;
     Ok(())
 }
 

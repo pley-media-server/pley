@@ -25,9 +25,9 @@ use pley_core::store::HomeBanner;
 use pley_core::{ApiError, Promise};
 use pley_i18n::t;
 use pley_kit::{
-    Backdrop, BackdropArt, BackdropScrim, BackdropState, BarItem, Button, ColumnState, InfoBlock, Message,
-    MessageStyle, MetaLine, RoundButton, Row, RowColumn, RowState, Section, Tile, TileKind, TileSlot, backdrop_px,
-    button_bar, prefetch_backdrops, skeleton_block,
+    Backdrop, BackdropArt, BackdropScrim, BackdropState, BarItem, Button, ColumnState, HERO_LOGO_BOX, InfoBlock,
+    LogoState, Message, MessageStyle, MetaLine, RoundButton, Row, RowColumn, RowState, Section, Tile, TileKind,
+    TileSlot, TitleLogo, backdrop_px, button_bar, prefetch_backdrops, skeleton_block,
 };
 use pley_shell::{AppCx, AppEvent, Chrome, ERROR_TOAST_SECONDS, PlayRequest, Route, Screen, TOAST_SECONDS};
 use pley_ui::theme::{self, radius};
@@ -37,8 +37,8 @@ use crate::ahead::{Ahead, Wish, answer_of};
 use crate::banner::{self, Clock, FEATURED, FEATURED_HEIGHT, Press, TopRated, Turns, dashes_id, featured_of, label_of};
 use crate::libraries::collect_orders;
 use crate::model::{
-    ArtKind, HomeInfo, HomeLook, Play, SKELETON_AFTER, TileText, art_paths, hero_of, home_info, look_of, marked,
-    page_of, play_of, row_kind, see_all_of, stand_in, tile_text,
+    ArtKind, HomeInfo, HomeLook, Play, SKELETON_AFTER, TileText, art_paths, hero_logo, hero_of, home_info, look_of,
+    marked, page_of, play_of, row_kind, see_all_of, stand_in, tile_text,
 };
 
 /// The hero's height: the first row's header comes 28 below it, at y 384 (`TvHome.kt`
@@ -290,6 +290,8 @@ pub struct HomeScreen {
     leaving: Option<Leaving>,
     /// The hero's title was read ahead since focus came to its buttons.
     hero_read: bool,
+    /// The hero's logo: since when it is waited for, whether it failed.
+    hero_logo: LogoState,
     ahead: Ahead,
     hero_info: InfoCache,
     about_info: InfoCache,
@@ -335,6 +337,7 @@ impl HomeScreen {
             rested: None,
             leaving: None,
             hero_read: false,
+            hero_logo: LogoState::default(),
             ahead: Ahead::default(),
             hero_info: InfoCache::default(),
             about_info: InfoCache::default(),
@@ -558,6 +561,8 @@ impl HomeScreen {
         let hero = self.model.heroes.get(self.turns.at());
         let Some(at_rest) = self.model.at_rest(self.turns.at()) else { return };
         let hero_info = self.hero_info.of(&at_rest.item, &self.ahead, self.model.version);
+        // Asked for on the theme shown each frame: a theme picked since the rows came changes it.
+        let logo = hero.and_then(|h| logo_of(ui, cx, &h.tile.item));
         let about = if self.in_rows { self.about.and_then(|at| tile_at(&self.model.rows, at)) } else { None };
         let shown = about.map_or(at_rest, |(row, i)| &row.tiles[i]);
         let scrim = if self.in_rows { BackdropScrim::Rows } else { BackdropScrim::Hero };
@@ -568,11 +573,17 @@ impl HomeScreen {
             Some(&shown.backdrop),
         );
         if featured && !self.in_rows && !cx.covered {
-            // The titles beside the one on: their backdrops are decoded before their turn.
+            // The titles beside the one on: their backdrops and logos are decoded before their turn.
             let n = self.model.heroes.len();
-            let art = |i: usize| self.model.heroes[i % n].tile.backdrop.art.as_slice();
-            let before = if on_dashes { art(self.turns.at() + n - 1) } else { &[] };
-            prefetch_backdrops(ui, &[art(self.turns.at() + 1), before]);
+            let tile = |i: usize| &self.model.heroes[i % n].tile;
+            let next = tile(self.turns.at() + 1);
+            let before = on_dashes.then(|| tile(self.turns.at() + n - 1));
+            prefetch_backdrops(ui, &[&next.backdrop.art, before.map_or(&[][..], |t| &t.backdrop.art)]);
+            for tile in [Some(next), before].into_iter().flatten() {
+                if let Some(logo) = logo_of(ui, cx, &tile.item) {
+                    logo.prefetch(ui);
+                }
+            }
         }
         if self.in_rows
             && !ui.passing()
@@ -582,6 +593,12 @@ impl HomeScreen {
             // them next.
             let art = |i: usize| row.tiles.get(i).map_or(&[][..], |t| t.backdrop.art.as_slice());
             prefetch_backdrops(ui, &[art(i), art(i + 1), i.checked_sub(1).map_or(&[][..], art)]);
+        }
+        if self.in_rows
+            && let Some(logo) = &logo
+        {
+            // The hero's logo (a new hero's, the rows having changed) is ready for its return.
+            logo.prefetch(ui);
         }
         let info = match about {
             Some(_) => self.about_info.of(&shown.item, &self.ahead, self.model.version),
@@ -616,7 +633,8 @@ impl HomeScreen {
             self.column.shift = 0.0;
             self.in_rows = false;
             let turns = &mut self.turns;
-            ui.clip(Rect::ZERO, |ui| show_hero(ui, hero, hero_info, turns, 0.0, 0.0, hero_id, &mut Vec::new()));
+            let logo = HeroLogo { logo: logo.as_ref(), state: &mut self.hero_logo };
+            ui.clip(Rect::ZERO, |ui| show_hero(ui, hero, hero_info, logo, turns, 0.0, 0.0, hero_id, &mut Vec::new()));
             match to {
                 ToHero::Back => {
                     self.rail_after = RAIL_AFTER_FRAMES;
@@ -634,13 +652,15 @@ impl HomeScreen {
         let model = &self.model;
         let row_states = &mut self.rows;
         let turns = &mut self.turns;
+        let logo_state = &mut self.hero_logo;
         // Without a hero the first row is where a focused one goes, under the info block.
         let top = if banner { 0.0 } else { theme::FOCUSED_ROW_HEADER_Y };
         RowColumn::new(top).show(ui, column_id, &mut self.column, &model.sections, |ui, i, top| {
             if let Some(hero) = hero
                 && i == 0
             {
-                show_hero(ui, hero, hero_info, turns, fade, top, hero_id, &mut intents);
+                let logo = HeroLogo { logo: logo.as_ref(), state: logo_state };
+                show_hero(ui, hero, hero_info, logo, turns, fade, top, hero_id, &mut intents);
                 return;
             }
             let Some(row) = model.rows.get(i - usize::from(banner)) else { return };
@@ -978,21 +998,33 @@ fn draw_info(ui: &mut Ui, info: &HomeInfo) {
     }
 }
 
+/// The hero's logo, on the theme shown.
+fn logo_of(ui: &Ui, cx: &AppCx, item: &ItemSummary) -> Option<TitleLogo> {
+    TitleLogo::new(ui, hero_logo(item), item.logo_aspect, HERO_LOGO_BOX, |path, px| cx.image(path, px))
+}
+
+/// The hero's logo and what Home keeps of it.
+pub(crate) struct HeroLogo<'a> {
+    pub logo: Option<&'a TitleLogo>,
+    pub state: &'a mut LogoState,
+}
+
 /// Draws `hero` with its top at `top`, as the banner's or as Continue Watching's.
 #[allow(clippy::too_many_arguments)]
 fn show_hero(
     ui: &mut Ui,
     hero: &Hero,
     info: &HomeInfo,
+    logo: HeroLogo,
     turns: &mut Turns,
     fade: f32,
     top: f32,
     id: Id,
     out: &mut Vec<Intent>,
 ) {
-    let Some(label) = &hero.label else { return draw_hero(ui, &hero.tile, info, fade, top, id, out) };
+    let Some(label) = &hero.label else { return draw_hero(ui, &hero.tile, info, logo, fade, top, id, out) };
     let item = &hero.tile.item;
-    let banner::Asked { press, turn } = turns.show(ui, label, info, fade, top, id);
+    let banner::Asked { press, turn } = turns.show(ui, label, info, logo, fade, top, id);
     out.extend(press.map(|press| match press {
         Press::Play => Intent::Play { item: item.clone(), from_start: false },
         Press::FromStart => Intent::Play { item: item.clone(), from_start: true },
@@ -1003,18 +1035,31 @@ fn show_hero(
 }
 
 /// Draws the hero with its top at `top` (`TvHomeHero`): at x 96 from 52 down, the title at the
-/// bottom of a 72 dp box (an episode's show's), the episode's "S2 · E5 · …" 10 below, the
-/// metadata line 8 below, the time left 10 below while in progress, three lines of summary 10
-/// below, then 20 below Resume (or Play) and the round buttons From start, Info and Watched. A
-/// missing piece closes its gap. `fade` is how far it shows: at 0 only its buttons are there, for
-/// focus to come back to.
-fn draw_hero(ui: &mut Ui, hero: &TileModel, info: &HomeInfo, fade: f32, top: f32, id: Id, out: &mut Vec<Intent>) {
+/// bottom of a 72 dp box (an episode's show's), or its logo at the box's bottom left, the
+/// episode's "S2 · E5 · …" 10 below, the metadata line 8 below, the time left 10 below while in
+/// progress, three lines of summary 10 below, then 20 below Resume (or Play) and the round
+/// buttons From start, Info and Watched. A missing piece closes its gap. `fade` is how far it
+/// shows: at 0 only its buttons are there, for focus to come back to.
+#[allow(clippy::too_many_arguments)]
+fn draw_hero(
+    ui: &mut Ui,
+    hero: &TileModel,
+    info: &HomeInfo,
+    logo: HeroLogo,
+    fade: f32,
+    top: f32,
+    id: Id,
+    out: &mut Vec<Intent>,
+) {
     let item = &hero.item;
     let x = theme::GUTTER;
     let y = if fade > 0.0 {
-        ui.opacity(fade, |ui| hero_column(ui, info, top + HERO_TOP, true))
+        ui.opacity(fade, |ui| hero_column(ui, info, Some(logo), top + HERO_TOP))
     } else {
-        hero_column(ui, info, top + HERO_TOP, false)
+        if let Some(l) = logo.logo {
+            l.prefetch(ui);
+        }
+        hero_column(ui, info, None, top + HERO_TOP)
     };
     let play = if info.in_progress { t!("home.hero.resume") } else { t!("home.hero.play") };
     let watched = match (item.kind.book(), info.watched) {
@@ -1045,17 +1090,24 @@ fn draw_hero(ui: &mut Ui, hero: &TileModel, info: &HomeInfo, fade: f32, top: f32
     }
 }
 
-/// The hero's text column from `y` down, drawn or only measured; where its buttons go.
-fn hero_column(ui: &mut Ui, info: &HomeInfo, mut y: f32, draw: bool) -> f32 {
+/// The hero's text column from `y` down, drawn (with its logo, if any) or only measured (`logo`
+/// none); where its buttons go.
+fn hero_column(ui: &mut Ui, info: &HomeInfo, logo: Option<HeroLogo>, mut y: f32) -> f32 {
+    let draw = logo.is_some();
     let x = theme::GUTTER;
     let text = |ui: &mut Ui, y: f32, s: &str, style: &TextStyle, opts: TextOpts, color: Color| {
         if draw { ui.text(Point::new(x, y), s, style, &opts, color).h } else { ui.measure(s, style, &opts).h }
     };
-    if draw {
-        let opts = TextOpts { balance: true, ..TextOpts::wrap(TEXT_COLUMN, 2) };
-        let title = ui.layout(&info.title, &theme::HERO_TITLE, &opts);
-        let h = title.size.h;
-        ui.draw_text(Point::new(x, y + HERO_TITLE_BOX - h), title, theme::fg());
+    if let Some(HeroLogo { logo, state }) = logo {
+        // The logo in the title box's bottom left; the text while there is none, it is slow or it
+        // failed.
+        let text = logo.map_or(1.0, |l| l.show(ui, state, x, y + HERO_TITLE_BOX));
+        if text > 0.0 {
+            let opts = TextOpts { balance: true, ..TextOpts::wrap(TEXT_COLUMN, 2) };
+            let title = ui.layout(&info.title, &theme::HERO_TITLE, &opts);
+            let h = title.size.h;
+            ui.opacity(text, |ui| ui.draw_text(Point::new(x, y + HERO_TITLE_BOX - h), title, theme::fg()));
+        }
     }
     y += HERO_TITLE_BOX;
     if !info.context.is_empty() {

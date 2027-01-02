@@ -116,6 +116,7 @@
       "poster": "Afiş seç…",
       "cover": "Kapak seç…",
       "backdrop": "Arka plan seç…",
+      "logo": "Başlık logosu seç…",
       "version": "Varsayılan sürüm…",
       "editions": "Kurgular…"
     },
@@ -191,7 +192,8 @@
         "poster": "Afiş seç",
         "cover": "Kapak seç",
         "backdrop": "Arka plan seç",
-        "thumb": "Küçük resim seç"
+        "thumb": "Küçük resim seç",
+        "logo": "Başlık logosu seç"
       },
       "reset": "Otomatik görselleri kullan",
       "resetDone": "Otomatik görsellere dönüldü",

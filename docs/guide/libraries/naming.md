@@ -145,15 +145,16 @@ Orbit (2024)/
 ## Posters and other artwork
 
 Your own pictures are used before the ones Pley finds. `.png` and `.webp` work
-too.
+too. A title logo can't be a `.jpg`, which has no see-through parts.
 
 | For | File |
 |---|---|
 | A movie or show | `poster.jpg` in its folder |
 | Its background | `fanart.jpg` in its folder |
+| Its title logo | `clearlogo.png` in its folder |
 | A season | `poster.jpg` in the season's folder, or `season01-poster.jpg` in the show's |
 | An episode | `<file name>-thumb.jpg` beside it |
-| A movie that shares its folder | `<file name>-poster.jpg` beside it |
+| A movie that shares its folder | `<file name>-poster.jpg` and `<file name>-clearlogo.png` beside it |
 
 ## If it doesn't work
 

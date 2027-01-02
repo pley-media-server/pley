@@ -6,6 +6,7 @@ import { useChildren, useOnDeck, type ChildItem } from "@/api/hooks";
 import type { ItemDetail } from "@/api/types";
 import { Artwork } from "@/components/Artwork";
 import { PlayOn } from "@/components/PlayOn";
+import { SHOW_LINE_LOGO, TitleLogo } from "@/components/TitleLogo";
 import { Button, SectionTitle, Skeleton } from "@/components/ui";
 import { episodeLabel, formatDate, formatDuration, progressFraction, seasonTitle } from "@/lib/format";
 import { thumbCandidates } from "@/lib/images";
@@ -89,7 +90,11 @@ export function SeasonView({ item }: { item: ItemDetail }) {
         </div>
         <div className="min-w-0 flex-1 space-y-4">
           <div>
-            {item.parent_title ? <div className="text-lg font-semibold text-fg/80">{item.parent_title}</div> : null}
+            {item.parent_title ? (
+              <div className="text-lg font-semibold text-fg/80">
+                <TitleLogo url={item.logo_url} aspect={item.logo_aspect} title={item.parent_title} place={SHOW_LINE_LOGO} />
+              </div>
+            ) : null}
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
           </div>
           <MetaLine parts={[item.year, item.leaf_count ? t("counts.episodes", { count: item.leaf_count }) : null]} />

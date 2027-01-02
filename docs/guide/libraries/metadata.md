@@ -54,14 +54,19 @@ people](../server/age-limits.md#always-show-or-hide-a-title).
 ## Change a poster or background
 
 1. On the title's page, open **More actions** and choose **Choose poster…** or
-   **Choose background…**. Episodes have **Choose thumbnail…**, and audiobooks
-   **Choose cover…**.
+   **Choose background…**. Movies and shows also have **Choose title logo…**,
+   episodes **Choose thumbnail…**, and audiobooks **Choose cover…**.
 2. Click a picture, or choose **Upload a picture**.
 
 **Use automatic artwork** goes back to Pley's choice. For artists and albums, or for
 movies and shows without [a TMDB key](#add-a-tmdb-api-key), you can only upload.
 You can also keep pictures
 [beside your files](naming.md#posters-and-other-artwork).
+
+A title logo is the title drawn as a picture. Apps show it on the title's page
+and in Home's banner, and the plain title when there is none in your language. A
+title you edit gets no logo by itself. To see plain titles everywhere, turn off
+**Settings → Metadata → Title logos**.
 
 ## Set the default version
 
@@ -107,12 +112,15 @@ episode names in it. What TMDB or TheTVDB lacks in it is in the language of
 
 ## Get artists' pictures
 
+A fanart.tv key brings pictures of artists, and title logos for movies and shows
+that have none at TMDB or TheTVDB.
+
 1. Get a free personal key at
    [fanart.tv/get-an-api-key](https://fanart.tv/get-an-api-key/).
 2. Paste it into **Settings → Metadata → fanart.tv API key**.
 3. Choose **Test**, then **Save**.
 
-Keep **Music metadata** on, or the pictures don't come.
+Keep **Music metadata** on, or the artists' pictures don't come.
 
 ## Subtitles and intro times from the web
 

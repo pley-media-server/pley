@@ -112,7 +112,8 @@ Metadata.
 It asks these only once an administrator sets them up:
 
 - **TMDB**, for movies and TV shows, **TVmaze**, for TV shows, and
-  **fanart.tv**, for artists' pictures: titles, years and IDs.
+  **fanart.tv**, for artists' pictures and title logos: titles, years and
+  IDs.
 - **OpenSubtitles**, when someone looks for subtitles: a checksum of the
   file, its title or IDs and the languages, with the administrator's key
   and account.

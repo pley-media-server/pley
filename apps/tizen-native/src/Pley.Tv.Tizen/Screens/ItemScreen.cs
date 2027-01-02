@@ -249,7 +249,7 @@ sealed class ItemScreen : ShellPage
     }
 
     /// <summary>
-    /// The hero (the Android app's TvHero): the title bottom-aligned in the logo's 72 dp box, an
+    /// The hero (the Android app's TvHero): the title bottom-aligned in its 72 dp box, or its logo, an
     /// episode's context line, the metadata line, the time left, genres, the tagline, three
     /// lines of summary, the credits, then the buttons. With a tagline it all starts higher, to make
     /// up for the line it adds, as far as a TV shows for certain. Focus starts on Resume or Play.
@@ -259,12 +259,10 @@ sealed class ItemScreen : ShellPage
         // Drawn over the one before, which goes once this is drawn: emptied first, the hero blinked.
         var block = heroText.Next();
         float y = 0;
-        var title = Text.Label(ItemText.HeroTitle(page), PleyType.HeroTitle, PleyColors.Fg, maxLines: 2, width: TextColumn);
-        title.VerticalAlignment = VerticalAlignment.Bottom;
-        // Its foot is its box's, and two lines grow up out of it; higher with a tagline.
-        var titleLine = Text.LineHeight(PleyType.HeroTitle);
-        title.SizeHeight = titleLine * Math.Max(1, Math.Min(2, (float)Math.Round(title.GetHeightForWidth(Ui.Dp(TextColumn)) / titleLine)));
-        y += page.Tagline == null ? TitleBox : Math.Max(TitleBox - TaglineRoom, PleyTv.SafeVertical - HeroTop + title.SizeHeight / Ui.Scale);
+        // The title's name, or its logo (a season's and an episode's is its show's, as the name is). Its
+        // foot is its box's, and a name of two lines grows up out of it; higher with a tagline.
+        var title = new TitleLogoView(images, ItemText.HeroTitle(page), page.Item, page.Origin, Shell.ReduceMotion, grows: true);
+        y += page.Tagline == null ? TitleBox : Math.Max(TitleBox - TaglineRoom, PleyTv.SafeVertical - HeroTop + title.TallestPx / Ui.Scale);
         title.PositionY = Ui.Dp(y) - title.SizeHeight;
         block.Add(title);
         void Line(TextLabel label, float gap, float height)

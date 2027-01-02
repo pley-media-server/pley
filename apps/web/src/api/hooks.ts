@@ -1310,8 +1310,13 @@ export function useSaveSettings() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: Partial<Settings>) => api.put<Settings>("/api/settings", body),
-    onSuccess: (data) => {
+    onSuccess: (data, body) => {
       qc.setQueryData(keys.settings, data);
+      // Home and the pages seen before have their logos, or none, at once.
+      if (body.title_logos !== undefined) {
+        void qc.invalidateQueries({ queryKey: ["hubs"] });
+        void qc.invalidateQueries({ queryKey: ["item"] });
+      }
       void qc.invalidateQueries({ queryKey: keys.system });
       void qc.invalidateQueries({ queryKey: keys.server });
     },

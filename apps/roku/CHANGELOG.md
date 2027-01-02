@@ -12,6 +12,8 @@ describes how they are made.
 
 - The app is in Italian too, in your profile's language or the one picked
   with the globe, with dates, numbers and counts written the Italian way.
+- A movie's or show's page and Home's hero show its title logo when it
+  has one, and an episode's its show's.
 
 ## [0.1.28] - 2027-01-01
 

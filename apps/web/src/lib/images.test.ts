@@ -9,6 +9,8 @@ import {
   posterCandidates,
   sizedImage,
   thumbCandidates,
+  titleLogoSize,
+  titleLogoUrl,
 } from "./images";
 
 describe("image sizes", () => {
@@ -42,6 +44,46 @@ describe("image sizes", () => {
   it("asks the server for TMDB's pictures at the width drawn, as for any other", () => {
     vi.stubGlobal("devicePixelRatio", 1);
     expect(sizedImage("/api/discover/images/poster/abc.jpg", 150)).toBe("/api/discover/images/poster/abc.jpg?w=160");
+  });
+});
+
+describe("title logos", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const box = { width: 440, height: 120 };
+  const rounded = ({ width, height }: { width: number; height: number }) => [Math.round(width), Math.round(height)];
+
+  it("weigh about the same, a square emblem or a wide wordmark", () => {
+    // 3:1 is held by its area: sqrt(0.5 × 440 × 120 × 3).
+    expect(rounded(titleLogoSize(3, box))).toEqual([281, 94]);
+    // 1:1 by the box's height.
+    expect(rounded(titleLogoSize(1, box))).toEqual([120, 120]);
+    // 8:1 by the box's width.
+    expect(rounded(titleLogoSize(8, box))).toEqual([440, 55]);
+  });
+
+  it("keep their shape between 0.8 and 8, and take 3:1 before it's known", () => {
+    expect(titleLogoSize(20, box)).toEqual(titleLogoSize(8, box));
+    expect(titleLogoSize(0.2, box)).toEqual(titleLogoSize(0.8, box));
+    expect(titleLogoSize(null, box)).toEqual(titleLogoSize(3, box));
+    expect(titleLogoSize(undefined, box)).toEqual(titleLogoSize(3, box));
+    expect(titleLogoSize(Number.NaN, box)).toEqual(titleLogoSize(3, box));
+  });
+
+  it("never leave their box", () => {
+    for (const aspect of [0.8, 1, 1.5, 2, 3, 4, 6, 8]) {
+      const { width, height } = titleLogoSize(aspect, { width: 300, height: 112 });
+      expect(width).toBeLessThanOrEqual(300);
+      expect(height).toBeLessThanOrEqual(112 + 1e-9);
+      expect(width / height).toBeCloseTo(aspect);
+    }
+  });
+
+  it("are asked for at their width, for the page's tone", () => {
+    vi.stubGlobal("devicePixelRatio", 2);
+    expect(titleLogoUrl("/api/items/1/images/logo?v=50", 281, "light")).toBe("/api/items/1/images/logo?v=50&w=640&on=light");
   });
 });
 

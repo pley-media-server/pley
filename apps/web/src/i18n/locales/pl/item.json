@@ -144,6 +144,7 @@
       "poster": "Wybierz plakat…",
       "cover": "Wybierz okładkę…",
       "backdrop": "Wybierz tło…",
+      "logo": "Wybierz logo tytułu…",
       "version": "Domyślna wersja…",
       "editions": "Wydania…"
     },
@@ -219,7 +220,8 @@
         "poster": "Wybierz plakat",
         "cover": "Wybierz okładkę",
         "backdrop": "Wybierz tło",
-        "thumb": "Wybierz miniaturę"
+        "thumb": "Wybierz miniaturę",
+        "logo": "Wybierz logo tytułu"
       },
       "reset": "Użyj automatycznej grafiki",
       "resetDone": "Przywrócono automatyczną grafikę",

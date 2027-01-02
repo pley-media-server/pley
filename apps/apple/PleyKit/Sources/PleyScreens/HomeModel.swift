@@ -52,6 +52,8 @@ public struct HomeInfo: Hashable, Sendable {
     public let itemId: Int
     /// The title, or an episode's show.
     public let title: String
+    /// Whether `title` is an episode's show, whose logo can then stand in for it.
+    public let namesShow: Bool
     /// Episodes: "S2 · E5 · Glasshouse"; empty otherwise.
     public let context: String
     /// "2016 · PG-13 · 1h 56m · ★ 7.6 · 4K": the parts known.
@@ -75,6 +77,7 @@ public struct HomeInfo: Hashable, Sendable {
         let episode = item.kind == .episode
         let show = episode ? item.grandparentTitle.flatMap { $0.isEmpty ? nil : $0 } : nil
         title = show ?? item.title
+        namesShow = show != nil
         context = episode ? [Words.episodeLabel(season: item.parentIndex, episode: item.index), item.title]
             .filter { !$0.isEmpty }.joined(separator: " · ") : ""
         let runtime: String = switch item.kind {

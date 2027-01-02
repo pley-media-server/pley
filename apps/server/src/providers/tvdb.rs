@@ -32,6 +32,8 @@ const ARTWORK_HOST: &str = "https://artworks.thetvdb.com";
 /// Artwork types (`/artwork/types`).
 const POSTER: i64 = 2;
 const BACKGROUND: i64 = 3;
+/// A series' title logo, a see-through PNG.
+const CLEARLOGO: i64 = 23;
 /// Character types, for records without a `peopleType`.
 const ACTOR: i64 = 3;
 const CREATOR: i64 = 6;
@@ -173,6 +175,8 @@ struct Artwork {
     #[serde(rename = "type", deserialize_with = "loose_id")]
     kind: Option<i64>,
     score: Option<f64>,
+    #[serde(deserialize_with = "loose_id")]
+    width: Option<i64>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -286,10 +290,7 @@ impl Tvdb {
         let series: Series =
             self.get(&auth, &format!("/series/{id}/extended"), &[("meta", "translations".into())]).await?;
         let mut episodes = self.episodes(&auth, id, None).await?;
-        let original = series
-            .original_language
-            .clone()
-            .filter(|original| *original != lang && keeps_original(&settings.original_languages, original));
+        let original = kept_original(&series, &lang, settings);
         let complete = |e: &Episode| has_real_name(e) && text(e.overview.as_deref()).is_some();
         let translated = if series.original_language.as_deref() == Some(lang.as_str())
             || (original.is_some() && episodes.iter().all(complete))
@@ -312,6 +313,19 @@ impl Tvdb {
         };
         fill_in(&mut episodes, translated.unwrap_or_default());
         Ok(to_meta(series, episodes, None, &[&original, &lang], country))
+    }
+
+    /// A show matched before, without its episodes: its titles and pictures,
+    /// in one request.
+    pub async fn series(&self, show: &ShowRow, settings: &Settings) -> Result<ShowMeta, ProviderError> {
+        let auth = Credentials::of(&settings.tvdb_api_key, &settings.tvdb_pin);
+        let id = show.tvdb_id.ok_or(ProviderError::NotFound)?;
+        let series: Series =
+            self.get(&auth, &format!("/series/{id}/extended"), &[("meta", "translations".into())]).await?;
+        let lang = language(&settings.metadata_language);
+        let original = kept_original(&series, &lang, settings);
+        let langs: Vec<&str> = original.as_deref().into_iter().chain([lang.as_str()]).collect();
+        Ok(to_meta(series, Vec::new(), None, &langs, country(&crate::ratings::region_in(settings))))
     }
 
     async fn find(&self, auth: &Credentials, show: &ShowRow) -> Result<Option<i64>, ProviderError> {
@@ -455,42 +469,79 @@ pub(crate) fn language(setting: &str) -> String {
     let code = match (lang.as_str(), region.as_str()) {
         ("pt", "BR") => "pt",
         ("zh", "TW" | "HK") => "zhtw",
-        ("en", _) => "eng",
-        ("fr", _) => "fra",
-        ("de", _) => "deu",
-        ("es", _) => "spa",
-        ("it", _) => "ita",
-        ("pt", _) => "por",
-        ("nl", _) => "nld",
-        ("sv", _) => "swe",
-        ("da", _) => "dan",
-        ("fi", _) => "fin",
-        ("nb" | "nn" | "no", _) => "nor",
-        ("pl", _) => "pol",
-        ("cs", _) => "ces",
-        ("ru", _) => "rus",
-        ("uk", _) => "ukr",
-        ("tr", _) => "tur",
-        ("ar", _) => "ara",
-        ("he", _) => "heb",
-        ("hi", _) => "hin",
-        ("ja", _) => "jpn",
-        ("ko", _) => "kor",
-        ("zh", _) => "zho",
-        ("el", _) => "ell",
-        ("hu", _) => "hun",
-        ("ro", _) => "ron",
-        ("hr", _) => "hrv",
-        ("sk", _) => "slk",
-        ("sl", _) => "slv",
-        ("bg", _) => "bul",
-        ("th", _) => "tha",
-        ("vi", _) => "vie",
-        ("id", _) => "ind",
-        (other, _) if other.len() == 3 => return other.to_owned(),
-        _ => "eng",
+        ("nb" | "nn", _) => "nor",
+        (other, _) => match LANGUAGES.iter().find(|(alpha2, _)| *alpha2 == other) {
+            Some((_, code)) => code,
+            None if other.len() == 3 => return other.to_owned(),
+            None => "eng",
+        },
     };
     code.to_owned()
+}
+
+/// Languages by ISO 639-1 and the code TheTVDB has for them (ISO 639-2).
+const LANGUAGES: &[(&str, &str)] = &[
+    ("en", "eng"),
+    ("fr", "fra"),
+    ("de", "deu"),
+    ("es", "spa"),
+    ("it", "ita"),
+    ("pt", "por"),
+    ("nl", "nld"),
+    ("sv", "swe"),
+    ("da", "dan"),
+    ("fi", "fin"),
+    ("no", "nor"),
+    ("pl", "pol"),
+    ("cs", "ces"),
+    ("ru", "rus"),
+    ("uk", "ukr"),
+    ("tr", "tur"),
+    ("ar", "ara"),
+    ("he", "heb"),
+    ("hi", "hin"),
+    ("ja", "jpn"),
+    ("ko", "kor"),
+    ("zh", "zho"),
+    ("el", "ell"),
+    ("hu", "hun"),
+    ("ro", "ron"),
+    ("hr", "hrv"),
+    ("sk", "slk"),
+    ("sl", "slv"),
+    ("bg", "bul"),
+    ("th", "tha"),
+    ("vi", "vie"),
+    ("id", "ind"),
+];
+
+/// The ISO 639-1 code of one of TheTVDB's languages ("eng" → "en"), as
+/// pictures are tagged with the metadata language; `None` for one Pley
+/// doesn't know.
+fn iso_639_1(code: &str) -> Option<&'static str> {
+    match code {
+        "pt" => Some("pt"),
+        "zhtw" => Some("zh"),
+        _ => LANGUAGES.iter().find(|(_, tvdb)| *tvdb == code).map(|(alpha2, _)| *alpha2),
+    }
+}
+
+/// The country of one of TheTVDB's languages that it keeps apart from the
+/// language's other code (ISO 3166-1 alpha-2): Brazilian Portuguese (`pt`,
+/// beside `por`) and Traditional Chinese (`zhtw`, beside `zho`).
+fn region(code: &str) -> Option<&'static str> {
+    match code {
+        "pt" => Some("BR"),
+        "zhtw" => Some("TW"),
+        _ => None,
+    }
+}
+
+/// The language a series was made in, when it is described in that one and not
+/// in `lang`, the metadata language: the settings name it.
+fn kept_original(series: &Series, lang: &str, settings: &Settings) -> Option<String> {
+    let original = series.original_language.as_deref()?;
+    (original != lang && keeps_original(&settings.original_languages, original)).then(|| original.to_owned())
 }
 
 /// Whether `languages` (settings, "sv-SE") name TheTVDB's language `original`
@@ -685,6 +736,34 @@ fn to_meta(
     let in_langs = |kind: i64| langs.iter().find_map(|lang| artwork(kind, Some(lang)));
     let poster = in_langs(POSTER).or_else(|| image_url(series.image.as_deref())).or_else(|| best(POSTER));
     let backdrop = artwork(BACKGROUND, None).or_else(|| in_langs(BACKGROUND)).or_else(|| best(BACKGROUND));
+    // Its title logos, PNGs, each in a language Pley knows or without words.
+    let logos: Vec<crate::logos::Candidate> = artworks
+        .iter()
+        .filter(|a| a.kind == Some(CLEARLOGO))
+        .filter_map(|a| {
+            let url = image_url(a.image.as_deref())?;
+            // Kept under TheTVDB's `clearlogo` folder too: a picture of
+            // another type is never shown over a title, whatever its number.
+            if !url.contains("/clearlogo/")
+                || !url.rsplit_once('.').is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("png"))
+            {
+                return None;
+            }
+            let code = a.language.as_deref().filter(|l| !l.is_empty());
+            let language = match code {
+                Some(code) => Some(iso_639_1(code)?.to_owned()),
+                None => None,
+            };
+            Some(crate::logos::Candidate {
+                url,
+                language,
+                region: code.and_then(region).map(str::to_owned),
+                width: a.width.unwrap_or(0),
+                votes: a.score.unwrap_or(0.0),
+                vector: false,
+            })
+        })
+        .collect();
 
     let translated: HashMap<i64, (Option<String>, Option<String>)> = translated
         .unwrap_or_default()
@@ -748,6 +827,12 @@ fn to_meta(
     ShowMeta {
         original_title: original.filter(|o| Some(o) != title.as_ref()),
         title: title.unwrap_or_default(),
+        original_language: series.original_language.as_deref().and_then(iso_639_1).map(str::to_owned),
+        kept_language: (langs.len() > 1).then(|| {
+            let language = iso_639_1(langs[0]).unwrap_or(langs[0]);
+            region(langs[0]).map_or_else(|| language.to_owned(), |region| format!("{language}-{region}"))
+        }),
+        logos: Some(logos),
         summary,
         year: year_of(series.year.as_deref()).or_else(|| year_of(series.first_aired.as_deref())),
         premiered: full_date(series.first_aired.as_deref()),
@@ -855,6 +940,61 @@ mod tests {
         );
         // Without a photo of the person, the one in character.
         assert_eq!(meta.credits[1].photo.as_deref(), Some("https://artworks.thetvdb.com/banners/v4/character/602.jpg"));
+
+        // ClearLogos, by score, with their languages as pictures are
+        // tagged; ClearArt isn't one.
+        let mut meta = meta;
+        assert_eq!(meta.original_language.as_deref(), Some("en"));
+        let offer = meta.logo_offer("en-US");
+        let logos: Vec<(&str, Option<&str>)> =
+            offer.logos.iter().map(|l| (l.url.rsplit('/').next().unwrap(), l.language.as_deref())).collect();
+        assert_eq!(logos, [("fra.png", Some("fr")), ("textless.png", None), ("eng.png", Some("en"))]);
+        assert_eq!(picked(&offer, "en").as_deref(), Some("eng.png"));
+        assert_eq!(picked(&offer, "de").as_deref(), Some("textless.png"));
+    }
+
+    /// The file of the logo picked for the series, shown in `language`.
+    fn picked(offer: &crate::logos::Offer, language: &str) -> Option<String> {
+        let offer = crate::logos::Offer { language: language.into(), ..offer.clone() };
+        let logo = crate::logos::pick(&offer, "Harbour Lights")?;
+        Some(logo.url.rsplit('/').next().unwrap().to_owned())
+    }
+
+    #[test]
+    fn clearlogos_keep_simplified_and_traditional_chinese_apart() {
+        let mut json: serde_json::Value = serde_json::from_str(SERIES).unwrap();
+        let logo = |language: &str| {
+            serde_json::json!({"image": format!("https://artworks.thetvdb.com/banners/v4/series/290001/clearlogo/{language}.png"),
+                "language": language, "type": CLEARLOGO, "score": 10, "width": 800})
+        };
+        let artworks = json["data"]["artworks"].as_array_mut().unwrap();
+        artworks.extend([logo("zho"), logo("zhtw"), logo("pt"), logo("por")]);
+        let series = serde_json::from_value::<Envelope<Series>>(json).unwrap().data.unwrap();
+        let mut meta = to_meta(series, Vec::new(), None, &["eng"], "usa");
+        let offer = meta.logo_offer("en-US");
+        assert!(offer.complete);
+        for (language, logo) in [("zh-TW", "zhtw.png"), ("zh-CN", "zho.png"), ("pt-BR", "pt.png"), ("pt-PT", "por.png")]
+        {
+            assert_eq!(picked(&offer, language).as_deref(), Some(logo), "{language}");
+        }
+    }
+
+    #[test]
+    fn a_series_in_its_original_language_has_its_logo_in_it() {
+        let mut settings = Settings { metadata_language: "fr-FR".into(), ..Settings::default() };
+        let offer = |settings: &Settings| {
+            let (series, lang) = (series(), language(&settings.metadata_language));
+            let original = kept_original(&series, &lang, settings);
+            let langs: Vec<&str> = original.as_deref().into_iter().chain([lang.as_str()]).collect();
+            to_meta(series, Vec::new(), None, &langs, "fra").logo_offer(&settings.metadata_language)
+        };
+        let french = offer(&settings);
+        assert_eq!((french.language.as_str(), french.title.as_str()), ("fr-FR", "Les Feux du port"));
+        settings.original_languages = vec!["en-GB".into()];
+        let original = offer(&settings);
+        assert_eq!((original.language.as_str(), original.title.as_str()), ("en", "Harbour Lights"));
+        let logo = crate::logos::pick(&original, "Harbour Lights").unwrap();
+        assert!(logo.url.ends_with("/eng.png"), "{}", logo.url);
     }
 
     #[test]
@@ -948,6 +1088,11 @@ mod tests {
         assert_eq!(language("zh-CN"), "zho");
         assert_eq!(language("nb-NO"), "nor");
         assert_eq!(language("xx"), "eng");
+        assert_eq!(language("nb-NO"), "nor");
+        assert_eq!(
+            (iso_639_1("eng"), iso_639_1("zhtw"), iso_639_1("pt"), iso_639_1("xyz")),
+            (Some("en"), Some("zh"), Some("pt"), None)
+        );
         assert_eq!(country("US"), "usa");
         assert_eq!(country("GB"), "gbr");
         assert_eq!(country("de"), "deu");

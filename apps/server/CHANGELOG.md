@@ -16,6 +16,12 @@ describes how they are made.
 - Italian (`it`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language.
+- A movie's or show's page and Home's banner show its title logo when it
+  has one; an administrator picks another with Choose title logo. Logos
+  come from TMDB, else TheTVDB or fanart.tv (with its key), and a
+  `clearlogo.png` beside the media wins over them; Plex and Jellyfin apps
+  and tools see and set them too. Settings → Metadata → Title logos turns them
+  off.
 
 ### Changed
 

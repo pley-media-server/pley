@@ -22,6 +22,8 @@ describes how they are made.
 - Videos on a USB drive plugged into the console, AVI and MPEG among them,
   without a server.
 - Works with the controller, a media remote or a keyboard.
+- A movie's or show's page and Home's hero show its title logo when it has
+  one.
 - Sign-in with a code from your phone, and "Who's watching?" for the
   household's profiles.
 - The nine themes and six accents, in eleven languages.

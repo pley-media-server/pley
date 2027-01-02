@@ -42,7 +42,7 @@ pub struct MusicBrainz {
     api: Api,
     base: String,
     cover_art: String,
-    fanart: Fanart,
+    fanart: Arc<Fanart>,
     db: Db,
     store: Arc<Store>,
     /// MusicBrainz's genres: search results carry free-form tags, and the
@@ -182,7 +182,14 @@ struct ArtistRow {
 }
 
 impl MusicBrainz {
-    pub fn new(http: reqwest::Client, base: &str, cover_art: &str, fanart: Fanart, db: Db, store: Arc<Store>) -> Self {
+    pub fn new(
+        http: reqwest::Client,
+        base: &str,
+        cover_art: &str,
+        fanart: Arc<Fanart>,
+        db: Db,
+        store: Arc<Store>,
+    ) -> Self {
         let base = base.trim_end_matches('/').to_owned();
         // The public server allows a request a second; mirrors don't limit.
         let throttle = if base == API {

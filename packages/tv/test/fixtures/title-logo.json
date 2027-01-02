@@ -1,0 +1,29 @@
+{
+  "box": [
+    { "name": "a logo not measured yet takes a 3:1 slot", "aspect": null, "max": [464, 72], "out": [216, 72], "ask": 464 },
+    { "name": "an aspect of nothing is one not measured", "aspect": 0, "max": [464, 72], "out": [216, 72], "ask": 464 },
+    { "name": "a square emblem fills the box's height", "aspect": 1, "max": [464, 72], "out": [72, 72], "ask": 72 },
+    { "name": "a tall logo is drawn as one of 0.8", "aspect": 0.5, "max": [464, 72], "out": [58, 72], "ask": 58 },
+    { "name": "a 2:1 logo", "aspect": 2, "max": [464, 72], "out": [144, 72], "ask": 144 },
+    { "name": "a 3.2:1 wordmark", "aspect": 3.2, "max": [464, 72], "out": [230, 72], "ask": 230 },
+    { "name": "a 5:1 wordmark is held to the area, under the box's height", "aspect": 5, "max": [464, 72], "out": [289, 58], "ask": 289 },
+    { "name": "an 8:1 wordmark", "aspect": 8, "max": [464, 72], "out": [366, 46], "ask": 366 },
+    { "name": "a wider one is drawn as one of 8", "aspect": 12, "max": [464, 72], "out": [366, 46], "ask": 366 },
+    { "name": "another box: the web's widest banner", "aspect": 4, "max": [520, 176], "out": [428, 107], "ask": 428 },
+    { "name": "another box: the web's narrowest banner", "aspect": 1.5, "max": [300, 112], "out": [159, 106], "ask": 159 }
+  ],
+  "address": [
+    { "name": "a dark theme", "logo_url": "/api/items/1/images/logo?v=50", "px": 432, "dark": true, "out": "/api/items/1/images/logo?v=50&w=480&on=dark" },
+    { "name": "a light theme", "logo_url": "/api/items/1/images/logo?v=50", "px": 928, "dark": false, "out": "/api/items/1/images/logo?v=50&w=960&on=light" },
+    { "name": "a width the address had is replaced", "logo_url": "/api/items/7/images/logo?w=160&v=3", "px": 144, "dark": true, "out": "/api/items/7/images/logo?v=3&w=160&on=dark" }
+  ],
+  "arrival": [
+    { "name": "a logo in memory already is drawn at once", "cached": true, "ms": 0, "reduced": false, "out": { "fade_ms": 0, "from_text": false } },
+    { "name": "one in by 400 ms fades in over the empty slot", "cached": false, "ms": 250, "reduced": false, "out": { "fade_ms": 150, "from_text": false } },
+    { "name": "one in just before 400 ms still fades in alone", "cached": false, "ms": 399, "reduced": false, "out": { "fade_ms": 150, "from_text": false } },
+    { "name": "one later than that cross-fades with the title's text", "cached": false, "ms": 400, "reduced": false, "out": { "fade_ms": 200, "from_text": true } },
+    { "name": "much later, the same cross-fade", "cached": false, "ms": 5000, "reduced": false, "out": { "fade_ms": 200, "from_text": true } },
+    { "name": "with less motion, one in soon is drawn at once", "cached": false, "ms": 250, "reduced": true, "out": { "fade_ms": 0, "from_text": false } },
+    { "name": "with less motion, a late one takes the text's place at once", "cached": false, "ms": 900, "reduced": true, "out": { "fade_ms": 0, "from_text": true } }
+  ]
+}

@@ -79,6 +79,7 @@ public actor ImageLoader {
 
     private let fetch: @Sendable (String, Int?) async throws -> Data
     private let cache: Cache
+    private let misses = Misses()
     private var flights: [String: Flight] = [:]
     private var flightCount = 0
     /// Fetches running, and those waiting for a turn, oldest first.
@@ -157,9 +158,29 @@ public actor ImageLoader {
         }
     }
 
-    /// Empties the cache.
+    /// The picture at `path`, `widthPx` wide, if the cache has it: what
+    /// can be drawn at once, with no wait and no fade.
+    public nonisolated func cached(path: String, widthPx: Int) -> CGImage? {
+        cache.get("\(max(1, widthPx)) \(path)")
+    }
+
+    /// Notes that the picture at `path` couldn't be had, so it isn't asked
+    /// for again until the cache is emptied (`empty`): a title logo that
+    /// failed once shows its title in words for the rest of the session.
+    public nonisolated func miss(path: String) {
+        misses.insert(path)
+    }
+
+    /// Whether the picture at `path` couldn't be had (`miss`).
+    public nonisolated func missed(path: String) -> Bool {
+        misses.contains(path)
+    }
+
+    /// Empties the cache, and forgets the pictures that couldn't be had:
+    /// another server's can share their paths.
     public func empty() {
         cache.empty()
+        misses.empty()
     }
 
     /// The cache's size in bytes, and its bound.
@@ -259,6 +280,24 @@ public actor ImageLoader {
         let longer = max(width, height)
         let scaled = (Double(maxWidth) * Double(longer) / Double(width)).rounded(.up)
         return min(longer, max(1, Int(scaled)))
+    }
+}
+
+/// The paths of pictures that couldn't be had. Safe to use from any thread.
+private final class Misses: @unchecked Sendable {
+    private let lock = NSLock()
+    private var paths: Set<String> = []
+
+    func insert(_ path: String) {
+        lock.withLock { _ = paths.insert(path) }
+    }
+
+    func contains(_ path: String) -> Bool {
+        lock.withLock { paths.contains(path) }
+    }
+
+    func empty() {
+        lock.withLock { paths = [] }
     }
 }
 

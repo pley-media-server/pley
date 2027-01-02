@@ -396,6 +396,12 @@ describe("a movie's default version", () => {
     expect(editActions(movie({ files: [theatrical] })).map((a) => a.dialog)).not.toContain("version");
   });
 
+  it("offers a title logo unless the server shows none", () => {
+    expect(editActions(movie()).map((a) => a.dialog)).toContain("logo");
+    expect(editActions(movie(), false).map((a) => a.dialog)).toEqual(expect.arrayContaining(["poster", "backdrop"]));
+    expect(editActions(movie(), false).map((a) => a.dialog)).not.toContain("logo");
+  });
+
   it("is chosen among them, and Automatic leaves it to each device", async () => {
     const user = userEvent.setup();
     const requests = mockApi({ "PUT /api/items/5/default-version": () => undefined, "GET /api/items/5": () => movie({ files }) });

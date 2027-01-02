@@ -12,6 +12,9 @@ describes how they are made.
 
 - Italian, with dates, numbers and counts written the Italian way.
 - A movie's or show's page shows its tagline above the summary.
+- A movie's or show's page and Home's hero show its title logo when it
+  has one, and an episode's or season's its show's; listings give skins
+  the logo as Kodi's clearlogo.
 
 ### Fixed
 

@@ -48,6 +48,7 @@ pub mod library_cover;
 pub mod listing;
 pub mod livetv;
 pub mod logging;
+pub mod logos;
 pub mod markers;
 pub mod mdns;
 pub mod metadata;

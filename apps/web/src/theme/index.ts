@@ -26,6 +26,14 @@ export function isTheme(value: unknown): value is Theme {
   return typeof value === "string" && (THEMES as readonly string[]).includes(value);
 }
 
+/** The themes drawn light, as their `color-scheme` in index.css says; the others are dark. */
+const LIGHT_THEMES: ReadonlySet<Theme> = new Set(["midday", "starlight", "greenlight", "sunshine"]);
+
+/** Whether a theme is drawn dark or light: the tone of the page, which a title logo is asked for. */
+export function themeTone(theme: Theme): "dark" | "light" {
+  return LIGHT_THEMES.has(theme) ? "light" : "dark";
+}
+
 /**
  * The accents picked over a theme's own (docs/THEMES.md, "Accents"): on
  * <html data-accent>, none for the theme's own.

@@ -127,6 +127,7 @@
       "details": "Modifica dettagli…",
       "match": "Correggi corrispondenza…",
       "thumb": "Scegli miniatura…",
+      "logo": "Scegli logo del titolo…",
       "poster": "Scegli locandina…",
       "cover": "Scegli copertina…",
       "backdrop": "Scegli sfondo…",
@@ -205,7 +206,8 @@
         "poster": "Scegli locandina",
         "cover": "Scegli copertina",
         "backdrop": "Scegli sfondo",
-        "thumb": "Scegli miniatura"
+        "thumb": "Scegli miniatura",
+        "logo": "Scegli logo del titolo"
       },
       "reset": "Usa le immagini automatiche",
       "resetDone": "Immagini automatiche ripristinate",

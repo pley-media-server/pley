@@ -18,7 +18,7 @@ use pley_ui::theme;
 use pley_ui::{Dir, Dirs, Easing, Edge, FocusOpts, Group, Id, Motion, Ui};
 
 use crate::ahead::answer_of;
-use crate::home::{META_LINE, meta_line};
+use crate::home::{HeroLogo, META_LINE, meta_line};
 use crate::model::HomeInfo;
 
 /// How many titles the banner takes turns showing.
@@ -407,18 +407,30 @@ impl Turns {
     }
 
     /// Draws the hero for the title on, its top at `top`: the line saying why it is there
-    /// (`label`), the title, the metadata line, the time left while in progress, the summary, then
+    /// (`label`), the title or its `logo`, the metadata line, the time left while in progress, the summary, then
     /// Play (or Resume), From start, Info and My List; the dashes at the page's top right when
     /// there are several. The buttons are at the same height for every title: a second line of
     /// the title takes its room from the summary's. `fade` is how far it shows: at 0 only what
     /// takes focus is there, for focus to come back to.
-    pub fn show(&mut self, ui: &mut Ui, label: &str, info: &HomeInfo, fade: f32, top: f32, id: Id) -> Asked {
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn show(
+        &mut self,
+        ui: &mut Ui,
+        label: &str,
+        info: &HomeInfo,
+        logo: HeroLogo,
+        fade: f32,
+        top: f32,
+        id: Id,
+    ) -> Asked {
         let words = match self.turned {
             0 => 1.0,
             turned => ui.animate_from(id.with(("words", turned)), 0.0, 1.0, WORDS),
         };
         if fade > 0.0 {
-            ui.opacity(fade * words, |ui| draw_words(ui, label, info, top + TOP));
+            ui.opacity(fade * words, |ui| draw_words(ui, label, info, logo, top + TOP));
+        } else if let Some(logo) = logo.logo {
+            logo.prefetch(ui);
         }
         let play = if info.in_progress { t!("home.hero.resume") } else { t!("home.hero.play") };
         let listed = match info.in_list {
@@ -509,19 +521,22 @@ impl Turns {
 }
 
 /// The words of a featured title, from `y` down. They end above [`BUTTONS_TOP`] whatever they are.
-fn draw_words(ui: &mut Ui, label: &str, info: &HomeInfo, y: f32) {
+fn draw_words(ui: &mut Ui, label: &str, info: &HomeInfo, HeroLogo { logo, state }: HeroLogo, y: f32) {
     let x = theme::GUTTER;
     let opts = TextOpts { balance: true, ..TextOpts::wrap(TITLE_COLUMN, 2) };
     let title = ui.layout(&info.title, &theme::HERO_TITLE, &opts);
-    let stack = LABEL_LINE + title.size.h;
+    let stack = LABEL_LINE + logo.map_or(title.size.h, |l| l.height(ui, state, title.size.h));
     // How far they reach below the title's box: the summary gives that room up.
     let below = (stack - TITLE_BOX - TITLE_RISE).max(0.0);
     let mut y = y + TITLE_BOX + below;
     let style = theme::LABEL.with_tracking(3.0);
     let color = theme::fg().alpha(0.85);
     ui.text(Point::new(x, y - stack), label, &style, &TextOpts::line(TITLE_COLUMN), color);
-    let h = title.size.h;
-    ui.draw_text(Point::new(x, y - h), title, theme::fg());
+    let text = logo.map_or(1.0, |l| l.show(ui, state, x, y));
+    if text > 0.0 {
+        let at = Point::new(x, y - title.size.h);
+        ui.opacity(text, |ui| ui.draw_text(at, title, theme::fg()));
+    }
     y += 8.0;
     let line = meta_line(info, "");
     if !line.is_empty() {

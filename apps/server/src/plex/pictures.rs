@@ -1,6 +1,7 @@
-//! The pictures an item or collection has, as python-plexapi's `posters()`
-//! and `arts()` list them (`/library/metadata/{key}/posters`, `/arts`): Pley
-//! keeps one of each, the one shown, so that is the list. Each is named as
+//! The pictures an item or collection has, as python-plexapi's `posters()`,
+//! `arts()` and `logos()` list them (`/library/metadata/{key}/posters`,
+//! `/arts`, `/clearLogos`): Pley keeps one of each, the one shown, so that is
+//! the list. Each is named as
 //! Plex names its own: `upload://…` when it was set by hand (uploaded, or
 //! chosen), `metadata://…` when it is the metadata agent's. Kometa resets an
 //! overlay from this list: it checks an uploaded picture for its overlay
@@ -21,6 +22,8 @@ use crate::state::AppState;
 pub enum Kind {
     Poster,
     Art,
+    /// A movie's or show's title logo.
+    Logo,
 }
 
 impl Kind {
@@ -29,6 +32,7 @@ impl Kind {
         match name {
             "posters" => Some(Kind::Poster),
             "arts" => Some(Kind::Art),
+            "clearLogos" => Some(Kind::Logo),
             _ => None,
         }
     }
@@ -38,6 +42,7 @@ impl Kind {
         match self {
             Kind::Poster => "posters",
             Kind::Art => "arts",
+            Kind::Logo => "clearLogos",
         }
     }
 
@@ -46,6 +51,7 @@ impl Kind {
         match self {
             Kind::Poster => "thumb",
             Kind::Art => "art",
+            Kind::Logo => "clearLogo",
         }
     }
 }
@@ -55,13 +61,12 @@ impl Kind {
 pub fn unkept(name: &str) -> Option<&'static str> {
     match name {
         "themes" | "theme" => Some("theme music"),
-        "clearLogos" | "clearLogo" => Some("logos"),
         "squareArts" | "squareArt" => Some("square art"),
         _ => None,
     }
 }
 
-/// `/library/metadata/{key}/themes` (or `/clearLogos`, `/squareArts`): none,
+/// `/library/metadata/{key}/themes` (or `/squareArts`): none,
 /// for something the user may see.
 pub async fn none(state: &AppState, user: &AuthUser, key: i64) -> PlexResult<Node> {
     current(state, user, key, Kind::Poster).await?;
@@ -86,6 +91,8 @@ async fn current(state: &AppState, user: &AuthUser, key: i64, kind: Kind) -> Ple
                 Kind::Poster if row.kind == "episode" => ("thumb", row.has_thumb),
                 Kind::Poster => ("poster", row.has_poster || row.kind == "album"),
                 Kind::Art => ("backdrop", row.has_backdrop),
+                // Its own: a season's or an episode's is its show's.
+                Kind::Logo => ("logo", row.logo_of == Some(row.id)),
             };
             if !has {
                 return Ok(None);
@@ -105,6 +112,9 @@ async fn current(state: &AppState, user: &AuthUser, key: i64, kind: Kind) -> Ple
         }
         Key::Collection(id) => {
             let (collection, ..) = super::lists::collection_for(state, user, id).await?;
+            if kind == Kind::Logo {
+                return Ok(None);
+            }
             let column = if kind == Kind::Poster { "poster" } else { "backdrop" };
             // `column` is one of two of collections' columns.
             let (own, uploaded): (bool, bool) = sqlx::query_as(sqlx::AssertSqlSafe(format!(
@@ -199,6 +209,7 @@ mod tests {
         assert_eq!(named(Kind::Art, false, 3, "a").rating_key, "metadata://arts/3");
         assert_eq!(kind_named("upload://posters/17"), Some(Kind::Poster));
         assert_eq!(kind_named("metadata://arts/3"), Some(Kind::Art));
+        assert_eq!(kind_named("upload://clearLogos/5"), Some(Kind::Logo));
         assert_eq!(kind_named("https://image.tmdb.org/t/p/original/x.jpg"), None);
     }
 }
