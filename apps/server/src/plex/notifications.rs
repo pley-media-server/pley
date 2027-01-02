@@ -241,6 +241,7 @@ impl Listener {
             | ServerEvent::OwnLibrariesChanged { .. }
             | ServerEvent::UserStateChanged { .. }
             | ServerEvent::SessionStopped { .. }
+            | ServerEvent::StreamLimitChanged { .. }
             | ServerEvent::PlayerCommand { .. }
             | ServerEvent::Cast { .. }
             | ServerEvent::LiveChannelsChanged

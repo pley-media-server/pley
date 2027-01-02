@@ -3594,3 +3594,220 @@ async fn added_subtitles_play_and_convert_as_subtitle_files_do() {
     assert_eq!(app.get(&format!("/api/files/{file}/subtitles/9000.vtt"), admin).await.text(), vtt.text());
     assert_eq!(app.get(&format!("/api/files/{file}/subtitles/9001.vtt"), admin).await.status, StatusCode::NOT_FOUND);
 }
+
+// ------------------------------------------------------------------ away from home
+
+/// A request with `token` from `peer`, an address on the internet or at
+/// home.
+async fn from(app: &TestApp, peer: &str, method: Method, uri: &str, token: &str, body: Option<Value>) -> common::Reply {
+    let mut request = axum::http::Request::builder()
+        .method(method)
+        .uri(uri)
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header(header::CONTENT_TYPE, "application/json");
+    request = request.extension(axum::extract::ConnectInfo(format!("{peer}:40000").parse::<SocketAddr>().unwrap()));
+    let body = body.map_or_else(axum::body::Body::empty, |body| axum::body::Body::from(body.to_string()));
+    let response = tower::ServiceExt::oneshot(app.api.clone(), request.body(body).unwrap()).await.unwrap();
+    let (status, headers) = (response.status(), response.headers().clone());
+    let bytes = axum::body::to_bytes(response.into_body(), 1 << 24).await.unwrap().to_vec();
+    common::Reply { status, headers, body: serde_json::from_slice(&bytes).unwrap_or(Value::Null), bytes }
+}
+
+const CAFE: &str = "203.0.113.7";
+const HOTEL: &str = "198.51.100.9";
+const SOFA: &str = "192.168.1.20";
+
+/// The world with `kbps` of upload to share, and its shares kept as people
+/// come and go.
+async fn managed(kbps: u32) -> World {
+    let w = world().await;
+    let settings =
+        json!({"upload_management": true, "max_upload_kbps": kbps, "max_transcodes": 16, "max_video_transcodes": 16});
+    let saved = w.app.put("/api/settings", &w.admin, settings).await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.text());
+    w.app.state.upload.start(tokio_util::sync::CancellationToken::new());
+    w
+}
+
+/// `token`'s player at `peer` converts the feature, at no quality of its
+/// own: its session.
+async fn converts(w: &World, peer: &str, token: &str, client: &str) -> Value {
+    let body = json!({"item_id": w.movies["Feature"], "caps": browser(), "mode": "transcode", "client_id": client});
+    let started = from(&w.app, peer, Method::POST, "/api/playback", token, Some(body)).await;
+    assert_eq!(started.status, StatusCode::OK, "{}", started.text());
+    started.body
+}
+
+/// The bitrate `job` of the stand-in was last set to, or was made at.
+fn bitrate_of(fake: &Fake, job: usize) -> u32 {
+    let name = format!("job{job}");
+    let set = fake.bitrates.lock().iter().rev().find(|(id, _)| *id == name).map(|(_, kbps)| *kbps);
+    set.or_else(|| fake.created.lock()[job - 1].video.as_ref()?.max_bitrate_kbps).expect("a bitrate")
+}
+
+#[tokio::test]
+async fn people_away_from_home_share_the_upload() {
+    let w = managed(10_000).await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    // The first gets what it needs.
+    let first = converts(&w, CAFE, admin, "one").await;
+    let alone = bitrate_of(&w.fake, 1);
+    assert!(!first["reason"].as_str().unwrap_or_default().contains("upload"), "{first}");
+    let (viewer, _) = app.user(admin, "viewer", json!({})).await;
+    let second = converts(&w, HOTEL, &viewer, "two").await;
+    assert_eq!(second["live_bitrate"], json!(true));
+    let (third_user, _) = app.user(admin, "third", json!({})).await;
+    converts(&w, HOTEL, &third_user, "three").await;
+    // Three of them fit in the 10 Mbps, sound and container included: the
+    // ones that played already went down as the last one came.
+    eventually(|| (1..=3).map(|job| f64::from(bitrate_of(&w.fake, job) + 192) * 1.1).sum::<f64>() <= 10_001.0).await;
+    assert!(bitrate_of(&w.fake, 1) < alone, "the first went down from {alone}");
+    assert!((1..=3).all(|job| bitrate_of(&w.fake, job) > 2_000), "and nobody more than it takes");
+
+    // At home nothing is held back, and nobody's share goes to it.
+    let home = converts(&w, SOFA, admin, "sofa").await;
+    assert!(home["auto_quality"].as_str() != Some("2m"), "{home}");
+    let status = app.get("/api/upload", admin).await;
+    assert_eq!((status.status, &status.body["streams"]), (StatusCode::OK, &json!(3)), "{}", status.text());
+}
+
+#[tokio::test]
+async fn a_player_picks_within_its_share() {
+    let w = managed(10_000).await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let first = converts(&w, CAFE, admin, "one").await;
+    converts(&w, CAFE, admin, "two").await;
+    converts(&w, CAFE, admin, "three").await;
+    eventually(|| w.fake.bitrates.lock().iter().any(|(job, _)| job == "job1")).await;
+    let share = bitrate_of(&w.fake, 1);
+    let uri = format!("/api/playback/{}/bitrate", first["session_id"].as_str().unwrap());
+    let more = from(app, CAFE, Method::PUT, &uri, admin, Some(json!({"max_bitrate": 8000}))).await;
+    assert_eq!(more.body, json!({"bitrate": share}), "no more than its share");
+    let less = from(app, CAFE, Method::PUT, &uri, admin, Some(json!({"max_bitrate": 1500}))).await;
+    assert_eq!(less.body, json!({"bitrate": 1500}));
+}
+
+#[tokio::test]
+async fn a_full_upload_takes_no_one_else() {
+    let w = managed(3_000).await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let play = |client: &str| json!({"item_id": w.movies["Feature"], "caps": browser(), "client_id": client});
+    let start = |body: Value| from(app, CAFE, Method::POST, "/api/playback", admin, Some(body));
+    // The file takes 5 Mbps: converted to fit instead, and it says so.
+    let first = start(play("one")).await;
+    assert_eq!((first.status, &first.body["method"]), (StatusCode::OK, &json!("transcode")), "{}", first.text());
+    assert!(first.body["reason"].as_str().unwrap().contains("fit the server's upload"), "{}", first.text());
+    assert_eq!(first.body["auto_quality"], json!("2m"));
+    assert_eq!(start(play("two")).await.status, StatusCode::OK, "1.5 Mbps each");
+    let third = start(play("three")).await;
+    assert_eq!((third.status, &third.body["code"]), (StatusCode::SERVICE_UNAVAILABLE, &json!("unavailable")));
+    assert!(third.body["message"].as_str().unwrap().contains("upload is full"), "{}", third.text());
+    // The same player starting over takes its own place.
+    assert_eq!(start(play("two")).await.status, StatusCode::OK);
+    assert_eq!(from(app, SOFA, Method::POST, "/api/playback", admin, Some(play("sofa"))).await.status, StatusCode::OK);
+
+    // A server that converts no video has nothing smaller to send.
+    let off = app.put("/api/settings", admin, json!({"transcode_video": false})).await;
+    assert_eq!(off.status, StatusCode::OK);
+    let refused = start(play("one")).await;
+    assert_eq!(refused.status, StatusCode::SERVICE_UNAVAILABLE, "{}", refused.text());
+}
+
+#[tokio::test]
+async fn an_account_keeps_to_its_own_limit_away_from_home() {
+    // No management: the account's limit counts all the same.
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let (viewer, id) = app.user(admin, "viewer", json!({"remote_limit_kbps": 5_000})).await;
+    let uri = format!("/api/users/{id}");
+    let users = app.get("/api/users", admin).await;
+    let shown = users.body.as_array().unwrap().iter().find(|user| user["id"] == json!(id)).unwrap();
+    assert_eq!(shown["remote_limit_kbps"], json!(5_000));
+    assert!(app.get("/api/auth/me", &viewer).await.body.get("remote_limit_kbps").is_none(), "administrators' only");
+    assert_eq!(app.patch(&uri, admin, json!({"remote_limit_kbps": 100})).await.status, StatusCode::BAD_REQUEST);
+
+    let auto = |client: &str| json!({"item_id": w.movies["Feature"], "caps": browser(), "client_id": client, "max_bitrate": 8000, "mode": "transcode"});
+    let start = |token: String, body: Value| async move {
+        from(app, CAFE, Method::POST, "/api/playback", &token, Some(body)).await
+    };
+    assert_eq!(start(viewer.clone(), auto("one")).await.status, StatusCode::OK);
+    let lowered = bitrate_of(&w.fake, 1);
+    assert!(lowered <= 4_000, "{lowered}");
+    assert_eq!(start(w.admin.clone(), auto("admin")).await.status, StatusCode::OK);
+    assert!(bitrate_of(&w.fake, 2) > lowered, "nobody else's");
+    // Their second stream shares the limit with the first.
+    assert_eq!(start(viewer.clone(), auto("two")).await.status, StatusCode::OK);
+    assert!(bitrate_of(&w.fake, 3) <= 2_500, "{}", bitrate_of(&w.fake, 3));
+
+    let without = app.patch(&uri, admin, json!({"remote_limit_kbps": null})).await;
+    assert!(without.body.get("remote_limit_kbps").is_none(), "{}", without.text());
+    assert_eq!(start(viewer, auto("two")).await.status, StatusCode::OK);
+    assert!(bitrate_of(&w.fake, 4) > lowered);
+}
+
+#[tokio::test]
+async fn a_player_that_follows_the_limit_is_told_to_ask_again() {
+    let w = managed(8_000).await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let (viewer, viewer_id) = app.user(admin, "viewer", json!({})).await;
+    let mut events = app.state.events.subscribe();
+    // A remux of 5 Mbps, which can't be lowered where it plays.
+    let body = |client: &str| json!({"item_id": w.movies["Feature"], "caps": browser(), "client_id": client, "follows_limit": true});
+    let first = from(app, CAFE, Method::POST, "/api/playback", &viewer, Some(body("one"))).await;
+    assert_eq!(first.body["method"], json!("remux"), "{}", first.text());
+    let second = from(app, HOTEL, Method::POST, "/api/playback", admin, Some(body("two"))).await;
+    assert_eq!(second.body["method"], json!("transcode"), "{}", second.text());
+    let told = async {
+        loop {
+            let event = events.recv().await.unwrap();
+            if let pley::events::ServerEvent::StreamLimitChanged { user_id, session_id } = event {
+                return (user_id, session_id);
+            }
+        }
+    };
+    let (user, session) = tokio::time::timeout(Duration::from_secs(10), told).await.expect("the player is told");
+    assert_eq!((user, json!(session)), (viewer_id, first.body["session_id"].clone()));
+    // Asking again gives it what fits beside the other.
+    let mut beside = body("one");
+    beside["keep_previous"] = json!(true);
+    let again = from(app, CAFE, Method::POST, "/api/playback", &viewer, Some(beside)).await;
+    assert_eq!(again.body["method"], json!("transcode"), "{}", again.text());
+    // The one it leaves plays on for a moment, and counts no more.
+    assert_eq!(app.state.sessions.active().len(), 3);
+    assert_eq!(app.state.upload.status().streams, 2);
+}
+
+#[tokio::test]
+async fn files_sent_away_keep_their_bytes_and_their_ranges() {
+    let w = managed(2_000).await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    let clip = app.get(&format!("/api/items/{}", w.movies["Clip"]), admin).await;
+    let file = clip.body["files"][0]["id"].as_i64().unwrap();
+    let whole = from(app, CAFE, Method::GET, &format!("/api/files/{file}/stream"), admin, None).await;
+    assert_eq!((whole.status, whole.bytes.len()), (StatusCode::OK, 3072));
+    assert_eq!(whole.headers[header::CONTENT_LENGTH], "3072");
+    assert_eq!(app.state.upload.status().streams, 0);
+}
+
+#[tokio::test]
+async fn a_speed_test_says_how_it_went() {
+    let mut w = world().await;
+    let admin = w.admin.clone();
+    let (viewer, _) = w.app.user(&admin, "viewer", json!({})).await;
+    assert_eq!(w.app.get("/api/upload", &viewer).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(w.app.post("/api/upload/test", &viewer, json!({})).await.status, StatusCode::FORBIDDEN);
+    // This one has nowhere to send to.
+    assert_eq!(w.app.post("/api/upload/test", &admin, json!({})).await.status, StatusCode::ACCEPTED);
+    eventually(|| !w.app.state.upload.status().test.running).await;
+    let failed = w.app.get("/api/upload", &admin).await;
+    assert_eq!(failed.body["test"]["last"], Value::Null);
+    assert!(failed.body["test"]["error"].is_string(), "{}", failed.text());
+    // The last one that worked is there after a restart.
+    sqlx::query("INSERT INTO settings (key, value) VALUES ('upload_test', '{\"kbps\":24300,\"at\":1764547200000}')")
+        .execute(&w.app.state.db.write)
+        .await
+        .unwrap();
+    w.app.restart().await;
+    let kept = w.app.get("/api/upload", &admin).await;
+    assert_eq!(kept.body["test"]["last"], json!({"kbps": 24_300, "at": 1_764_547_200_000_i64}), "{}", kept.text());
+}

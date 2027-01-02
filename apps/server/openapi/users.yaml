@@ -440,6 +440,13 @@ components:
           oneOf:
             - $ref: '#/components/schemas/RequestAccess'
             - type: "null"
+        remote_limit_kbps:
+          type: [integer, "null"]
+          minimum: 2000
+          maximum: 10000000
+          description: >-
+            The most the account's streams away from home take together, in kbps. `null` or left
+            out is no limit of its own.
 
     UserUpdate:
       type: object
@@ -495,6 +502,13 @@ components:
             - $ref: '#/components/schemas/Pin'
             - type: "null"
         request_access: {$ref: '#/components/schemas/RequestAccess'}
+        remote_limit_kbps:
+          type: [integer, "null"]
+          minimum: 2000
+          maximum: 10000000
+          description: >-
+            The most the account's streams away from home take together, in kbps. `null` removes
+            the limit.
 
     Invite:
       type: object

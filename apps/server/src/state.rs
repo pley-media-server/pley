@@ -68,6 +68,7 @@ pub struct Inner {
     pub two_step: crate::two_step::TwoStep,
     /// What Automatic quality knows of each client's networks.
     pub bandwidth: crate::bandwidth::Bandwidth,
+    pub upload: Arc<crate::upload::Upload>,
     /// This server's id and its proofs to apps (see [`crate::identity`]).
     pub identity: crate::identity::Identity,
     /// Sign-ins of apps in progress (see [`crate::oauth`]).
@@ -198,6 +199,15 @@ impl AppState {
             config.cache_dir(),
             stopping.clone(),
         );
+        let upload = crate::upload::Upload::load(
+            db.clone(),
+            settings.clone(),
+            sessions.clone(),
+            transcoder.clone(),
+            events.clone(),
+            config.speed_test.clone(),
+        )
+        .await?;
         let live = crate::livetv::LiveTv::new(
             db.clone(),
             events.clone(),
@@ -261,6 +271,7 @@ impl AppState {
                 live,
                 two_step,
                 bandwidth,
+                upload,
                 identity,
                 oauth,
                 started_at: Instant::now(),
@@ -290,6 +301,7 @@ impl AppState {
         self.resources.start(self.stopping.clone());
         self.schedule.start(self.stopping.clone());
         self.live.start(self.stopping.clone());
+        self.upload.start(self.stopping.clone());
         self.requests.start(&self.events, self.stopping.clone());
         let state = self.clone();
         tokio::spawn(async move { state.webhooks.start(&state, state.stopping.clone()).await });

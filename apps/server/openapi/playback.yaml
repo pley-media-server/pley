@@ -28,8 +28,12 @@ paths:
           read
         - `409` `video_not_converted`: see below
         - `501` `not_implemented`: the transcoder is too old to read this `.strm` file
-        - `503` `unavailable`: the server already makes as many streams as it may, the transcoder
-          isn't running, or the address in a `.strm` file doesn't answer. Try again later
+        - `503` `unavailable`: the server already makes as many streams as it may, its upload has no
+          room for one more away from home, the transcoder isn't running, or the address in a
+          `.strm` file doesn't answer. Try again later
+
+        Away from home, the server may play the title in a lower quality than asked for, so that it
+        fits in the server's upload (see `upload_management` in the settings).
 
         The first play of a `.strm` file waits until the server has read what its media is.
       security: [{session: []}, {app: [play]}]
@@ -819,6 +823,13 @@ components:
           description: >-
             Whether `url` carries a key of its own, for a player that can't send a header with its
             media requests.
+        follows_limit:
+          type: boolean
+          default: false
+          description: >-
+            Whether this player starts again, without a gap, when it gets `stream_limit_changed` on
+            `GET /api/events`. The server then lowers a stream away from home as more people
+            watch, and raises it again.
         controls:
           type: array
           items: {$ref: '#/components/schemas/Control'}

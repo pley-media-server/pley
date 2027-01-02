@@ -33,13 +33,16 @@ const ENTRY_LINE: usize = 400;
 
 /// The settings named in the report: none that holds a key, a name, an
 /// address or a folder.
-const SETTINGS: [&str; 24] = [
+const SETTINGS: [&str; 27] = [
     "hwaccel",
     "hardware_decoding",
     "tonemapping",
     "transcode_video",
     "max_transcodes",
     "max_video_transcodes",
+    "upload_management",
+    "max_upload_kbps",
+    "max_remote_stream_kbps",
     "transcode_preset",
     "throttle_transcodes",
     "transcode_in_memory",

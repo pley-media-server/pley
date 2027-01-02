@@ -127,6 +127,36 @@ async function openAddDialog() {
 }
 
 describe("UsersSettings", () => {
+  it("limits what someone takes away from home, in Mbps", async () => {
+    const user = userEvent.setup();
+    const requests = serve({
+      "GET /api/settings": () => ({ max_remote_stream_kbps: 0 }),
+      "GET /api/users": () => [admin, { ...ann, remote_limit_kbps: 8_000 }],
+      "PATCH /api/users/3": () => ann,
+    });
+    renderWithProviders(<UsersSettings />, { user: admin });
+    await user.click(await screen.findByRole("button", { name: /Ann/ }));
+    const dialog = screen.getByRole("dialog", { name: "Edit Ann" });
+    await openTab(user, dialog, "Access");
+    const limit = within(dialog).getByLabelText("Max away from home");
+    expect(limit).toHaveValue("8");
+    await user.clear(limit);
+    await user.type(limit, "1");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(requests.some((r) => r.method === "PATCH")).toBe(false);
+    await user.type(limit, "2.5");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.find((r) => r.method === "PATCH")?.body).toEqual({ remote_limit_kbps: 12_500 }));
+
+    // None again.
+    await user.click(await screen.findByRole("button", { name: /Ann/ }));
+    const again = screen.getByRole("dialog", { name: "Edit Ann" });
+    await openTab(user, again, "Access");
+    await user.clear(within(again).getByLabelText("Max away from home"));
+    await user.click(within(again).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.filter((r) => r.method === "PATCH").at(-1)?.body).toEqual({ remote_limit_kbps: null }));
+  });
+
   it("lists users with what sets them apart", async () => {
     renderUsers();
     // The limit shows as its rating once the rating systems are in.

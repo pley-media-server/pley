@@ -37,6 +37,7 @@ use crate::state::AppState;
 use crate::streams;
 use crate::subtitles::ADDED_INDEX_BASE;
 use crate::transcoder::Extent;
+use crate::upload::{Sends, Way};
 use crate::webvtt;
 
 /// Length of HLS segments. Nothing plays before FFmpeg has written a whole
@@ -229,17 +230,30 @@ pub(crate) async fn subtitles_picked(
 pub async fn start(
     State(state): State<AppState>,
     user: AuthUser,
+    SourceIp(address): SourceIp,
     headers: HeaderMap,
     CurrentToken(token): CurrentToken,
-    Json(req): Json<PlaybackRequest>,
+    Json(mut req): Json<PlaybackRequest>,
 ) -> ApiResult<Json<PlaybackInfo>> {
+    req.address = address;
+    begin(state, user, headers, token, req).await.map(Json)
+}
+
+/// [`start`], for a play the server asks for itself or another API's.
+pub(crate) async fn begin(
+    state: AppState,
+    user: AuthUser,
+    headers: HeaderMap,
+    token: Option<String>,
+    req: PlaybackRequest,
+) -> ApiResult<PlaybackInfo> {
     let mut note = state.plays.begin(&user.username, &req);
     let answer = start_noted(&state, user, headers, token, req, &mut note).await;
     match &answer {
         Ok(info) => note.plays(info.method),
         Err(err) => note.failed(err),
     }
-    answer.map(Json)
+    answer
 }
 
 /// [`start`], with what it finds out noted for Settings → Troubleshooting.
@@ -298,7 +312,22 @@ async fn start_noted(
     // player plays best (as it is, then with the file as it is, then as it
     // sounds on its output), or for a file that streams anyway the one its
     // stream copies. `PlaybackInfo.audio_index` tells the player.
-    let decision = decide_picked(state, user.id, &row, &file, info.as_ref(), &streams, &mut req).await?;
+    let client_id = req.client_id.clone().filter(|c| !c.is_empty() && c.len() <= 128);
+    let asked = req.clone();
+    let mut decision = decide_picked(state, user.id, &row, &file, info.as_ref(), &streams, &mut req).await?;
+    // Away from home, lowered to what the server's upload has room for.
+    let room = state.upload.room(user.id, req.address, client_id.as_deref());
+    let wants = crate::upload::takes(&decision, &file, &streams);
+    if let Some(room) = room.as_ref().filter(|room| room.kbps < wants) {
+        req = asked.clone();
+        crate::upload::lower(&mut req, &decision, &file, &streams, room.kbps).map_err(AppError::Unavailable)?;
+        decision = decide_picked(state, user.id, &row, &file, info.as_ref(), &streams, &mut req).await?;
+    }
+    // What its session keeps of it, once it is known how it is made.
+    let uploaded = |way| {
+        let made = crate::upload::Made { decision: &decision, wants, way, asked: &asked };
+        room.as_ref().map(|room| room.stream(&made, &file, &streams))
+    };
     note.media = media_label(&file, info.as_ref(), decision.audio_index);
     note.reasons.clone_from(&decision.reasons);
     // Before what the client plays now is ended: it goes on.
@@ -327,7 +356,6 @@ async fn start_noted(
     // Past the end of this file, a longer version's place: players start it over.
     let length = file.duration_ms.filter(|d| *d > 0);
     let start_ms = req.start_ms.filter(|at| length.is_none_or(|length| *at < length)).unwrap_or(0).max(0);
-    let client_id = req.client_id.clone().filter(|c| !c.is_empty() && c.len() <= 128);
     let device_id = req.device_id.clone().or_else(|| super::remote::device_id_of(&user, token.as_deref()));
     let subtitles_at_start = subtitles_shown(state, user.id, &row, &streams, &decision).await?;
 
@@ -369,6 +397,7 @@ async fn start_noted(
         session.device = device;
         session.on_device(device_id, device_kind);
         session.picked_tracks(decision.audio_index, subtitles_at_start);
+        session.upload = uploaded(Way::Fixed);
         // The transcoder doesn't see direct plays: its background work waits
         // for the player's first reads too.
         if state.transcoder.is_available() {
@@ -510,6 +539,14 @@ async fn start_noted(
     session.device = device;
     session.on_device(device_id, device_kind);
     session.picked_tracks(decision.audio_index, subtitles_at_start);
+    // An fMP4 stream's init segment holds the encoder's settings: its
+    // bitrate stays as it began, and players move between variants.
+    let live_bitrate = method == Method::Transcode && state.transcoder.live_bitrate() && created.segment_format.is_ts();
+    session.upload = uploaded(match (created.variants > 0, live_bitrate && created.video.is_some()) {
+        (true, _) => Way::Sizes,
+        (false, true) => Way::Bitrate,
+        (false, false) => Way::Fixed,
+    });
     let session = state.sessions.insert_transcode(session, slot);
     state.events.send(ServerEvent::SessionsChanged { user_id: session.user_id });
     // Players that read multivariant playlists learn the codecs (Dolby
@@ -550,9 +587,7 @@ async fn start_noted(
             .zip(created.video.as_ref())
             .and_then(|(v, plan)| video_range_shown(&v, &req.caps, Delivery::of_plan(plan))),
         adaptive,
-        // An fMP4 stream's init segment holds the encoder's settings: its
-        // bitrate stays as it began, and players move between variants.
-        live_bitrate: method == Method::Transcode && state.transcoder.live_bitrate() && created.segment_format.is_ts(),
+        live_bitrate,
         // The MP4 muxer keeps the file's times as they are.
         pts_offset_ms: Some(if created.segment_format.is_ts() { HLS_PTS_OFFSET_MS } else { 0 }),
         original_only: req.copy_video_only,
@@ -604,8 +639,11 @@ pub async fn set_bitrate(
         return Err(AppError::bad_request("this stream's bitrate can't change as it plays"));
     }
     let job = session.job_id().ok_or_else(|| AppError::not_found("playback session expired"))?;
-    let bitrate = state.transcoder.set_bitrate(&job, body.max_bitrate).await.map_err(|err| for_viewer(&user, err))?;
-    *session.bitrate.lock() = Some(bitrate);
+    // No more than its share of the server's upload, which may grow: what
+    // was asked for is kept for then.
+    let within = session.upload.as_ref().map_or(body.max_bitrate, |stream| stream.within(body.max_bitrate));
+    let bitrate = state.transcoder.set_bitrate(&job, within).await.map_err(|err| for_viewer(&user, err))?;
+    *session.bitrate.lock() = Some(if within < body.max_bitrate { body.max_bitrate } else { bitrate });
     session.touch();
     Ok(Json(BitrateAnswer { bitrate }))
 }
@@ -907,9 +945,8 @@ async fn replacement_job(state: &AppState, user: &AuthUser, session: &Session, f
         return Err(AppError::SessionStopped(stopped.message));
     }
     tracing::info!("recreated transcode job for session {}", logged(&session.id));
-    // At the bitrate its player asked for since.
-    let bitrate = *session.bitrate.lock();
-    if let Some(kbps) = bitrate
+    // At the bitrate its player asked for since, or was lowered to.
+    if let Some(kbps) = crate::upload::bitrate_of(session)
         && let Err(err) = state.transcoder.set_bitrate(&created.id, kbps).await
     {
         tracing::warn!("the recreated job for session {} keeps its own bitrate: {err}", logged(&session.id));
@@ -1111,6 +1148,7 @@ pub async fn cancel_conversion(
 pub async fn conversion_file(
     State(state): State<AppState>,
     user: AuthUser,
+    SourceIp(address): SourceIp,
     Path(id): Path<String>,
     request: Request,
 ) -> ApiResult<Response> {
@@ -1124,7 +1162,9 @@ pub async fn conversion_file(
             response = response.header(name, value.as_bytes());
         }
     }
-    response.body(Body::from_stream(upstream.bytes_stream())).map_err(|e| AppError::Internal(e.into()))
+    let response =
+        response.body(Body::from_stream(upstream.bytes_stream())).map_err(|e| AppError::Internal(e.into()))?;
+    Ok(state.upload.send(user.id, address, Sends::Download, response))
 }
 
 pub async fn hls_file(
@@ -1181,7 +1221,9 @@ async fn session_hls(state: &AppState, user: &AuthUser, session: &Arc<Session>, 
     if let Some(len) = upstream.content_length() {
         response = response.header(header::CONTENT_LENGTH, len);
     }
-    response.body(Body::from_stream(upstream.bytes_stream())).map_err(|e| AppError::Internal(e.into()))
+    let response =
+        response.body(Body::from_stream(upstream.bytes_stream())).map_err(|e| AppError::Internal(e.into()))?;
+    Ok(state.upload.send_stream(session, response))
 }
 
 /// What a transcode session's file is, by its name.
@@ -1346,12 +1388,13 @@ pub async fn keyed_media(
     }
     let row = visible_file(&state, &user, session.file_id).await?;
     if row.is_strm() {
-        return crate::strm::serve(&state, &row, request.method(), request.headers()).await;
+        let response = crate::strm::serve(&state, &row, request.method(), request.headers()).await?;
+        return Ok(state.upload.send_stream(&session, response));
     }
     let mut response = serve_library_file(&row.path, request.method(), request.headers()).await?;
     // Never cached anywhere: the address carries a key.
     response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
-    Ok(response)
+    Ok(state.upload.send_stream(&session, response))
 }
 
 /// What a stream's playlist says it carries when the file's bit rate isn't
@@ -1739,20 +1782,29 @@ pub async fn chapter_image(
         .into_response())
 }
 
-/// Direct play: the raw file with HTTP range support.
+/// Direct play: the raw file with HTTP range support. Away from home it is
+/// sent at its session's share of the upload; what no session plays is a
+/// download.
 pub async fn stream_file(
     State(state): State<AppState>,
     user: AuthUser,
+    SourceIp(address): SourceIp,
     Path(id): Path<i64>,
     request: Request,
 ) -> ApiResult<Response> {
     let file = visible_file(&state, &user, id).await?;
-    if file.is_strm() {
-        return crate::strm::serve(&state, &file, request.method(), request.headers()).await;
-    }
-    let mut response = serve_library_file(&file.path, request.method(), request.headers()).await?;
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=3600"));
-    Ok(response)
+    let response = if file.is_strm() {
+        crate::strm::serve(&state, &file, request.method(), request.headers()).await?
+    } else {
+        let mut response = serve_library_file(&file.path, request.method(), request.headers()).await?;
+        response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=3600"));
+        response
+    };
+    Ok(match state.sessions.direct_of(user.id, file.id) {
+        Some(session) if session.upload.is_some() => state.upload.send_stream(&session, response),
+        Some(_) => state.upload.send(user.id, address, Sends::Playing, response),
+        None => state.upload.send(user.id, address, Sends::Download, response),
+    })
 }
 
 /// A file of a library (a media file, or one beside it) served as it is,

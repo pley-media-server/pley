@@ -33,6 +33,7 @@ You can change the source of TV shows, but not turn it off.
 | **Webhooks** you add, to Discord or another service | What you choose: who plays what and on which device, titles added, requests and who made them | **Settings → Webhooks** |
 | **Your Live TV provider**, its guide, and the websites they name for pictures | Your account there, and which channels are watched | **Settings → Live TV** |
 | **SiliconDust**: the guide of an HDHomeRun, unless you add another | A key that the tuner gives | **Settings → Live TV** |
+| **Cloudflare**: the upload speed test | About 10 seconds of random data, each time you choose **Test speed** | **Settings → Network → Test speed** |
 | **Addresses in `.strm` files** | A request for the video. With **Preload media info from .strm files** on, also one after a scan | **Settings → Server → .strm files** |
 | **Plex**, and **Gravatar** for profile pictures: moving from Plex | Your sign-in to Plex | **Settings → Libraries → Import from Plex** |
 | **Apps by other publishers** | A request to the app's website when someone signs in with it | **Settings → Server → Apps by other publishers** |

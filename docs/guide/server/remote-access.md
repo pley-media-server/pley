@@ -93,12 +93,51 @@ Do this before you set up a reverse proxy or a tunnel. A VPN doesn't need it.
 
 ## Quality away from home
 
-On **Automatic**, Pley lowers the quality to what your home's upload speed
-allows. [Your graphics card](transcoding.md) lets it do that for several people
-at once.
+On **Automatic**, each app lowers the quality to what its own connection
+allows. To share your home's upload fairly between everyone who watches, [limit
+it](#share-your-upload).
 
-You can't set a limit for everyone. Each person [chooses their own
-quality](../watch/playback.md#choose-the-quality).
+## Share your upload
+
+Your internet connection sends far less than it receives, and people who watch
+away from home use what it sends. Pley can share it between them: with an upload
+of 10 Mbps, one person gets all 10, two get 5 each, and so on. When someone
+stops, the others get more again.
+
+> [!IMPORTANT]
+> We strongly recommend a working [FFmpeg](../requirements.md#ffmpeg) for this.
+> Pley needs it to make a smaller video. Without it, or with **Allow video
+> transcoding** off, Pley can only refuse a video that doesn't fit. A [graphics
+> card](transcoding.md) helps it do that for several people at once.
+
+1. Open **Settings → Network** and find **Away from home**.
+2. Choose **Test speed**. It takes about 10 seconds. Pley fills in **Max
+   upload** with a little less than it measured, so that the rest of your home
+   stays fast. Test when nobody is watching, or type the number yourself.
+3. Turn on **Automatic bandwidth management**.
+4. To keep one stream from taking too much, fill in **Max per stream**. It works
+   without automatic management too.
+5. Choose **Save**.
+
+To limit one person, open **Settings → Users**, click them, and fill in **Max
+away from home** on the **Access** tab. It counts all their streams together,
+also without automatic management.
+
+Good to know:
+
+- **Nobody at home is limited.** Home is your own network. Devices on Tailscale
+  count as home too, so these limits don't apply to them.
+- **Behind a reverse proxy**, Pley must see each person's own address. If
+  everyone seems to be at home, check that your proxy [passes it
+  on](reverse-proxy.md#set-up-your-proxy).
+- **The quality can change while someone watches.** In a browser, the desktop app
+  and the Android app, that includes videos on [direct
+  play](../watch/playback.md#direct-play-direct-stream-and-transcoding). In other
+  apps, direct play goes on at full size, and everyone else shares what is left.
+- **When there is less than 1.5 Mbps left** for one more video, it doesn't start,
+  and the app says why.
+- **Live TV** is never lowered. Its channels are counted first.
+- **Downloads** get what the people watching leave.
 
 ## If it doesn't work
 

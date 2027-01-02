@@ -10,6 +10,10 @@ Ubuntu 22.04, on x86-64 or 64-bit ARM. A Raspberry Pi needs a 64-bit system.
 
 ## Install FFmpeg
 
+> [!IMPORTANT]
+> Don't skip this. Without FFmpeg, [videos that a device can't play don't start, and
+> Pley can't lower the quality](../requirements.md#ffmpeg) for a slow connection.
+
 Pley converts video with FFmpeg 7.1 or newer. Install your distribution's `ffmpeg`
 package, then check it with `ffmpeg -version`.
 

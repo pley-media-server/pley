@@ -2,6 +2,7 @@
 //! Live TV is open to; sources, channels and connections for administrators.
 
 use std::collections::{HashMap, HashSet};
+use std::net::IpAddr;
 use std::time::Duration;
 
 use axum::Json;
@@ -12,7 +13,7 @@ use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use tokio_util::sync::CancellationToken;
 
-use crate::auth::{AdminUser, AuthUser, CurrentToken};
+use crate::auth::{AdminUser, AuthUser, CurrentToken, SourceIp};
 use crate::error::{ApiResult, AppError};
 use crate::livetv::recordings::{RecordInput, RecordingOut, RuleInput, RuleOut, RulePatch};
 use crate::livetv::tuner::{SessionPlan, Tune, TunerStatus, ViewerKind, WatchAs, Watching};
@@ -22,6 +23,7 @@ use crate::livetv::{
 };
 use crate::playback::{Controls, DeviceKind};
 use crate::state::AppState;
+use crate::upload::Sends;
 use crate::util::now;
 
 /// What the apps need to know to show Live TV at all.
@@ -378,6 +380,8 @@ pub async fn stream(
     };
     let (watching, _) = start_watching(&state, &user, id, how).await?;
     let body = state.live.tuners.stream(&watching.session_id, &user)?;
+    let (upload, user_id) = (state.upload.clone(), user.id);
+    let from = crate::auth::source_ip_of(&parts.extensions, &parts.headers);
     // Checked in a task of its own, not by the body: a player that stands
     // still (paused, its network gone) leaves the body waiting wherever it
     // is, and a check waiting there keeps a database connection from
@@ -401,11 +405,12 @@ pub async fn stream(
         chunk
     });
     let body = futures::StreamExt::take_until(body, ended.cancelled_owned());
-    Response::builder()
+    let response = Response::builder()
         .header(header::CONTENT_TYPE, "video/mp2t")
         .header(header::CACHE_CONTROL, "no-store")
         .body(Body::from_stream(body))
-        .map_err(|e| AppError::Internal(e.into()))
+        .map_err(|e| AppError::Internal(e.into()))?;
+    Ok(upload.send(user_id, from, Sends::Playing, response))
 }
 
 /// Waits until who reads a channel's stream may no longer: signed out, or
@@ -453,9 +458,10 @@ async fn signed_in(state: &AppState, user_id: i64, grant: Option<i64>) -> ApiRes
 pub async fn session_file(
     State(state): State<AppState>,
     user: AuthUser,
+    SourceIp(from): SourceIp,
     Path((session, file)): Path<(String, String)>,
 ) -> ApiResult<Response> {
-    session_media(&state, &user, &session, &file).await
+    session_media(&state, &user, from, &session, &file).await
 }
 
 /// `GET /api/live/media/{key}/{file}`: a watching session's playlist or
@@ -465,6 +471,7 @@ pub async fn session_file(
 /// with the session, the account and the app's sign-in.
 pub async fn keyed_file(
     State(state): State<AppState>,
+    SourceIp(from): SourceIp,
     Path((key, file)): Path<(String, String)>,
     slot: Option<axum::Extension<std::sync::Arc<crate::traffic::Slot>>>,
 ) -> ApiResult<Response> {
@@ -477,10 +484,16 @@ pub async fn keyed_file(
     if let Some(axum::Extension(slot)) = slot {
         slot.name(&user.username, || device.unwrap_or_default());
     }
-    session_media(&state, &user, &session, &file).await
+    session_media(&state, &user, from, &session, &file).await
 }
 
-async fn session_media(state: &AppState, user: &AuthUser, session: &str, file: &str) -> ApiResult<Response> {
+async fn session_media(
+    state: &AppState,
+    user: &AuthUser,
+    from: Option<IpAddr>,
+    session: &str,
+    file: &str,
+) -> ApiResult<Response> {
     if file == "index.m3u8" {
         let settings = state.live.settings();
         let hwaccel = state.settings.get().hwaccel;
@@ -498,7 +511,9 @@ async fn session_media(state: &AppState, user: &AuthUser, session: &str, file: &
     if let Some(len) = upstream.content_length() {
         response = response.header(header::CONTENT_LENGTH, len);
     }
-    response.body(Body::from_stream(upstream.bytes_stream())).map_err(|e| AppError::Internal(e.into()))
+    let response =
+        response.body(Body::from_stream(upstream.bytes_stream())).map_err(|e| AppError::Internal(e.into()))?;
+    Ok(state.upload.send(user.id, from, Sends::Playing, response))
 }
 
 /// What the channel a session watches is made into (`null` when not known

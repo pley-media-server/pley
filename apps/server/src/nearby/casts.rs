@@ -9,8 +9,6 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use axum::Json;
-use axum::extract::State;
 use axum::http::HeaderMap;
 use parking_lot::Mutex;
 use pley_transcoder_api::{MediaStream, StreamKind};
@@ -19,7 +17,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::player::{Ended, Event, Failure, Media, Player, State as Playing, Subtitle};
 use super::{Found, Protocol};
-use crate::auth::{AuthUser, CurrentToken};
+use crate::auth::AuthUser;
 use crate::catalog::ItemRow;
 use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
@@ -458,7 +456,7 @@ impl Attempt<'_> {
                     abandoned.cancel();
                     let state = state.clone();
                     tokio::spawn(async move {
-                        if let Ok(Ok(Json(info))) = starting.await {
+                        if let Ok(Ok(info)) = starting.await {
                             end_session(&state, &info.session_id);
                         }
                     });
@@ -466,7 +464,7 @@ impl Attempt<'_> {
                 }
             }
         };
-        let Json(info) = started.map_err(Tried::Error)?;
+        let info = started.map_err(Tried::Error)?;
         let end = |tried: Tried| {
             end_session(state, &info.session_id);
             tried
@@ -699,16 +697,8 @@ async fn start_session(
     mut request: PlaybackRequest,
     key: String,
     abandoned: CancellationToken,
-) -> ApiResult<Json<crate::playback::PlaybackInfo>> {
-    let start = |request| {
-        crate::api::playback::start(
-            State(state.clone()),
-            user.clone(),
-            HeaderMap::new(),
-            CurrentToken(None),
-            Json(request),
-        )
-    };
+) -> ApiResult<crate::playback::PlaybackInfo> {
+    let start = |request| crate::api::playback::begin(state.clone(), user.clone(), HeaderMap::new(), None, request);
     let started = match start(request.clone()).await {
         // Past the server's limit on streams, what plays there leaves the
         // device to this cast when that makes room for it.
@@ -1216,6 +1206,7 @@ mod tests {
         use std::sync::Arc;
         use std::sync::atomic::AtomicU16;
 
+        use axum::Json;
         use axum::routing::{get, post};
         // A transcoder that answers every job with the status it is given.
         let failing = Arc::new(AtomicU16::new(500));
@@ -1313,7 +1304,7 @@ mod tests {
             failing.store(status, Ordering::SeqCst);
             let started =
                 start_session(state.clone(), user.clone(), request.clone(), tv.key(), CancellationToken::new()).await;
-            let Json(info) = started.unwrap_or_else(|err| panic!("{status}: {err:?}"));
+            let info = started.unwrap_or_else(|err| panic!("{status}: {err:?}"));
             assert_eq!(info.method, Method::Direct, "{status}");
         }
     }

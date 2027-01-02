@@ -113,6 +113,16 @@ pub struct Settings {
     /// Streams the transcoder makes at once, of every kind (video
     /// transcodes, remuxes, sound transcodes, music).
     pub max_transcodes: u32,
+    /// Share the upload between the people who watch away from home, each
+    /// stream's quality going down as more do ([`crate::upload`]). Needs
+    /// `max_upload_kbps`.
+    pub upload_management: bool,
+    /// The most everything sent away from home takes together, in kbps;
+    /// 0: not set.
+    pub max_upload_kbps: u32,
+    /// The most one stream away from home takes, in kbps, managed or not;
+    /// 0: no limit.
+    pub max_remote_stream_kbps: u32,
     pub transcode_preset: String,
     pub throttle_transcodes: bool,
     /// Keep transcodes' segments in memory where the transcoder can (a
@@ -275,6 +285,9 @@ impl Default for Settings {
             transcode_video: true,
             max_video_transcodes: 4,
             max_transcodes: 4,
+            upload_management: false,
+            max_upload_kbps: 0,
+            max_remote_stream_kbps: 0,
             // Chosen by the transcoder from its load and lead (crate::transcoder).
             transcode_preset: "auto".into(),
             throttle_transcodes: true,
@@ -743,6 +756,9 @@ pub struct SettingsPatch {
     pub transcode_video: Option<bool>,
     pub max_video_transcodes: Option<u32>,
     pub max_transcodes: Option<u32>,
+    pub upload_management: Option<bool>,
+    pub max_upload_kbps: Option<u32>,
+    pub max_remote_stream_kbps: Option<u32>,
     pub transcode_preset: Option<String>,
     pub throttle_transcodes: Option<bool>,
     pub transcode_in_memory: Option<bool>,
@@ -942,6 +958,27 @@ impl SettingsStore {
         next.max_video_transcodes = next.max_video_transcodes.min(next.max_transcodes);
         if let Some(v) = patch.transcode_video {
             next.transcode_video = v;
+        }
+        for (patch, kept, what) in [
+            (patch.max_upload_kbps, &mut next.max_upload_kbps, "upload"),
+            (patch.max_remote_stream_kbps, &mut next.max_remote_stream_kbps, "stream away from home"),
+        ] {
+            let (least, most) = (crate::upload::LEAST_LIMIT, crate::upload::share::NO_LIMIT);
+            match patch {
+                Some(v) if v != 0 && !(least..=most).contains(&v) => {
+                    return Err(AppError::bad_request(format!(
+                        "the most for the {what} must be between {least} and {most} kbps, or 0"
+                    )));
+                }
+                Some(v) => *kept = v,
+                None => {}
+            }
+        }
+        if let Some(v) = patch.upload_management {
+            next.upload_management = v;
+        }
+        if next.upload_management && next.max_upload_kbps == 0 {
+            return Err(AppError::bad_request("bandwidth management needs the most the server may upload"));
         }
         if let Some(v) = patch.transcode_preset {
             if !matches!(v.as_str(), "auto" | "ultrafast" | "superfast" | "veryfast" | "faster" | "fast" | "medium") {
@@ -1219,6 +1256,9 @@ mod tests {
         assert!(bad(serde_json::json!({"max_transcodes": 65})).await);
         assert!(bad(serde_json::json!({"max_video_transcodes": 0})).await);
         assert!(bad(serde_json::json!({"max_video_transcodes": 65})).await);
+        assert!(bad(serde_json::json!({"max_upload_kbps": 1_999})).await);
+        assert!(bad(serde_json::json!({"max_remote_stream_kbps": 10_000_001})).await);
+        assert!(bad(serde_json::json!({"upload_management": true})).await, "with no upload to share");
         assert!(bad(serde_json::json!({"transcode_preset": "placebo"})).await);
         assert!(bad(serde_json::json!({"library_work_from": 24})).await);
         assert!(bad(serde_json::json!({"library_work_max_cpu": 5})).await);
@@ -1273,6 +1313,11 @@ mod tests {
         );
         let s = store.update(&db, patch(serde_json::json!({"max_transcodes": 64}))).await.unwrap();
         assert_eq!(s.scan_interval_minutes, 7 * 24 * 60, "at most a week");
+        let managed = serde_json::json!({"upload_management": true, "max_upload_kbps": 20_000});
+        let s = store.update(&db, patch(managed)).await.unwrap();
+        assert_eq!((s.upload_management, s.max_upload_kbps, s.max_remote_stream_kbps), (true, 20_000, 0));
+        let without = serde_json::json!({"max_upload_kbps": 0});
+        assert!(store.update(&db, patch(without)).await.is_err(), "still managed");
         assert_eq!(Settings::default().transcode_preset, "auto", "the transcoder chooses by default");
         assert!(!s.seek_previews);
         // Library work after the hours people rarely watch, unless set.

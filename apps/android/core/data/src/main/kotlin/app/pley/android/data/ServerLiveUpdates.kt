@@ -308,7 +308,7 @@ internal class ServerLiveUpdates(
             is ServerEvent.RequestsChanged, is ServerEvent.RequestAvailable, is ServerEvent.RequestDecided,
             is ServerEvent.RequestCreated, is ServerEvent.RequestFailed, ServerEvent.RequestsSettingsChanged,
             ServerEvent.SessionsChanged, is ServerEvent.SessionStopped, is ServerEvent.PlayerCommand, is ServerEvent.Cast,
-            ServerEvent.LiveTunersChanged, is ServerEvent.LiveTakenOver, is ServerEvent.Unknown -> Unit
+            is ServerEvent.StreamLimitChanged, ServerEvent.LiveTunersChanged, is ServerEvent.LiveTakenOver, is ServerEvent.Unknown -> Unit
         }
     }
 

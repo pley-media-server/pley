@@ -6,16 +6,16 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
+use axum::Extension;
 use axum::extract::{Path, Request, State};
 use axum::http::{HeaderMap, header};
 use axum::response::{IntoResponse, Response};
-use axum::{Extension, Json};
 use parking_lot::Mutex;
 use pley_transcoder_api::{JobStatus, VideoMode};
 
 use super::meta::{self, Detail, Sections};
 use super::{ClientInfo, Node, Params, PlexAdmin, PlexError, PlexResult, PlexUser};
-use crate::auth::{AuthUser, CurrentToken, SourceIp, compatibility};
+use crate::auth::{AuthUser, SourceIp, compatibility};
 use crate::catalog::{self, FileRow, ItemRow};
 use crate::events::ServerEvent;
 use crate::library::list_libraries;
@@ -23,6 +23,7 @@ use crate::library::sidecar::EXTERNAL_INDEX_BASE;
 use crate::oauth::clients::clean_name;
 use crate::playback::{Api, Caps, Controls, Method, PlaybackMode, PlaybackRequest, Session};
 use crate::state::AppState;
+use crate::upload::Sends;
 
 /// Plex client details of a server's sessions (by pley session id) and the
 /// small integer `sessionKey`s Plex tools expect. Each server has its own:
@@ -126,6 +127,7 @@ pub async fn chapter_image(
 pub async fn part_file(
     State(state): State<AppState>,
     PlexUser(user): PlexUser,
+    SourceIp(address): SourceIp,
     Path((id, _version, _name)): Path<(i64, String, String)>,
     params: Params,
     request: Request,
@@ -140,11 +142,13 @@ pub async fn part_file(
         crate::api::playback::serve_library_file(&file.path, request.method(), request.headers()).await
     };
     let mut response = served.map_err(PlexError::from)?;
-    if params.flag("download") {
+    let download = params.flag("download");
+    if download {
         let value = crate::strm::attachment(&crate::strm::download_name(&file));
         response.headers_mut().insert(header::CONTENT_DISPOSITION, value);
     }
-    Ok(response)
+    let what = if download { Sends::Download } else { Sends::Playing };
+    Ok(state.upload.send(user.id, address, what, response))
 }
 
 /// Largest sidecar subtitle file served as it is (a film's subtitles are
@@ -649,6 +653,7 @@ fn path_item(params: &Params) -> PlexResult<i64> {
 pub async fn universal_start(
     State(state): State<AppState>,
     PlexUser(user): PlexUser,
+    SourceIp(address): SourceIp,
     params: Params,
     client: ClientInfo,
 ) -> PlexResult<Response> {
@@ -692,11 +697,13 @@ pub async fn universal_start(
         stream_only: true,
         device_id: None,
         api: Api::Plex,
+        follows_limit: false,
+        address,
+        lowered: None,
     };
-    let Json(info) =
-        crate::api::playback::start(State(state.clone()), user, HeaderMap::new(), CurrentToken(None), Json(request))
-            .await
-            .map_err(PlexError::from)?;
+    let info = crate::api::playback::begin(state.clone(), user, HeaderMap::new(), None, request)
+        .await
+        .map_err(PlexError::from)?;
     remember(&state, &info.session_id, &client);
 
     let audio_only = row.kind == "track";

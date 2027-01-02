@@ -84,6 +84,7 @@ pub mod traffic;
 pub mod transcoder;
 pub mod trickplay;
 pub mod two_step;
+pub mod upload;
 pub mod util;
 pub mod versions;
 pub mod web;

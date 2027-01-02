@@ -456,6 +456,21 @@ pub struct PlaybackRequest {
     /// the player.
     #[serde(skip)]
     pub api: Api,
+    /// The player asks for the same play again when it hears that its
+    /// stream's share of the server's upload changed
+    /// (`stream_limit_changed`): one that moves to another stream without a
+    /// gap ([`crate::upload`]).
+    #[serde(default)]
+    pub follows_limit: bool,
+    /// Where the player is, which tells a play at home from one away. Set by
+    /// the server, never read from the player; none for its own plays.
+    #[serde(skip)]
+    pub address: Option<std::net::IpAddr>,
+    /// The quality the play was lowered to, by its id, to fit in the
+    /// server's upload ([`crate::upload::lower`]). Set by the server, never
+    /// read from the player.
+    #[serde(skip)]
+    pub lowered: Option<&'static str>,
 }
 
 /// Which API started a session: Pley's own, or one of those for other
@@ -674,6 +689,10 @@ pub struct PlaybackInfo {
 /// server that transcodes no video ([`PlaybackRequest::copy_video_only`]).
 pub const NOT_CONVERTED: &str = "Video transcoding is off on this server.";
 
+/// The reason a play has when it was lowered to fit in the server's upload
+/// ([`PlaybackRequest::lowered`]).
+pub const LOWERED: &str = "Lowered to fit the server's upload.";
+
 /// What FFmpeg's MPEG-TS muxer adds to every timestamp of the transcoder's
 /// HLS segments, which otherwise keep the file's times from whatever point
 /// a process starts at (`-output_ts_offset`).
@@ -809,7 +828,7 @@ pub fn closest_quality_within(
 /// The lines qualities are named by for a `width`×`height` video: 2160,
 /// 1080, 720 or 480, by its width too (a 1920×800 film is 1080p); 1080 when
 /// neither is known.
-fn quality_lines(width: Option<i64>, height: Option<i64>) -> u32 {
+pub(crate) fn quality_lines(width: Option<i64>, height: Option<i64>) -> u32 {
     let (w, h) = (width.unwrap_or(0), height.unwrap_or(0));
     if w >= 3800 || h >= 2100 {
         2160
@@ -860,6 +879,9 @@ pub struct Decision {
     pub variants: Vec<VariantRequest>,
     /// How the HLS segments are packaged ([`Caps::segment_format`]).
     pub segment_format: SegmentFormat,
+    /// It was lowered to fit in the server's upload
+    /// ([`PlaybackRequest::lowered`]).
+    pub lowered: bool,
 }
 
 /// The lines of adaptive bitrate's renditions below a transcode's own size,
@@ -1593,6 +1615,7 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
             quality: None,
             variants: Vec::new(),
             segment_format,
+            lowered: false,
         };
     };
 
@@ -1712,7 +1735,7 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
         h.unwrap_or(0) <= i64::from(max) && w.unwrap_or(0) <= box_width(i64::from(max))
     });
     if !bitrate_ok || !size_ok {
-        reasons.push("Lower quality picked.".into());
+        reasons.push(if req.lowered.is_some() { LOWERED } else { "Lower quality picked." }.into());
     }
 
     let audio_index = audio.map(|a| a.index);
@@ -1744,6 +1767,7 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
             quality: None,
             variants: Vec::new(),
             segment_format,
+            lowered: false,
         };
     }
 
@@ -1830,7 +1854,10 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
         // As the choice of the track counted on (streams::fit). Not for a
         // download, which keeps each track as long as it is.
         let silence_follows = !req.download && silence_follows(video, a);
-        let copy = !req.convert_audio && !silence_follows && crate::streams::AudioOut::stream_copies(caps, a);
+        // Sound as big as a picture leaves it nothing of a small share.
+        let too_big = req.lowered.is_some() && (video.is_none() || crate::upload::copied_sound_kbps(a) > 640);
+        let copy =
+            !req.convert_audio && !silence_follows && !too_big && crate::streams::AudioOut::stream_copies(caps, a);
         let (codec, channels) = converted_audio(caps, a, req.convert_audio);
         AudioRequest {
             stream_index: Some(a.index),
@@ -1870,9 +1897,10 @@ pub fn decide(file: &FileRow, info: Option<&MediaInfo>, streams: &[MediaStream],
         subtitle,
         audio_index,
         reasons,
-        quality,
+        quality: if req.lowered.is_some() && !remux { req.lowered } else { quality },
         variants,
         segment_format,
+        lowered: req.lowered.is_some(),
     }
 }
 
@@ -2086,6 +2114,8 @@ pub struct Session {
     /// The video bitrate its player asked for since it started (kbps),
     /// which a recreated job goes on at too.
     pub bitrate: Mutex<Option<u32>>,
+    /// Its share of the server's upload, when it is played away from home.
+    pub upload: Option<crate::upload::Stream>,
     /// The commands its player obeys from a remote
     /// ([`PlaybackRequest::controls`]); none for players that never said.
     pub controls: Controls,
@@ -2156,6 +2186,7 @@ impl Session {
             media_key: None,
             recreate: tokio::sync::Mutex::new(()),
             bitrate: Mutex::new(None),
+            upload: None,
             controls: Controls::new(),
             device: None,
             device_id,
@@ -2686,6 +2717,14 @@ impl Sessions {
 
     pub fn get(&self, id: &str) -> Option<Arc<Session>> {
         self.map.lock().get(id).cloned()
+    }
+
+    /// The newest direct play of file `file_id` by `user_id`:
+    /// whose a request for that file is, which names none.
+    pub fn direct_of(&self, user_id: i64, file_id: i64) -> Option<Arc<Session>> {
+        let map = self.map.lock();
+        let plays = |s: &&Arc<Session>| s.user_id == user_id && s.file_id == file_id && s.transcode.is_none();
+        map.values().filter(plays).max_by_key(|s| s.started_at).cloned()
     }
 
     pub fn remove(&self, id: &str) -> Option<Arc<Session>> {
@@ -3252,6 +3291,9 @@ mod tests {
             convert_audio: false,
             stream_only: false,
             api: Api::Pley,
+            follows_limit: false,
+            address: None,
+            lowered: None,
             device_id: None,
         }
     }

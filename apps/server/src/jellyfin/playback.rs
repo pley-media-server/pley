@@ -26,12 +26,13 @@ use super::ids::Kind;
 use super::items::{libraries, visible_item};
 use super::profile::{caps_of, stream_caps, stream_settings};
 use super::{Body, Client, Jellyfin, JfError, JfResult, JfUser, Q, QueryResult};
-use crate::auth::{AuthUser, CurrentToken, SourceIp};
+use crate::auth::{AuthUser, SourceIp};
 use crate::catalog::{self, FileRow, ItemRow};
 use crate::events::ServerEvent;
 use crate::oauth::clients::clean_name;
 use crate::playback::{Api, Controls, Method, PlaybackMode, PlaybackRequest, Session};
 use crate::state::AppState;
+use crate::upload::Sends;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -114,6 +115,7 @@ async fn playback_info(
     State(state): State<AppState>,
     Extension(jellyfin): Extension<Arc<Jellyfin>>,
     JfUser { user, client }: JfUser,
+    SourceIp(from): SourceIp,
     Path(id): Path<String>,
     q: Q,
     body: Body,
@@ -189,7 +191,7 @@ async fn playback_info(
             None => tracks.of(&row, &streams),
         };
         let info = file.media_info();
-        let req = PlaybackRequest {
+        let mut req = PlaybackRequest {
             item_id: row.id,
             file_id: Some(file.id),
             audio_index: audio.or(start.audio),
@@ -216,8 +218,25 @@ async fn playback_info(
             stream_only: false,
             device_id: None,
             api: Api::Jellyfin,
+            follows_limit: false,
+            address: from,
+            lowered: None,
         };
-        let decision = crate::playback::decide(file, info.as_ref(), &streams, &req);
+        let mut decision = crate::playback::decide(file, info.as_ref(), &streams, &req);
+        // Away from home, what the server's upload has no room for isn't
+        // offered for direct play. One that fits in no way is refused as it starts.
+        let wants = crate::upload::takes(&decision, file, &streams);
+        if let Some(room) = state.upload.room(user.id, from, req.client_id.as_deref())
+            && room.kbps < wants
+        {
+            let mut lowered = req.clone();
+            if crate::upload::lower(&mut lowered, &decision, file, &streams, room.kbps).is_ok() {
+                decision = crate::playback::decide(file, info.as_ref(), &streams, &lowered);
+                req = lowered;
+            } else {
+                decision.method = Method::Transcode;
+            }
+        }
         let is_picture = |index: &i64| dto::is_picture_subtitle(&streams, *index);
         // Picture subtitles the client asks for go onto the video, which
         // then streams.
@@ -343,7 +362,13 @@ fn asking(request: &Request) -> (&HeaderMap, Option<&str>, Option<std::net::IpAd
 }
 
 /// The media file, with ranges, sent from the file that was checked.
-async fn serve_file(state: &AppState, file: &FileRow, request: Request, attachment: bool) -> JfResult<Response> {
+async fn serve_file(
+    state: &AppState,
+    user: &AuthUser,
+    file: &FileRow,
+    request: Request,
+    attachment: bool,
+) -> JfResult<Response> {
     // A `.strm` file's media, through Pley, named as what it is.
     let file = &crate::strm::ready(state, file.clone()).await?;
     let mut response = if file.is_strm() {
@@ -355,7 +380,8 @@ async fn serve_file(state: &AppState, file: &FileRow, request: Request, attachme
         let value = crate::strm::attachment(&crate::strm::download_name(file));
         response.headers_mut().insert(header::CONTENT_DISPOSITION, value);
     }
-    Ok(response)
+    let what = if attachment { Sends::Download } else { Sends::Playing };
+    Ok(state.upload.send(user.id, asking(&request).2, what, response))
 }
 
 /// `/Videos/{id}/stream[.{container}]`: the file as it is. A request for a
@@ -371,8 +397,8 @@ async fn video_file(
     if file != "stream" && !file.starts_with("stream.") {
         return Err(JfError::NotFound);
     }
-    let (_, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
-    serve_file(&state, &file, request, false).await
+    let (user, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
+    serve_file(&state, &user, &file, request, false).await
 }
 
 /// `/Audio/{id}/stream[.{container}]` and `/Audio/{id}/universal`: the file
@@ -387,8 +413,8 @@ async fn audio_file(
     if file != "stream" && !file.starts_with("stream.") && file != "universal" {
         return Err(JfError::NotFound);
     }
-    let (_, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
-    serve_file(&state, &file, request, false).await
+    let (user, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
+    serve_file(&state, &user, &file, request, false).await
 }
 
 /// `/Items/{id}/Download`: the file, to keep.
@@ -399,8 +425,8 @@ async fn download(
     q: Q,
     request: Request,
 ) -> JfResult<Response> {
-    let (_, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
-    serve_file(&state, &file, request, true).await
+    let (user, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
+    serve_file(&state, &user, &file, request, true).await
 }
 
 // ------------------------------------------------------------------ HLS
@@ -497,15 +523,11 @@ async fn master(
                 stream_only: true,
                 device_id: None,
                 api: Api::Jellyfin,
+                follows_limit: false,
+                address: crate::auth::source_ip_of(request.extensions(), request.headers()),
+                lowered: None,
             };
-            let Json(info) = crate::api::playback::start(
-                State(state.clone()),
-                user.clone(),
-                HeaderMap::new(),
-                CurrentToken(None),
-                Json(req),
-            )
-            .await?;
+            let info = crate::api::playback::begin(state.clone(), user.clone(), HeaderMap::new(), None, req).await?;
             let mut known = streams.0.lock();
             if known.len() >= FORGET_STREAMS_AT {
                 known.retain(|_, session| state.sessions.get(session).is_some());

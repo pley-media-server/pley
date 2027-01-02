@@ -615,8 +615,16 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
   });
 
   const onEvent = useEffectEvent((ev: ServerEvent) => {
-    if (ev.type !== "session_stopped") return;
+    if (ev.type !== "session_stopped" && ev.type !== "stream_limit_changed") return;
     const ours = sessionRef.current?.session_id ?? info?.session_id;
+    if (ev.type === "stream_limit_changed") {
+      // Its share of the server's upload changed: the same play again, in what fits now.
+      if (ev.session_id !== ours || stoppedRef.current || error) return;
+      startMsRef.current = currentMs();
+      prepareNext.current = true;
+      setLoadToken((n) => n + 1);
+      return;
+    }
     if (ev.session_id === ours) stopPlayback({ message: ev.message, byAdmin: ev.by_admin });
   });
   useEffect(() => onServerEvent(onEvent), []);
@@ -802,6 +810,7 @@ export function VideoPlayer({ item, startMs, fileId, audio: initialAudio, sub: i
           caps: videoCaps(),
           controls: videoControls(hasNext, audioStreams.length),
           ...deviceFields(),
+          follows_limit: true,
           ...(alongside ? { keep_previous: true } : {}),
         });
       let pinfo: PlaybackInfo;

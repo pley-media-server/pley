@@ -181,6 +181,15 @@ pub enum ServerEvent {
         message: Option<String>,
         by_admin: bool,
     },
+    /// The share of the server's upload a playback session away from home
+    /// gets changed (`crate::upload`), to its user's streams: its player,
+    /// which said it follows that (`follows_limit`), asks for the same play
+    /// again at its position and moves to what it is given.
+    StreamLimitChanged {
+        #[serde(skip)]
+        user_id: i64,
+        session_id: String,
+    },
     /// The user's remote (another of their devices) sent the player of
     /// `session_id` a command it said it obeys: to that user's streams,
     /// whose player of that session acts on it and reports at once.
@@ -374,6 +383,7 @@ impl ServerEvent {
             | ServerEvent::WatchlistChanged { .. }
             | ServerEvent::UserStateChanged { .. }
             | ServerEvent::SessionStopped { .. }
+            | ServerEvent::StreamLimitChanged { .. }
             | ServerEvent::PlayerCommand { .. }
             | ServerEvent::Cast { .. }
             | ServerEvent::LiveChannelsChanged
@@ -399,6 +409,7 @@ impl ServerEvent {
             | ServerEvent::SessionsChanged { user_id }
             | ServerEvent::UserStateChanged { user_id, .. }
             | ServerEvent::SessionStopped { user_id, .. }
+            | ServerEvent::StreamLimitChanged { user_id, .. }
             | ServerEvent::PlayerCommand { user_id, .. }
             | ServerEvent::Cast { user_id, .. }
             | ServerEvent::LiveTakenOver { user_id, .. }

@@ -47,6 +47,8 @@ export interface User {
   two_step: boolean;
   /** Requests: may not ask, asks an administrator, or approved as made ("auto" for administrators). Absent from servers before requests. */
   request_access?: RequestAccess;
+  /** The most its streams away from home take together, in kbps (only in administrators' lists, and only when it has one). */
+  remote_limit_kbps?: number;
 }
 
 /** May not ask for titles; asks an administrator; approved as made. */
@@ -673,6 +675,8 @@ export interface PlaybackRequest {
   device_name?: string;
   /** What kind of device it is; left out: the server tells from the app (a browser here). */
   device_kind?: DeviceKind;
+  /** It starts again without a gap when the server says its share of the upload changed (`stream_limit_changed`). */
+  follows_limit?: boolean;
   caps: ClientCaps;
 }
 
@@ -968,6 +972,8 @@ export type ServerEvent =
   | { type: "user_state_changed"; item_ids: Id[]; children: boolean }
   /** A playback session was ended on the server (`DELETE /api/sessions/{id}`): the device playing it stops. */
   | { type: "session_stopped"; session_id: string; message: string | null; by_admin: boolean }
+  /** What a session away from home may take of the server's upload changed: its player asks for the same play again. */
+  | { type: "stream_limit_changed"; session_id: string }
   /** The Plex import moved on or ended (administrators): `GET /api/import/plex` says where. */
   | { type: "import_changed" }
   /**
@@ -1128,6 +1134,12 @@ export interface Settings {
   max_video_transcodes: number;
   /** Streams the transcoder makes at once, of every kind. */
   max_transcodes: number;
+  /** Streams away from home share `max_upload_kbps`, which it needs. Absent from servers before it, as are the two after it. */
+  upload_management?: boolean;
+  /** What everything sent away from home takes together, at most; 0: not set. */
+  max_upload_kbps?: number;
+  /** What one stream away from home takes, at most; 0: no limit. */
+  max_remote_stream_kbps?: number;
   transcode_preset: TranscodePreset;
   throttle_transcodes: boolean;
   /** Keep transcodes' segments in RAM where the transcoder can, else on disk. Throttled transcodes only. */
@@ -1437,6 +1449,21 @@ export interface SystemInfo {
     tracks: number;
     files: number;
     users: number;
+  };
+}
+
+/** How the server's upload is used (`GET /api/upload`, administrators). */
+export interface UploadInfo {
+  /** Streams playing away from home. */
+  streams: number;
+  /** What is sent away from home now. */
+  used_kbps: number;
+  test: {
+    running: boolean;
+    /** The last test that worked; `at` in Unix milliseconds. */
+    last: { kbps: number; at: number } | null;
+    /** Why the last one didn't, when it didn't. */
+    error: string | null;
   };
 }
 

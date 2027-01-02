@@ -65,7 +65,18 @@ and **Link expires**. Your friend then
 
 **All libraries** includes the ones you add later.
 
-You can't stop one person from downloading, or limit their quality.
+You can't stop one person from downloading.
+
+## Limit someone away from home
+
+1. Open **Settings → Users** and click the person.
+2. On the **Access** tab, fill in **Max away from home**, in Mbps. It counts
+   everything they watch and download together. Empty means no limit.
+3. Choose **Save**.
+
+Pley lowers the quality to fit. [Share your
+upload](remote-access.md#share-your-upload) says how, and how to set a limit for
+everyone.
 
 ## Set or remove a PIN
 

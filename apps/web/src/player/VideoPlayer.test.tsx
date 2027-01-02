@@ -286,6 +286,25 @@ describe("VideoPlayer stopped on the server", () => {
 
   const starts = (requests: FakeRequest[]) => requests.filter((r) => r.method === "POST" && r.path === "/api/playback");
 
+  it("starts again where it is when its share of the upload changes", async () => {
+    let posts = 0;
+    const requests = mockApi({
+      "POST /api/playback": () => session(posts++ === 0 ? "s1" : "s2"),
+      "DELETE /api/playback/s1": () => undefined,
+    });
+    renderWithProviders(<PlayerWithEvents />);
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+    expect(starts(requests)[0]?.body).toMatchObject({ follows_limit: true });
+
+    act(() => FakeEventSource.last?.send({ type: "stream_limit_changed", session_id: "other" }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(starts(requests)).toHaveLength(1);
+
+    act(() => FakeEventSource.last?.send({ type: "stream_limit_changed", session_id: "s1" }));
+    await waitFor(() => expect(hlsInstances.at(-1)?.calls[0]).toBe("loadSource /api/playback/s2/index.m3u8"));
+    expect(requests.some((r) => `${r.method} ${r.path}` === "DELETE /api/playback/s1")).toBe(true);
+  });
+
   it("stops, and says who stopped it and why", async () => {
     const requests = serve([session("s1")], { "DELETE /api/playback/s1": () => undefined });
     const { unmount } = renderWithProviders(<PlayerWithEvents />);

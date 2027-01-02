@@ -213,7 +213,7 @@ Go by the status and the `code`: `message` is for people, and its words change.
 | `internal` | `500` | |
 | `no_ffmpeg` | `500` | what was asked for needs FFmpeg, which is missing; files that play as they are still do |
 | `not_implemented` | `501` | |
-| `unavailable` | `503` | |
+| `unavailable` | `503` | also a play away from home with no room left in the server's upload ([Away from home](QUALITY.md#away-from-home)) |
 
 Some routes have codes of their own, and errors with more fields (`setup`,
 `retry_at`), which their sections give: [Auth](#auth),
@@ -265,6 +265,7 @@ interface User {
   birth_month?: string;             // in /api/users only, when the limit follows a birthday: "2015-03"
   show_labels?: string[];           // in /api/users only: labels whose titles it sees above its age limit
   hide_labels?: string[];           // in /api/users only: labels whose titles it never sees (see Access rules)
+  remote_limit_kbps?: number;       // in /api/users only, when it has one: the most its streams away from home take together
   disabled: boolean;
   created_at: Timestamp;
   // Default tracks for titles without a remembered choice (see Your account):
@@ -569,7 +570,7 @@ interface PlaybackInfo {
   reason: string | null;            // the same in one line
   auto_quality: string | null;      // the original converted: the closest quality players offer ("30m" =
                                     // 30 Mbps 4K, "20m", "15m" = 15 Mbps 4K, "12m", "8m", "4m", "2m");
-                                    // null when a quality was asked for
+                                    // null when a quality was asked for, unless it was lowered to fit the upload
   video_range: string | null;       // what the screen gets of HDR video, for the player's details (null for
                                     // SDR): "Dolby Vision P8.1", "Dolby Vision P7 FEL", "HDR10+", "HLG",
                                     // "HDR10 (Dolby Vision base layer, as this screen doesn't show Dolby
@@ -2774,6 +2775,8 @@ one of an audiobook library is refused (`400`).
                                   // the User-Agent ("Firefox on macOS")
   device_kind?: DeviceKind;       // what kind of device it plays on, for remotes that pick TVs out (Remote
                                   // control). Left out, or a value the server doesn't know: told from the app
+  follows_limit?: boolean;        // it asks for the same play again, without a gap, when it hears
+                                  // `stream_limit_changed` (QUALITY.md, "Away from home"). Left out: it isn't told
   fallback_reason?: "unplayable" | "audio_unplayable" | "not_smooth" | "seek_refused"; // asked for again after
                                   // the player's last session failed, or refused a seek: why, for the server's log
                                   // alone. Unknown values are left out
@@ -2862,6 +2865,10 @@ Rules:
   transcoder can only make by transcoding (a picture turned on its side, a
   file whose keyframes it doesn't know yet) is a video transcode: past
   their limit it doesn't start, and answers the same.
+- Away from home, a play keeps to the limits set for the server's upload, the
+  account and one stream: it may be converted at a lower quality than asked
+  for, which `auto_quality` names and `reasons` explains. Nothing that fits answers `503
+  unavailable` ([Away from home](QUALITY.md#away-from-home)).
 - If the transcoder loses a job (restart, expiry), the server recreates it
   with the same segment layout. When it can't, segments answer `404
   not_found` ("playback session expired"): start a new session at the
@@ -5078,6 +5085,9 @@ type ServerEvent =
   | { type: "watchlist_changed" }                    // the user's My List changed (their streams only)
   | { type: "user_state_changed"; item_ids: Id[]; children: boolean } // their watch state (their streams only)
   | { type: "session_stopped"; session_id: string; message: string | null; by_admin: boolean } // theirs only
+  | { type: "stream_limit_changed"; session_id: string } // what this session of theirs may take of the server's
+                                                     // upload changed: its player asks for the same play again
+                                                     // (to players with follows_limit)
   | { type: "player_command"; session_id: string; command: Control; position_ms: number | null;
       offset_ms: number | null; stream_index: number | null; quality: string | null; volume?: number }
                                                      // the user's remote sent this command to their player of
@@ -5640,8 +5650,8 @@ had. Recordings already made stay, listed and played as before.
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/users` | `admin` | `User[]` |
-| POST | `/api/users` | `admin` | `{ username, password?, display_name?, is_admin?, managed?, home? (true), all_libraries? (true), library_ids?, max_age?, max_age_system?, birth_month?, show_labels?, hide_labels?, pin?, request_access? }` → `201` `User`; managed profiles need no password and can't be administrators (`400`) |
-| PATCH | `/api/users/{id}` | `admin` | `{ password?, display_name?, is_admin?, home?, disabled?, all_libraries?, library_ids?, max_age?, max_age_system?, birth_month?, show_labels?, hide_labels?, pin?, request_access? }` (`null` clears nullable fields; `max_age` and a `birth_month` together are `400`, and a `max_age` stops a limit following a birthday; a list of labels given replaces that list, one left out stays) → `User` |
+| POST | `/api/users` | `admin` | `{ username, password?, display_name?, is_admin?, managed?, home? (true), all_libraries? (true), library_ids?, max_age?, max_age_system?, birth_month?, show_labels?, hide_labels?, pin?, request_access?, remote_limit_kbps? }` → `201` `User`; managed profiles need no password and can't be administrators (`400`) |
+| PATCH | `/api/users/{id}` | `admin` | `{ password?, display_name?, is_admin?, home?, disabled?, all_libraries?, library_ids?, max_age?, max_age_system?, birth_month?, show_labels?, hide_labels?, pin?, request_access?, remote_limit_kbps? }` (`null` clears nullable fields; `max_age` and a `birth_month` together are `400`, and a `max_age` stops a limit following a birthday; a list of labels given replaces that list, one left out stays) → `User` |
 | DELETE | `/api/users/{id}` | `admin` | `204` (not yourself); their apps end with them, and each of their [requests](#requests) someone follows goes to its earliest follower (the others go with them) |
 | GET | `/api/users/{id}/devices` | `admin` | `Device[]` |
 | DELETE | `/api/users/{id}/devices` | `admin` | `204`: signs the user out everywhere, apps and compatibility tokens included |
@@ -5713,6 +5723,8 @@ on another administrator's account, but for the `GET`s
 | GET | `/api/network` | `admin` | `Network`: where Pley listens, and could |
 | PUT | `/api/network` | `admin` | `{ web, plex, plex_on_web?, jellyfin, jellyfin_on_web?, discovery, bonjour?, bonjour_adapters?, bonjour_host_name? }` → `Network` |
 | GET | `/api/network/airplay` | `admin` | `{ device_id, name, paired_by: string \| null, paired_at }[]`: the AirPlay devices the server paired with, by name; `paired_by` is the name of who typed the PIN, while their account exists |
+| GET | `/api/upload` | `admin` | `{ streams, used_kbps, test: { running, last: { kbps, at } \| null, error: string \| null } }`: what is sent away from home now, and the last speed test (`at` in Unix ms) |
+| POST | `/api/upload/test` | `admin` | `202`: measures the server's upload against Cloudflare for ten seconds (`409` while it does); `GET /api/upload` says how it went |
 | DELETE | `/api/network/airplay/{device_id}` | `admin` | `204`: forgets a pairing (`404` for none); the device wants a PIN again at the next cast |
 
 - **`transcode-dir`** is saved in the config file for the next start
@@ -5897,6 +5909,11 @@ interface Settings {
                                     // comes down to it; a server from before it has what max_transcodes was)
   max_transcodes: number;           // streams the transcoder makes at once, of every kind (1 to 64,
                                     // default 4)
+  upload_management: boolean;       // streams away from home share max_upload_kbps (default false). On without
+                                    // it: 400 (QUALITY.md, "Away from home")
+  max_upload_kbps: number;          // everything sent away from home together: 2000 to 10000000, or 0 (default): not set
+  max_remote_stream_kbps: number;   // one stream away from home, whether upload_management is on or not: the same
+                                    // range, 0 (default): no limit
   transcode_preset: "auto" | "ultrafast" | "superfast" | "veryfast" | "faster" | "fast" | "medium"; // software
                                     // encoding's; "auto" (default) goes by the load
   throttle_transcodes: boolean;     // real time once a 120 s buffer is built; paused 90 s ahead of the player

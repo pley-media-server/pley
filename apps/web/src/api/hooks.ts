@@ -50,6 +50,7 @@ import type {
   SystemInfo,
   TranscodeDir,
   TranscoderStatus,
+  UploadInfo,
   Trickplay,
   TwoStepSetup,
   TwoStepStatus,
@@ -90,6 +91,7 @@ export const keys = {
   invite: (code: string) => ["invite", code] as const,
   settings: ["settings"] as const,
   network: ["network"] as const,
+  upload: ["upload"] as const,
   airplayPairings: ["network", "airplay"] as const,
   twoStep: ["me", "two-step"] as const,
   system: ["system"] as const,
@@ -1144,6 +1146,7 @@ export interface NewUserInput {
   hide_labels?: string[];
   pin?: string;
   request_access?: RequestAccess;
+  remote_limit_kbps?: number;
 }
 
 export function useCreateUser() {
@@ -1175,6 +1178,8 @@ export interface UserPatch {
   hide_labels?: string[];
   pin?: string | null;
   request_access?: RequestAccess;
+  /** `null` removes the limit. */
+  remote_limit_kbps?: number | null;
 }
 
 export function useUpdateUser() {
@@ -1323,6 +1328,25 @@ export function useNetwork() {
   return useQuery({
     ...queries.network(),
     refetchInterval: (query) => (query.state.data?.listeners.some((l) => l.error) ? 5_000 : false),
+  });
+}
+
+/** How the server's upload is used: looked at often while a speed test runs. */
+export function useUpload() {
+  return useQuery({
+    queryKey: keys.upload,
+    queryFn: () => api.get<UploadInfo>("/api/upload"),
+    retry: false,
+    refetchInterval: (query) => (query.state.data?.test.running ? 1_000 : query.state.data ? 10_000 : false),
+  });
+}
+
+/** Starts a speed test of the server's upload; {@link useUpload} says how it goes. */
+export function useTestUpload() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<void>("/api/upload/test"),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.upload }),
   });
 }
 

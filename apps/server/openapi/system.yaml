@@ -523,6 +523,38 @@ paths:
               schema: {$ref: '#/components/schemas/Network'}
         default: {$ref: '#/components/responses/Error'}
 
+  /api/upload:
+    get:
+      operationId: getUpload
+      tags: [System]
+      summary: Get how the server's upload is used
+      description: >-
+        What is sent away from home now, and the last speed test of the server's upload.
+      security: [{session: [admin]}]
+      responses:
+        '200':
+          description: The upload.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Upload'}
+        default: {$ref: '#/components/responses/Error'}
+
+  /api/upload/test:
+    post:
+      operationId: testUpload
+      tags: [System]
+      summary: Measure the server's upload
+      description: |
+        Sends random data to Cloudflare's speed test for about ten seconds. The answer comes at
+        once: ask `GET /api/upload` until `test.running` is `false`. The result changes no setting.
+
+        `409` while a test runs already.
+      security: [{session: [admin]}]
+      responses:
+        '202':
+          description: The test runs.
+        default: {$ref: '#/components/responses/Error'}
+
   /api/network/airplay:
     get:
       operationId: listAirPlayPairings
@@ -1830,6 +1862,26 @@ components:
           minimum: 1
           maximum: 64
           description: How many streams the transcoder makes at once. 4 by default.
+        upload_management:
+          type: boolean
+          description: >-
+            Whether the streams that play away from home share `max_upload_kbps`, each one's
+            quality going down as more people watch. Turning it on while `max_upload_kbps` is `0`
+            answers `400`. Off by default.
+        max_upload_kbps:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+          description: >-
+            The most that everything sent away from home takes together while `upload_management`
+            is on, in kbps: 2000 or more, or `0` (default) for not set.
+        max_remote_stream_kbps:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+          description: >-
+            The most one stream away from home takes, in kbps, whether `upload_management` is on
+            or not: 2000 or more, or `0` (default) for no limit.
         transcode_preset:
           type: string
           description: >-
@@ -2022,6 +2074,44 @@ components:
           description: >-
             Whether Sonarr looks for the seasons asked for as soon as they are added. On by default.
 
+    Upload:
+      type: object
+      description: How the server's upload is used.
+      required: [streams, used_kbps, test]
+      properties:
+        streams: {type: integer, minimum: 0, description: The streams playing away from home.}
+        used_kbps:
+          type: integer
+          minimum: 0
+          description: What is sent away from home, in kbps, averaged over some seconds.
+        test:
+          type: object
+          required: [running, last, error]
+          properties:
+            running: {type: boolean}
+            last:
+              description: The last test that worked. `null` is none.
+              oneOf:
+                - $ref: '#/components/schemas/UploadTest'
+                - type: "null"
+            error:
+              type: [string, "null"]
+              description: Why the last test failed. `null` when it didn't.
+      examples:
+        - streams: 2
+          used_kbps: 9400
+          test:
+            running: false
+            last: {kbps: 24300, at: 1764547200000}
+            error: null
+
+    UploadTest:
+      type: object
+      required: [kbps, at]
+      properties:
+        kbps: {type: integer, minimum: 0, description: The upload it measured.}
+        at: {type: integer, format: int64, description: Unix milliseconds.}
+
     Settings:
       description: The server's settings.
       allOf:
@@ -2051,6 +2141,9 @@ components:
             - transcode_video
             - max_video_transcodes
             - max_transcodes
+            - upload_management
+            - max_upload_kbps
+            - max_remote_stream_kbps
             - transcode_preset
             - throttle_transcodes
             - transcode_in_memory
@@ -2138,6 +2231,9 @@ components:
           transcode_video: true
           max_video_transcodes: 4
           max_transcodes: 4
+          upload_management: true
+          max_upload_kbps: 20000
+          max_remote_stream_kbps: 0
           transcode_preset: auto
           throttle_transcodes: true
           transcode_in_memory: true

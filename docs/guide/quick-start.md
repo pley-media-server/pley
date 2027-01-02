@@ -110,7 +110,8 @@ For Linux, or a NAS that runs Docker Compose.
 On Debian 12, Ubuntu 22.04 or Ubuntu 24.04, [follow the full guide](install/linux.md)
 instead, because their FFmpeg is too old.
 
-1. Install your distribution's `ffmpeg` package, version 7.1 or newer.
+1. Install your distribution's `ffmpeg` package, version 7.1 or newer. We strongly
+   recommend it: without it, [much of Pley doesn't work](requirements.md#ffmpeg).
 2. Download the `linux-x86_64` archive (`linux-arm64` on ARM) and extract it.
 3. In the extracted folder, install Pley as a service and open its log:
 
