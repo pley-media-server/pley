@@ -2009,8 +2009,13 @@ async fn get_text(
     if !resp.status().is_success() {
         return Err(format!("the provider answered {} for its playlist", resp.status()));
     }
-    // Relative key and segment URIs start at the playlist after redirects.
-    Ok((resp.url().clone(), read_text(resp).await?))
+    // Relative key and segment URIs start at the playlist after redirects,
+    // with the login of its address, which reqwest takes out.
+    let mut at = resp.url().clone();
+    if at.origin() == url.origin() {
+        let _ = at.set_username(url.username()).and_then(|()| at.set_password(url.password()));
+    }
+    Ok((at, read_text(resp).await?))
 }
 
 /// How far a channel served as HLS was read, kept from one connection to
@@ -3118,6 +3123,33 @@ mod tests {
         pull_once(&tuner, &reqwest::Client::new(), &mut Place::default()).await.unwrap();
         let got: Vec<_> = std::iter::from_fn(|| handed_on.try_recv().ok()).collect();
         assert_eq!(got.concat(), [packet(1), packet(2), packet(3)].concat());
+    }
+
+    #[tokio::test]
+    async fn a_variants_login_goes_with_its_key_and_segments() {
+        use axum::http::{HeaderMap, StatusCode};
+        use axum::routing::get;
+
+        let given = |body: Vec<u8>| {
+            get(move |headers: HeaderMap| async move {
+                let login = headers.get("authorization").is_some_and(|v| v == "Basic bWU6c2VjcmV0");
+                if login { (StatusCode::OK, body) } else { (StatusCode::UNAUTHORIZED, Vec::new()) }
+            })
+        };
+        let master = |headers: HeaderMap| async move {
+            let host = headers["host"].to_str().unwrap().to_owned();
+            format!("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nhttp://me:secret@{host}/list.m3u8\n")
+        };
+        let list = "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"key\"\n#EXTINF:4,\na.ts\n#EXT-X-ENDLIST\n";
+        let provider = axum::Router::new()
+            .route("/master.m3u8", get(master))
+            .route("/list.m3u8", given(list.into()))
+            .route("/key", given(vec![7; 16]))
+            .route("/a.ts", given(encrypt([7; 16], 0, vec![0x47; 188])));
+        let (_, tuner) = channel_of(provider, "/master.m3u8").await;
+        let mut handed_on = tuner.feed.lock().tx.as_ref().unwrap().subscribe();
+        pull_once(&tuner, &reqwest::Client::new(), &mut Place::default()).await.unwrap();
+        assert_eq!(handed_on.try_recv().unwrap(), vec![0x47; 188]);
     }
 
     #[tokio::test]
