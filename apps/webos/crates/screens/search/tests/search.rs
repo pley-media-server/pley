@@ -434,7 +434,10 @@ fn on_an_xbox_x_and_y_type_and_a_keyboards_space_types_once() {
         assert!(app.says("harb y"));
         // On the field, Backspace and the space bar still type; elsewhere, Backspace is Back.
         app.press(Key::Delete);
-        assert!(app.says("harb") && !app.says("harb y") && !app.shell.rail_open());
+        assert!(!app.shell.rail_open());
+        // What was found for "harb y" may show under the field until "harb" is answered.
+        app.advance(0.3);
+        assert!(app.until(|a| a.says("harb") && !a.says("harb y")), "Backspace took no letter away");
         app.press(Key::Enter);
         assert!(app.typing(), "Enter on the field didn't open the keyboard");
         app.press(Key::Enter);
