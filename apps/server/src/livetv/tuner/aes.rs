@@ -20,10 +20,14 @@ pub(super) struct Key {
 pub(super) struct PlaylistKeys<'a>(HashMap<&'a str, Option<Arc<Key>>>);
 
 impl<'a> PlaylistKeys<'a> {
-    pub(super) fn update(&mut self, mut attrs: &'a str) -> Result<(), &'static str> {
-        if attrs.trim_end().ends_with(',') {
-            return Err(ENCRYPTED);
+    pub(super) fn update(&mut self, attrs: &'a str) -> Result<(), &'static str> {
+        // Clear whatever else is named: some providers leave an empty URI or
+        // an IV beside it.
+        if audio::attribute(attrs, "METHOD") == Some("NONE") {
+            self.0.clear();
+            return Ok(());
         }
+        let mut attrs = attrs.trim_end_matches([',', ' ']);
         let (mut method, mut uri, mut iv, mut format, mut versions) = (None, None, None, None, None);
         while !attrs.is_empty() {
             let (name, value, next) = audio::split_attribute(attrs).ok_or(ENCRYPTED)?;
@@ -43,13 +47,6 @@ impl<'a> PlaylistKeys<'a> {
             }
         }
         let method = method.filter(|v| !v.is_empty()).ok_or(ENCRYPTED)?;
-        if method == "NONE" {
-            if uri.or(iv).or(format).or(versions).is_some() {
-                return Err(ENCRYPTED);
-            }
-            self.0.clear();
-            return Ok(());
-        }
         let uri = uri.filter(|v| !v.is_empty()).ok_or(ENCRYPTED)?;
         let iv = iv.map(|v| parse_iv(v).ok_or(ENCRYPTED)).transpose()?;
         let format = format.unwrap_or("identity");

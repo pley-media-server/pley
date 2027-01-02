@@ -108,8 +108,7 @@ pub(super) fn split_attribute(attrs: &str) -> Option<(&str, &str, &str)> {
     let (value, next) = match after.strip_prefix('"') {
         Some(quoted) => {
             let (value, rest) = quoted.split_once('"')?;
-            let rest = rest.trim_start();
-            (value, if rest.is_empty() { "" } else { rest.strip_prefix(',')? })
+            (value, rest.split_once(',').map_or("", |(_, next)| next))
         }
         None => after.split_once(',').unwrap_or((after, "")),
     };
@@ -771,6 +770,8 @@ mod tests {
         assert_eq!(attribute(attrs, "CODECS"), Some("avc1.64002a,mp4a.40.2"));
         assert_eq!(attribute(attrs, "FRAME-RATE"), Some("50.000"));
         assert_eq!(attribute(attrs, "RESOLUTION"), None);
+        // What follows a quoted value is passed over up to the next comma.
+        assert_eq!(attribute("CODECS=\"avc1,mp4a\";X=1, BANDWIDTH=9", "BANDWIDTH"), Some("9"));
     }
 
     #[test]

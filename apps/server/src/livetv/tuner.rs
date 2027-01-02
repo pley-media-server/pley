@@ -3054,12 +3054,25 @@ mod tests {
             r#"METHOD=AES-128,URI="key",IV=0xz"#,
             r#"METHOD=AES-128,URI="key"#,
             r#"METHOD=AES-128,URI="""#,
-            r#"METHOD=AES-128,URI="key","#,
             "METHOD=AES-128",
-            "METHOD=NONE,IV=0x1",
         ] {
             let text = format!("#EXTM3U\n#EXT-X-KEY:{attrs}\n#EXTINF:4,\na.ts\n");
             assert_eq!(media_playlist(&text).err().as_deref(), Some(ENCRYPTED), "{attrs}");
+        }
+    }
+
+    #[test]
+    fn loosely_written_keys_are_read_as_players_read_them() {
+        for (attrs, encrypted) in [
+            (r#"METHOD=NONE,URI="",IV=0x0"#, false),
+            (r#"METHOD=NONE,KEYFORMAT="identity""#, false),
+            ("METHOD=NONE,", false),
+            (r#"METHOD=AES-128,URI="key","#, true),
+            (r#"METHOD=AES-128,URI="key", "#, true),
+        ] {
+            let text = format!("#EXTM3U\n#EXT-X-KEY:{attrs}\n#EXTINF:4,\na.ts\n");
+            let segments = media_playlist(&text).expect(attrs).segments;
+            assert_eq!(segments[0].key.is_some(), encrypted, "{attrs}");
         }
     }
 
