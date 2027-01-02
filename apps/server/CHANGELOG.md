@@ -19,6 +19,7 @@ describes how they are made.
 
 ### Changed
 
+- First scans of more MP4 films, and of MKV films with HE-AAC sound, are faster.
 - When several libraries are scanned, the files of the next are read while the
   details of the one before are still being fetched.
 - Details that a scan had yet to fetch when the server stopped are fetched when
@@ -38,6 +39,8 @@ describes how they are made.
   Settings → Troubleshooting shows that it is missing.
 - Tools that read a Jellyfin server's libraries, such as Reviewarr, find
   Pley's with a token that may see everyone's activity.
+- Skipping to the last seconds of a converted MPEG-TS recording shows its
+  picture: it could play only the sound.
 - Album and audiobook covers found online no longer go missing at random.
 
 ## [0.2.2] - 2027-01-01

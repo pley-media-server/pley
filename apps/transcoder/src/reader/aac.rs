@@ -11,30 +11,43 @@ const RATES: [u64; 13] =
 const LOW_COMPLEXITY: u64 = 2;
 const SBR: u64 = 5;
 
-/// A low complexity sound's private data.
+/// A low complexity sound's private data, HE-AAC's included: its frames are
+/// low complexity's with SBR.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Config {
+    /// What is heard: with SBR, twice its frames' own.
     pub rate: u64,
     pub speakers: u64,
+    /// It says that the frames have SBR, which makes it HE-AAC.
+    pub doubled: bool,
     /// The elements of a frame that may come after the first channels.
     channels: u64,
     /// It says that the frames have no SBR.
     plain: bool,
 }
 
-/// Samples in a frame.
-pub const SAMPLES: u64 = 1024;
+/// Samples in a frame, before SBR doubles them.
+const SAMPLES: u64 = 1024;
 
 impl Config {
-    /// Reads the private data (an `AudioSpecificConfig`) of AAC LC. `None`
-    /// for other kinds, and for channels that it spells out.
+    /// Reads the private data (an `AudioSpecificConfig`) of AAC LC and of
+    /// HE-AAC in stereo. `None` for other kinds, and for channels that it
+    /// spells out.
     pub fn read(private: &[u8]) -> Option<Self> {
         let mut bits = Bits::new(private);
-        if bits.bits(5)? != LOW_COMPLEXITY {
+        let mut kind = bits.bits(5)?;
+        let mut rate = *RATES.get(bits.bits(4)? as usize)?;
+        let channels = bits.bits(4)?;
+        // HE-AAC says so first, or after what older players know.
+        let first = kind == SBR;
+        let mut doubled = first.then(|| doubled(&mut bits, rate)).flatten();
+        if first {
+            doubled?;
+            kind = bits.bits(5)?;
+        }
+        if kind != LOW_COMPLEXITY {
             return None;
         }
-        let rate = *RATES.get(bits.bits(4)? as usize)?;
-        let channels = bits.bits(4)?;
         let speakers = match channels {
             1 => FC,
             2 => STEREO,
@@ -54,27 +67,66 @@ impl Config {
         // FFmpeg looks for what was added to the format later from here.
         bits.skip(1)?;
         let mut plain = false;
-        while bits.left() > 15 {
+        while !first && bits.left() > 15 {
             let mut ahead = bits.clone();
             if ahead.bits(11)? != 0x2B7 {
                 bits.skip(1)?;
                 continue;
             }
-            if ahead.bits(5)? != SBR || ahead.bit()? {
+            if ahead.bits(5)? != SBR {
                 return None;
             }
-            plain = true;
+            if ahead.bit()? {
+                doubled = Some(self::doubled(&mut ahead, rate)?);
+            }
+            plain = doubled.is_none();
             break;
         }
-        Some(Config { rate, speakers, channels, plain })
+        // (With other channels than two, where SBR is in a frame is less
+        // certain, and a mono sound may be made stereo.)
+        if doubled.is_some() && speakers != STEREO {
+            return None;
+        }
+        rate = doubled.unwrap_or(rate);
+        Some(Config { rate, speakers, doubled: doubled.is_some(), channels, plain })
     }
 
     /// Whether `first`, the first frame, surely has no SBR. (Where the private
     /// data doesn't say, a sound at half the usual rates is likely to have
     /// it: of those, only a decoder is sure.)
     pub fn is_plain(&self, first: &[u8]) -> bool {
-        self.plain || (self.rate > 24_000 && !may_have_sbr(first, self.channels))
+        self.plain || (!self.doubled && self.rate > 24_000 && !may_have_sbr(first, self.channels))
     }
+
+    /// Samples heard of a frame.
+    pub fn samples(&self) -> u64 {
+        if self.doubled { 2 * SAMPLES } else { SAMPLES }
+    }
+
+    /// `frame`, of a stereo HE-AAC sound, as a file of its own (ADTS). FFmpeg
+    /// only takes a sound for HE-AAC once it meets SBR, in the first frame,
+    /// which it can't in one that is damaged: only a decoder is sure.
+    pub fn alone(&self, frame: &[u8]) -> Option<Vec<u8>> {
+        let rate = RATES.iter().position(|rate| 2 * rate == self.rate).filter(|_| self.doubled)?;
+        let size = Some(frame.len() + 7).filter(|size| *size < 1 << 13)?;
+        let head = [
+            0xFF,
+            0xF1,
+            0x40 | (rate as u8) << 2,
+            0x80 | (size >> 11) as u8,
+            (size >> 3) as u8,
+            (size << 5) as u8 | 0x1F,
+            0xFC,
+        ];
+        Some([&head, frame].concat())
+    }
+}
+
+/// The rate SBR makes of `rate`, which `bits` go on with: twice that, as
+/// every encoder has it.
+fn doubled(bits: &mut Bits, rate: u64) -> Option<u64> {
+    let heard = *RATES.get(bits.bits(4)? as usize)?;
+    (rate <= 24_000 && heard == 2 * rate).then_some(heard)
 }
 
 // A frame's elements, by the three bits they start with.
@@ -184,13 +236,45 @@ mod tests {
         assert_eq!((config.rate, config.speakers, config.plain), (48_000, STEREO, false));
         // FFmpeg's own says that there is no SBR.
         assert!(Config::read(&[0x11, 0x90, 0x56, 0xE5, 0x00]).unwrap().plain);
-        // One that says there is, HE-AAC, and a layout spelled out.
+        // One that says there is at a usual rate, and a layout spelled out.
         assert_eq!(Config::read(&[0x11, 0x90, 0x56, 0xE5, 0x80]), None);
-        assert_eq!(Config::read(&[0x2B, 0x11, 0x88, 0x00]), None);
         assert_eq!(Config::read(&[0x11, 0x80]), None);
         for length in 0..2 {
             assert_eq!(Config::read(&[0x11, 0x90][..length]), None);
         }
+    }
+
+    #[test]
+    fn he_aac_that_says_so_is_read() {
+        // After what older players know, with and without a word on PS, and first.
+        for private in [&b"\x13\x10\x56\xE5\x98"[..], b"\x13\x10\x56\xE5\x9D\x48\x00", b"\x2B\x11\x88\x00"] {
+            let config = Config::read(private).unwrap();
+            assert_eq!((config.rate, config.speakers, config.samples()), (48_000, STEREO, 2048), "{private:x?}");
+            assert!(config.doubled && !config.plain);
+        }
+        // One that says nothing is LC until a frame says otherwise.
+        let untold = Config::read(b"\x13\x10").unwrap();
+        assert_eq!((untold.rate, untold.doubled, untold.samples()), (24_000, false, 1024));
+        // In mono, in 5.1, at the same rate, at another than twice it, and
+        // HE-AAC v2.
+        for private in
+            [&b"\x13\x08\x56\xE5\x98"[..], b"\x13\x30\x56\xE5\x98", b"\x13\x10\x56\xE5\xB0", b"\x13\x10\x56\xE5\xA0"]
+        {
+            assert_eq!(Config::read(private), None, "{private:x?}");
+        }
+        assert_eq!(Config::read(b"\xEB\x11\x88\x00"), None);
+    }
+
+    #[test]
+    fn a_frame_of_he_aac_stands_alone() {
+        let stereo = Config::read(b"\x13\x10\x56\xE5\x98").unwrap();
+        assert!(!stereo.is_plain(&bytes("001 0000 0101010101010101 111")));
+        // 24 kHz, two channels, 0x1234 bytes in all.
+        let alone = stereo.alone(&[7; 0x1234 - 7]).unwrap();
+        assert_eq!((&alone[..8], alone.len()), (b"\xFF\xF1\x58\x82\x46\x9F\xFC\x07".as_slice(), 0x1234));
+        // One longer than its header can say, and LC.
+        assert!(stereo.alone(&[0; 8184]).is_some() && stereo.alone(&[0; 8185]).is_none());
+        assert_eq!(Config::read(&[0x11, 0x90]).unwrap().alone(&[7; 20]), None);
     }
 
     #[test]
