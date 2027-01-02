@@ -405,6 +405,20 @@ pub(super) struct PlexMatches {
     shows: Mutex<HashMap<PathBuf, Arc<Show>>>,
 }
 
+/// Of the folders `dirs` with a `.plexmatch` file, which come before those in
+/// them, those of shows. A season folder's says nothing of the folder it is
+/// in, which may hold films; its episodes are found by its name.
+pub(super) fn outermost_shows<'a>(dirs: impl Iterator<Item = &'a PathBuf>) -> HashSet<PathBuf> {
+    let mut shows: HashSet<PathBuf> = HashSet::new();
+    for dir in dirs {
+        let season = dir.file_name().and_then(|name| name.to_str()).is_some_and(|n| season_from_dir(n).is_some());
+        if !season && !dir.ancestors().any(|above| shows.contains(above)) {
+            shows.insert(dir.clone());
+        }
+    }
+    shows
+}
+
 impl PlexMatches {
     /// Reads the files a walk `listed`, those that changed since `cache`,
     /// which it leaves up to date: a file that isn't listed is gone when the
@@ -465,19 +479,9 @@ impl PlexMatches {
             .is_some_and(|dir| dir.starts_with(folder))
     }
 
-    /// The folders of a mixed library that these files say are a show's. A
-    /// season folder's says nothing of the folder it is in, which may hold
-    /// films; its episodes are found by its name.
+    /// The folders of a mixed library that these files say are a show's.
     pub fn show_folders(&self) -> HashSet<PathBuf> {
-        let mut shows: HashSet<PathBuf> = HashSet::new();
-        for dir in self.files.keys() {
-            let season = dir.file_name().and_then(|name| name.to_str()).is_some_and(|n| season_from_dir(n).is_some());
-            // Folders come before those in them.
-            if !season && !dir.ancestors().any(|above| shows.contains(above)) {
-                shows.insert(dir.clone());
-            }
-        }
-        shows
+        outermost_shows(self.files.keys())
     }
 
     /// Which show the show folder `folder` is: what its own file says, else

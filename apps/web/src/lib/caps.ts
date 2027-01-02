@@ -41,6 +41,7 @@ function isChromium(): boolean {
   return /\b(Chrome|Chromium)\//.test(navigator.userAgent) && !/\bEdge\//.test(navigator.userAgent);
 }
 
+/** The sound an element plays, in films and in music alike. */
 function audioCodecs(el: HTMLMediaElement): string[] {
   const codecs: string[] = [];
   if (probe(el, 'audio/mp4; codecs="mp4a.40.2"')) codecs.push("aac");
@@ -54,6 +55,18 @@ function audioCodecs(el: HTMLMediaElement): string[] {
   if (probe(el, 'audio/mp4; codecs="ec-3"')) codecs.push("eac3");
   if (probe(el, 'audio/mp4; codecs="alac"')) codecs.push("alac");
   if (probe(el, 'audio/wav; codecs="1"') || probe(el, "audio/wav")) codecs.push("pcm_s16le", "pcm_s24le");
+  return codecs;
+}
+
+/**
+ * DTS and TrueHD, where the browser says it plays them: for films only. The
+ * music player doesn't notice sound that isn't decoded, and a DTS CD's rip
+ * is DTS inside a .wav, which browsers play as PCM: loud static.
+ */
+function filmAudioCodecs(el: HTMLMediaElement): string[] {
+  const codecs: string[] = [];
+  if (probe(el, 'audio/mp4; codecs="dtsc"')) codecs.push("dts");
+  if (probe(el, 'audio/mp4; codecs="mlpa"')) codecs.push("truehd");
   return codecs;
 }
 
@@ -88,7 +101,7 @@ export function videoCaps(): ClientCaps {
   videoCache = {
     containers,
     video_codecs: video,
-    audio_codecs: audioCodecs(v),
+    audio_codecs: [...audioCodecs(v), ...filmAudioCodecs(v)],
     hdr: tenBit && (hdrDisplay || (isChromium() && !/\bAndroid\b/.test(navigator.userAgent))),
     dolby_vision: dolbyVision,
     // hls.js, and a browser's own HLS, move between a transcode's sizes as the connection allows.
@@ -191,6 +204,24 @@ export function audioCaps(): ClientCaps {
   if (probe(a, "audio/webm")) containers.push("webm");
   audioCache = { containers, video_codecs: [], audio_codecs: audioCodecs(a) };
   return audioCache;
+}
+
+/**
+ * A film's sound this browser said it plays and played in silence: left out
+ * of what it plays until the page is loaded again, so the server converts it.
+ */
+export function playsSilently(codec: string) {
+  const caps = videoCaps();
+  caps.audio_codecs = caps.audio_codecs.filter((c) => c !== codec);
+}
+
+/**
+ * The element plays its picture without having decoded any sound. Only
+ * Chromium and browsers like it count that; others never say so.
+ */
+export function decodesNoSound(el: HTMLMediaElement): boolean {
+  const counts = el as HTMLMediaElement & { webkitAudioDecodedByteCount?: number; webkitVideoDecodedByteCount?: number };
+  return counts.webkitAudioDecodedByteCount === 0 && (counts.webkitVideoDecodedByteCount ?? 0) > 0;
 }
 
 export function canPlayNativeHls(el: HTMLMediaElement): boolean {

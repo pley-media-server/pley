@@ -1002,6 +1002,7 @@ impl Importer {
             again: false,
             playlists_counted: HashSet::new(),
             fetched: false,
+            unfetched: Vec::new(),
             paired: Vec::new(),
         };
         tokio::spawn(run.go(choices));
@@ -1230,6 +1231,9 @@ struct Run {
     playlists_counted: HashSet<i64>,
     /// Whether the fetch has been asked for.
     fetched: bool,
+    /// Titles it split from others whose details are still to fetch, each
+    /// with its library.
+    unfetched: Vec<(i64, i64)>,
     /// Pley's libraries brought into.
     paired: Vec<i64>,
 }
@@ -1338,6 +1342,10 @@ impl Run {
                     self.state.scanner.enqueue_metadata(id);
                 }
             }
+        }
+        // So do those with titles it split.
+        for library in self.unfetched.drain(..).map(|(library, _)| library).collect::<HashSet<_>>() {
+            self.state.scanner.enqueue_metadata(library);
         }
         // Only a run that finished has every label it could bring on Pley's
         // titles: one that stopped leaves its libraries waiting for them.
@@ -1457,7 +1465,7 @@ impl Run {
         self.check(&choices, &sections).await?;
         let paired = self.libraries(&choices, &sections).await?;
         self.paired = paired.iter().map(|p| p.library_id).collect();
-        // Scans don't merge copies of a movie (a title's id going) while what
+        // Scans don't merge copies of a title (its id going) while what
         // was done with the titles found is brought; the fetch's scan does.
         let merges_held = self.state.scanner.hold_merges(&self.paired);
         // Profiles come with their limits before anything else, so a
@@ -1470,9 +1478,10 @@ impl Run {
         // import made are scanned for their files only, and Plex's matches
         // go on them, so the fetch looks titles up by Plex's ids rather than
         // searching by their names.
-        let (matches, titles) = self.match_as_scanned(&paired, &folders).await?;
+        let (mut matches, titles) = self.match_as_scanned(&paired, &folders).await?;
         let pley_libraries: Vec<i64> = paired.iter().map(|p| p.library_id).collect();
         let index = Index::load(&self.state.db, &pley_libraries).await?;
+        let index = self.split(bring, &titles, index, &mut matches, &Matches::default()).await?;
         self.bring(bring, &paired, &people, &titles, &index, &matches).await?;
         self.importer.set(&self.state, self.admin, |p| p.first_pass_done = true);
         for person in &people {
@@ -1499,14 +1508,88 @@ impl Run {
             titles.push(self.find(library, &index, &folders, &mut again).await?);
             self.advance(1);
         }
+        let index = self.split(bring, &titles, index, &mut again, &matches).await?;
         let found = again.since(&matches);
+        let mut brought = Ok(());
         if !found.is_empty() {
-            self.bring(bring, &paired, &people, &titles, &index, &found).await?;
+            brought = self.bring(bring, &paired, &people, &titles, &index, &found).await;
+        }
+        // No fetch follows this time, whether or not all of it was brought.
+        let split = std::mem::take(&mut self.unfetched);
+        let mut all = true;
+        for (_, id) in &split {
+            if let Err(e) = self.state.metadata.refresh_unmerged(*id).await {
+                all = false;
+                tracing::warn!("metadata for title {id}, split by the Plex import, failed: {e:#}");
+            }
+        }
+        if all {
+            for library in split.into_iter().map(|(library, _)| library).collect::<HashSet<_>>() {
+                sqlx::query("UPDATE libraries SET details_pending = 0 WHERE id = ?")
+                    .bind(library)
+                    .execute(&self.state.db.write)
+                    .await?;
+            }
+        }
+        brought?;
+        if !found.is_empty() {
             for person in &people {
                 self.state.events.send(ServerEvent::OwnLibrariesChanged { user_id: person.user_id });
             }
         }
         Ok(())
+    }
+
+    /// Splits the titles Pley merged by its match ([`crate::library::merge`])
+    /// of which Plex has one matched otherwise, before anything is brought:
+    /// each of Plex's then finds the one with its own files. Fix Match would
+    /// split them in the middle, and give one what another has in Plex. Not
+    /// for titles found `before`, which were brought theirs already. Returns
+    /// the index as it is after.
+    async fn split(
+        &mut self,
+        bring: Bring,
+        titles: &[Titles],
+        index: Index,
+        matches: &mut Matches,
+        before: &Matches,
+    ) -> ImportResult<Index> {
+        if !bring.edits || !self.state.metadata.tmdb_enabled() {
+            return Ok(index);
+        }
+        let matched = || titles.iter().flat_map(|t| &t.ids).filter_map(|ids| Some((ids.key.as_str(), ids.tmdb?)));
+        let mut split = HashSet::new();
+        for (key, tmdb) in matched().filter(|(key, _)| before.get(key).is_none()) {
+            let Some(id) = matches.get(key).filter(|id| index.is_merged(*id) && !split.contains(id)) else { continue };
+            if index.tmdb(id).is_none_or(|ours| ours == tmdb) || fixed_in_pley(&self.state.db, id).await? {
+                continue;
+            }
+            self.cancelled()?;
+            match self.state.metadata.split_title(id).await {
+                Ok(made) => {
+                    split.insert(id);
+                    if made.is_empty() {
+                        continue;
+                    }
+                    // Also for a server that stops before they're fetched.
+                    let library: i64 = sqlx::query_scalar(
+                        "UPDATE libraries SET details_pending = 1 WHERE id = (SELECT library_id FROM items WHERE id = ?)
+                         RETURNING id",
+                    )
+                    .bind(id)
+                    .fetch_one(&self.state.db.write)
+                    .await?;
+                    self.unfetched.extend(made.into_iter().map(|title| (library, title)));
+                }
+                Err(e) => tracing::debug!("the Plex import couldn't split title {id}: {e:#}"),
+            }
+        }
+        if split.is_empty() {
+            return Ok(index);
+        }
+        let now = Index::load(&self.state.db, &self.paired).await?;
+        matches.follow(&split, &index, &now, matched());
+        Ok(now)
     }
 
     /// What the import brings for the titles in `matches`, as `bring` says.
@@ -1795,6 +1878,7 @@ impl Run {
             scanner.enqueue_metadata(library.library_id);
         }
         self.fetched = true;
+        self.unfetched.clear();
         self.step(Step::Fetching, 0);
         // Each library's last count, kept once its fetch is done and its
         // status gone.
@@ -2390,7 +2474,7 @@ impl Run {
             .fetch_optional(&db.read)
             .await?;
             let Some(fetched) = fetched else { continue };
-            if fixed_in_pley(&db, id).await? {
+            if matches.is_unclear(id) || fixed_in_pley(&db, id).await? {
                 continue;
             }
             if !fetched {

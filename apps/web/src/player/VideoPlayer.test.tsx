@@ -6,6 +6,7 @@ import type { ItemDetail, PlaybackInfo, ServerEvent } from "@/api/types";
 import { makeItem, makeMarker, makeStream } from "@/test/fixtures";
 import { pgsMks } from "@/test/pictures";
 import { LocationDisplay, mockApi, renderWithProviders, testUser, type FakeRequest } from "@/test/render";
+import { videoCaps } from "@/lib/caps";
 import { isPlayingHere } from "@/lib/playingHere";
 import { forgetNetwork } from "./network";
 import { VideoPlayer, startSize } from "./VideoPlayer";
@@ -513,6 +514,154 @@ describe("VideoPlayer audio", () => {
   });
 });
 
+describe("VideoPlayer with sound the browser only says it plays", () => {
+  afterEach(() => {
+    videoCaps().audio_codecs = [];
+  });
+
+  /**
+   * A film with `codec` (null: tracks unknown) played as it is, in a browser that says it plays
+   * that and counts `bytes` of sound decoded.
+   */
+  async function film(codec: string | null, bytes: number | undefined, more: PlaybackInfo[] = []) {
+    videoCaps().audio_codecs = ["aac", ...(codec ? [codec] : ["dts", "truehd"])];
+    const item = detail();
+    if (codec) item.files[0]!.streams = [makeStream({ index: 0, kind: "video" }), makeStream({ index: 1, kind: "audio", codec, default: true })];
+    const requests = serve([session("d1", { method: "direct", hls: false, url: "/api/files/3/stream" }), session("r2", { method: "remux" }), ...more], {
+      "DELETE /api/playback/d1": () => undefined,
+      "DELETE /api/playback/r2": () => undefined,
+    });
+    const { container } = renderWithProviders(<VideoPlayer item={item} startMs={0} fileId={null} audio={null} sub={null} />);
+    const video = container.querySelector("video")!;
+    await waitFor(() => expect(video.getAttribute("src")).toBe("/api/files/3/stream"));
+    let time = 60;
+    let paused = false;
+    Object.defineProperty(video, "paused", { configurable: true, get: () => paused });
+    Object.defineProperty(video, "readyState", { configurable: true, get: () => 4 });
+    Object.defineProperty(video, "currentTime", { configurable: true, get: () => time, set: (t: number) => (time = t) });
+    Object.assign(video, { webkitAudioDecodedByteCount: bytes, webkitVideoDecodedByteCount: 90_000 });
+    /** Plays on for `seconds`, as the element says it. */
+    const play = (seconds: number) => {
+      for (let i = 0; i < seconds * 4; i++) {
+        time += 0.25;
+        act(() => void video.dispatchEvent(new Event("timeupdate")));
+      }
+    };
+    const starts = () =>
+      requests.filter((r) => r.method === "POST" && r.path === "/api/playback").map((r) => r.body as { mode: string; start_ms: number; caps: { audio_codecs: string[] } });
+    const pause = (is: boolean) => (paused = is);
+    /** The element gives up on the file, as on sound or a picture it can't decode. */
+    const fail = () => {
+      Object.defineProperty(video, "error", { configurable: true, value: { code: 3, message: "" } });
+      act(() => void video.dispatchEvent(new Event("error")));
+    };
+    return { video, play, pause, fail, starts };
+  }
+
+  it("asks again without it once the picture has played 2 s in silence, from there", async () => {
+    const { play, starts } = await film("truehd", 0);
+    expect(starts()[0]!.caps.audio_codecs).toEqual(["aac", "truehd"]);
+    play(1.75);
+    expect(starts()).toHaveLength(1);
+    play(1);
+    await waitFor(() => expect(starts()).toHaveLength(2));
+    // Still the original, so the server copies the picture and converts the sound.
+    expect(starts()[1]).toMatchObject({ mode: "auto", caps: { audio_codecs: ["aac"] } });
+    expect(starts()[1]!.start_ms).toBeGreaterThanOrEqual(62_000);
+    expect(starts()[1]!.start_ms).toBeLessThanOrEqual(63_000);
+  });
+
+  it("leaves a film paused just then paused, and asks again once it plays on", async () => {
+    const { play, pause, starts } = await film("dts", 0);
+    play(1.75);
+    // Pausing sends one more time update.
+    pause(true);
+    play(0.5);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(starts()).toHaveLength(1);
+    pause(false);
+    play(0.25);
+    await waitFor(() => expect(starts()).toHaveLength(2));
+  });
+
+  it("has the sound converted when the file doesn't decode, then the picture when that doesn't either", async () => {
+    vi.stubGlobal("MediaError", { MEDIA_ERR_NETWORK: 2, MEDIA_ERR_DECODE: 3, MEDIA_ERR_SRC_NOT_SUPPORTED: 4 });
+    const { play, fail, starts } = await film("truehd", 4_000, [session("t3")]);
+    play(1);
+    fail();
+    await waitFor(() => expect(starts()).toHaveLength(2));
+    expect(starts()[1]!.mode).toBe("remux");
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+    act(() => {
+      for (let i = 0; i < 3; i++) hlsInstances[0]?.emit("hlsError", { fatal: true, type: "mediaError", details: "bufferAppendError" });
+    });
+    await waitFor(() => expect(starts()).toHaveLength(3));
+    expect(hlsInstances[0]?.calls.filter((c) => c === "recoverMediaError")).toHaveLength(2);
+    expect(starts()[2]!.mode).toBe("transcode");
+  });
+
+  it("has the picture converted when the element fails on the remux after that, which hls.js doesn't say", async () => {
+    vi.stubGlobal("MediaError", { MEDIA_ERR_NETWORK: 2, MEDIA_ERR_DECODE: 3, MEDIA_ERR_SRC_NOT_SUPPORTED: 4 });
+    const { play, fail, starts } = await film("dts", 4_000, [session("t3")]);
+    play(1);
+    fail();
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+    fail();
+    await waitFor(() => expect(starts()).toHaveLength(3));
+    expect(starts().map((s) => s.mode)).toEqual(["auto", "remux", "transcode"]);
+    // The transcode's own errors are hls.js's again: nothing loops.
+    await waitFor(() => expect(hlsInstances).toHaveLength(2));
+    fail();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(starts()).toHaveLength(3);
+  });
+
+  it("has the picture converted when a remux after that loads and doesn't play", async () => {
+    vi.stubGlobal("MediaError", { MEDIA_ERR_NETWORK: 2, MEDIA_ERR_DECODE: 3, MEDIA_ERR_SRC_NOT_SUPPORTED: 4 });
+    const { video, play, fail, starts } = await film("dts", 4_000, [session("t3")]);
+    Object.defineProperty(video, "buffered", { configurable: true, get: () => ({ length: 1, start: () => 0, end: () => video.currentTime + 5 }) });
+    play(1);
+    fail();
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+    // Every check finds it where it was 13 s ago.
+    const now = performance.now.bind(performance);
+    let checks = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now() + checks * 13_000);
+    const timer = setInterval(() => checks++, 2_000);
+    await waitFor(() => expect(starts()).toHaveLength(3), { timeout: 14_000 });
+    clearInterval(timer);
+    expect(hlsInstances[0]?.calls.filter((c) => c === "recoverMediaError")).toHaveLength(2);
+    expect(starts().map((s) => s.mode)).toEqual(["auto", "remux", "transcode"]);
+  }, 20_000);
+
+  it("notices silence in a file whose tracks the page doesn't know, such as a .strm read only as it played", async () => {
+    const { play, starts } = await film(null, 0);
+    play(2.5);
+    await waitFor(() => expect(starts()).toHaveLength(2));
+    expect(starts()[1]!.caps.audio_codecs).toEqual(["aac"]);
+  });
+
+  it("transcodes a file with other sound that doesn't decode", async () => {
+    vi.stubGlobal("MediaError", { MEDIA_ERR_NETWORK: 2, MEDIA_ERR_DECODE: 3, MEDIA_ERR_SRC_NOT_SUPPORTED: 4 });
+    const { play, fail, starts } = await film("ac3", 4_000);
+    play(1);
+    fail();
+    await waitFor(() => expect(starts()).toHaveLength(2));
+    expect(starts()[1]!.mode).toBe("transcode");
+  });
+
+  it.each([
+    ["sound that is decoded", "truehd", 4_000],
+    ["a browser that doesn't count what it decodes", "truehd", undefined],
+    ["other sound", "ac3", 0],
+  ])("leaves %s alone", async (_, codec, bytes) => {
+    const { play, starts } = await film(codec, bytes);
+    play(12);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(starts()).toHaveLength(1);
+  });
+});
+
 describe("VideoPlayer picture subtitles", () => {
   const pgs = (index: number, language: string) =>
     makeStream({ index, kind: "subtitle", codec: "hdmv_pgs_subtitle", language, default: false, text_based: false });
@@ -671,7 +820,12 @@ describe("VideoPlayer in Automatic", () => {
     requests.filter((r) => r.method === "POST" && r.path === "/api/playback").map((r) => r.body as Record<string, unknown>);
 
   beforeEach(() => forgetNetwork());
-  afterEach(() => forgetNetwork());
+  afterEach(() => {
+    forgetNetwork();
+    videoCaps().audio_codecs = [];
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   /** A 20 Mbps 1080p file, played as it is (`remux`: into HLS, its audio converted); `more`: other answers of the server's. */
   function render20(more: Parameters<typeof mockApi>[0] = {}, remux = false) {
@@ -811,6 +965,35 @@ describe("VideoPlayer in Automatic", () => {
     await waitFor(() => expect(starts(requests)).toHaveLength(3));
     expect(starts(requests)[2]).toMatchObject({ mode: "auto", max_bitrate: null });
     expect(JSON.parse(window.localStorage.getItem("pley.quality")!)).toBe("4m");
+  });
+
+  it("steps down to a lower quality from a remux that DTS the browser can't decode came to", async () => {
+    vi.stubGlobal("MediaError", { MEDIA_ERR_NETWORK: 2, MEDIA_ERR_DECODE: 3, MEDIA_ERR_SRC_NOT_SUPPORTED: 4 });
+    videoCaps().audio_codecs = ["aac", "dts"];
+    const item = detail();
+    item.files[0]!.bitrate = 20_000_000;
+    item.files[0]!.streams = [makeStream({ index: 1, kind: "audio", codec: "dts", default: true })];
+    const requests = serve([session("d1", { method: "direct", hls: false, url: "/api/files/3/stream" }), session("r2", { method: "remux" }), session("t3")], {
+      "DELETE /api/playback/d1": () => undefined,
+      "DELETE /api/playback/r2": () => undefined,
+    });
+    const { container } = renderWithProviders(<VideoPlayer item={item} startMs={60_000} fileId={null} audio={null} sub={null} />);
+    const video = container.querySelector("video")!;
+    await waitFor(() => expect(video.getAttribute("src")).toBe("/api/files/3/stream"));
+    playing(video);
+    Object.defineProperty(video, "error", { configurable: true, value: { code: 3, message: "" } });
+    act(() => void video.dispatchEvent(new Event("error")));
+    await waitFor(() => expect(hlsInstances[0]?.calls).toContain("attachMedia"));
+    Object.defineProperty(video, "error", { configurable: true, value: null });
+    playing(video, 0);
+    // Long enough after the fallback for a wait to count.
+    const now = performance.now.bind(performance);
+    vi.spyOn(performance, "now").mockImplementation(() => now() + 60_000);
+    segments(16);
+    act(() => void video.dispatchEvent(new Event("waiting")));
+    await waitFor(() => expect(starts(requests)).toHaveLength(3), { timeout: 4_000 });
+    expect(starts(requests)[1]).toMatchObject({ mode: "remux", max_bitrate: null });
+    expect(starts(requests)[2]).toMatchObject({ mode: "transcode", max_bitrate: 12_000 });
   });
 
   it("keeps a quality picked before, Original included: a slow network waits", async () => {

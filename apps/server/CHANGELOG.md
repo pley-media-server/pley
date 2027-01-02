@@ -16,6 +16,8 @@ describes how they are made.
 - Italian (`it`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language.
+- DTS and Dolby TrueHD sound in movies and episodes plays without being
+  converted in browsers that can play it.
 
 ### Changed
 
@@ -27,6 +29,8 @@ describes how they are made.
 
 ### Fixed
 
+- A show whose folders have different names, such as `Show (2022)` and `Show`,
+  is listed once when both are matched to the same title.
 - On Linux and NAS systems, Pley no longer watches folders that scans skip, such
   as Synology's `@eaDir` and recycle bins, so large libraries are less likely to
   reach the system's limit on watched folders.
@@ -39,6 +43,8 @@ describes how they are made.
   Settings → Troubleshooting shows that it is missing.
 - Tools that read a Jellyfin server's libraries, such as Reviewarr, find
   Pley's with a token that may see everyone's activity.
+- Albums and audiobooks without a cover show the one inside their files, even
+  when it couldn't be read at first or was added later.
 - Skipping or resuming far into some MP4 movies no longer stops playback on
   iPhone, iPad, Mac and Apple TV, and in some Jellyfin apps.
 - Subtitles, NFO files and pictures with accents in their names are found beside

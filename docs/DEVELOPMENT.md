@@ -79,8 +79,11 @@ again.
   `tvshow.nfo`, or has a season and an episode in its name. A year, a date or a
   number alone doesn't make one, as movies' names have them too.
 - **Versions** (`merge.rs`). Movies of a library matched to the same TMDB
-  title become one, each copy a version, whatever their files are called. Fix
-  Match takes them apart again.
+  title become one, each copy a version, whatever their files are called. So do
+  shows matched to the same title of TMDB, TheTVDB or TVmaze, whatever their
+  folders are called, with the episodes of each. Fix Match takes them apart
+  again, and so does a folder that gets another title's id, in its name, its
+  `tvshow.nfo` or its `.plexmatch`.
 - **Drives** (`drives.rs`). What tells a drive that is away from files that
   were deleted is in [API.md](API.md#drives-in-a-library-folder). On Windows,
   outside Docker, a library folder left empty keeps its titles.

@@ -50,7 +50,7 @@ const DAY: u64 = 24 * 3600;
 /// subtitles extracted from a large file and audio fingerprints are not.
 const CACHES: &[(&str, Duration)] = &[
     ("images", Duration::from_secs(30 * DAY)),       // images.rs: resized pictures
-    ("covers", Duration::from_secs(30 * DAY)),       // api/items.rs: albums without embedded covers
+    ("covers", Duration::from_secs(30 * DAY)),       // older versions' notes of albums without embedded covers
     ("subtitles", Duration::from_secs(90 * DAY)),    // api/playback.rs: WebVTT
     ("fingerprints", Duration::from_secs(90 * DAY)), // markers: audio fingerprints
     ("bif", Duration::from_secs(30 * DAY)),          // trickplay.rs: Plex's BIF indexes of seek previews
@@ -178,6 +178,9 @@ pub struct Store {
     http: reqwest::Client,
     cleaning: tokio::sync::Mutex<()>,
     fingerprinting: tokio::sync::Mutex<()>,
+    /// Pictures are written one at a time, so that none is written twice: one
+    /// replaced just as it is opened to be shown is taken for a swapped file.
+    storing: tokio::sync::Mutex<()>,
     handed_out: Arc<Mutex<HandedOut>>,
     /// Fingerprinting waits while it's held, as other library work does.
     hold: Arc<LibraryHold>,
@@ -238,6 +241,7 @@ impl Store {
             http,
             cleaning: tokio::sync::Mutex::new(()),
             fingerprinting: tokio::sync::Mutex::new(()),
+            storing: tokio::sync::Mutex::new(()),
             handed_out: Arc::default(),
             hold: Arc::default(),
         }
@@ -282,6 +286,7 @@ impl Store {
         // A picture stored long ago and unused since may be in a clean-up's
         // way right now: it must stay until the caller saved its reference.
         self.hand_out(&name);
+        let _storing = self.storing.lock().await;
         if !path.is_file() {
             tokio::fs::create_dir_all(&dir).await?;
             let tmp = dir.join(format!(".{}.tmp", uuid::Uuid::new_v4().simple()));
@@ -887,6 +892,22 @@ mod tests {
         assert!(!allowed_image_url("https://raw.githubusercontent.com@169.254.169.254/x.jpg"));
         assert!(!allowed_image_url("https://raw.githubusercontent.com:8443/x.jpg"));
         assert!(!allowed_image_url("https://theposterdb.com.example/x.jpg"));
+    }
+
+    /// Albums with the same cover may store it at once. Written twice, it would
+    /// be another file than the one just opened to be shown, which is refused.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_same_picture_is_written_once() {
+        use std::os::unix::fs::MetadataExt;
+        let dir = crate::testing::tempdir();
+        let store = store_in(dir.path()).await;
+        let put = async || {
+            let blob = store.put(b"\xff\xd8\xff\xe0 picture", "jpg").await.unwrap();
+            std::fs::metadata(store.path(&blob).unwrap()).unwrap().ino()
+        };
+        let (a, b, c) = tokio::join!(put(), put(), put());
+        assert_eq!((a, b), (b, c));
     }
 
     #[tokio::test]

@@ -48,8 +48,12 @@ need [a free fanart.tv key](metadata.md#get-artists-pictures).
 If an album's cover can't be downloaded, Pley tries again at a later scan, after a
 day at the earliest.
 
-Your own pictures come first: `cover.jpg` in the album's folder, and `artist.jpg`
-in the artist's. For the artist's background, add `fanart.jpg`.
+Your own pictures come first: `cover.jpg` in the album's folder, then the cover
+inside the album's files, and `artist.jpg` in the artist's folder. For the artist's
+background, add `fanart.jpg`.
+
+An album that has a cover keeps it when you change the one inside its files. Add
+`cover.jpg` to replace it.
 
 ## Audiobooks
 

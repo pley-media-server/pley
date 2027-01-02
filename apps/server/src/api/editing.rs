@@ -276,10 +276,9 @@ pub async fn rematch(
         return Err(AppError::bad_request("only movies, shows and audiobooks are matched"));
     }
     let tmdb_id = body.tmdb_id.ok_or_else(|| AppError::bad_request("a movie or show is matched to a TMDB id"))?;
-    // A movie matched to the title of another copy went into it: that's the
-    // movie now.
-    let id = state.metadata.rematch(id, tmdb_id).await.map_err(AppError::Internal)?;
-    state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
+    // A title matched to that of another copy went into it: that's the one
+    // it is now.
+    let id = state.scanner.fix_match(row.library_id, id, tmdb_id).await.map_err(AppError::Internal)?;
     Ok(Json(detail(&state, user.id, id).await?))
 }
 

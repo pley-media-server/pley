@@ -28,6 +28,7 @@ mod compatibility_tokens;
 mod device;
 mod discovery;
 mod editions;
+mod embedded_covers;
 mod introdb;
 mod jellyfin;
 mod language;

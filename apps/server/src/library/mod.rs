@@ -16,6 +16,7 @@ pub mod walk;
 pub mod watcher;
 mod watches;
 
+use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -151,6 +152,12 @@ impl LibraryRow {
             return folders.into_iter().map(|(root, _)| root).collect();
         }
         serde_json::from_str::<Vec<String>>(&self.paths).unwrap_or_default().into_iter().map(PathBuf::from).collect()
+    }
+
+    /// The folders of a mixed library that hold both movies and shows.
+    pub fn auto_folders(&self) -> HashSet<PathBuf> {
+        let folders = self.mixed_folders().unwrap_or_default().into_iter();
+        folders.filter_map(|(root, kind)| (kind == FolderKind::Auto).then_some(root)).collect()
     }
 
     /// Whether one of the library's folders holds `path`.

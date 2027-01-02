@@ -488,6 +488,32 @@ async fn shows_from_tvmaze_then_thetvdb_by_automatic() {
     assert_ne!(reset["summary"], "Mine.", "TheTVDB's, which it was fetched under");
 }
 
+/// Folders of different names are one show by the match of any source, also
+/// when one of them has another source's id too.
+#[tokio::test]
+async fn folders_matched_by_any_source_are_one_show() {
+    for source in ["tvmaze", "tvdb"] {
+        let (_mock, base) = start_mock().await;
+        let app = TestApp::new(&base).await;
+        app.seed_pictures(&[TVMAZE_SHOW, TVMAZE_EPISODES, TVDB_SERIES, TVDB_EPISODES]).await;
+        let token = app.setup_admin().await;
+        let (status, body) =
+            app.call(Method::PUT, "/api/settings", Some(&token), Some(json!({"tv_metadata": source}))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        // TheTVDB is asked by the ids in the names, TVmaze by the titles.
+        app.media_file("tv/Harbour Lights (2015) {tvdb-290001}/Season 01/Harbour Lights - S01E01.mkv");
+        app.media_file("tv/Harbour.Lights {tvdb-290001}/Season 01/Harbour Lights - S01E02.mkv");
+        app.media_file("tv/Harbour Lights {tvdb-290001} {tmdb-5}/Specials/Harbour Lights - S00E01.mkv");
+        let lib = app.library(&token, "shows", "tv").await;
+        let show = app.single_item(&token, lib).await;
+        assert_eq!(show["title"], "Harbour Lights", "{source}");
+        let seasons = app.children(&token, &show["id"]).await;
+        assert_eq!(seasons.len(), 2, "{source}: {seasons:?}");
+        let first = app.children(&token, &titled(&seasons, "Season 1")["id"]).await;
+        assert_eq!(first.len(), 2, "{source}: {first:?}");
+    }
+}
+
 /// A server whose Automatic took shows from TVmaze, with no key set,
 /// fetches them again from TheTVDB once upgraded; one with a key keeps its
 /// source, and its shows.
