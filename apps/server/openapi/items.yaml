@@ -1278,11 +1278,15 @@ components:
             all of it was. Always `false` for artists and albums.
         play_count:
           type: integer
-          description: How often it was finished or marked as watched. 0 for a title that holds others.
+          description: >-
+            How often it was finished or marked as watched. 0 for a title that holds others, but for
+            the albums in a music library's `rediscover` row: how often their tracks were, together.
         last_played_at:
           type: integer
           format: int64
-          description: When it was last played or marked as watched, in Unix seconds.
+          description: >-
+            When it was last played or marked as watched, in Unix seconds. For the albums in a music
+            library's `rediscover` row, when the last of their tracks was.
         rating:
           type: number
           minimum: 0
