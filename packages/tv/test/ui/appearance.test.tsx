@@ -83,7 +83,7 @@ describe("Appearance", () => {
       "Nightshade",
       "Greenlight",
       "Sunshine",
-      "Blacklight",
+      "Eclipse",
     ]);
     expect(cards[3]!.querySelector(".theme-about")!.textContent).toBe("Champagne, no hangover");
     expect(root.querySelectorAll(".theme-card.current")).toHaveLength(1);

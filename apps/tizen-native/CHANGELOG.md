@@ -14,6 +14,10 @@ describes how they are made.
 - A movie's or show's page shows its tagline above the summary, and More
   always offers Full summary when there is one.
 
+### Changed
+
+- The Blacklight theme is now called Eclipse.
+
 ### Fixed
 
 - On a movie's or show's page, a long title has two lines, and a short summary

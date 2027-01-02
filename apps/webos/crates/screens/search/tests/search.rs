@@ -478,7 +478,7 @@ fn what_tmdb_has_that_the_libraries_lack_shows_under_them_and_opens_its_page() {
 fn without_requests_nothing_found_says_so_alone() {
     let mut app = App::new();
     app.server.set_requests(false);
-    app.state.load_requests(false);
+    app.state.load_requests(true);
     assert!(app.until(|a| a.state.request_summary().is_some_and(|s| !s.enabled)), "requests never went off");
     app.type_text("zzqx");
     app.shows(&none_title("zzqx"));

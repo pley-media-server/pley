@@ -637,6 +637,93 @@ async fn music_from_musicbrainz() {
     assert_eq!(mock.requests.lock().len(), before);
 }
 
+/// An album whose cover couldn't be downloaded is asked for it again, alone,
+/// by a scan of the whole library a day later, not by every scan. One left
+/// without a cover before Pley kept when to ask is asked for at the next
+/// scan. An album with a cover in its files, or whose files weren't read
+/// yet, or one MusicBrainz didn't find, isn't.
+#[tokio::test]
+async fn album_covers_that_failed_are_tried_again() {
+    let (mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    let token = app.setup_admin().await;
+    app.media_file("music/Daft Punk/Discovery/01 - One More Time.mp3");
+    app.media_file("music/Nobody Known/Demo/01 - Song.mp3");
+    // Nothing is stored for the cover's address, which isn't one pictures
+    // are downloaded from: the download fails.
+    let lib = app.library(&token, "music", "music").await;
+    let album = || {
+        let db = app.state.db.read.clone();
+        async move {
+            sqlx::query_as::<_, (Option<String>, Option<i64>, i64, i64)>(
+                "SELECT poster, cover_due_at, metadata_at, updated_at FROM items
+                 WHERE kind = 'album' AND title = 'Discovery'",
+            )
+            .fetch_one(&db)
+            .await
+            .unwrap()
+        }
+    };
+    let set = |change: &'static str| {
+        let db = app.state.db.write.clone();
+        async move {
+            sqlx::query(sqlx::AssertSqlSafe(format!("UPDATE items SET {change} WHERE kind = 'album'")))
+                .execute(&db)
+                .await
+                .unwrap();
+        }
+    };
+    let scan = || async {
+        let (status, body) = app.call(Method::POST, &format!("/api/libraries/{lib}/scan"), Some(&token), None).await;
+        assert!(status.is_success(), "{body}");
+        app.wait_for_scans().await;
+    };
+    let (poster, due, looked_up, updated) = album().await;
+    assert_eq!(poster, None);
+    assert_eq!(due, Some(looked_up + 86_400), "asked again a day later");
+
+    // The cover can be had now, but it isn't time yet.
+    app.seed_picture(&format!("{base}/caa/release-group/{DISCOVERY}/front-500")).await;
+    let asked = mock.requested("GET /mb/");
+    scan().await;
+    assert_eq!(album().await, (None, due, looked_up, updated));
+
+    // Time, but its files, which no transcoder read, may have a cover.
+    set("cover_due_at = 1").await;
+    scan().await;
+    assert_eq!(album().await.0, None, "files not read yet may have a cover");
+
+    // They have one.
+    let info = |cover: bool| {
+        let db = app.state.db.write.clone();
+        async move {
+            sqlx::query("UPDATE media_files SET probed = 1, media_info = json_object('has_cover_art', json(?))")
+                .bind(if cover { "true" } else { "false" })
+                .execute(&db)
+                .await
+                .unwrap();
+        }
+    };
+    info(true).await;
+    scan().await;
+    assert_eq!(album().await.0, None, "the cover in the files wins");
+    info(false).await;
+
+    // Locked: nothing of it is fetched.
+    set("metadata_locked = 1").await;
+    scan().await;
+    assert_eq!(album().await.0, None, "a locked album is left alone");
+    set("metadata_locked = 0").await;
+
+    // As an album from before Pley kept when to ask.
+    set("cover_due_at = NULL").await;
+    scan().await;
+    let (poster, due, again, _) = album().await;
+    assert!(poster.is_some(), "the cover came");
+    assert_eq!((due, again), (None, looked_up), "only the cover was fetched");
+    assert_eq!(mock.requested("GET /mb/"), asked, "MusicBrainz isn't asked for it");
+}
+
 /// Artists' pictures from fanart.tv: none without a key. Once one is set,
 /// the artists MusicBrainz found are looked up again and get fanart.tv's,
 /// the key never in an address, while one it didn't find isn't searched

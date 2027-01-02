@@ -2639,8 +2639,8 @@ msgstr "サンシャイン"
 
 #. A theme's name
 msgctxt "#30814"
-msgid "Blacklight"
-msgstr "ブラックライト"
+msgid "Eclipse"
+msgstr "エクリプス"
 
 #. A theme's caption, under its name
 msgctxt "#30815"

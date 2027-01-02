@@ -28,6 +28,7 @@ describes how they are made.
   details of the one before are still being fetched.
 - Details that a scan had yet to fetch when the server stopped are fetched when
   it starts again, rather than by the next scan.
+- The Blacklight theme is now called Eclipse.
 
 ### Fixed
 
@@ -53,7 +54,8 @@ describes how they are made.
   videos copied from a Mac.
 - Skipping to the last seconds of a converted MPEG-TS recording shows its
   picture: it could play only the sound.
-- Album and audiobook covers found online no longer go missing at random.
+- Album and audiobook covers found online no longer go missing at random. An
+  album left without one gets it at a later scan, without a Refresh.
 - On the web, a video whose picture the browser can't decode no longer freezes
   while only its sound is converted: Pley converts the picture too, or says that
   it can't play.

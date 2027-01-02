@@ -13,6 +13,10 @@ describes how they are made.
 - Italian, with dates, numbers and counts written the Italian way.
 - A movie's or show's page shows its tagline above the summary.
 
+### Changed
+
+- The Blacklight theme is now called Eclipse.
+
 ### Fixed
 
 - A title too long for its page ends in "…" instead of losing its last words.

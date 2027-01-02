@@ -13,6 +13,10 @@ describes how they are made.
 - The app is in Italian too, in your profile's language or the one picked
   with the globe, with dates, numbers and counts written the Italian way.
 
+### Changed
+
+- The Blacklight theme is now called Eclipse.
+
 ## [0.1.28] - 2027-01-01
 
 ### Changed

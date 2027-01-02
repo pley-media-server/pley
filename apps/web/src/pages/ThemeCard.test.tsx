@@ -78,10 +78,10 @@ describe("ThemeCard", () => {
     expect(requests).toEqual([]);
   });
 
-  it("puts an accent over Blacklight too", async () => {
+  it("puts an accent over Eclipse too", async () => {
     startTheme();
     renderWithProviders(<ThemeCard />);
-    await userEvent.click(screen.getByRole("radio", { name: /^Blacklight/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /^Eclipse/ }));
     for (const radio of within(accents()).getAllByRole("radio")) expect(radio).toBeEnabled();
     await userEvent.click(screen.getByRole("radio", { name: "Amber" }));
     expect(document.documentElement.dataset.theme).toBe("blacklight");

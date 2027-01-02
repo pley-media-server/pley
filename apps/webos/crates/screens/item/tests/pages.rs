@@ -794,7 +794,7 @@ fn a_show_missing_seasons_offers_to_request_more_of_them_in_more() {
 fn without_requests_a_show_offers_no_more_seasons() {
     let mut app = TestApp::start();
     app.server.set_requests(false);
-    app.state.load_requests(false);
+    app.state.load_requests(true);
     assert!(app.until(|a| a.state.request_summary().is_some_and(|s| !s.enabled)), "requests never went off");
     open_show(&mut app);
     open_more(&mut app);
@@ -807,7 +807,7 @@ fn without_requests_a_show_offers_no_more_seasons() {
 fn focus_in_more_stays_on_its_row_when_request_more_seasons_comes() {
     let mut app = TestApp::start();
     app.server.set_requests(false);
-    app.state.load_requests(false);
+    app.state.load_requests(true);
     assert!(app.until(|a| a.state.request_summary().is_some_and(|s| !s.enabled)), "requests never went off");
     open_show(&mut app);
     open_more(&mut app);
@@ -818,7 +818,7 @@ fn focus_in_more_stays_on_its_row_when_request_more_seasons_comes() {
     let offset = text.unwrap() - two_stars.unwrap();
     // Requests come on while the panel is open: the row arrives above the rating.
     app.server.set_requests(true);
-    app.state.load_requests(false);
+    app.state.load_requests(true);
     assert!(app.until(|a| a.shows("Request more seasons")), "Request more seasons never came");
     app.advance(1.0);
     let now = app.text_y("2 stars").unwrap() - row(&app).unwrap();
