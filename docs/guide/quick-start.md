@@ -68,6 +68,18 @@ model, [use Container Manager](install/synology.md#install).
 
 If there's no **Apps** tab, [add Pley without it](install/unraid.md).
 
+#### TrueNAS
+
+1. Open **Apps → Discover Apps**, search for Pley and choose **Install**.
+2. Under **Pley Media Storage**, set **Type** to **Host Path**, and **Host Path** to
+   the folder with your movies. Then choose **Install** at the bottom.
+3. When Pley is **Running**, select it. Under **Workloads**, open the logs of the
+   `pley` container. Write down the code after `setup?code=`, like `ABCD-EFGH`.
+4. Choose **Web UI**.
+
+If a library stays empty later,
+[let Pley read your media](install/truenas.md#let-pley-read-your-media).
+
 #### Docker
 
 For Linux, or a NAS that runs Docker Compose.
@@ -132,8 +144,8 @@ instead, because their FFmpeg is too old.
 1. Use the page that opened in your browser, or open the setup link. If the link
    says `localhost` and you're on another computer, replace that with
    [the server's address](#find-the-servers-address).
-2. Choose a username and a password of at least 8 characters. On Unraid, fill in
-   **Setup code** with the code you wrote down.
+2. Choose a username and a password of at least 8 characters. On Unraid and
+   TrueNAS, fill in **Setup code** with the code you wrote down.
 3. Choose **Create account**.
 4. On **Your server**, choose **Continue**. Posters come in part 5.
 
@@ -147,7 +159,7 @@ instead, because their FFmpeg is too old.
    - **Mac:** open **Home** for your own folders, or `/Volumes` for another drive or
      a NAS.
    - **Linux:** open `/`, then the folders down to your movies.
-   - **Docker or Unraid:** open `/media`.
+   - **Docker, Unraid or TrueNAS:** open `/media`.
    - **Synology:** open `/`, then `volume1`, then your shared folder.
 3. Choose **Select this folder**.
 4. Do the same for **TV Shows** and **Music** if you have them. Leave the rest
@@ -209,4 +221,5 @@ On your own server, it looks like `192.168.1.10`. In a browser, type
 | Mac | **System Settings → Network**, in your connection's details |
 | Synology | **Control Panel → Info Center → Network** |
 | Unraid | The address of its own web page |
+| TrueNAS | The address of its own web page. Pley's port is 30750 instead of 7539 |
 | Linux | The first address that `hostname -I` shows |

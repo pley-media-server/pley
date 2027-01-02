@@ -11,6 +11,7 @@ devices that can't play it takes a faster one.
 | [Mac](install/macos.md) | Apple silicon and macOS 12 or newer |
 | [Synology](install/synology.md) | DSM 7.1 or newer, an Intel or AMD processor, and FFmpeg from SynoCommunity |
 | [Unraid](install/unraid.md) | Unraid 6.12 or newer |
+| [TrueNAS](install/truenas.md) | TrueNAS 24.10.2.2 or newer |
 | [Docker](install/docker.md) | Linux on a 64-bit Intel, AMD or ARM processor |
 | [Linux](install/linux.md) | The same processors, a system as recent as Ubuntu 22.04, and FFmpeg 7.1 or newer |
 
@@ -39,8 +40,8 @@ processors count too. For 1080p, the processor alone is often enough.
 
 | Graphics | Where it works |
 |---|---|
-| Intel, 5th generation or newer | Windows, Synology, Unraid, Docker, Linux |
-| AMD, NVIDIA | Windows, Unraid, Docker, Linux |
+| Intel, 5th generation or newer | Windows, Synology, Unraid, TrueNAS, Docker, Linux |
+| AMD, NVIDIA | Windows, Unraid, TrueNAS, Docker, Linux |
 | Apple silicon | Mac |
 | Rockchip RK3588, RK3568 | Docker and Linux, with Rockchip's own kernel |
 

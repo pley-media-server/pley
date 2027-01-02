@@ -54,7 +54,8 @@ the TV.
 
 1. If Pley runs in Docker, use the [host network](../install/docker.md#network)
    and remove `PLEY_NO_DISCOVERY` from `compose.yaml`. On Unraid, set **Network
-   Type** to **Host** or **br0**.
+   Type** to **Host** or **br0**. On TrueNAS, [turn on **Host
+   Network**](../install/truenas.md#let-the-apps-find-pley).
 2. In **Settings → Network**, check that **Found by the Pley apps** is on, and
    that **Listen on** isn't **Only this computer**.
 3. Turn on **Cast to Google Cast and AirPlay devices**.

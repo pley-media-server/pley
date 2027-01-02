@@ -78,6 +78,7 @@ in **Recordings folder**.
 |---|---|
 | Docker | [Mount a folder](../install/docker.md#media-folders) that the `PUID` user can write in, as `/srv/recordings:/recordings`. Choose `/recordings` |
 | Unraid | Set **Recordings** [in the template](../install/unraid.md#live-tv-recordings), then choose `/recordings` |
+| TrueNAS | [Add a folder](../install/truenas.md#live-tv-recordings) as `/recordings`, then choose it |
 | Synology package | In **Control Panel → Shared Folder**, edit the folder. Under **Permissions**, choose **System internal user** and give `pley` **Read/Write** |
 | Windows service | In the folder's **Properties → Security → Edit → Add**, enter `NT SERVICE\pley` and give it **Modify** |
 | Linux service | Follow the steps after this table |

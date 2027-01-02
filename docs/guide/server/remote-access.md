@@ -30,6 +30,7 @@ Tailscale.
      page, choose **Any address, through a VPN such as Tailscale too**.
    - **Docker, Unraid or Synology's Container Manager:** do nothing, if you
      published the port as `7539:7539`.
+   - **TrueNAS:** do nothing, but type 30750 instead of 7539 in the steps below.
    - **Other systems:** in Pley, open **Settings → Network** and set **Listen
      on** to **Every network**.
 
