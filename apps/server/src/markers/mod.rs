@@ -574,6 +574,8 @@ enum FpError {
     /// The transcoder can't find the file: its drive may be away.
     Missing(String),
     Unsupported,
+    /// FFmpeg is missing, which the transcoder's log says once.
+    NoFfmpeg,
     /// A season being watched goes first: this one waits its turn again.
     Preempted,
 }
@@ -950,6 +952,10 @@ impl MarkerService {
         self.introdb_fill(&mut found).await;
         // What is known now, before any file is read.
         self.add(season_id, &found, watched).await?;
+        if self.transcoder.info().is_some_and(|info| !info.capabilities.ffmpeg_available) {
+            self.postpone(FpError::NoFfmpeg, season_id, force, watched);
+            return Ok(());
+        }
         // The episodes playing first: their players get markers sooner.
         let playing: HashSet<i64> =
             if watched { self.sessions.active().iter().map(|s| s.file_id).collect() } else { HashSet::new() };
@@ -1046,7 +1052,7 @@ impl MarkerService {
             FpError::Retry(why) | FpError::Missing(why) => {
                 tracing::info!("intro/credits detection postponed: {why}");
             }
-            FpError::Unsupported => {}
+            FpError::Unsupported | FpError::NoFfmpeg => {}
         }
     }
 
@@ -1506,6 +1512,7 @@ impl MarkerService {
                 Ok(Some(frames))
             }
             Err(TranscoderError::Api { status: 404, message, .. }) => Err(FpError::Missing(message)),
+            Err(err) if err.is_no_ffmpeg() => Err(FpError::NoFfmpeg),
             Err(TranscoderError::Api { message, .. }) => {
                 tracing::debug!("no key frames for {}: {message}", file.path);
                 Ok(None)
@@ -1539,7 +1546,7 @@ impl MarkerService {
                 Ok(Some(fp))
             }
             Err(TranscoderError::Api { status: 400, .. }) => Err(FpError::Unsupported),
-            Err(err) if err.is_no_ffmpeg() => Err(FpError::Unsupported),
+            Err(err) if err.is_no_ffmpeg() => Err(FpError::NoFfmpeg),
             Err(TranscoderError::Api { message, .. }) => {
                 // No audio, unreadable file, …: nothing to compare for this one.
                 tracing::debug!("no fingerprint for {}: {message}", file.path);

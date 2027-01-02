@@ -114,7 +114,8 @@ These need FFmpeg:
 Pley reads MKV, WebM, MP4, FLAC and MP3 files by itself. Other kinds, such as AVI
 and TS, are in your library, but without their length, languages or quality, and may
 not play on every device. Once you install FFmpeg and restart Pley, the next scan
-reads them, and fills in what was missing about the others.
+reads them, and fills in what was missing about the others. Intros that Pley found
+before FFmpeg went stay.
 
 **Settings → Troubleshooting** shows whether FFmpeg is missing.
 

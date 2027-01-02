@@ -681,8 +681,9 @@ async fn generate_thumb(state: &AppState, item_id: i64) -> ApiResult<PathBuf> {
     match made {
         Ok(()) => Ok(target),
         Err(err) => {
-            // Not when the transcoder is down: that isn't the file's fault.
-            if state.transcoder.is_available() {
+            // Not when the transcoder is down or FFmpeg is missing: that isn't
+            // the file's fault.
+            if state.transcoder.is_available() && !matches!(err, AppError::NoFfmpeg(_)) {
                 state.images.grab_failed(file.id, &fingerprint);
             }
             Err(err)
@@ -720,7 +721,12 @@ async fn extract_cover(state: &AppState, album_id: i64) -> ApiResult<Option<Path
         if !has_cover {
             continue;
         }
-        if let Ok((bytes, _)) = state.transcoder.cover(&path).await {
+        let cover = state.transcoder.cover(&path).await;
+        // FFmpeg is missing: whether there is one shows once it is back.
+        if cover.as_ref().is_err_and(|err| err.is_no_ffmpeg()) {
+            return Ok(None);
+        }
+        if let Ok((bytes, _)) = cover {
             let Some(ext) = crate::store::picture_ext(&bytes) else { continue };
             let blob = state.store.put(&bytes, ext).await?;
             sqlx::query("UPDATE items SET poster = ?, updated_at = ? WHERE id = ? AND poster IS NULL")

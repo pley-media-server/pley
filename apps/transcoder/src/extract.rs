@@ -931,6 +931,11 @@ impl Extractor {
     }
 
     fn remember_failed_pass(&self, track: &str, err: Arc<ApiError>) {
+        // That FFmpeg is missing says nothing of the track, and costs nothing
+        // to find out again.
+        if matches!(*err, ApiError::NoFfmpeg(_)) {
+            return;
+        }
         tracing::debug!("subtitle track {track}: its pass failed, said for {} min", FAILED_PASS_KEPT.as_secs() / 60);
         let mut failed = self.failed_passes.lock();
         failed.retain(|(t, at, _)| t != track && at.elapsed() < FAILED_PASS_KEPT);
@@ -3928,6 +3933,10 @@ Hi
         // One just small enough goes to FFmpeg, its charset told from its start.
         std::fs::File::options().write(true).open(&sup).unwrap().set_len(MAX_SUBTITLE_FILE).unwrap();
         assert!(matches!(extractor.subtitle(&name, None).await, Err(ApiError::NoFfmpeg(_))));
+        // A track of a film isn't known to fail either, once FFmpeg is back.
+        let (name, key) = movie_in(&extractor, dir.path(), &unplaced_movie());
+        assert!(matches!(extractor.subtitle(&name, Some(2)).await, Err(ApiError::NoFfmpeg(_))));
+        assert!(extractor.failed_pass(&format!("{key}_2")).is_none());
         assert_eq!(read_head(&sup, CHARSET_SAMPLE).await.unwrap().len(), CHARSET_SAMPLE);
     }
 }

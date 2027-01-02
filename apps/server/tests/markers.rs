@@ -7,7 +7,7 @@ use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use axum::Json;
@@ -710,4 +710,86 @@ async fn a_start_past_the_end_of_the_version_that_plays_is_its_beginning() {
         assert_eq!(session.position_ms(), starts, "asked for {asked}");
         app.state.sessions.remove(&session.id);
     }
+}
+
+/// While FFmpeg is missing, gone since the server started or not there as it
+/// did, a season keeps the intros it has, and the first scan with FFmpeg
+/// finds the others'.
+#[tokio::test]
+async fn a_season_keeps_its_intros_without_ffmpeg() {
+    /// Whether there is an FFmpeg, and how many fingerprints were refused.
+    type Stand = Arc<(AtomicBool, AtomicUsize)>;
+    async fn info(State(stand): State<Stand>) -> Json<TranscoderInfo> {
+        let there = stand.0.load(Ordering::SeqCst);
+        let capabilities = Capabilities { ffmpeg_available: there, chromaprint: there, ..Default::default() };
+        Json(TranscoderInfo { api_version: API_VERSION, capabilities, ..Default::default() })
+    }
+    async fn prints(State(stand): State<Stand>, Json(req): Json<FingerprintRequest>) -> axum::response::Response {
+        if stand.0.load(Ordering::SeqCst) {
+            return Json(fingerprint(&req)).into_response();
+        }
+        stand.1.fetch_add(1, Ordering::SeqCst);
+        let error = json!({"code": "no_ffmpeg", "message": "ffmpeg is missing"});
+        (StatusCode::INTERNAL_SERVER_ERROR, Json(error)).into_response()
+    }
+    let stand = Stand::new((AtomicBool::new(true), AtomicUsize::new(0)));
+    let routes = Router::new()
+        .route("/v1/info", get(info))
+        .route("/v1/probe", post(|Json(req): Json<ProbeRequest>| async move { Json(probe(&req.path)) }))
+        .route("/v1/fingerprint", post(prints))
+        .route("/v1/status", get(|| async { Json(TranscoderStatus::default()) }))
+        .with_state(stand.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, routes).await.unwrap() });
+    let mut app = TestApp::with_config(|c| c.transcoder_url = Some(base)).await;
+    let begin = async |app: &TestApp| {
+        app.state.transcoder.start();
+        assert!(app.state.transcoder.wait_ready(Duration::from_secs(10)).await);
+        app.state.markers.start();
+    };
+    begin(&app).await;
+    let admin = app.setup_admin().await;
+    app.put("/api/settings", &admin, json!({"seek_previews": false})).await;
+    let add = |app: &TestApp, e: u32| app.media_file(&format!("tv/Show (2020)/Season 01/Show - S01E{e:02}.mkv"), 1024);
+    (add(&app, 1), add(&app, 3));
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let show = app.ids(tv, &admin).await["Show"];
+    let season = app.children(show, &admin).await["Season 1"];
+    let episodes = app.children(season, &admin).await;
+    let had = markers(&app, &admin, episodes["Episode 1"], 2).await;
+    let scan = async |app: &TestApp| {
+        app.state.scanner.enqueue(tv, false);
+        app.wait_for_scans().await;
+    };
+
+    stand.0.store(false, Ordering::SeqCst);
+    add(&app, 4);
+    scan(&app).await;
+    for _ in 0..500 {
+        if stand.1.load(Ordering::SeqCst) > 0 && app.state.markers.status().is_none() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(stand.1.load(Ordering::SeqCst) > 0);
+    assert_eq!(markers(&app, &admin, episodes["Episode 1"], 2).await, had);
+
+    app.restart().await;
+    begin(&app).await;
+    // Its intro is a chapter, which takes no FFmpeg.
+    add(&app, 2);
+    scan(&app).await;
+    let episodes = app.children(season, &admin).await;
+    markers(&app, &admin, episodes["Episode 2"], 1).await;
+    app.post(&format!("/api/items/{season}/analyze"), &admin, json!({})).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(markers(&app, &admin, episodes["Episode 1"], 2).await, had);
+
+    stand.0.store(true, Ordering::SeqCst);
+    app.restart().await;
+    begin(&app).await;
+    scan(&app).await;
+    // (Of a theme it has none.)
+    assert_eq!(markers(&app, &admin, episodes["Episode 4"], 1).await[0]["kind"], "credits");
 }
