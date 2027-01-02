@@ -45,7 +45,8 @@ describes how they are made.
   videos copied from a Mac.
 - Skipping to the last seconds of a converted MPEG-TS recording shows its
   picture: it could play only the sound.
-- Album and audiobook covers found online no longer go missing at random.
+- Album and audiobook covers found online no longer go missing at random. An
+  album left without one gets it at a later scan, without a Refresh.
 
 ## [0.2.2] - 2027-01-01
 

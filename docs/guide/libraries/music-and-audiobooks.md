@@ -45,6 +45,9 @@ Pley finds missing covers, genres and release dates by itself. A large library c
 take an hour or more, and you can play everything meanwhile. Artists' pictures
 need [a free fanart.tv key](metadata.md#get-artists-pictures).
 
+If an album's cover can't be downloaded, Pley tries again at a later scan, after a
+day at the earliest.
+
 Your own pictures come first: `cover.jpg` in the album's folder, and `artist.jpg`
 in the artist's. For the artist's background, add `fanart.jpg`.
 

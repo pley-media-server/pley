@@ -96,6 +96,10 @@ each needs. They are asked by `apps/server/src/metadata.rs` (TMDB) and
   library does this for 50 titles of a kind at most, those waiting longest
   first. A source that doesn't answer isn't taken to know nothing: the next
   scan asks it again.
+- **An album's cover** that couldn't be downloaded is asked for again a day
+  later, and one the Cover Art Archive doesn't have as above. The scan of a whole
+  library does this for 200 covers at most, and stops when five downloads in a
+  row fail. Only the cover is fetched.
 - **A new episode** is looked up with its show by the scan that finds it, and
   again later, as above, when the source doesn't have it yet.
 - **Original languages** (`original_languages`). A title's language is known
