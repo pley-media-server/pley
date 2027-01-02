@@ -43,6 +43,10 @@ describes how they are made.
   Settings → Troubleshooting shows that it is missing.
 - Tools that read a Jellyfin server's libraries, such as Reviewarr, find
   Pley's with a token that may see everyone's activity.
+- Skipping or resuming far into some MP4 movies no longer stops playback on
+  iPhone, iPad, Mac and Apple TV, and in some Jellyfin apps.
+- Subtitles, NFO files and pictures with accents in their names are found beside
+  videos copied from a Mac.
 - Skipping to the last seconds of a converted MPEG-TS recording shows its
   picture: it could play only the sound.
 - Album and audiobook covers found online no longer go missing at random.

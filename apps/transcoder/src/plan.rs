@@ -55,6 +55,12 @@ pub const READRATE_CATCHUP: f64 = 2.0;
 /// the end.
 pub const FMP4_MOVFLAGS: &str = "+frag_keyframe+empty_moov+default_base_moof+delay_moov+frag_discont+skip_trailer";
 
+/// The unit the `moov` counts the film's time in, a millisecond: FFmpeg's own
+/// before version 9, which takes one that every track's times fit in. In
+/// that one, a process that starts late enough has times too large for 32
+/// bits, and boxes longer than the first's.
+pub const FMP4_MOVIE_TIMESCALE: &str = "1000";
+
 /// CPU tone mapping chain (zimg). Expects HDR input, outputs 8-bit BT.709.
 pub const ZSCALE_TONEMAP: &str = "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p";
 
@@ -1076,6 +1082,8 @@ pub struct Plan {
     pub throttle: bool,
     /// A throttled read catches up faster when it falls behind ([`READRATE_CATCHUP`]).
     pub catchup: bool,
+    /// fMP4 is written with [`FMP4_MOVIE_TIMESCALE`].
+    pub movie_timescale: bool,
     pub warnings: Vec<String>,
     /// How its segments are packaged (see [`Plan::build`]).
     pub segment_format: SegmentFormat,
@@ -2025,6 +2033,7 @@ impl Plan {
             burn,
             throttle: req.options.throttle && ff.caps.readrate,
             catchup: req.options.throttle && ff.caps.readrate && ff.caps.readrate_catchup,
+            movie_timescale: ff.caps.movie_timescale,
             warnings,
             segment_format,
             sound_read_apart: !crate::source::is_remote(Path::new(&req.input)) && !timestamps_jump(media),
@@ -2728,7 +2737,11 @@ impl Plan {
             self.mp4_audio(&mut a, from_ms, self.sound_cut(start, end));
             // No timecode track from a MOV source; each fragment reaches the
             // pipe as soon as it is cut.
-            a.push_all(["-f", "mp4", "-movflags", FMP4_MOVFLAGS, "-write_tmcd", "0", "-flush_packets", "1", "pipe:1"]);
+            a.push_all(["-f", "mp4", "-movflags", FMP4_MOVFLAGS]);
+            if self.movie_timescale {
+                a.push_all(["-movie_timescale", FMP4_MOVIE_TIMESCALE]);
+            }
+            a.push_all(["-write_tmcd", "0", "-flush_packets", "1", "pipe:1"]);
             return a.0;
         }
 
@@ -5110,6 +5123,7 @@ mod tests {
             burn: None,
             throttle: false,
             catchup: false,
+            movie_timescale: false,
             warnings: vec![],
             segment_format: SegmentFormat::Ts,
             sound_read_apart: true,
@@ -8992,6 +9006,9 @@ mod tests {
         );
         assert!(args.ends_with(" pipe:1"), "{args}");
         assert!(!args.contains("-segment"), "cut by the transcoder: {args}");
+        // In milliseconds, where FFmpeg can be told.
+        let told = Plan { movie_timescale: true, ..plan.clone() };
+        assert!(args_string(&told, 3, 8).contains("+skip_trailer -movie_timescale 1000 -write_tmcd 0 "));
         assert!(!args.contains("hvc1"), "H.264: {args}");
         // Seeking, its absolute times and the window are those of MPEG-TS.
         assert!(args.contains("-ss 12.000") && args.contains("-output_ts_offset 12.000"), "{args}");

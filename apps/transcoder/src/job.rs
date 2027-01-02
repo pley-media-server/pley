@@ -4574,6 +4574,7 @@ mod tests {
             burn: None,
             throttle: false,
             catchup: false,
+            movie_timescale: false,
             warnings: vec![],
             segment_format: Default::default(),
             sound_read_apart: true,
@@ -4988,6 +4989,7 @@ mod tests {
             ffmpeg_available: true,
             ffprobe_available: true,
             encoders: vec![x264],
+            movie_timescale: true,
             ..Default::default()
         };
         let ff = Ffmpeg { ffmpeg: "ffmpeg".into(), ffprobe: "ffprobe".into(), caps, segment_times_relative: true };
@@ -7359,6 +7361,45 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn fmp4_remuxes_restarted_go_on_where_they_were() {
         fmp4_restarts_go_on_where_the_first_process_was(VideoMode::Copy).await;
+    }
+
+    /// A seek late into a copied MP4 goes on with the init players have. FFmpeg
+    /// 9 counts the film's time in a unit both tracks' times fit in, here
+    /// 45,158,400 a second: past 47 s the init's boxes grew, and the process
+    /// was taken for one with another encoder. (A film at 24 frames a second
+    /// with 48 kHz sound came to it after 23 minutes.)
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_seek_late_into_a_copied_mp4_keeps_the_init() {
+        let dir = crate::testing::tempdir();
+        let Some((_, jobs)) = with_ffmpeg(dir.path(), "320x180") else { return };
+        let input = dir.path().join("film.mp4");
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=128x72:rate=24"])
+            .args(["-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100", "-t", "60"])
+            .args(["-c:v", "libx264", "-preset", "ultrafast", "-bf", "2", "-g", "48", "-sc_threshold", "0"])
+            .args(["-c:a", "aac"])
+            .arg(&input)
+            .status()
+            .unwrap();
+        assert!(made.success());
+        let created = jobs.create(fmp4_request(&input, VideoMode::Copy)).await.unwrap();
+        assert_eq!(created.video.as_ref().map(|v| v.mode), Some(VideoMode::Copy), "{:?}", created.warnings);
+        let job = jobs.get(&created.id).unwrap();
+        let last = created.segment_count - 1;
+        jobs.segment(&job, 0).await.unwrap();
+        let init = std::fs::read(job.init_path()).unwrap();
+        jobs.segment(&job, last).await.unwrap();
+        stopped(&job).await;
+        let restarts = job.status().restarts;
+
+        job.forget_from(last);
+        let segment = jobs.segment(&job, last).await.unwrap();
+        assert!(job.status().restarts > restarts, "made again by another process");
+        assert_eq!(std::fs::read(job.init_path()).unwrap(), init);
+        let init = read_init(&init).await;
+        let shown = read_fragments_of(&init, &segment).await[0].presentation_start_ms(&init).unwrap();
+        assert!((shown - job.plan.boundaries[last as usize]).abs() <= 42, "{shown} ms");
+        jobs.remove(&created.id).await;
     }
 
     #[tokio::test(flavor = "multi_thread")]

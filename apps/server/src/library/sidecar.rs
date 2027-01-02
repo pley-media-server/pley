@@ -9,11 +9,13 @@
 //! once ([`Sidecars`]): finding the artwork, the subtitles or the NFO file of
 //! a video then takes a few look-ups, however large the library.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use pley_transcoder_api::{MediaStream, StreamKind, is_text_subtitle_codec};
 use serde::{Deserialize, Serialize};
+use unicode_normalization::{UnicodeNormalization, is_nfc};
 
 use super::walk::{IMAGE_EXTENSIONS, NFO_EXTENSIONS, SUBTITLE_EXTENSIONS, is_subtitle_folder};
 
@@ -68,10 +70,26 @@ fn codec_for(ext: &str) -> Option<&'static str> {
     })
 }
 
+/// `name` as files are found by: lowercase, its accents written one way. A Mac
+/// may write "é" as an "e" and its accent, where other systems and tools write
+/// one character.
+fn folded(name: &str) -> String {
+    let name = if is_nfc(name) { Cow::Borrowed(name) } else { Cow::Owned(name.nfc().collect()) };
+    // (Letter by letter: `str::to_lowercase` writes a Greek capital sigma by
+    // what comes after it, which a name's extension is.)
+    name.chars().flat_map(char::to_lowercase).collect()
+}
+
+/// The name of `video` without its extension, [`folded`].
+fn stem_of(video: &Path) -> Option<String> {
+    Some(folded(&video.file_stem()?.to_string_lossy()))
+}
+
 /// A subtitle file and the tags in its name (`en.forced`).
 type Tagged = (PathBuf, String);
 
-/// The sidecar files of a library, indexed by folder and video.
+/// The sidecar files of a library, indexed by folder and video. The names
+/// looked up by are [`folded`].
 #[derive(Debug, Default)]
 pub struct Sidecars {
     /// Pictures by folder: lowercase name without extension → file name
@@ -109,17 +127,16 @@ impl Sidecars {
                 .filter(|parent| is_subs_folder(parent))
                 .and_then(Path::parent)
                 .zip(dir.file_name())
-                .map(|(owner, stem)| (owner.to_path_buf(), stem.to_string_lossy().to_lowercase()));
+                .map(|(owner, stem)| (owner.to_path_buf(), folded(&stem.to_string_lossy())));
             let mut subtitles = Vec::new();
             for name in names {
-                let lower = name.to_ascii_lowercase();
+                let lower = folded(&name);
                 if let Some((stem, ext)) = lower.rsplit_once('.')
                     && IMAGE_EXTENSIONS.contains(&ext)
                 {
                     let images = index.images.entry(dir.clone()).or_default();
                     images.entry(stem.to_owned()).or_insert_with(|| name.clone());
                 }
-                let lower = name.to_lowercase();
                 let Some((base, ext)) = lower.rsplit_once('.') else { continue };
                 if NFO_EXTENSIONS.contains(&ext) {
                     let nfos = index.nfos.entry(dir.clone()).or_default();
@@ -156,14 +173,14 @@ impl Sidecars {
     /// (`poster` finds `Poster.JPG`).
     pub fn image(&self, dir: &Path, bases: &[String]) -> Option<PathBuf> {
         let images = self.images.get(dir)?;
-        bases.iter().find_map(|base| images.get(&base.to_ascii_lowercase())).map(|name| dir.join(name))
+        bases.iter().find_map(|base| images.get(&folded(base))).map(|name| dir.join(name))
     }
 
     /// The NFO file named after `video`, next to it (`Movie (2020).mkv` finds
     /// `Movie (2020).NFO`).
     pub fn nfo(&self, video: &Path) -> Option<PathBuf> {
         let dir = video.parent()?;
-        let stem = video.file_stem()?.to_string_lossy().to_lowercase();
+        let stem = stem_of(video)?;
         self.nfos.get(dir)?.get(&stem).map(|name| dir.join(name))
     }
 
@@ -177,7 +194,7 @@ impl Sidecars {
     /// Subtitle files belonging to `video`.
     pub fn subtitles(&self, video: &Path) -> Vec<ExternalSub> {
         let Some(dir) = video.parent() else { return Vec::new() };
-        let stem = video.file_stem().map(|s| s.to_string_lossy().to_lowercase()).unwrap_or_default();
+        let stem = stem_of(video).unwrap_or_default();
         let mut found: Vec<Tagged> = Vec::new();
         if let Some(files) = self.subtitles.get(dir) {
             // `<stem>` and `<stem>.<tags>`: within the run of names that start
@@ -417,6 +434,46 @@ mod tests {
         let index = sidecars(&[(dir, &["Movie.NFO", "movie.nfo"])]);
         assert_eq!(index.folder_nfo(dir, &["movie"]), Some(dir.join("Movie.NFO")));
         assert_eq!(index.nfo(&dir.join("MOVIE.mkv")), Some(dir.join("Movie.NFO")));
+    }
+
+    /// A Mac may write "é" as an "e" and its accent, where other systems and
+    /// tools write one character: the same name, either way round.
+    #[test]
+    fn names_match_however_their_accents_are_written() {
+        let (one, apart) = ("Am\u{e9}lie (2001)", "Ame\u{301}lie (2001)");
+        for (video, other) in [(one, apart), (apart, one)] {
+            let dir = Path::new("/m/Film");
+            let names = [".nfo", ".en.srt", "-poster.jpg"].map(|end| format!("{other}{end}"));
+            let index = sidecars(&[
+                (dir, &names.each_ref().map(String::as_str)),
+                (&dir.join("Subs").join(other), &["2_French.srt"]),
+            ]);
+            let file = dir.join(format!("{video}.mkv"));
+            // By the names they have on the disk.
+            assert_eq!(index.nfo(&file), Some(dir.join(&names[0])));
+            assert_eq!(index.image(dir, &[format!("{video}-poster")]), Some(dir.join(&names[2])));
+            let subs = index.subtitles(&file);
+            let languages: Vec<_> = subs.iter().map(|s| s.language.as_deref()).collect();
+            assert_eq!(languages, [Some("eng"), Some("fre")], "{subs:?}");
+            assert!(subs[0].path.ends_with(&names[1]), "{subs:?}");
+        }
+        // Nor does a capital matter, with its accent apart or not.
+        for (video, picture) in [("e\u{301}toile", "E\u{301}toile"), ("\u{e9}toile", "\u{c9}toile")] {
+            let (dir, picture) = (Path::new("/m"), format!("{picture}-poster.jpg"));
+            let index = sidecars(&[(dir, &[&picture])]);
+            assert_eq!(index.image(dir, &[format!("{video}-poster")]), Some(dir.join(&picture)));
+        }
+        // A Greek capital sigma is the same at a name's end and before more.
+        let (dir, name) = (Path::new("/m"), "\u{39f}\u{394}\u{39f}\u{3a3}");
+        let names = ["jpg", "nfo", "srt", "en.srt"].map(|end| format!("{name}.{end}"));
+        let index = sidecars(&[(dir, &names.each_ref().map(String::as_str))]);
+        let file = dir.join(format!("{name}.mkv"));
+        assert_eq!(index.image(dir, &[name.to_owned()]), Some(dir.join(&names[0])));
+        assert_eq!(index.nfo(&file), Some(dir.join(&names[1])));
+        assert_eq!(index.subtitles(&file).len(), 2);
+        // Another letter is another name.
+        let index = sidecars(&[(Path::new("/m"), &["Amelie.nfo"])]);
+        assert_eq!(index.nfo(Path::new("/m/Am\u{e9}lie.mkv")), None);
     }
 
     /// What the scanner did before the index: every folder of the library
