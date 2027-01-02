@@ -90,22 +90,23 @@ again.
   id stay two while there is a doubt (`doubt` in `shows.rs`). There is when the
   years they have, from the source or their NFO files, are more than one apart,
   when one's folder has a longer name than the other's (`The Lantern Shorts` and
-  `The Lantern`), or when either's folder gives no year but those more than one
-  off (in its `.plexmatch`, else its name), has no year and lacks the `(2022)`
-  or `(US)` that ends the source's title, has another country than that title or
-  the other show's folders (`UK` and `US`), has a longer or shorter name than
-  that title, or gives another id of that source or another IMDb id. A name ends
-  before its season (`S01`, `Season 1`), and two that say the same, as those of
-  a show's seasons do, cast no doubt on each other. A title that ends in a year
-  or a country so is kept with the id it came with (`source_titles`) and counts
-  as long as the show has that id, as another source, metadata language or NFO
-  file may have it without. The match's own id in the folder settles the match,
-  as does an IMDb id or another source's that the other show has too, one id in
-  both folders, and Fix Match. It settles that show's match only: the other
-  folder's longer or shorter name still casts doubt, unless it is a title of
-  the settled show. A show whose title or year was edited before Pley kept what
-  the source gives under an edit stays apart until it is refreshed. The log has
-  these shows at the debug level.
+  `The Lantern`), when the NFO files of both give titles that aren't the same, or
+  when either's folder gives no year but those more than one off (in its
+  `.plexmatch`, else its name), has no year and lacks the `(2022)` or `(US)` that
+  ends the source's title, has another country than that title or the other
+  show's folders (`UK` and `US`), has a longer or shorter name than that title,
+  or gives another id of that source or another IMDb id. A name ends before its
+  season (`S01`, `Season 1`), and two that say the same, as those of a show's
+  seasons do, cast no doubt on each other. A title that ends in a year or a
+  country so is kept with the id it came with (`source_titles`) and counts as
+  long as the show has that id, as another source, metadata language or NFO file
+  may have it without. The match's own id in the folder settles the match, as
+  does an IMDb id or another source's that the other show has too, one id in
+  both folders, and Fix Match. It settles that show's match only: a longer or
+  shorter name, or two NFO files' titles, still cast doubt, unless the other
+  folder's name is a title of the settled show. A show whose title or year was
+  edited before Pley kept what the source gives under an edit stays apart until
+  it is refreshed. The log has these shows at the debug level.
 - **Drives** (`drives.rs`). What tells a drive that is away from files that
   were deleted is in [API.md](API.md#drives-in-a-library-folder). On Windows,
   outside Docker, a library folder left empty keeps its titles.

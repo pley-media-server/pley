@@ -910,7 +910,8 @@ async fn become_shows_with(settings: Value, folders: [Folder; 2], shows: usize) 
 /// source's, don't make one show of two: their years differ, or only the other
 /// folder's details have the title as the source gives it. They don't keep the
 /// folders of one show apart either, when their years are the same or off by
-/// one, or when both have the match's id.
+/// one, or when both have the match's id. Two titles of their own do: the
+/// source's, which neither has then, may be that of a third show.
 #[tokio::test]
 async fn nfo_files_without_an_id_keep_two_shows_apart() {
     let titled = |title: &str, rest: &str| nfo(&format!("<title>{title}</title>{rest}"));
@@ -919,6 +920,8 @@ async fn nfo_files_without_an_id_keep_two_shows_apart() {
     let with_id =
         |year: i32| titled("Signal Bay", &format!("<year>{year}</year><uniqueid type=\"tvdb\">290010</uniqueid>"));
     let (bay, tide) = ("Signal Bay", "Paper Tide");
+    let own = |folder: &'static str, rest: &str| (folder, titled(folder, rest));
+    let ferrymen = "<uniqueid type=\"tvdb\">290020</uniqueid>";
     for (first, second, shows) in [
         (("Signal Bay (1978)", year(bay, 1978)), ("Signal Bay (2003)", year(bay, 2003)), 2),
         (("Signal Bay (1978)", None), ("Signal Bay (2003)", year(bay, 2003)), 2),
@@ -936,6 +939,10 @@ async fn nfo_files_without_an_id_keep_two_shows_apart() {
         (("Signal Bay (1978) {tvdb-290010}", None), ("Signal Bay Shorts", titled("Signal Bay Shorts", "")), 2),
         (("The Ferrymen (US) {tvdb-290020}", None), ("The Ferrymen Shorts", titled("The Ferrymen Shorts", "")), 2),
         (("The Ferrymen (US)", None), ("Les Passeurs", titled("Les Passeurs", "")), 1),
+        (own("Signal Bay Webisodes", ""), own("Signal Bay Superfan Episodes", ""), 2),
+        (own("The Ferrymen (US)", ""), own("Les Passeurs", ""), 2),
+        (own("The Ferrymen (US)", ferrymen), own("Les Passeurs", ferrymen), 1),
+        (own("The Ferrymen (US)", ""), ("The.Ferrymen.US.S01.1080p.WEB-GRP", titled("The Ferrymen", "")), 1),
         (("Paper Tide (2022)", None), ("Paper Tide", year(tide, 2022)), 1),
         (("Signal Bay (1978)", year(bay, 1978)), ("Signal Bay", year(bay, 1978)), 1),
         (("Signal Bay (1978)", year(bay, 1978)), ("Signal Bay", year(bay, 1979)), 1),

@@ -88,6 +88,7 @@ show:
 - Its name is longer or shorter than the title online, or than the other
   folder's, like `Paper Lanterns Shorts` or `Lanterns`.
 - It has another country, like `Paper Lanterns (UK)` beside `Paper Lanterns (US)`.
+- Both have a `tvshow.nfo` with a title, and the titles aren't the same.
 - You edited its title or year in Pley 0.2.0 or earlier. On its page, choose
   **More actions → Refresh metadata**.
 

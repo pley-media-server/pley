@@ -165,8 +165,9 @@ pub(super) struct KnownShow {
     pub nfo_ids: Option<String>,
     /// What its `.plexmatch` files said then.
     pub plexmatch: Option<String>,
-    /// The year its NFO file gave then.
+    /// The year and the title its NFO file gave then.
     pub nfo_year: Option<i64>,
+    pub nfo_title: Option<String>,
     /// Matched by hand (Fix Match), to the title of `matched`.
     pub rematched: bool,
     #[sqlx(flatten)]
@@ -178,6 +179,7 @@ macro_rules! known_shows {
     () => {
         "SELECT i.id, i.key, i.path, n.ids AS nfo_ids, n.plexmatch,
                 CASE WHEN json_valid(n.fields) THEN json_extract(n.fields, '$.year') END AS nfo_year,
+                CASE WHEN json_valid(n.fields) THEN json_extract(n.fields, '$.title') END AS nfo_title,
                 i.tmdb_id, i.imdb_id, i.tvdb_id, i.tvmaze_id,
                 EXISTS (SELECT 1 FROM item_overrides o WHERE o.item_id = i.id AND o.field = 'match') AS rematched
          FROM items i LEFT JOIN item_nfo n ON n.item_id = i.id"
@@ -524,6 +526,8 @@ pub(super) struct Told {
     countries: BTreeSet<(String, &'static str)>,
     /// The titles and the year the source gives ([`Given`]).
     titles: Vec<Name>,
+    /// The title, when it is the NFO file's: the source's isn't known then.
+    nfo_title: Option<Name>,
     year: Option<i64>,
     unknown: bool,
 }
@@ -586,6 +590,8 @@ impl Told {
         let differs = name.as_ref().is_some_and(|own| {
             titles.iter().any(|title| own.differs(title)) && !titles.iter().any(|title| own.is(title))
         });
+        // (Fix Match sets that of another show aside.)
+        let nfo_title = show.nfo_title.filter(|title| given.titles.contains(title));
         Self {
             id: show.id,
             rematched: show.rematched,
@@ -596,6 +602,7 @@ impl Told {
             years: years.unwrap_or_default(),
             differs,
             titles,
+            nfo_title: nfo_title.as_deref().map(Name::of),
             year: given.year,
             unknown: given.unknown,
         }
@@ -655,9 +662,10 @@ pub(super) type Doubt = (i64, &'static str);
 /// an NFO file may give, are the same or off by one, unless both matches are
 /// settled ([`settled`]). Nor may one folder's name be longer than the other's
 /// ("The Lantern Shorts" beside "The Lantern"), whatever titles the metadata
-/// language or an NFO file gives, unless both are settled, or one is and that
-/// show has the other folder's name as a title: a settled match says nothing of
-/// the other show's.
+/// language or an NFO file gives; nor may the NFO files of both give titles that
+/// aren't the same, as neither has the source's then. Neither counts when both
+/// are settled, or when one is and that show has the other folder's name as a
+/// title: a settled match says nothing of the other show's.
 pub(super) fn doubt(a: &Told, b: &Told, source: TvSource) -> Option<Doubt> {
     let settled = [settled(a, b, source), settled(b, a, source)];
     for ((show, other), settled) in [(a, b), (b, a)].into_iter().zip(settled) {
@@ -671,16 +679,25 @@ pub(super) fn doubt(a: &Told, b: &Told, source: TvSource) -> Option<Doubt> {
             return Some((show.id, reason));
         }
     }
-    if let Some((name, other)) = a.name.as_ref().zip(b.name.as_ref()).filter(|(name, other)| name.differs(other)) {
-        let has = |show: &Told, name: &Name| show.titles.iter().any(|title| name.is(title));
+    let names = a.name.as_ref().zip(b.name.as_ref());
+    let titles = a.nfo_title.as_ref().zip(b.nfo_title.as_ref());
+    let reason = if names.is_some_and(|(a, b)| a.differs(b)) {
+        Some("has a folder with a longer or shorter name than the other's")
+    } else {
+        titles.is_some_and(|(a, b)| !a.is(b)).then_some("has an NFO file with another title than the other's")
+    };
+    if let Some(reason) = reason {
+        let has = |show: &Told, other: &Told| {
+            other.name.as_ref().is_some_and(|name| show.titles.iter().any(|title| name.is(title)))
+        };
         let doubtful = match settled {
             [None, None] => Some(a),
-            [None, Some(_)] => (!has(b, name)).then_some(a),
-            [Some(_), None] => (!has(a, other)).then_some(b),
+            [None, Some(_)] => (!has(b, a)).then_some(a),
+            [Some(_), None] => (!has(a, b)).then_some(b),
             [Some(_), Some(_)] => None,
         };
         if let Some(show) = doubtful {
-            return Some((show.id, "has a folder with a longer or shorter name than the other's"));
+            return Some((show.id, reason));
         }
     }
     let years = a.year.zip(b.year);
@@ -1598,6 +1615,7 @@ mod tests {
             nfo_ids: None,
             plexmatch: None,
             nfo_year: None,
+            nfo_title: None,
             rematched: false,
             matched: ItemIds::default(),
         }
@@ -1990,6 +2008,41 @@ mod tests {
             let found = doubt_with(&show, &given, &other, &given, TvSource::Tvdb);
             assert_eq!(found.as_deref(), expected, "{:?}, {titles:?}, {:?}", show.path, other.path);
         }
+    }
+
+    /// Titles that the NFO files of both give, and that aren't the same, may be
+    /// those of two shows, neither of them the source's. One says nothing: the
+    /// other show has the source's title.
+    #[test]
+    fn nfo_files_of_two_titles_cast_doubt() {
+        const TITLED: Option<&str> = Some("show 1 has an NFO file with another title than the other's");
+        let (webisodes, extras) = ("Lantern Bay Webisodes", "Lantern Bay Extras");
+        let french = "La Baie";
+        for (first, titled, second, other, expected) in [
+            (webisodes, Some(webisodes), extras, Some(extras), TITLED),
+            (french, Some("Lantern Bay"), "Wan no Akari", Some("Lántern Bay"), None),
+            ("Lantern Bay", Some("Lantern Bay"), french, Some(french), TITLED),
+            ("Lantern Bay", Some("Lantern Bay"), french, None, None),
+            (french, Some("Lantern Bay"), "Wan no Akari", Some("Lantern Bay US"), None),
+            // An id settles the match of its own folder, and the other's when
+            // that show has its name.
+            ("Lantern Bay", Some("Lantern Bay"), "La Baie {tvdb-10}", Some(french), TITLED),
+            ("Lantern Bay", Some("The Bay"), "La Baie {tvdb-10}", Some("Lantern Bay"), None),
+            ("Lantern Bay {tvdb-10}", Some("Lantern Bay"), "La Baie {tvdb-10}", Some(french), None),
+        ] {
+            let with = |id, folder, title: Option<&str>| {
+                let source = given(&[title.unwrap_or("The Source's")], Some(2013));
+                (KnownShow { nfo_title: title.map(str::to_owned), ..in_folder(id, folder) }, source)
+            };
+            let ((show, of), (other, given)) = (with(1, first, titled), with(2, second, other));
+            let found = doubt_with(&show, &of, &other, &given, TvSource::Tvdb);
+            assert_eq!(found.as_deref(), expected, "{first}, {titled:?}, {second}, {:?}", other.nfo_title);
+        }
+        // Nor does one that isn't the show's title, as Fix Match set it aside.
+        let titled = |id, folder, title: &str| KnownShow { nfo_title: Some(title.to_owned()), ..in_folder(id, folder) };
+        let (show, other) = (titled(1, "La Baie", "Another"), titled(2, "Lantern Bay", "Lantern Bay"));
+        let given = given(&["Lantern Bay"], Some(2013));
+        assert_eq!(doubt_with(&show, &given, &other, &given, TvSource::Tvdb), None);
     }
 
     /// Two folders whose names say the same are one show whatever the source
