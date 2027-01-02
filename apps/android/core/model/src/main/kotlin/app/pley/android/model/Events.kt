@@ -154,6 +154,19 @@ sealed interface ServerEvent {
     }
 
     /**
+     * What [sessionId] may take of the server's upload changed, as people
+     * away from home came or went: its player asks for the same play again.
+     */
+    @Serializable
+    data class StreamLimitChanged(val sessionId: String) : ServerEvent {
+        override val type: String get() = TYPE
+
+        companion object {
+            const val TYPE = "stream_limit_changed"
+        }
+    }
+
+    /**
      * The profile's remote, on another device, sent the player of
      * [sessionId] a command (POST /api/sessions/{id}/command): [positionMs]
      * for a seek, [offsetMs] for a skip, [streamIndex] for audio and
@@ -376,6 +389,7 @@ sealed interface ServerEvent {
                 LibrariesChanged.TYPE -> LibrariesChanged
                 SessionsChanged.TYPE -> SessionsChanged
                 SessionStopped.TYPE -> json.decodeFromJsonElement(SessionStopped.serializer(), fields)
+                StreamLimitChanged.TYPE -> json.decodeFromJsonElement(StreamLimitChanged.serializer(), fields)
                 PlayerCommand.TYPE -> json.decodeFromJsonElement(PlayerCommand.serializer(), fields)
                 Cast.TYPE -> json.decodeFromJsonElement(Cast.serializer(), fields)
                 WatchlistChanged.TYPE -> WatchlistChanged
@@ -403,6 +417,7 @@ sealed interface ServerEvent {
                 is ScanFinished -> json.encodeToJsonElement(ScanFinished.serializer(), value).jsonObject
                 is LibraryChanged -> json.encodeToJsonElement(LibraryChanged.serializer(), value).jsonObject
                 is SessionStopped -> json.encodeToJsonElement(SessionStopped.serializer(), value).jsonObject
+                is StreamLimitChanged -> json.encodeToJsonElement(StreamLimitChanged.serializer(), value).jsonObject
                 is PlayerCommand -> json.encodeToJsonElement(PlayerCommand.serializer(), value).jsonObject
                 is Cast -> json.encodeToJsonElement(Cast.serializer(), value).jsonObject
                 is LiveTakenOver -> json.encodeToJsonElement(LiveTakenOver.serializer(), value).jsonObject

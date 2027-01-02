@@ -80,6 +80,11 @@ pub struct UserDto {
     pub show_labels: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hide_labels: Option<Vec<String>>,
+    /// For administrators only (see [`for_administrators`]): the most the
+    /// profile's streams away from home take together, in kbps
+    /// ([`crate::upload`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub remote_limit_kbps: Option<u32>,
     pub disabled: bool,
     pub created_at: i64,
     /// Default tracks for titles without a choice (see `crate::streams`).
@@ -125,6 +130,7 @@ impl UserRow {
             birth_month: None,
             show_labels: None,
             hide_labels: None,
+            remote_limit_kbps: None,
             disabled: self.disabled,
             created_at: self.created_at,
             audio_language: self.audio_language,
@@ -192,11 +198,17 @@ pub async fn users(db: &Db) -> sqlx::Result<Vec<UserDto>> {
 /// there.
 pub const BIRTHDAY_LIMIT_ENDS: i64 = 21;
 
-/// `users` as administrators see them, with their birthdays and label
-/// rules: no other answer carries them.
+/// `users` as administrators see them, with their birthdays, label rules
+/// and limits away from home: no other answer carries them.
 pub async fn for_administrators(db: &Db, mut users: Vec<UserDto>) -> sqlx::Result<Vec<UserDto>> {
     let months: HashMap<i64, String> =
         sqlx::query_as("SELECT id, birth_month FROM users WHERE birth_month IS NOT NULL")
+            .fetch_all(&db.read)
+            .await?
+            .into_iter()
+            .collect();
+    let limits: HashMap<i64, u32> =
+        sqlx::query_as("SELECT id, remote_limit_kbps FROM users WHERE remote_limit_kbps IS NOT NULL")
             .fetch_all(&db.read)
             .await?
             .into_iter()
@@ -206,6 +218,7 @@ pub async fn for_administrators(db: &Db, mut users: Vec<UserDto>) -> sqlx::Resul
             .fetch_all(&db.read)
             .await?;
     for user in &mut users {
+        user.remote_limit_kbps = limits.get(&user.id).copied();
         let (mut show, mut hide) = (Vec::new(), Vec::new());
         if !user.is_admin {
             for (_, label, kind) in rules.iter().filter(|(id, ..)| *id == user.id) {

@@ -94,6 +94,8 @@ The server converts a video when:
 
 - your device can't play its [format](../reference/formats.md)
 - you chose a lower quality
+- you're away from home, and the original takes more than your share of the
+  server's upload
 - the subtitles have to be drawn into the picture
 
 In a browser or the desktop app, converted videos lose HDR and surround sound.
@@ -108,5 +110,8 @@ server, [use its graphics card](../server/transcoding.md).
   [Find out why](../troubleshooting/playback.md#it-says-transcoding-instead-of-direct-play).
 - **The app gave up on the original.** On Android, Samsung and LG, **Play original**
   in **Quality** tries it again.
+- **The quality is lower than you chose, away from home.** The person who runs the
+  server [limits what people away from home use](../server/remote-access.md#share-your-upload).
+  It can go back up when fewer people watch.
 - **Original is the only quality.** The person who runs your server has turned off
   converting.

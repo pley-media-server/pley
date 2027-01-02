@@ -153,6 +153,20 @@ pub struct NewUser {
     /// may not ask for titles, others ask an administrator.
     #[serde(default)]
     request_access: Option<RequestAccess>,
+    /// The most its streams away from home take together, in kbps.
+    #[serde(default)]
+    remote_limit_kbps: Option<u32>,
+}
+
+/// A limit on what an account's streams away from home take, as checked.
+fn check_remote_limit(kbps: Option<u32>) -> ApiResult<()> {
+    let (least, most) = (crate::upload::LEAST_LIMIT, crate::upload::share::NO_LIMIT);
+    match kbps {
+        Some(kbps) if !(least..=most).contains(&kbps) => {
+            Err(AppError::bad_request(format!("the limit away from home must be between {least} and {most} kbps")))
+        }
+        _ => Ok(()),
+    }
 }
 
 fn yes() -> bool {
@@ -170,6 +184,7 @@ pub async fn create_user(
     let username = body.username.trim().to_owned();
     validate_username(&username)?;
     check_age(body.max_age)?;
+    check_remote_limit(body.remote_limit_kbps)?;
     let max_age_system = check_system(body.max_age_system.as_deref())?;
     one_limit(body.max_age.is_some(), body.birth_month.is_some())?;
     let show_labels = accounts::check_label_rules(&body.show_labels)?;
@@ -217,8 +232,8 @@ pub async fn create_user(
     let mut tx = state.db.write.begin().await?;
     let id: i64 = sqlx::query_scalar(
         "INSERT INTO users (id, username, password_hash, display_name, is_admin, managed, home, all_libraries, max_age,
-                            max_age_system, birth_month, pin_hash, request_access, created_at)
-         VALUES ((SELECT last + 1 FROM user_ids), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                            max_age_system, birth_month, pin_hash, request_access, remote_limit_kbps, created_at)
+         VALUES ((SELECT last + 1 FROM user_ids), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
     )
     .bind(&username)
     .bind(password_hash)
@@ -232,6 +247,7 @@ pub async fn create_user(
     .bind(birth_month)
     .bind(pin_hash)
     .bind(request_access.as_str())
+    .bind(body.remote_limit_kbps)
     .bind(now())
     .fetch_one(&mut *tx)
     .await?;
@@ -240,6 +256,9 @@ pub async fn create_user(
     tx.commit().await?;
     if !body.all_libraries {
         accounts::set_libraries(&state.db, id, &body.library_ids).await?;
+    }
+    if body.remote_limit_kbps.is_some() {
+        state.upload.reload_accounts().await?;
     }
     Ok((StatusCode::CREATED, Json(admin_view(&state, id).await?)))
 }
@@ -280,6 +299,9 @@ pub struct UserPatch {
     pin: Option<Option<String>>,
     #[serde(default)]
     request_access: Option<RequestAccess>,
+    /// `null` removes the limit.
+    #[serde(default, deserialize_with = "nullable")]
+    remote_limit_kbps: Option<Option<u32>>,
 }
 
 pub async fn update_user(
@@ -326,6 +348,7 @@ pub async fn update_user(
     if let Some(max_age) = body.max_age {
         check_age(max_age)?;
     }
+    check_remote_limit(body.remote_limit_kbps.flatten())?;
     let max_age_system = match &body.max_age_system {
         Some(system) => Some(check_system(system.as_deref())?),
         None => None,
@@ -474,7 +497,17 @@ pub async fn update_user(
             .execute(&mut *tx)
             .await?;
     }
+    if let Some(kbps) = body.remote_limit_kbps {
+        sqlx::query("UPDATE users SET remote_limit_kbps = ? WHERE id = ?")
+            .bind(kbps)
+            .bind(id)
+            .execute(&mut *tx)
+            .await?;
+    }
     tx.commit().await?;
+    if body.remote_limit_kbps.is_some() {
+        state.upload.reload_accounts().await?;
+    }
     // Its sessions, and every app and compatibility token acting as it or
     // allowed by it: what a new password ended, and what a new role changes.
     state.auth.forget_user(id);

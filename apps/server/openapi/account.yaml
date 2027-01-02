@@ -1067,6 +1067,11 @@ components:
           description: >-
             Whose ratings to show the limit in: a `country` of `GET /api/ratings/systems`, or `age`
             for the age itself. `null` is the server's country.
+        remote_limit_kbps:
+          type: integer
+          description: >-
+            For administrators, in `/api/users` only: the most the account's streams away from
+            home take together, in kbps, when it has such a limit.
         birth_month:
           type: string
           description: >-

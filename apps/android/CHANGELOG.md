@@ -10,6 +10,8 @@ describes how they are made.
 
 ### Added
 
+- Away from home, the quality follows your share of the server's upload while you
+  watch, when the server limits it.
 - Italian (Italiano).
 - On Android TV, a movie's or show's page shows its tagline above the summary,
   and More always offers Full summary when there is one.

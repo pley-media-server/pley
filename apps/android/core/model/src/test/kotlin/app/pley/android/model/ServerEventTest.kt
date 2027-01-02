@@ -26,6 +26,7 @@ class ServerEventTest {
             ServerEvent.parse("""{"type":"session_stopped","session_id":"s1","message":"Server maintenance","by_admin":true}"""),
         )
         assertEquals(ServerEvent.SessionStopped("s2", null, false), ServerEvent.parse("""{"type":"session_stopped","session_id":"s2","message":null,"by_admin":false}"""))
+        assertEquals(ServerEvent.StreamLimitChanged("s1"), ServerEvent.parse("""{"type":"stream_limit_changed","session_id":"s1"}"""))
         assertEquals(ServerEvent.WatchlistChanged, ServerEvent.parse("""{"type":"watchlist_changed"}"""))
         assertEquals(
             ServerEvent.UserStateChanged(listOf(203, 202, 201), children = false),
@@ -185,6 +186,7 @@ class ServerEventTest {
         val events = listOf(
             ServerEvent.ScanStarted(4),
             ServerEvent.SessionsChanged,
+            ServerEvent.StreamLimitChanged("s1"),
             ServerEvent.WatchlistChanged,
             ServerEvent.UserStateChanged(listOf(201), children = true),
             ServerEvent.LiveChannelsChanged,

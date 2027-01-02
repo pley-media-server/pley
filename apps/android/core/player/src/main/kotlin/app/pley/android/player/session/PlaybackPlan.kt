@@ -258,6 +258,7 @@ object PlaybackPlan {
             mode = choices.mode,
             clientId = clientId,
             keepPrevious = true.takeIf { keepPrevious },
+            followsLimit = true,
             caps = caps?.report ?: ClientCaps(),
             controls = controls,
         )

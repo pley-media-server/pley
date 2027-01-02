@@ -275,6 +275,8 @@ pub fn router(state: AppState) -> Router {
         .route("/settings/test", post(admin::test_service))
         .route("/settings/arr", post(admin::arr_options))
         .route("/network", get(admin::get_network).put(admin::put_network))
+        .route("/upload", get(admin::upload))
+        .route("/upload/test", post(admin::test_upload))
         .route("/network/airplay", get(admin::airplay_pairings))
         .route("/network/airplay/{id}", delete(admin::unpair_airplay))
         .route("/webhooks", get(webhooks::list).post(webhooks::create).layer(DefaultBodyLimit::max(webhooks::BODY_MAX)))

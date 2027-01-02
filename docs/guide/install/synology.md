@@ -18,7 +18,8 @@ You need a DSM administrator account.
 
 1. In Package Center, open **Settings → Package Sources → Add**. The name is
    `SynoCommunity` and the location `https://packages.synocommunity.com`.
-2. Under **Community**, install **FFmpeg 8** and accept DSM's warning. If your NAS
+2. Under **Community**, install **FFmpeg 8** and accept DSM's warning. Pley [needs
+   it](../requirements.md#ffmpeg) to convert video. If your NAS
    has Intel graphics, like the DS920+ and DS224+, install **SynoCli Video
    Drivers** too, so that they convert video.
 3. Download the Synology package from the

@@ -11,6 +11,11 @@ describes how they are made.
 
 ### Added
 
+- Settings → Network can share your upload between everyone watching away from
+  home, lowering the quality as more people watch, with a speed test to find your
+  upload and a limit for each stream.
+- Each user can have a limit of their own away from home (Settings → Users →
+  Access).
 - The log says when a Plex or Jellyfin tool is refused: what it asked for, its
   address and its token's name.
 - Italian (`it`) for the server's own words and the web app: hub titles, why

@@ -22,6 +22,23 @@ devices that can't play it takes a faster one.
 - **Older Linux on Intel or AMD** needs the `linux-x86_64-static` archive from
   [Pley's releases](https://github.com/pley-media-server/pley/releases).
 
+## FFmpeg
+
+We strongly recommend FFmpeg 7.1 or newer, even if most of your files direct
+play. Without it, Pley can't:
+
+- play a video or its sound on a device that doesn't support it
+- lower the quality for a slow connection, or [share your upload between people
+  away from home](server/remote-access.md#share-your-upload)
+- show pictures while you seek, or find intros and credits
+
+The Windows installer, the Mac app and the Docker image (Unraid's too) come with
+it. On Linux and Synology, install it before Pley:
+[Linux](install/linux.md#install-ffmpeg), [Synology](install/synology.md#install).
+
+To check that it works, open **Settings → Transcoder**. **Detected encoders**
+lists at least `libx264`.
+
 ## Processor and memory
 
 If your devices play your files as they are, almost any computer will do. Each video

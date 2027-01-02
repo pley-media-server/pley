@@ -962,6 +962,9 @@ The menu, Original and Automatic work as in
   moves between them, never above the screen's size.
 - A new stream is prepared beside the playing one (`keep_previous`), so
   the last picture stays until it starts.
+- [Away from home](QUALITY.md#away-from-home), it asks for the play again
+  when the server changes its share of the upload, beside the stream playing.
+  Refused, the stream goes on.
 - Downloads play as they are.
 
 ### Live TV

@@ -86,6 +86,12 @@ data class PlaybackRequest(
      * first progress report. `null` leaves it out.
      */
     val ahead: Boolean? = null,
+    /**
+     * It asks for the same play again, without a gap, when the server says
+     * its share of the upload changed ([ServerEvent.StreamLimitChanged]).
+     * `null` leaves it out: the server lets such a stream be.
+     */
+    val followsLimit: Boolean? = null,
     /** What this device decodes. */
     val caps: ClientCaps = ClientCaps(),
     /** The remote's commands this player obeys (Remote control); `null` leaves them out: none but Stop. */

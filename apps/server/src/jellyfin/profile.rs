@@ -820,6 +820,9 @@ mod tests {
             stream_only: false,
             device_id: None,
             api: crate::playback::Api::Jellyfin,
+            follows_limit: false,
+            address: None,
+            lowered: None,
         };
         decide(&file(), Some(&info), &info.streams, &req)
     }

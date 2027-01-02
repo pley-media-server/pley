@@ -1516,13 +1516,16 @@ class SessionPlaybackController(
 
     /**
      * The server's word about this playback's session: stopped (an
-     * administrator, or the profile elsewhere), or a command of the
-     * profile's remote. Another session's are someone else's.
+     * administrator, or the profile elsewhere), given another share of the
+     * upload, or a command of the profile's remote. Another session's are someone else's.
      */
     private suspend fun serverEvents() {
         env.events.collect { event ->
             when {
                 event is ServerEvent.SessionStopped && event.sessionId == session?.id -> stopByServer(event.message, event.byAdmin)
+                // The same play again, in what fits now; refused, it plays on as it is. A change getting ready keeps its own way out.
+                event is ServerEvent.StreamLimitChanged && event.sessionId == session?.id ->
+                    restart(livePosition(), alongside = true, refused = if (preparing != null) preparingRefused else ({}))
                 event is ServerEvent.PlayerCommand && event.sessionId == session?.id -> obey(event)
             }
         }

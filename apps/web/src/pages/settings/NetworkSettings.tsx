@@ -12,6 +12,7 @@ import { useDocumentTitle, useOnChange } from "@/lib/hooks";
 import { AirPlayPairings } from "./AirPlayPairings";
 import { CastDevices } from "./CastDevices";
 import { ProxyAddresses } from "./ProxyAddresses";
+import { UploadSection } from "./UploadSection";
 
 type Mode = "local" | "networks" | "all";
 
@@ -606,6 +607,8 @@ export function NetworkSettings() {
             </div>
         ) : null}
       </Card>
+
+      <UploadSection />
 
       <CastDevices />
 

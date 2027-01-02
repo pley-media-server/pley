@@ -428,6 +428,22 @@ async fn network_info(state: &AppState) -> ApiResult<NetworkInfo> {
     })
 }
 
+/// `GET /api/upload`: what is sent away from home now, and the last speed
+/// test of the server's upload.
+pub async fn upload(State(state): State<AppState>, _admin: AdminUser) -> Json<crate::upload::Status> {
+    Json(state.upload.status())
+}
+
+/// `POST /api/upload/test`: measures the server's upload, which takes some
+/// ten seconds; `GET /api/upload` says when it is done.
+pub async fn test_upload(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<StatusCode> {
+    if state.upload.start_test() {
+        Ok(StatusCode::ACCEPTED)
+    } else {
+        Err(AppError::conflict("the upload is being tested already"))
+    }
+}
+
 pub async fn get_network(State(state): State<AppState>, _admin: AdminUser) -> ApiResult<Json<NetworkInfo>> {
     Ok(Json(network_info(&state).await?))
 }

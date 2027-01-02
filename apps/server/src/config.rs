@@ -227,6 +227,9 @@ pub struct Config {
     /// Where TheIntroDB is reached ([`crate::introdb`]). `None` (tests)
     /// never asks it.
     pub introdb: Option<String>,
+    /// Where the speed test sends its bytes
+    /// ([`crate::upload::speedtest`]). `None` (tests): nowhere.
+    pub speed_test: Option<String>,
     /// Where SiliconDust's guide for HDHomeRuns is read
     /// ([`crate::livetv::hdhomerun::GUIDE`]). `None` (tests) never asks it.
     pub silicondust: Option<String>,
@@ -338,6 +341,7 @@ impl Config {
             transcoder_max_jobs: file.transcoder_max_jobs.unwrap_or(8).max(1),
             metadata_endpoints: Some(crate::providers::Endpoints::default()),
             introdb: Some(crate::introdb::API.to_owned()),
+            speed_test: Some(crate::upload::speedtest::URL.to_owned()),
             silicondust: Some(crate::livetv::hdhomerun::GUIDE.to_owned()),
             plex_tv: crate::import::plex::PLEX_TV.to_owned(),
             shutdown_grace: SHUTDOWN_GRACE,
@@ -395,6 +399,7 @@ impl Config {
             transcoder_max_jobs: 8,
             metadata_endpoints: None,
             introdb: None,
+            speed_test: None,
             silicondust: None,
             plex_tv: crate::import::plex::PLEX_TV.to_owned(),
             shutdown_grace: SHUTDOWN_GRACE,

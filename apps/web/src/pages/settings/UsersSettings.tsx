@@ -11,6 +11,7 @@ import {
   useRatingSystems,
   useResetUserTwoStep,
   useServer,
+  useSettings,
   useSignOutEverywhere,
   useUpdateUser,
   useUserDevices,
@@ -31,6 +32,7 @@ import { passwordProblem } from "@/lib/passwords";
 import { formatAgo } from "@/lib/format";
 import { useDocumentTitle, useOnChange } from "@/lib/hooks";
 import { mustSetUpTwoStep } from "@/lib/twoStep";
+import { kbpsOf, mbpsOf } from "./mbps";
 
 const PIN_RE = /^\d{4,8}$/;
 
@@ -265,6 +267,7 @@ function UserDialog({ user, open, onClose, onDelete }: { user: User | null; open
   const { t } = useTranslation(["settings", "common"]);
   const me = useAuth();
   const users = useUsers();
+  const settings = useSettings();
   const create = useCreateUser();
   const update = useUpdateUser();
   const toast = useToast();
@@ -293,6 +296,8 @@ function UserDialog({ user, open, onClose, onDelete }: { user: User | null; open
   const [requestChoice, setRequestChoice] = useState<RequestAccess | null>(null);
   // Whether it was set in this dialog, not kept from the account.
   const [requestPicked, setRequestPicked] = useState(false);
+  // The most its streams away from home take, as typed (Mbps).
+  const [remoteLimit, setRemoteLimit] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<UserTab>("profile");
 
@@ -319,6 +324,7 @@ function UserDialog({ user, open, onClose, onDelete }: { user: User | null; open
       show_labels: user?.show_labels ?? [],
       hide_labels: user?.hide_labels ?? [],
     });
+    setRemoteLimit(mbpsOf(user?.remote_limit_kbps));
     setPin("");
     setClearPin(false);
     setError(null);
@@ -334,6 +340,9 @@ function UserDialog({ user, open, onClose, onDelete }: { user: User | null; open
   const busy = create.isPending || update.isPending;
   // Servers before requests have no `request_access`.
   const requestsKnown = (users.data ?? []).some((u) => u.request_access !== undefined);
+  // Nor do servers before limits away from home have any setting for them.
+  const limitsKnown = settings.data?.max_remote_stream_kbps !== undefined;
+  const remoteKbps = kbpsOf(remoteLimit);
   // Administrators' requests are always approved as they make them.
   const asAdmin = isAdmin && !managed;
   // As the server has it: an account made without one doesn't ask if it's
@@ -357,6 +366,7 @@ function UserDialog({ user, open, onClose, onDelete }: { user: User | null; open
     }
     if (pin && !PIN_RE.test(pin)) return t("users.dialog.pinDigits");
     if (!access.all_libraries && access.library_ids.length === 0) return t("users.dialog.pickLibrary");
+    if (remoteKbps === null) return t("upload.range");
     return null;
   };
 
@@ -380,6 +390,7 @@ function UserDialog({ user, open, onClose, onDelete }: { user: User | null; open
           birth_month: access.birth_month || undefined,
           pin: pin || undefined,
           request_access: requestsKnown && !asAdmin ? requestAccess : undefined,
+          remote_limit_kbps: remoteKbps || undefined,
         },
         {
           onSuccess: (u) => {
@@ -416,6 +427,7 @@ function UserDialog({ user, open, onClose, onDelete }: { user: User | null; open
     // One no longer an administrator keeps what the dialog shows, not what was kept from before.
     // An age limit added says along with it whether the account still asks.
     if (requestsKnown && !asAdmin && (user.is_admin || ageAdded || requestAccess !== user.request_access)) patch.request_access = requestAccess;
+    if (remoteKbps !== null && remoteKbps !== (user.remote_limit_kbps ?? 0)) patch.remote_limit_kbps = remoteKbps || null;
     if (Object.keys(patch).length === 0) return onClose();
     update.mutate(
       { id: user.id, ...patch },
@@ -656,6 +668,28 @@ function UserDialog({ user, open, onClose, onDelete }: { user: User | null; open
                   <option value="auto">{t("users.dialog.requestAuto")}</option>
                   <option value="off">{t("users.dialog.requestOff")}</option>
                 </Select>
+              </Field>
+            ) : null}
+
+            {limitsKnown ? (
+              <Field
+                label={t("users.dialog.remoteLimit")}
+                htmlFor="user-remote-limit"
+                hint={t("users.dialog.remoteLimitHint")}
+                error={remoteKbps === null ? t("upload.range") : null}
+              >
+                <div className="flex items-center gap-2">
+                  <TextInput
+                    id="user-remote-limit"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder={t("upload.noLimit")}
+                    value={remoteLimit}
+                    onChange={(e) => setRemoteLimit(e.target.value)}
+                    className="w-28"
+                  />
+                  <span className="text-sm text-muted">{t("upload.mbps")}</span>
+                </div>
               </Field>
             ) : null}
           </div>

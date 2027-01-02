@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** A playback the server stopped (DELETE /api/sessions/{id}): by its event, or by its stream's 410. */
+/** A playback the server stopped (DELETE /api/sessions/{id}), by its event or by its stream's 410, or gave another share of its upload. */
 @RunWith(RobolectricTestRunner::class)
 class StopTest {
     private val events = MutableSharedFlow<ServerEvent>(extraBufferCapacity = 8)
@@ -65,6 +65,24 @@ class StopTest {
         h.settle()
         val phase = c.state.value.phase as PlayerPhase.Error
         assertEquals("Playback was stopped from another device.", phase.message)
+    }
+
+    @Test
+    fun `another share of the upload starts the same play again, beside the one playing`() {
+        val c = playing()
+        assertEquals(true, h.playbackRequests().single().followsLimit)
+        events.tryEmit(ServerEvent.StreamLimitChanged("someone-else"))
+        h.settle()
+        assertEquals(1, h.playbackRequests().size)
+
+        events.tryEmit(ServerEvent.StreamLimitChanged(sessionId()))
+        h.settle()
+        val (first, second) = h.playbackRequests()
+        assertEquals(true, second.keepPrevious)
+        assertEquals(first.copy(keepPrevious = true, startMs = second.startMs), second)
+        assertTrue("from ${second.startMs}", second.startMs!! >= 10_000)
+        h.engine.ready()
+        assertEquals(PlayerPhase.Playing, c.state.value.phase)
     }
 
     @Test

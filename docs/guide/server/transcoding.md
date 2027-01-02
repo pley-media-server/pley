@@ -4,6 +4,10 @@ When a device [can't play a video as it
 is](../watch/playback.md#see-how-a-video-plays), Pley converts it. A graphics
 card, or the graphics built into the processor, does that many times faster.
 
+Converting needs FFmpeg, with or without a graphics card. Pley comes with it,
+except on Linux and Synology, where we strongly recommend that you [install
+it](../requirements.md#ffmpeg).
+
 ## Check that it's used
 
 Pley uses your graphics card by itself once the driver is installed. You need to

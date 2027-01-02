@@ -13,7 +13,8 @@ Contents: [The menu](#the-menu) · [Original](#original) ·
 [Players that go black between streams](#players-that-go-black-between-streams) ·
 [Several sizes](#several-sizes-adaptive-bitrate) ·
 [A server that converts no video](#a-server-that-converts-no-video) ·
-[The server](#the-server)
+[The server](#the-server) ·
+[Away from home](#away-from-home)
 
 ## The menu
 
@@ -331,3 +332,62 @@ Kodi's quality is a setting: it keeps its choice, and the Original plays.
   `GET /api/playback/speedtest` is the speed test, and
   `PUT /api/playback/network` reports both
   ([API.md](API.md#network-memory-and-speed-test)).
+
+## Away from home
+
+People watching outside the server's home share its upload
+([how to set it up](guide/server/remote-access.md#share-your-upload)). Three
+limits apply, all in kbps, and a stream keeps to every one that is set:
+
+| Limit | Setting | For |
+|---|---|---|
+| Total | `max_upload_kbps`, while `upload_management` is on | Everything sent away from home |
+| Account | `remote_limit_kbps` of the user | All of one account's streams |
+| Stream | `max_remote_stream_kbps` | Each stream |
+
+**Home** is an address on the server's own network: loopback, private,
+link-local and unique local ones, `100.64.0.0/10` (Tailscale and other VPNs),
+and the IPv6 networks the server's computer is on. What the server plays on a
+Cast device is at home. Behind a proxy, the address is the one it passes on.
+
+**Shares.** Everyone gets the same, but no one more than they can use: what one
+stream doesn't need goes to the others. A play takes 1.1 times the bitrate it
+is converted at. Direct play takes 1.25 times the file's average bitrate, as
+its scenes vary more. Shares are worked out again as streams start and end,
+as settings change, and every 5 s. Less applies at once. More waits until there
+has been room for 30 s, so that the next episode doesn't send everyone up and
+down. A stream paused for two minutes leaves its share to the others.
+
+**A play that starts** gets its share before anything is made. If it fits, it
+plays as it would at home. Otherwise it is asked for again at the best quality
+within its share, or at the next one up when the share is three quarters of it
+or more: three streams in 10 Mbps are each 720p at about 3 Mbps, not 480p at 2.
+The answer names it in `auto_quality`, with "Lowered to fit the server's
+upload" among its reasons, so a player on Automatic or Original still asks for
+the original, and gets it back when there is room. Below 1.5 Mbps, and when the
+server can't convert the video, it answers `503 unavailable` with the reason.
+
+**A stream that plays** is lowered the way it can be:
+
+| Stream | How |
+|---|---|
+| Converted, in one size | The transcoder changes its bitrate as it is sent |
+| Converted, in [several sizes](#several-sizes-adaptive-bitrate) | It is sent at its share's pace, and the player moves to the size that fits |
+| Direct play, or a remux | The player is told `stream_limit_changed` and asks for the same play again |
+
+Only a player that says `follows_limit` in its request is told: the web app, the
+desktop app and the Android app, which start the new stream beside the one
+playing. A stream lowered at its start is told too, when a better quality fits.
+Any other player's stream goes on unchanged, and the others share the rest. So
+does one that was told and hasn't asked again after 40 s.
+
+Responses are sent at their share's pace once the first 4 MB are through, so
+that the picture comes soon. What nobody needs is given out as well, for players
+to fill their buffers. Live TV and files read through the compatibility APIs are
+sent as they come, measured, and taken from the total first. Downloads and
+converted files to keep wait for what is left.
+
+**The speed test** (`POST /api/upload/test`) sends random data to
+`speed.cloudflare.com` over several connections for ten seconds, only when an
+administrator asks. It changes no setting: the page offers four fifths of what
+it measured.

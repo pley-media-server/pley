@@ -944,6 +944,7 @@ components:
         - $ref: '#/components/schemas/WatchlistChangedEvent'
         - $ref: '#/components/schemas/UserStateChangedEvent'
         - $ref: '#/components/schemas/SessionStoppedEvent'
+        - $ref: '#/components/schemas/StreamLimitChangedEvent'
         - $ref: '#/components/schemas/PlayerCommandEvent'
         - $ref: '#/components/schemas/CastEvent'
         - $ref: '#/components/schemas/LiveChannelsChangedEvent'
@@ -969,6 +970,7 @@ components:
           watchlist_changed: '#/components/schemas/WatchlistChangedEvent'
           user_state_changed: '#/components/schemas/UserStateChangedEvent'
           session_stopped: '#/components/schemas/SessionStoppedEvent'
+          stream_limit_changed: '#/components/schemas/StreamLimitChangedEvent'
           player_command: '#/components/schemas/PlayerCommandEvent'
           cast: '#/components/schemas/CastEvent'
           live_channels_changed: '#/components/schemas/LiveChannelsChangedEvent'
@@ -1083,6 +1085,17 @@ components:
         by_admin:
           type: boolean
           description: Whether an administrator stopped it, and not the account itself.
+    StreamLimitChangedEvent:
+      type: object
+      description: >-
+        What one of the account's sessions away from home may take of the server's upload changed.
+        Its player asked for this with `follows_limit`: it calls `POST /api/playback` again with
+        what it asked for before, from where it is, and moves to the new session. Other players
+        leave it.
+      required: [type, session_id]
+      properties:
+        type: {type: string, const: stream_limit_changed}
+        session_id: {type: string}
     PlayerCommandEvent:
       type: object
       description: >-

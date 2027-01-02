@@ -217,6 +217,9 @@ In Docker, the container sets **Listen on** and **Port**.
 
 | Setting | What it does | Default |
 |---|---|---|
+| **Automatic bandwidth management** | Shares **Max upload** between [everyone watching away from home](../server/remote-access.md#share-your-upload) | Off |
+| **Max upload** | What everyone away from home gets together, from 2 Mbps. **Test speed** measures it | Not set |
+| **Max per stream** | The most one stream away from home gets, from 2 Mbps | No limit |
 | **Listen on** | Only this computer, This computer and the networks chosen, or Every network | Every network. On Windows, Only this computer, unless you chose more in Pley's installer |
 | **Port** | The web app's and the apps' port | 7539 |
 | **Jellyfin-compatible API** | For Jellyfin apps, on Pley's port or [one of its own](../integrations.md#give-an-api-its-own-port) | On, on Pley's port |
