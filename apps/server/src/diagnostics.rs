@@ -562,9 +562,15 @@ fn database(state: &AppState) -> Check {
 }
 
 /// Whether FFmpeg or ffprobe, on this computer, is no longer where the
-/// transcoder found it as it started (its package uninstalled).
+/// transcoder found it as it started (its package uninstalled). Only where the
+/// whole path is known: a bare name is the transcoder's to find.
 fn ffmpeg_gone(caps: &Capabilities) -> bool {
-    let gone = |program: &str| !program.is_empty() && !std::path::Path::new(program).is_file();
+    let gone = |program: &str| {
+        let program = std::path::Path::new(program);
+        // (An address may leave out Windows' `.exe`.)
+        let found = || program.is_file() || program.with_extension(std::env::consts::EXE_EXTENSION).is_file();
+        program.is_absolute() && !found()
+    };
     gone(&caps.ffmpeg_path) || gone(&caps.ffprobe_path)
 }
 
@@ -713,6 +719,12 @@ mod tests {
         assert!(!ffmpeg_gone(&caps));
         std::fs::remove_file(&caps.ffprobe_path).unwrap();
         assert!(ffmpeg_gone(&caps));
+        // Windows runs `ffprobe.exe` for that address.
+        std::fs::write(format!("{}{}", caps.ffprobe_path, std::env::consts::EXE_SUFFIX), b"").unwrap();
+        assert!(!ffmpeg_gone(&caps));
+        // Programs beside Pley's own, known by name alone.
+        let (ffmpeg_path, ffprobe_path) = ("ffmpeg".into(), "ffprobe".into());
+        assert!(!ffmpeg_gone(&Capabilities { ffmpeg_path, ffprobe_path, ..Default::default() }));
         // A transcoder that doesn't say where they are.
         assert!(!ffmpeg_gone(&Capabilities::default()));
     }

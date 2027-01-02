@@ -125,7 +125,7 @@ Your movies stay.
   SynoCommunity, then Pley again.
 - **The log says that ffprobe is no longer there.** FFmpeg was uninstalled. Pley
   reads what's in your files with it, even if it never converts video. Install
-  **FFmpeg 8** again.
+  **FFmpeg 8** again, then stop Pley in Package Center and run it again.
 - **A library stays empty.** With the package, give `pley` **Read only** on the
   shared folder, as in step 6. With Container Manager, check that the user in
   `PUID` can read it.
