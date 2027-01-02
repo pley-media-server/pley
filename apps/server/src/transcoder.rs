@@ -81,6 +81,15 @@ impl TranscoderError {
         matches!(self, TranscoderError::Api { status: 404, code, .. } if code == "job_not_found")
     }
 
+    /// What was asked took too long, by the transcoder's clock or by ours.
+    pub fn is_timeout(&self) -> bool {
+        match self {
+            TranscoderError::Api { status, .. } => *status == 504,
+            TranscoderError::Http(err) => err.is_timeout(),
+            TranscoderError::Unavailable(_) => false,
+        }
+    }
+
     /// FFmpeg isn't on the transcoder's computer, which the transcoder says
     /// once in the log: nothing that asks for one file after another is to
     /// say it again for each.
