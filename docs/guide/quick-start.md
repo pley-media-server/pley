@@ -48,14 +48,10 @@ On an Intel Mac, use [Docker](install/docker.md). On macOS 14 or older,
 For Intel and AMD models. **Control Panel → Info Center** shows yours. On an ARM
 model, [use Container Manager](install/synology.md#install).
 
-1. In Package Center, open **Settings → Package Sources → Add**. The name is
-   `SynoCommunity` and the location `https://packages.synocommunity.com`.
-2. Under **Community**, install **FFmpeg 8**, and on an Intel model **SynoCli
-   Video Drivers** too.
-3. Download Pley's `.spk` file, choose **Manual Install** and pick it. Accept DSM's
-   warnings.
-4. Copy the setup link that Package Center shows.
-5. In **Control Panel → Shared Folder**, edit the folder with your movies. Under
+1. Download Pley's `.spk` file. In Package Center, choose **Manual Install** and
+   pick it. Accept DSM's warning.
+2. Copy the setup link that Package Center shows.
+3. In **Control Panel → Shared Folder**, edit the folder with your movies. Under
    **Permissions → System internal user**, give `pley` **Read only** and save.
 
 #### Unraid

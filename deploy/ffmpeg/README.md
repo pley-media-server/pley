@@ -14,7 +14,9 @@ for three places:
   on every build. The image holds files only: `/usr` (the programs,
   libplacebo, their licenses and sources, the patches among them) and
   `/packages`, the Debian packages they link. On arm64 it also has
-  Rockchip's video engines ([below](#rockchip)).
+  Rockchip's video engines ([below](#rockchip)). The Synology package for
+  Intel and AMD carries the amd64 one, with its libraries beside it
+  ([../synology/README.md](../synology/README.md#ffmpeg)).
 - **Windows** ([Dockerfile.windows](Dockerfile.windows)): `ffmpeg.exe` and
   `ffprobe.exe` for x64, with their libraries built in, so they need no DLL
   beside them. They come in a folder the installer takes as it is: `bin`,

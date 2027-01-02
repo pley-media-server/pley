@@ -1,14 +1,15 @@
 #!/bin/sh
-# Before installing or upgrading: Pley runs FFmpeg from SynoCommunity's
-# package (deploy/synology/README.md), so refuse without one rather than
-# install something that can't start.
+# Before installing or upgrading: the package for Intel and AMD carries its
+# FFmpeg. The ARM one runs SynoCommunity's (deploy/synology/README.md), so
+# refuse without it rather than install something that can't start.
 
+[ "$(uname -m)" = x86_64 ] && exit 0
 for pkg in ffmpeg8 ffmpeg7; do
     if [ -x "/var/packages/$pkg/target/bin/ffmpeg" ]; then
         exit 0
     fi
 done
 if [ -n "${SYNOPKG_TEMP_LOGFILE:-}" ]; then
-    echo "Pley needs FFmpeg. Add SynoCommunity's package source (https://packages.synocommunity.com) in Package Center, install ffmpeg7 (or ffmpeg8) from it, then install Pley again. For hardware transcoding on an Intel NAS, install SynoCli Video Driver too." > "$SYNOPKG_TEMP_LOGFILE"
+    echo "Pley needs FFmpeg. Add SynoCommunity's package source (https://packages.synocommunity.com) in Package Center, install ffmpeg7 (or ffmpeg8) from it, then install Pley again." > "$SYNOPKG_TEMP_LOGFILE"
 fi
 exit 1

@@ -16,11 +16,11 @@ say() {
     echo "$1" >&2
 }
 
-# SynoCommunity's FFmpeg, the newest package installed: the package carries
-# none of its own (deploy/synology/README.md says why).
+# SynoCommunity's FFmpeg where it is installed, the newest package, else the
+# one in this package, which only the one for Intel and AMD has
+# (deploy/synology/README.md says why).
 ffmpeg_dir() {
-    for pkg in ffmpeg8 ffmpeg7; do
-        dir="/var/packages/$pkg/target/bin"
+    for dir in /var/packages/ffmpeg8/target/bin /var/packages/ffmpeg7/target/bin "$pkg_dest/ffmpeg/bin"; do
         if [ -x "$dir/ffmpeg" ] && [ -x "$dir/ffprobe" ]; then
             echo "$dir"
             return 0

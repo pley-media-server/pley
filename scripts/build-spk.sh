@@ -1,14 +1,20 @@
 #!/usr/bin/env sh
 # Synology package from a static Linux release folder (deploy/synology):
-#   ./scripts/build-spk.sh dist/pley-server-<version>-linux-<arch>-static [<out dir>]
-# <arch> is x86_64 or arm64.
+#   ./scripts/build-spk.sh [--ffmpeg <folder>] dist/pley-server-<version>-linux-<arch>-static [<out dir>]
+# <arch> is x86_64 or arm64. --ffmpeg takes the folder deploy/synology/ffmpeg
+# builds, which the x86_64 package carries; the arm64 one carries none.
 # Output: <out dir>/pley-server-<version>-synology-<arch>.spk (default: dist).
 # What the package does is in deploy/synology/README.md.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 syn="$root/deploy/synology"
 
-[ $# -ge 1 ] || { echo "usage: $0 <release folder> [<out dir>]" >&2; exit 2; }
+ffmpeg=""
+if [ "${1:-}" = --ffmpeg ] && [ $# -ge 2 ]; then
+    ffmpeg=$(cd "$2" && pwd)
+    shift 2
+fi
+[ $# -ge 1 ] || { echo "usage: $0 [--ffmpeg <folder>] <release folder> [<out dir>]" >&2; exit 2; }
 release=$(cd "$1" && pwd)
 name=$(basename "$release")
 # DSM has a name for all Intel and AMD models, but ARM ones go by their chip:
@@ -27,6 +33,15 @@ esac
 for f in pley pley-transcoder LICENSE.txt LICENSING.md README.md pley.example.toml; do
     [ -f "$release/$f" ] || { echo "$release has no $f" >&2; exit 2; }
 done
+case "$arch-${ffmpeg:+ffmpeg}" in
+    x86_64-) echo "the x86_64 package carries FFmpeg: name the folder deploy/synology/ffmpeg builds with --ffmpeg" >&2; exit 2 ;;
+    arm64-ffmpeg) echo "--ffmpeg is for the x86_64 package only" >&2; exit 2 ;;
+esac
+if [ -n "$ffmpeg" ]; then
+    for f in bin/ffmpeg bin/ffprobe libexec/ffmpeg libexec/ffprobe lib/ld-linux-x86-64.so.2 README.txt doc/packages.txt; do
+        [ -f "$ffmpeg/$f" ] || { echo "$ffmpeg has no $f: not what deploy/synology/ffmpeg builds" >&2; exit 2; }
+    done
+fi
 out=${2:-$root/dist}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
@@ -41,6 +56,11 @@ cp "$release/pley" "$release/pley-transcoder" "$work/package/bin/"
 chmod 755 "$work/package/bin/"*
 cp "$release/LICENSE.txt" "$release/LICENSING.md" "$release/README.md" "$release/pley.example.toml" "$work/package/"
 cp -R "$syn/app" "$work/package/app"
+if [ -n "$ffmpeg" ]; then
+    cp -Rp "$ffmpeg" "$work/package/ffmpeg"
+    # Docker makes the folder its builder's alone, and Pley runs as its own user.
+    chmod -R u+w,a+rX "$work/package/ffmpeg"
+fi
 tar -C "$work/package" -czf "$work/package.tgz" .
 
 # The package: INFO, icons, scripts, conf, wizards and package.tgz.

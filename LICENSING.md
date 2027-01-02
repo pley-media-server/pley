@@ -132,7 +132,14 @@ ships FFmpeg beside it, FFmpeg keeps its own license:
   the patches, its configuration, and the release sources of the libraries
   built in, each under its own license. Whoever distributes the app or the
   archive must also offer that source, which each does by carrying it.
-- **The Synology package** carries no FFmpeg: it runs the one in
+- **The Synology package for Intel and AMD** carries the Docker image's
+  FFmpeg for amd64 (GPL) in `ffmpeg`, as programs of their own, with the
+  Debian libraries they link and Intel's drivers, the non-free VAAPI one
+  among them. The folder's `doc` has FFmpeg's and libplacebo's licenses,
+  sources, patches and configuration, each Debian package's license, and
+  `packages.txt`, which names the packages, their versions and where each
+  one's source is.
+- **The Synology package for ARM** carries no FFmpeg: it runs the one in
   SynoCommunity's `ffmpeg7` or `ffmpeg8` package, which the user installs
   from SynoCommunity's package source under that package's own license
   ([deploy/synology/README.md](deploy/synology/README.md)).

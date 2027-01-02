@@ -16,21 +16,16 @@ You need a DSM administrator account.
 
 #### Package
 
-1. In Package Center, open **Settings → Package Sources → Add**. The name is
-   `SynoCommunity` and the location `https://packages.synocommunity.com`.
-2. Under **Community**, install **FFmpeg 8** and accept DSM's warning. If your NAS
-   has Intel graphics, like the DS920+ and DS224+, install **SynoCli Video
-   Drivers** too, so that they convert video.
-3. Download the Synology package from the
+1. Download the Synology package from the
    [download page](https://pley.media/download).
-4. In Package Center, choose **Manual Install** and pick the file. Accept the
+2. In Package Center, choose **Manual Install** and pick the file. Accept DSM's
    warning, and keep **Run after installation** ticked.
-5. Copy the setup link that Package Center shows. If you lose it, stop Pley in
+3. Copy the setup link that Package Center shows. If you lose it, stop Pley in
    Package Center and run it again.
-6. In **Control Panel → Shared Folder**, edit the folder with your movies. Under
+4. In **Control Panel → Shared Folder**, edit the folder with your movies. Under
    **Permissions**, choose **System internal user**, give `pley` **Read only** and
    save. Do this for each media folder.
-7. Open the link, then
+5. Open the link, then
    [make your account and add your movies](../quick-start.md#2-make-your-account).
    Your folders are under `/volume1`, like `/volume1/video/movies`.
 
@@ -121,18 +116,19 @@ Your movies stay.
 ## If it doesn't work
 
 - **The setup link doesn't open.** Let Pley through [DSM's firewall](#firewall).
-- **"Pley needs FFmpeg" when you install the package.** Install **FFmpeg 8** from
-  SynoCommunity, then Pley again.
-- **The log says that ffprobe is no longer there.** FFmpeg was uninstalled. Pley
-  reads what's in your files with it, even if it never converts video. Install
-  **FFmpeg 8** again, then stop Pley in Package Center and run it again.
+- **The log says that ffprobe is no longer there.** You uninstalled SynoCommunity's
+  FFmpeg, which Pley was using. Stop Pley in Package Center and run it again, and it
+  uses its own.
 - **A library stays empty.** With the package, give `pley` **Read only** on the
-  shared folder, as in step 6. With Container Manager, check that the user in
+  shared folder, as in step 4. With Container Manager, check that the user in
   `PUID` can read it.
 - **Settings → Transcoder lists only `libx264` and `libx265`.** Pley isn't using
-  the graphics. Check that the NAS has Intel graphics (Ryzen and Xeon models
-  don't) and that **SynoCli Video Drivers** is running. Then uninstall Pley, keep
-  its data, and install it again.
+  the graphics. Check that the NAS has Intel graphics, like the DS920+ and DS224+
+  (Ryzen and Xeon models don't). Then use SynoCommunity's drivers:
+  1. In Package Center, open **Settings → Package Sources → Add**. The name is
+     `SynoCommunity` and the location `https://packages.synocommunity.com`.
+  2. Under **Community**, install **FFmpeg 8** and **SynoCli Video Drivers**.
+  3. Uninstall Pley, keep its data, and install it again.
 - **4K HDR stutters when Pley converts it.** Most NAS graphics are too slow for it.
   Watch on a TV that shows HDR, choose a lower quality, or keep a 1080p version
   too.

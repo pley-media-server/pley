@@ -28,7 +28,7 @@ be an administrator to check.
 | Mac with Apple silicon | Nothing |
 | Docker | [Give the container the graphics card](../install/docker.md#graphics-card) |
 | Unraid | [Add the graphics card to the template](../install/unraid.md#graphics-card) |
-| Synology with Intel graphics | [Install **SynoCli Video Drivers**](../install/synology.md#install), then [install Pley again](../install/synology.md#if-it-doesnt-work) if it was there first |
+| Synology with Intel graphics | Nothing. If Pley doesn't use them, [install SynoCommunity's drivers](../install/synology.md#if-it-doesnt-work) |
 | Linux | [Install the driver](../install/linux.md#graphics-card) |
 | Rockchip board | [Add its devices](#rockchip) |
 | Raspberry Pi and other ARM boards | Nothing. The processor converts video |

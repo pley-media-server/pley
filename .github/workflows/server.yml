@@ -627,6 +627,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The FFmpeg the x86_64 package carries, which its build runs alone.
+      - name: FFmpeg
+        if: matrix.arch == 'x86_64'
+        shell: pwsh
+        env:
+          FFMPEG_FALLBACK: ${{ github.event_name == 'push' && github.event.before || 'master' }}
+        run: |
+          ./scripts/pley-ffmpeg.ps1 -Platform linux -Destination "$env:RUNNER_TEMP/pley-ffmpeg" -Fallback $env:FFMPEG_FALLBACK
+          docker buildx build --build-context "ffmpeg=$env:RUNNER_TEMP/pley-ffmpeg" --output type=local,dest=dist/synology-ffmpeg deploy/synology/ffmpeg
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       # The package assembles and is well formed; releases build it around
       # the real programs (deploy/synology).
       - name: Build the package
@@ -636,7 +646,9 @@ jobs:
           for f in pley pley-transcoder; do echo stand-in > "$release/$f"; done
           cp LICENSE "$release/LICENSE.txt"
           cp LICENSING.md README.md pley.example.toml "$release/"
-          ./scripts/build-spk.sh "$release"
+          ffmpeg=()
+          if [ "$ARCH" = x86_64 ]; then ffmpeg=(--ffmpeg dist/synology-ffmpeg); fi
+          ./scripts/build-spk.sh "${ffmpeg[@]}" "$release"
       - name: Check the package
         run: |
           spk=dist/pley-server-0.0.0-synology-$ARCH.spk
@@ -654,8 +666,23 @@ jobs:
           tar -xOf "$spk" INFO
           grep -q '^version="0.0.0"$' <(tar -xOf "$spk" INFO)
           grep -qx "arch=\"$MODELS\"" <(tar -xOf "$spk" INFO)
+      # On a system whose C library is older than DSM's, as nothing of the
+      # system's is used, and as an ordinary user, as Pley runs it.
+      - name: Its FFmpeg runs
+        if: matrix.arch == 'x86_64'
+        run: |
+          mkdir target
+          tar -xOf dist/pley-server-0.0.0-synology-x86_64.spk package.tgz | tar -C target -xzf -
+          docker run --rm --network none --user 1000 -v "$PWD/target:/var/packages/pley/target:ro" ubuntu:14.04 sh -ec '
+            cd /tmp
+            bin=/var/packages/pley/target/ffmpeg/bin
+            printf "1\n00:00:00,000 --> 00:00:01,000\nGr\374\337e\n" > german.srt
+            $bin/ffmpeg -v error -sub_charenc CP1252 -i german.srt utf8.srt
+            grep -q "Grüße" utf8.srt
+            $bin/ffmpeg -v error -f lavfi -i testsrc2=d=1 -vf subtitles=utf8.srt -c:v libx264 made.mkv
+            test "$($bin/ffprobe -v error -show_entries stream=codec_name -of csv=p=0 made.mkv)" = h264'
       - name: Check the scripts
-        run: shellcheck --shell=sh deploy/synology/scripts/* scripts/build-spk.sh
+        run: shellcheck --shell=sh deploy/synology/scripts/* deploy/synology/ffmpeg/*.sh scripts/build-spk.sh
 
   macos-app:
     name: macOS app
@@ -1177,13 +1204,14 @@ jobs:
           path: dist/*-setup.exe
           if-no-files-found: error
 
-  # The Synology packages, around the static Linux archives (deploy/synology).
+  # The Synology packages, around the static Linux archives, the x86_64 one
+  # with the published pley-ffmpeg (deploy/synology).
   synology:
     name: Synology packages (release)
     if: inputs.release
-    needs: build
+    needs: [build, ffmpeg-published]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1196,10 +1224,13 @@ jobs:
       - name: Build the packages
         run: |
           mkdir -p dist
+          docker buildx build --build-context "ffmpeg=docker-image://ghcr.io/pley-media-server/pley-ffmpeg:$(sh deploy/ffmpeg/tag.sh)" \
+            --output type=local,dest=dist/synology-ffmpeg deploy/synology/ffmpeg
           for arch in x86_64 arm64; do
             tar -C dist -xzf archives/pley-server-*-linux-$arch-static.tar.gz
-            ./scripts/build-spk.sh dist/pley-server-*-linux-$arch-static
           done
+          ./scripts/build-spk.sh --ffmpeg dist/synology-ffmpeg dist/pley-server-*-linux-x86_64-static
+          ./scripts/build-spk.sh dist/pley-server-*-linux-arm64-static
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-synology
