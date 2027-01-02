@@ -22,6 +22,9 @@ describes how they are made.
 
 ### Changed
 
+- The Synology package for Intel and AMD comes with FFmpeg, so you no longer
+  install SynoCommunity's first. Where SynoCommunity's is installed, Pley still
+  uses it.
 - First scans of more MP4 films, and of MKV films with HE-AAC sound, are faster.
 - When several libraries are scanned, the files of the next are read while the
   details of the one before are still being fetched.

@@ -4,9 +4,8 @@ To install, update and use Pley on a Synology NAS, follow
 [Install Pley on Synology](../../docs/guide/install/synology.md), also at
 [pley.media/docs/install/synology](https://pley.media/docs/install/synology).
 
-There are two packages, for DSM 7.1 or newer, as SynoCommunity's FFmpeg needs.
-They aren't signed by Synology, and install through Package Center's **Manual
-Install**:
+There are two packages, for DSM 7.1 or newer. They aren't signed by Synology, and
+install through Package Center's **Manual Install**:
 
 | Processor | Package |
 |---|---|
@@ -24,11 +23,11 @@ Other ARM models are 32-bit, which Pley doesn't run on.
 - `conf/resource` asks DSM for the GPU's device files (`video-driver`) and
   registers the ports (`app/pley.sc`). `app/config` is the desktop icon.
 - `scripts/start-stop-status` starts `pley --no-tray` with `PLEY_DATA_DIR`, and
-  SynoCommunity's FFmpeg in `PLEY_FFMPEG` and `PLEY_FFPROBE` unless `pley.toml`
-  names another. It waits up to 15 seconds for Pley to listen, and shows the
-  setup link in Package Center until the administrator account exists. When it
-  stops Pley, it gives it 30 seconds.
-- `scripts/preinst` refuses to install without an FFmpeg package.
+  the FFmpeg to run ([below](#ffmpeg)) in `PLEY_FFMPEG` and `PLEY_FFPROBE` unless
+  `pley.toml` names another. It waits up to 15 seconds for Pley to listen, and
+  shows the setup link in Package Center until the administrator account exists.
+  When it stops Pley, it gives it 30 seconds.
+- On ARM, `scripts/preinst` refuses to install without SynoCommunity's FFmpeg.
 - The programs are static Linux builds (`x86_64-unknown-linux-musl` and
   `aarch64-unknown-linux-musl`), so DSM's C library doesn't matter. The same
   builds are published as `pley-server-<version>-linux-x86_64-static.tar.gz` and
@@ -36,11 +35,26 @@ Other ARM models are 32-bit, which Pley doesn't run on.
 - DSM installs a package only on the chips its `INFO` names: every `x86_64` one,
   and the ARM ones SynoCommunity builds FFmpeg for (`scripts/build-spk.sh`).
 
-**Why it brings no FFmpeg.** DSM's C library is older than the one an FFmpeg for
-other Linux systems needs, so those don't run on it. SynoCommunity builds one for
-DSM (the `ffmpeg7` and `ffmpeg8` packages, named **FFmpeg 7** and **FFmpeg 8** in
-Package Center), which uses the NAS's GPU with SynoCommunity's **SynoCli Video
-Drivers**.
+## FFmpeg
+
+**Intel and AMD.** The package carries [pley-ffmpeg](../ffmpeg/README.md), the
+Docker image's FFmpeg. DSM's C library is older than the one it needs, so it comes
+with its own, every library it links, Intel's drivers for VAAPI, Quick Sync (11th
+generation and newer) and Vulkan, and fonts for subtitles. `bin/ffmpeg` and
+`bin/ffprobe` start the programs with those and none of DSM's
+([`ffmpeg/run.sh`](ffmpeg/run.sh)). [`ffmpeg/Dockerfile`](ffmpeg/Dockerfile) builds
+the folder from Debian's packages, and runs FFmpeg with nothing else around it. The
+licenses are in the folder's `doc`, with FFmpeg's source and where the libraries'
+are.
+
+**ARM.** The package carries none and needs SynoCommunity's: the `ffmpeg7` or
+`ffmpeg8` package, named **FFmpeg 7** and **FFmpeg 8** in Package Center.
+
+**SynoCommunity's comes first** on both, where it is installed. With SynoCommunity's
+**SynoCli Video Drivers**, it has what pley-ffmpeg's drivers lack: OpenCL, and Quick
+Sync on Intel's 10th generation and older, where pley-ffmpeg uses VAAPI. To run
+pley-ffmpeg instead, uninstall SynoCommunity's FFmpeg and start Pley again, or name
+it in `pley.toml`.
 
 ## Where things are
 
@@ -50,7 +64,7 @@ Drivers**.
 | Data folder | `/var/packages/pley/var` (DSM's `@appdata/pley` on the volume) |
 | Log, with the setup link | `/var/packages/pley/var/logs/pley.log`, rotated by Pley |
 | Settings file | `/var/packages/pley/var/pley.toml` (optional: [`pley.example.toml`](../../pley.example.toml)) |
-| FFmpeg | SynoCommunity's, in `/var/packages/ffmpeg8/target/bin` or `ffmpeg7` (the newest installed). `ffmpeg` and `ffprobe` in `pley.toml` pick another |
+| FFmpeg | SynoCommunity's, in `/var/packages/ffmpeg8/target/bin` or `ffmpeg7` (the newest installed), else the package's, in `/var/packages/pley/target/ffmpeg/bin`. `ffmpeg` and `ffprobe` in `pley.toml` pick another |
 
 ## Ports
 
@@ -111,11 +125,14 @@ administrator can turn on:
 
 ```sh
 scripts/build.sh --target x86_64-unknown-linux-musl --archive
-scripts/build-spk.sh dist/pley-server-<version>-linux-x86_64-static
+docker build --platform linux/amd64 \
+    --build-context "ffmpeg=docker-image://ghcr.io/pley-media-server/pley-ffmpeg:$(sh deploy/ffmpeg/tag.sh)" \
+    --output dist/synology-ffmpeg deploy/synology/ffmpeg
+scripts/build-spk.sh --ffmpeg dist/synology-ffmpeg dist/pley-server-<version>-linux-x86_64-static
 ```
 
-For ARM, the target is `aarch64-unknown-linux-musl`, and the folder ends in
-`-linux-arm64-static`.
+For ARM, the target is `aarch64-unknown-linux-musl`, the folder ends in
+`-linux-arm64-static`, and there is no FFmpeg to build.
 
 On a Mac, set `PLEY_ZIGBUILD=1` for the first one, which then builds with
 [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild). DSM takes only
@@ -124,4 +141,5 @@ other.
 
 CI builds the package around stand-in programs when this folder changes (the
 `synology-package` job in `.github/workflows/server.yml`), and checks that it is
-whole, that its settings parse and that its scripts pass ShellCheck.
+whole, that its settings parse, that its FFmpeg runs and that its scripts pass
+ShellCheck.
