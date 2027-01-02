@@ -132,7 +132,8 @@ paths:
         - **A movie made of several copies** lets the other copies go first. Each is matched again by
           its own name.
         - **A show** is merged, and lets the others go, in the same way, by its folders. A scan of the
-          library then takes along what their files' names alone don't tell apart.
+          library then takes along what their files' names alone don't tell apart. A show whose own
+          folder doesn't fit that entry, by its year for one, stays apart.
         - **An audiobook** loses what its earlier match filled in, but not what was edited by hand.
 
         When the source doesn't answer, the request fails with `500`, or with `400` for an audiobook.

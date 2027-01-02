@@ -21,6 +21,7 @@ use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+pub(crate) use self::shows::keep_source_titles;
 use crate::db::Db;
 
 /// The order an audiobook's parts play in, as SQL over `items`: by disc,

@@ -70,9 +70,39 @@ without the year.
 - **It shows twice in one library:** use **Fix match…** on the copy with the
   wrong match.
 - **Two movies became one:** use **Fix match…** to choose the right movie.
-- **A show does either:** the same helps.
+- **A show does either:** the same helps. For one that shows twice, [its folders'
+  names](#a-show-is-listed-twice) may be why.
 - **It shows in two libraries:** each library has its own, even when both use
   the same folder.
+
+## A show is listed twice
+
+A show's folders can have different names, like `Paper Lanterns` and
+`Paper Lanterns (2022)`. Pley keeps them as two shows when one may be another
+show:
+
+- Its year isn't the one the show began, give or take one.
+- It has no year, and the title online ends in one, or in a country, like
+  `Paper Lanterns (2022)` or `Paper Lanterns (US)`. That counts after you change
+  the source or the language of the details too.
+- Its name is longer or shorter than the title online, or than the other
+  folder's, like `Paper Lanterns Shorts` or `Lanterns`.
+- It has another country, like `Paper Lanterns (UK)` beside `Paper Lanterns (US)`.
+- You edited its title or year in Pley 0.2.0 or earlier. On its page, choose
+  **More actions → Refresh metadata**.
+
+To make them one, do one of these, then choose **Scan** beside the library in
+**Settings → Libraries**:
+
+- Give each folder the title online and the year the show began, like
+  `Paper Lanterns (2022)`. If they are in the same place, put the episodes in one
+  of them instead.
+- Add [the show's id](../libraries/naming.md#add-an-id-to-get-the-right-match) to
+  the name of the folder that doesn't fit, or to its
+  [`tvshow.nfo`](../libraries/metadata.md#use-nfo-files). If they still show
+  twice, add it to the other folder too. Take it from
+  [where its details come from](../libraries/metadata.md#choose-where-tv-details-come-from):
+  TMDB if you added a key, and TheTVDB otherwise.
 
 ## Deleted files still show
 

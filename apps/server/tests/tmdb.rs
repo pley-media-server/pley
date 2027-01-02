@@ -1991,6 +1991,49 @@ async fn a_merged_show_stays_one_whatever_its_folders_ids() {
     }
 }
 
+/// A folder of another year than the title it is matched to stays a show of
+/// its own, until someone says that it is that title: with Fix Match, or by
+/// the title's id in the folder's name or its `tvshow.nfo`.
+#[tokio::test]
+async fn a_folder_of_another_year_stays_apart_until_it_is_said_to_be_the_show() {
+    for way in ["by hand", "name", "nfo"] {
+        let (app, _tmdb, admin, _) = world().await;
+        use_key(&app, &admin, KEY).await;
+        app.media_file("tv/Harbor Lights (2019)/Season 01/Harbor Lights - S01E01.mkv", 1024);
+        app.media_file("tv/Harbor Lights (2003)/Season 01/Harbor Lights - S01E01.mkv", 2048);
+        let tv = app.library(&admin, "TV", "shows", "tv").await;
+        let [show, other] = [file_in(&app, "(2019)").await.0, file_in(&app, "(2003)").await.0];
+        for force in [false, true] {
+            let first = episodes(&[("1x1", 1)]);
+            let mut apart = [(show, first.clone()), (other, first)];
+            apart.sort_unstable();
+            assert_eq!(harbor_lights(&app).await, apart);
+            scan_again(&app, &admin, tv, force).await;
+        }
+        match way {
+            "by hand" => {
+                let fixed = app.post(&format!("/api/items/{other}/match"), &admin, json!({"tmdb_id": 9001})).await;
+                assert_eq!(fixed.status, StatusCode::OK, "{:?}", fixed.body);
+            }
+            "name" => {
+                rename(&app, "tv/Harbor Lights (2003)", "tv/Harbor Lights (2003) {tmdb-9001}").await;
+                rescan(&app, &admin, tv).await;
+            }
+            _ => {
+                let nfo = "<tvshow><uniqueid type=\"tmdb\" default=\"true\">9001</uniqueid></tvshow>";
+                std::fs::write(app.media_path("tv/Harbor Lights (2003)/tvshow.nfo"), nfo).unwrap();
+                rescan(&app, &admin, tv).await;
+            }
+        }
+        for force in [false, true] {
+            let merged = harbor_lights(&app).await;
+            let merged: Vec<_> = merged.into_iter().map(|(_, episodes)| episodes).collect();
+            assert_eq!(merged, [episodes(&[("1x1", 2)])], "{way}");
+            scan_again(&app, &admin, tv, force).await;
+        }
+    }
+}
+
 /// A merged show whose own folder went keeps the folder left, and what was
 /// done with it, through a fix of its match and the scans after it.
 #[tokio::test]

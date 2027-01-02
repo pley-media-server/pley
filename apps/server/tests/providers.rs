@@ -50,6 +50,96 @@ const FANART_BACKGROUND: &str = "https://assets.fanart.tv/fanart/music/daft-punk
 
 // ------------------------------------------------------------------ stand-in services
 
+type TvdbShow = (i64, &'static str, &'static [&'static str], i32, Option<&'static str>);
+
+/// More of TheTVDB's shows: the id, the name, what else it is called (in
+/// French first), the year and the IMDb id. It lacks a Signal Bay from 2003,
+/// so a search for that one finds the first, as does one for The Ferrymen
+/// without "(US)", whose IMDb id it lacks. Glass Harbor and Tin Harbor are its
+/// English titles of Japanese shows ([`tvdb_show`]). TMDB and TVmaze have these shows too, by the
+/// same ids, and leave out what TheTVDB tells their titles apart by ([`plain`]).
+const TVDB_SHOWS: &[TvdbShow] = &[
+    (290010, "Signal Bay", &["Signal Bay"], 1978, Some("tt0290010")),
+    (290020, "The Ferrymen (US)", &["Les Passeurs", "The Ferrymen"], 2015, None),
+    (290030, "Paper Tide (2022)", &["Paper Tide"], 2022, Some("tt0290030")),
+    (290040, "Glass Harbor (2021)", &["Glass Harbor"], 2021, Some("tt0290040")),
+    (290050, "Tin Harbor", &["Le Port"], 2013, None),
+];
+
+/// Shows that only TMDB has: the id, the title, the year and how popular it is.
+/// The titles of two countries' shows of one name don't say which is which. In
+/// another language than English it has Night Ferry without "(US)".
+const TMDB_SHOWS: [(i64, &str, i32, i32); 3] =
+    [(290101, "The Ledger", 2001, 20), (290102, "The Ledger", 2005, 80), (290103, "Night Ferry (US)", 2010, 10)];
+
+fn plain(name: &str) -> &str {
+    name.split(" (").next().unwrap_or(name)
+}
+
+/// What TheTVDB's search finds for `query`, of `year` when given: a name that
+/// is only part of it, or that it is only part of, too, and what it has in
+/// parentheses doesn't matter.
+fn tvdb_search(query: &str, year: Option<&str>) -> Value {
+    let found = TVDB_SHOWS.iter().filter(|(_, name, others, first, _)| {
+        let named = |name: &&str| query.contains(name) || name.contains(plain(query));
+        others.iter().chain([name]).any(named) && year.is_none_or(|year| year == first.to_string())
+    });
+    let found: Vec<Value> = found
+        .map(|(id, name, others, year, _)| {
+            json!({"tvdb_id": id.to_string(), "type": "series", "name": name, "aliases": others, "year": year.to_string()})
+        })
+        .collect();
+    json!({"status": "success", "data": found})
+}
+
+fn tvdb_show(id: i64) -> Option<Value> {
+    let (_, name, others, year, imdb) = TVDB_SHOWS.iter().find(|show| show.0 == id)?;
+    let remote: Vec<Value> = imdb.iter().map(|imdb| json!({"id": imdb, "type": 2, "sourceName": "IMDB"})).collect();
+    let (language, original) = match id {
+        290040 => ("jpn", "Garasu no Minato"),
+        290050 => ("jpn", "Buriki no Minato"),
+        _ => ("eng", *name),
+    };
+    Some(json!({"status": "success", "data": {
+        "id": id, "name": original, "year": year.to_string(), "firstAired": format!("{year}-03-01"),
+        "originalLanguage": language, "image": null, "overview": "A show.", "remoteIds": remote,
+        "translations": {"overviewTranslations": [], "nameTranslations": [
+            {"language": "eng", "name": name}, {"language": "fra", "name": others[0]}
+        ]}
+    }}))
+}
+
+/// TMDB's answer on `path` in `language`: a show by its id, found by TheTVDB's
+/// or IMDb's, or searched for by `query`.
+fn tmdb_answer(path: &str, query: &str, language: &str) -> Option<Value> {
+    let entry = |id: i64, name: &str, year: i32, popularity: i32| {
+        json!({"id": id, "name": name, "original_name": name, "first_air_date": format!("{year}-03-01"),
+            "popularity": popularity})
+    };
+    let own = TMDB_SHOWS.map(|(id, name, year, popularity)| {
+        entry(id, if language.starts_with("en") { name } else { plain(name) }, year, popularity)
+    });
+    if path == "search/tv" {
+        let found = own.iter().filter(|show| query.starts_with(plain(show["name"].as_str().unwrap())));
+        return Some(json!({"results": found.collect::<Vec<_>>()}));
+    }
+    let show = |id: &str| {
+        let known = TVDB_SHOWS.iter().find(|show| show.0.to_string() == id || show.4 == Some(id));
+        known.map(|(id, name, _, year, _)| entry(*id, plain(name), *year, 1))
+    };
+    if let Some(id) = path.strip_prefix("find/") {
+        return Some(json!({"tv_results": show(id).as_slice()}));
+    }
+    let id = path.strip_prefix("tv/")?;
+    show(id).or_else(|| own.into_iter().find(|show| show["id"].as_i64() == id.parse().ok()))
+}
+
+fn tvmaze_show(id: i64) -> Option<Value> {
+    let (_, name, _, year, imdb) = TVDB_SHOWS.iter().find(|show| show.0 == id)?;
+    Some(json!({"id": id, "name": plain(name), "premiered": format!("{year}-03-01"),
+        "externals": {"thetvdb": id, "imdb": imdb}}))
+}
+
 #[derive(Clone, Default)]
 struct Mock {
     /// "GET /tvmaze/shows/4242?…" for every request.
@@ -89,11 +179,23 @@ async fn start_mock() -> (Mock, String) {
                 if wanted { json_reply(TVMAZE_SEARCH) } else { json_reply("[]") }
             }),
         )
-        .route("/tvmaze/lookup/shows", get(|| async { StatusCode::NOT_FOUND }))
+        .route(
+            "/tvmaze/lookup/shows",
+            get(|Query(q): Query<Vec<(String, String)>>| async move {
+                let asked = q.iter().find(|(k, _)| k == "thetvdb").and_then(|(_, id)| tvmaze_show(id.parse().ok()?));
+                let Some(show) = asked else { return StatusCode::NOT_FOUND.into_response() };
+                let location = format!("/tvmaze/shows/{}", show["id"]);
+                (StatusCode::MOVED_PERMANENTLY, [(header::LOCATION, location)]).into_response()
+            }),
+        )
         .route(
             "/tvmaze/shows/{id}",
             get(|Path(id): Path<i64>| async move {
-                if id == 4242 { json_reply(TVMAZE_SHOW) } else { StatusCode::NOT_FOUND.into_response() }
+                match tvmaze_show(id) {
+                    _ if id == 4242 => json_reply(TVMAZE_SHOW),
+                    Some(show) => axum::Json(show).into_response(),
+                    None => StatusCode::NOT_FOUND.into_response(),
+                }
             }),
         )
         .route("/tvmaze/shows/{id}/episodes", get(|| async { json_reply(TVMAZE_EPISODES) }))
@@ -113,22 +215,53 @@ async fn start_mock() -> (Mock, String) {
         )
         .route(
             "/tvdb/series/{id}/extended",
-            get(|headers: HeaderMap| async move {
-                if tvdb_authorized(&headers) {
-                    json_reply(TVDB_SERIES)
-                } else {
-                    StatusCode::UNAUTHORIZED.into_response()
+            get(|Path(id): Path<i64>, headers: HeaderMap| async move {
+                if !tvdb_authorized(&headers) {
+                    return StatusCode::UNAUTHORIZED.into_response();
                 }
+                tvdb_show(id).map_or_else(|| json_reply(TVDB_SERIES), |show| axum::Json(show).into_response())
             }),
         )
         .route(
             "/tvdb/series/{id}/episodes/default",
-            get(|headers: HeaderMap| async move {
-                if tvdb_authorized(&headers) {
-                    json_reply(TVDB_EPISODES)
-                } else {
+            get(|Path(id): Path<i64>, headers: HeaderMap| async move {
+                if !tvdb_authorized(&headers) {
                     StatusCode::UNAUTHORIZED.into_response()
+                } else if tvdb_show(id).is_some() {
+                    json_reply(r#"{"status": "success", "data": {"episodes": []}}"#)
+                } else {
+                    json_reply(TVDB_EPISODES)
                 }
+            }),
+        )
+        .route(
+            "/tvdb/search",
+            get(|Query(q): Query<Vec<(String, String)>>, headers: HeaderMap| async move {
+                if !tvdb_authorized(&headers) {
+                    return StatusCode::UNAUTHORIZED.into_response();
+                }
+                let asked = |key: &str| q.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str());
+                axum::Json(tvdb_search(asked("query").unwrap_or_default(), asked("year"))).into_response()
+            }),
+        )
+        .route(
+            "/tvdb/search/remoteid/{id}",
+            get(|Path(imdb): Path<String>, headers: HeaderMap| async move {
+                if !tvdb_authorized(&headers) {
+                    return StatusCode::UNAUTHORIZED.into_response();
+                }
+                let found = TVDB_SHOWS.iter().filter(|show| show.4 == Some(imdb.as_str()));
+                let found: Vec<Value> = found.map(|show| json!({"series": {"id": show.0}})).collect();
+                axum::Json(json!({"status": "success", "data": found})).into_response()
+            }),
+        )
+        // TMDB
+        .route(
+            "/tmdb/{*path}",
+            get(|Path(path): Path<String>, Query(q): Query<Vec<(String, String)>>| async move {
+                let given = |name| q.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str()).unwrap_or_default();
+                tmdb_answer(&path, given("query"), given("language"))
+                    .map_or_else(|| StatusCode::NOT_FOUND.into_response(), |answer| axum::Json(answer).into_response())
             }),
         )
         // MusicBrainz and the Cover Art Archive
@@ -351,6 +484,69 @@ impl TestApp {
         body["id"].as_i64().unwrap()
     }
 
+    /// Scans a library again, every file of it when `force`.
+    async fn scan(&self, token: &str, lib: i64, force: bool) {
+        let uri = format!("/api/libraries/{lib}/scan");
+        let (status, body) = self.call(Method::POST, &uri, Some(token), Some(json!({"force": force}))).await;
+        assert_eq!(status, StatusCode::ACCEPTED, "{body}");
+        self.wait_for_scans().await;
+    }
+
+    /// Renames a folder once its files were fingerprinted: a scan knows them by
+    /// that after, and Windows moves no folder with a file that is being read.
+    async fn rename(&self, from: &str, to: &str) {
+        self.state.store.fingerprint_pending().await;
+        let [from, to] = [from, to].map(|path| self.media.path().join(path));
+        for _ in 0..100 {
+            if std::fs::rename(&from, &to).is_ok() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        std::fs::rename(&from, &to).unwrap();
+    }
+
+    /// The show and the episode that the file `rel` is in, its folders parted
+    /// by `/` on Windows too.
+    async fn file_in(&self, rel: &str) -> (i64, i64) {
+        sqlx::query_as(
+            r"SELECT e.grandparent_id, e.id FROM media_files f JOIN items e ON e.id = f.item_id
+              WHERE instr(replace(f.path, '\', '/'), ?) > 0",
+        )
+        .bind(format!("/{rel}"))
+        .fetch_one(&self.state.db.read)
+        .await
+        .unwrap_or_else(|err| panic!("{rel}: {err}"))
+    }
+
+    /// The id of each show at its source: TMDB's, or TheTVDB's.
+    async fn source_ids(&self) -> Vec<Option<i64>> {
+        sqlx::query_scalar("SELECT COALESCE(tmdb_id, tvdb_id) FROM items WHERE kind = 'show'")
+            .fetch_all(&self.state.db.read)
+            .await
+            .unwrap()
+    }
+
+    async fn change_settings(&self, token: &str, change: Value) {
+        let (status, body) = self.call(Method::PUT, "/api/settings", Some(token), Some(change)).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        self.wait_for_scans().await;
+    }
+
+    /// The title and year of each show as its source gives them.
+    async fn titles(&self) -> Vec<(String, Option<i64>)> {
+        sqlx::query_as("SELECT title, year FROM items WHERE kind = 'show' ORDER BY id")
+            .fetch_all(&self.state.db.read)
+            .await
+            .unwrap()
+    }
+
+    /// What was done with an episode: whether it was watched, and its rating.
+    async fn done_with(&self, token: &str, episode: i64) -> (bool, Value) {
+        let state = self.get(&format!("/api/items/{episode}"), token).await["user_state"].take();
+        (state["watched"].as_bool().unwrap_or(false), state["rating"].clone())
+    }
+
     /// The only top-level item of a library.
     async fn single_item(&self, token: &str, lib: i64) -> Value {
         let list = self.get(&format!("/api/libraries/{lib}/items"), token).await;
@@ -512,6 +708,608 @@ async fn folders_matched_by_any_source_are_one_show() {
         assert_eq!(seasons.len(), 2, "{source}: {seasons:?}");
         let first = app.children(&token, &titled(&seasons, "Season 1")["id"]).await;
         assert_eq!(first.len(), 2, "{source}: {first:?}");
+    }
+}
+
+/// The file of a show folder's first episode, or of a season's release.
+fn first_of(folder: &str) -> String {
+    match folder.split_once(".S01.") {
+        Some((show, rest)) => format!("tv/{folder}/{show}.S01E01.{rest}.mkv"),
+        None => format!("tv/{folder}/Season 01/Episode S01E01.mkv"),
+    }
+}
+
+/// Two shows of one name stay two when a source, which lacks one of them,
+/// gives both folders the same id: their years differ, or one of them lacks
+/// what the source's title tells them apart by. Whichever came first, each
+/// keeps what was done with it, and the next scans leave them so.
+#[tokio::test]
+async fn two_shows_a_source_gave_one_id_stay_two() {
+    for [a, b] in [["Signal Bay (1978)", "Signal Bay (2003)"], ["The Ferrymen", "The Ferrymen (US)"]] {
+        for [first, second] in [[a, b], [b, a]] {
+            let (_mock, base) = start_mock().await;
+            let app = TestApp::new(&base).await;
+            let token = app.setup_admin().await;
+            app.media_file(&first_of(first));
+            let lib = app.library(&token, "shows", "tv").await;
+            let (show, episode) = app.file_in(&first_of(first)).await;
+            let uri = format!("/api/items/{episode}/watched");
+            assert_eq!(app.call(Method::POST, &uri, Some(&token), Some(json!({}))).await.0, StatusCode::NO_CONTENT);
+            app.media_file(&first_of(second));
+            let mut other = None;
+            for force in [false, false, true] {
+                app.scan(&token, lib, force).await;
+                assert_eq!(app.file_in(&first_of(first)).await, (show, episode), "{first}, then {second}");
+                let found = app.file_in(&first_of(second)).await;
+                assert_eq!(*other.get_or_insert(found), found, "{first}, then {second}");
+                assert!(found.0 != show && found.1 != episode, "{first}, then {second}: one show");
+                let ids = app.source_ids().await;
+                assert!(ids.len() == 2 && ids[0].is_some() && ids[0] == ids[1], "the source gave them one id: {ids:?}");
+                for (episode, watched) in [(episode, true), (found.1, false)] {
+                    let item = app.get(&format!("/api/items/{episode}"), &token).await;
+                    assert_eq!(item["user_state"]["watched"].as_bool().unwrap_or(false), watched, "{item}");
+                }
+            }
+        }
+    }
+}
+
+/// A search also finds a show whose name is only part of the folder's, or that
+/// has more than it: a show's shorts, or its remake in another country, stay a
+/// show of their own. Not a folder of a season, nor one by another name of the
+/// show.
+#[tokio::test]
+async fn a_folder_named_as_another_show_is_stays_apart() {
+    for (first, second, shows) in [
+        ("Signal Bay", "Signal Bay Shorts", 2),
+        ("The Ferrymen (US)", "The Ferrymen Shorts", 2),
+        ("Signal Bay (1978)", "Signal Bay Australia (1979)", 2),
+        ("The Ferrymen (US)", "Ferrymen (2015)", 2),
+        ("Ferrymen (2015)", "Ferrymen", 1),
+        ("Signal Bay", "Signal Bay (1978)", 1),
+        ("Signal Bay", "Signal.Bay.S01.1080p.WEB-GRP", 1),
+        ("Signal Bay", "Signal.Bay.S01.GERMAN.DL.1080p.WEB-GRP", 1),
+        ("Signal Bay", "Signal.Bay.S00.1080p.WEB-GRP", 1),
+        ("Signal Bay", "Signal Bay Specials", 2),
+        ("The Ferrymen", "The.Ferrymen.S01.1080p.WEB-GRP", 1),
+        ("The Ferrymen (US)", "The.Ferrymen.S01.1080p.WEB-GRP", 2),
+        ("The Ferrymen (US)", "Les Passeurs", 1),
+        ("Signal Bay", "Signal Bay Shorts {tvdb-290010}", 1),
+        ("The Ferrymen (US)", "Ferrymen {tvdb-290020}", 1),
+    ] {
+        become_shows([(first, None), (second, None)], shows).await;
+    }
+    // Nor does the title in another language have anything of their names.
+    for (first, second, shows) in [
+        ("Tin Harbor (2013)", "Tin Harbor Shorts", 2),
+        ("Tin Harbor", "Le Port", 1),
+        ("Le Port", "Le Port Shorts", 2),
+        // An id says which show its own folder is.
+        ("Tin Harbor (2013) {tvdb-290050}", "Tin Harbor Shorts", 2),
+        ("Tin Harbor (2013) {tvdb-290050}", "Le Port", 1),
+        ("Tin Harbor (2013) {tvdb-290050}", "Tin Harbor Shorts {tvdb-290050}", 1),
+        ("Le Port", "Le Port Shorts {tvdb-290050}", 1),
+    ] {
+        let french = json!({"metadata_language": "fr-FR"});
+        become_shows_with(french, [(first, None), (second, None)], shows).await;
+    }
+}
+
+/// A folder whose match is in doubt doesn't keep those apart that came before
+/// and after it, nor does one of them take it along.
+#[tokio::test]
+async fn a_folder_in_doubt_leaves_the_others_one_show() {
+    let (_mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    let token = app.setup_admin().await;
+    let folders = ["Signal Bay", "Signal Bay (2003)", "Signal Bay (1978)"];
+    app.media_file(&first_of(folders[0]));
+    let lib = app.library(&token, "shows", "tv").await;
+    for folder in &folders[1..] {
+        app.media_file(&first_of(folder));
+        app.scan(&token, lib, false).await;
+    }
+    for force in [false, true] {
+        let mut shows = Vec::new();
+        for folder in folders {
+            shows.push(app.file_in(&first_of(folder)).await.0);
+        }
+        assert!(shows[0] == shows[2] && shows[0] != shows[1], "{shows:?}");
+        app.scan(&token, lib, force).await;
+    }
+}
+
+/// Folders that name the match's id are one show, also when one of them lacks
+/// the year that the source's title has. So is a folder kept apart for that
+/// once it says which show it is: by the year, or by the id in its name or its
+/// `tvshow.nfo`, after it was matched too.
+#[tokio::test]
+async fn a_folder_that_says_which_show_it_is_joins_it() {
+    let by_ids = ["Paper Tide (2022) {tvdb-290030}", "Paper Tide {tvdb-290030}"];
+    for way in ["ids from the start", "year", "id", "nfo"] {
+        let (_mock, base) = start_mock().await;
+        let app = TestApp::new(&base).await;
+        let token = app.setup_admin().await;
+        let from_the_start = way == "ids from the start";
+        let [whole, mut plain] = if from_the_start { by_ids } else { ["Paper Tide (2022)", "Paper Tide"] };
+        app.media_file(&first_of(whole));
+        app.media_file(&first_of(plain));
+        let lib = app.library(&token, "shows", "tv").await;
+        if !from_the_start {
+            assert_ne!(app.file_in(&first_of(whole)).await.0, app.file_in(&first_of(plain)).await.0, "{way}");
+        }
+        match way {
+            "year" => {
+                app.rename("tv/Paper Tide", "tv/Paper.Tide.2022").await;
+                plain = "Paper.Tide.2022";
+            }
+            "id" => {
+                app.rename("tv/Paper Tide", "tv/Paper Tide {tvdb-290030}").await;
+                plain = "Paper Tide {tvdb-290030}";
+            }
+            "nfo" => {
+                let nfo = "<tvshow><uniqueid type=\"tvdb\" default=\"true\">290030</uniqueid></tvshow>";
+                std::fs::write(app.media.path().join("tv/Paper Tide/tvshow.nfo"), nfo).unwrap();
+            }
+            _ => {}
+        }
+        for force in [false, false, true] {
+            app.scan(&token, lib, force).await;
+            let [one, other] = [app.file_in(&first_of(whole)).await, app.file_in(&first_of(plain)).await];
+            assert_eq!(one, other, "{way}");
+            assert_eq!(app.single_item(&token, lib).await["title"], "Paper Tide (2022)", "{way}");
+        }
+    }
+}
+
+/// A show folder, with a file in it that says something of the show.
+type Folder = (&'static str, Option<(&'static str, String)>);
+
+fn nfo(fields: &str) -> Option<(&'static str, String)> {
+    Some(("tvshow.nfo", format!("<tvshow>{fields}</tvshow>")))
+}
+
+fn plexmatch(lines: &str) -> Option<(&'static str, String)> {
+    Some((".plexmatch", lines.to_owned()))
+}
+
+/// Folders that TheTVDB gives one id are `shows` shows, whichever came first
+/// and after each scan that follows.
+async fn become_shows(folders: [Folder; 2], shows: usize) {
+    become_shows_with(json!({}), folders, shows).await;
+}
+
+/// As [`become_shows`], with these settings.
+async fn become_shows_with(settings: Value, folders: [Folder; 2], shows: usize) {
+    let [first, second] = &folders;
+    for [one, other] in [[first, second], [second, first]] {
+        let (_mock, base) = start_mock().await;
+        let app = TestApp::new(&base).await;
+        let token = app.setup_admin().await;
+        app.change_settings(&token, settings.clone()).await;
+        let add = |(folder, file): &Folder| {
+            app.media_file(&first_of(folder));
+            if let Some((name, text)) = file {
+                std::fs::write(app.media.path().join("tv").join(folder).join(name), text).unwrap();
+            }
+        };
+        add(one);
+        let lib = app.library(&token, "shows", "tv").await;
+        add(other);
+        for force in [false, false, true] {
+            app.scan(&token, lib, force).await;
+            let same = app.file_in(&first_of(one.0)).await.0 == app.file_in(&first_of(other.0)).await.0;
+            assert_eq!(same, shows == 1, "{one:?}, then {other:?}");
+            let ids = app.source_ids().await;
+            assert!(ids.len() == shows && ids.iter().all(|id| id.is_some() && *id == ids[0]), "{ids:?}");
+        }
+    }
+}
+
+/// NFO files without an id, whose title and year take the place of the
+/// source's, don't make one show of two: their years differ, or only the other
+/// folder's details have the title as the source gives it. They don't keep the
+/// folders of one show apart either, when their years are the same or off by
+/// one, or when both have the match's id.
+#[tokio::test]
+async fn nfo_files_without_an_id_keep_two_shows_apart() {
+    let titled = |title: &str, rest: &str| nfo(&format!("<title>{title}</title>{rest}"));
+    let year = |title: &str, year: i32| titled(title, &format!("<year>{year}</year>"));
+    let aired = |title: &str, date: &str| titled(title, &format!("<premiered>{date}</premiered>"));
+    let with_id =
+        |year: i32| titled("Signal Bay", &format!("<year>{year}</year><uniqueid type=\"tvdb\">290010</uniqueid>"));
+    let (bay, tide) = ("Signal Bay", "Paper Tide");
+    for (first, second, shows) in [
+        (("Signal Bay (1978)", year(bay, 1978)), ("Signal Bay (2003)", year(bay, 2003)), 2),
+        (("Signal Bay (1978)", None), ("Signal Bay (2003)", year(bay, 2003)), 2),
+        (("Signal Bay (1978)", year(bay, 1978)), ("Signal Bay (2003)", None), 2),
+        (("Signal Bay", None), ("Signal Bay Remade", year(bay, 2003)), 2),
+        (("Signal Bay (1978)", aired(bay, "1978-03-01")), ("Signal Bay (2003)", aired(bay, "2003-10-18")), 2),
+        (("Paper Tide (2022)", None), ("Paper Tide", year(tide, 1999)), 2),
+        (("Paper Tide (2022)", None), ("Paper Tide", aired(tide, "1999-10-20")), 2),
+        (("Paper Tide (2022)", None), ("Paper Tide", titled(tide, "")), 2),
+        (("Paper Tide (2022)", None), ("Paper Tide", nfo("<year>2022</year>")), 1),
+        (("Les Passeurs", titled("The Ferrymen", "")), ("The Ferrymen (US)", titled("The Ferrymen", "")), 1),
+        (("The Ferrymen", titled("The Ferrymen", "")), ("The Ferrymen (US)", titled("The Ferrymen", "")), 2),
+        (("Signal Bay", None), ("Signal Bay Shorts", titled("Signal Bay Shorts", "")), 2),
+        (("Signal Bay", titled(bay, "")), ("Signal Bay Shorts", titled("Signal Bay Shorts", "")), 2),
+        (("Signal Bay (1978) {tvdb-290010}", None), ("Signal Bay Shorts", titled("Signal Bay Shorts", "")), 2),
+        (("The Ferrymen (US) {tvdb-290020}", None), ("The Ferrymen Shorts", titled("The Ferrymen Shorts", "")), 2),
+        (("The Ferrymen (US)", None), ("Les Passeurs", titled("Les Passeurs", "")), 1),
+        (("Paper Tide (2022)", None), ("Paper Tide", year(tide, 2022)), 1),
+        (("Signal Bay (1978)", year(bay, 1978)), ("Signal Bay", year(bay, 1978)), 1),
+        (("Signal Bay (1978)", year(bay, 1978)), ("Signal Bay", year(bay, 1979)), 1),
+        (("Signal Bay (1978)", None), ("Signal Bay", year(bay, 1977)), 1),
+        (("Signal Bay (1978)", with_id(1978)), ("Signal Bay", with_id(1984)), 1),
+    ] {
+        become_shows([first, second], shows).await;
+    }
+}
+
+/// Any year in a folder's name may be the show's: one in square brackets, or
+/// either of the years it ran. The year of a full date, as a release of one
+/// episode has it, is not.
+#[tokio::test]
+async fn every_year_in_a_folders_name_counts_but_that_of_a_date() {
+    for (first, second, shows) in [
+        ("Paper Tide (2022)", "Paper Tide [2022]", 1),
+        ("Signal Bay (1978)", "Signal Bay (1978-1984) Complete 1080p", 1),
+        ("Signal Bay (1978)", "Signal.Bay.2024.01.15.A.Guest.1080p.WEB-GRP", 1),
+        ("Signal Bay (1978)", "Signal Bay [2003]", 2),
+        ("Signal Bay (1978)", "Signal Bay (2003-2009)", 2),
+    ] {
+        become_shows([(first, None), (second, None)], shows).await;
+    }
+}
+
+/// The year in a folder's `.plexmatch` file counts as one in its name does,
+/// and before that one, also when the file has no title or the folder's.
+#[tokio::test]
+async fn the_year_in_a_plexmatch_file_tells_shows_apart() {
+    for (first, second, shows) in [
+        (("Signal Bay (1978)", None), ("Signal Bay", plexmatch("year: 2003")), 2),
+        (("Signal Bay (1978)", None), ("Signal Bay", plexmatch("title: Signal Bay\nyear: 2003")), 2),
+        (("Paper Tide (2022)", None), ("Paper Tide", plexmatch("year: 2022")), 1),
+        (("Paper Tide (2022)", None), ("Paper Tide (2002)", plexmatch("year: 2022")), 1),
+    ] {
+        become_shows([first, second], shows).await;
+    }
+}
+
+/// A folder's IMDb id settles its match when the other folder's show has it,
+/// from the source: the folder would be listed on its own otherwise, for want
+/// of the year in the title. Another one says that it is another show.
+#[tokio::test]
+async fn the_imdb_id_a_folder_gives_says_which_show_it_is() {
+    let uniqueid = nfo("<uniqueid type=\"imdb\" default=\"true\">tt0290030</uniqueid>");
+    for (first, second, shows) in [
+        (("Paper Tide (2022)", None), ("Paper Tide {imdb-tt0290030}", None), 1),
+        (("Paper Tide (2022)", None), ("Paper Tide", uniqueid), 1),
+        (("Paper Tide (2022)", None), ("Paper Tide", plexmatch("imdbid: tt0290030")), 1),
+        (("Paper Tide {imdb-tt0290030}", None), ("Tide on Paper {imdb-tt0290030}", None), 1),
+        (("Signal Bay (1978)", None), ("Signal Bay {imdb-tt0290011}", None), 2),
+        (("The Ferrymen (US)", None), ("The Ferrymen {imdb-tt0290021}", None), 2),
+    ] {
+        become_shows([first, second], shows).await;
+    }
+}
+
+/// Folders that give the same id are one show also when it isn't the one that
+/// the source has for their title.
+#[tokio::test]
+async fn folders_that_give_one_id_are_one_show_whatever_the_source_has() {
+    for (first, second, shows) in [
+        ("Paper Tide (2022) {imdb-tt0290031}", "Paper Tide {imdb-tt0290031}", 1),
+        ("Paper Tide (2022) {imdb-tt0290031}", "Paper Tide {imdb-tt0290032}", 2),
+        ("Signal Bay (1978) {imdb-tt0290011}", "Signal Bay {imdb-tt0290012}", 2),
+    ] {
+        become_shows([(first, None), (second, None)], shows).await;
+    }
+}
+
+/// Two countries' shows of one name stay two: TMDB's titles don't say which
+/// country's they are, so both folders get the more popular one's id, and
+/// TheTVDB may have only the other's. A release's name has the country without
+/// parentheses.
+#[tokio::test]
+async fn shows_of_two_countries_stay_two() {
+    let tmdb = || json!({"tmdb_api_key": "key"});
+    for (settings, first, second, shows) in [
+        (tmdb(), "The Ledger (UK)", "The Ledger (US)", 2),
+        (tmdb(), "The.Ledger.UK.S01.1080p.WEB-GRP", "The Ledger (US) (2005)", 2),
+        (tmdb(), "The.Ledger.UK.S01E01.1080p.WEB-GRP", "The.Ledger.US.S01E01.1080p.WEB-GRP", 2),
+        (tmdb(), "The Ledger (2004) (UK)", "The Ledger (2005) (US)", 2),
+        (tmdb(), "The Ledger (UK)", "The Ledger (GB)", 1),
+        (tmdb(), "The Ledger (USA)", "The.Ledger.US.S01.1080p.WEB-GRP", 1),
+        (tmdb(), "The Ledger (US)", "The Ledger", 1),
+        (tmdb(), "The Ledger (UK) {tmdb-290102}", "The Ledger (US) {tmdb-290102}", 1),
+        (json!({}), "The Ferrymen (UK)", "Les Passeurs (2015)", 2),
+        (json!({}), "The Ferrymen (USA)", "Les Passeurs (2015)", 1),
+    ] {
+        become_shows_with(settings, [(first, None), (second, None)], shows).await;
+    }
+}
+
+/// Nor does a folder that names no country make them one, whichever came first,
+/// at once or a scan after the other.
+#[tokio::test]
+async fn shows_of_two_countries_stay_two_beside_a_folder_without_one() {
+    let (plain, uk, us) = ("The Ledger", "The Ledger (UK)", "The Ledger (US)");
+    // A country after the year isn't in the show's key.
+    let dated = "The Ledger (2005) (UK)";
+    for folders in [
+        [plain, uk, us],
+        [plain, us, uk],
+        [uk, plain, us],
+        [uk, us, plain],
+        [us, plain, uk],
+        [us, uk, plain],
+        [plain, dated, us],
+    ] {
+        let uk = if folders.contains(&dated) { dated } else { uk };
+        for at_once in [true, false] {
+            let (_mock, base) = start_mock().await;
+            let app = TestApp::new(&base).await;
+            let token = app.setup_admin().await;
+            app.change_settings(&token, json!({"tmdb_api_key": "key"})).await;
+            app.media_file(&first_of(folders[0]));
+            let lib = app.library(&token, "shows", "tv").await;
+            for folder in &folders[1..] {
+                app.media_file(&first_of(folder));
+                if !at_once {
+                    app.scan(&token, lib, false).await;
+                }
+            }
+            for force in [false, true] {
+                app.scan(&token, lib, force).await;
+                let mut shows = Vec::new();
+                for folder in [uk, us, plain] {
+                    shows.push(app.file_in(&first_of(folder)).await.0);
+                }
+                assert_ne!(shows[0], shows[1], "{folders:?}, at once: {at_once}");
+                assert!(shows[..2].contains(&shows[2]), "{folders:?}, at once: {at_once}");
+            }
+        }
+    }
+}
+
+/// Another show's id added to the name of a folder that is matched already
+/// doesn't change the match, but keeps the folder out of the show that the
+/// match is right for. So it is with an IMDb id, which the folder's show takes
+/// for its own when the source gives none.
+#[tokio::test]
+async fn a_matched_folder_that_got_another_id_stays_apart() {
+    for (was, id, other) in [
+        ("Signal Bay", "{tvdb-290011}", "Signal Bay (1978)"),
+        ("Signal Bay", "{imdb-tt0290011}", "Signal Bay (1978)"),
+        ("The Ferrymen", "{imdb-tt0290021}", "The Ferrymen (US)"),
+    ] {
+        let (_mock, base) = start_mock().await;
+        let app = TestApp::new(&base).await;
+        let token = app.setup_admin().await;
+        app.media_file(&first_of(was));
+        let lib = app.library(&token, "shows", "tv").await;
+        let named = format!("{was} {id}");
+        app.rename(&format!("tv/{was}"), &format!("tv/{named}")).await;
+        app.scan(&token, lib, false).await;
+        app.media_file(&first_of(other));
+        for force in [false, true] {
+            app.scan(&token, lib, force).await;
+            assert_ne!(app.file_in(&first_of(other)).await.0, app.file_in(&first_of(&named)).await.0, "{named}");
+            let ids = app.source_ids().await;
+            assert!(ids.len() == 2 && ids[0].is_some() && ids[0] == ids[1], "{named}: {ids:?}");
+        }
+    }
+}
+
+/// A year or title edited by hand before Pley kept what the source gives
+/// under an edit (`item_defaults`) keeps a show from others of its match until
+/// a refresh brings that. A show that is never refreshed, as its metadata is
+/// locked, goes by the edit.
+#[tokio::test]
+async fn a_show_edited_before_defaults_were_kept_waits_for_a_refresh() {
+    for (folder, edit, other, locked, [at_once, refreshed]) in [
+        ("Signal Bay (2003)", json!({"year": 2003}), "Signal Bay (1978)", false, [2, 2]),
+        ("Signal Bay (2003)", json!({"year": 2003}), "Signal Bay (1978)", true, [2, 2]),
+        ("Paper Tide (2021)", json!({"year": 2021}), "Paper Tide (2022)", false, [2, 1]),
+        ("Paper Tide (2021)", json!({"title": "Tide"}), "Paper Tide (2022)", false, [2, 1]),
+        ("Paper Tide (2021)", json!({"year": 2021, "title": "Tide"}), "Paper Tide (2022)", true, [1, 1]),
+    ] {
+        let (_mock, base) = start_mock().await;
+        let app = TestApp::new(&base).await;
+        let token = app.setup_admin().await;
+        app.media_file(&first_of(folder));
+        let lib = app.library(&token, "shows", "tv").await;
+        if locked {
+            let file = app.media.path().join("tv").join(folder).join("tvshow.nfo");
+            std::fs::write(file, "<tvshow><lockdata>true</lockdata></tvshow>").unwrap();
+            app.scan(&token, lib, false).await;
+        }
+        let show = app.file_in(&first_of(folder)).await.0;
+        let (status, body) =
+            app.call(Method::PATCH, &format!("/api/items/{show}"), Some(&token), Some(edit.clone())).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        // (Described episodes, for a scan doesn't fetch their show again.)
+        for sql in ["DELETE FROM item_defaults", "UPDATE items SET metadata_at = unixepoch() WHERE kind = 'episode'"] {
+            sqlx::query(sql).execute(&app.state.db.write).await.unwrap();
+        }
+        app.media_file(&first_of(other));
+        for (force, shows) in [(false, at_once), (false, at_once), (true, refreshed), (false, refreshed)] {
+            app.scan(&token, lib, force).await;
+            assert_eq!(app.source_ids().await.len(), shows, "{folder}, {edit}, locked: {locked}, force: {force}");
+        }
+    }
+}
+
+/// Shows that the source's title keeps apart stay so in a metadata language
+/// whose title doesn't have what tells them apart.
+#[tokio::test]
+async fn shows_stay_apart_in_another_metadata_language() {
+    let (_mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    let token = app.setup_admin().await;
+    app.media_file(&first_of("Paper Tide"));
+    app.media_file(&first_of("Paper Tide (2022)"));
+    let lib = app.library(&token, "shows", "tv").await;
+    for (language, title) in [("fr-FR", "Paper Tide"), ("en-US", "Paper Tide (2022)")] {
+        let change = json!({"metadata_language": language});
+        let (status, body) = app.call(Method::PUT, "/api/settings", Some(&token), Some(change)).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        for force in [true, false] {
+            app.scan(&token, lib, force).await;
+            let list = app.get(&format!("/api/libraries/{lib}/items"), &token).await;
+            let titles: Vec<&Value> = list["items"].as_array().unwrap().iter().map(|show| &show["title"]).collect();
+            assert_eq!(titles, [title, title], "{language}");
+        }
+    }
+}
+
+/// Folders whose shows TheTVDB's English titles keep apart.
+const KEPT_APART: [[&str; 2]; 2] = [["Glass Harbor", "Glass Harbor (2021)"], ["The Ferrymen (US)", "The Ferrymen"]];
+
+/// Shows that a title kept apart with `settings` stay two, each with what was
+/// done with it, once `change` has brought them a title without what it told
+/// them apart by.
+async fn stay_two_after(settings: Value, pairs: &[[&str; 2]], change: Value) {
+    for folders in pairs {
+        let (_mock, base) = start_mock().await;
+        let app = TestApp::new(&base).await;
+        let token = app.setup_admin().await;
+        app.change_settings(&token, settings.clone()).await;
+        for folder in folders {
+            app.media_file(&first_of(folder));
+        }
+        let lib = app.library(&token, "shows", "tv").await;
+        let mut found = Vec::new();
+        for (folder, rating) in folders.iter().zip([2, 9]) {
+            let place = app.file_in(&first_of(folder)).await;
+            let uri = format!("/api/items/{}/rating", place.1);
+            let (status, body) = app.call(Method::PUT, &uri, Some(&token), Some(json!({"rating": rating}))).await;
+            assert!(status.is_success(), "{body}");
+            found.push(place);
+        }
+        let uri = format!("/api/items/{}/watched", found[0].1);
+        assert_eq!(app.call(Method::POST, &uri, Some(&token), Some(json!({}))).await.0, StatusCode::NO_CONTENT);
+        let mut done = Vec::new();
+        for (_, episode) in &found {
+            done.push(app.done_with(&token, *episode).await);
+        }
+        assert!(found[0].0 != found[1].0 && done[0] != done[1], "{folders:?}: {found:?}, {done:?}");
+        let titles = app.titles().await;
+
+        app.change_settings(&token, change.clone()).await;
+        for force in [true, false, true] {
+            app.scan(&token, lib, force).await;
+            assert_ne!(app.titles().await, titles, "{change}: another title");
+            for ((folder, place), done) in folders.iter().zip(&found).zip(&done) {
+                assert_eq!(app.file_in(&first_of(folder)).await, *place, "{change}: {folder}");
+                assert_eq!(app.done_with(&token, place.1).await, *done, "{change}: {folder}");
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn shows_kept_apart_stay_two_once_tmdb_has_a_key() {
+    stay_two_after(json!({}), &KEPT_APART, json!({"tmdb_api_key": "key"})).await;
+}
+
+#[tokio::test]
+async fn shows_kept_apart_stay_two_with_tvmaze() {
+    stay_two_after(json!({}), &KEPT_APART, json!({"tv_metadata": "tvmaze"})).await;
+}
+
+#[tokio::test]
+async fn shows_kept_apart_stay_two_in_another_language() {
+    let french = || json!({"metadata_language": "fr-FR"});
+    stay_two_after(json!({}), &KEPT_APART, french()).await;
+    // Its French title, and its original one, have nothing of either name.
+    stay_two_after(json!({}), &[["Tin Harbor (2013)", "Tin Harbor Shorts"]], french()).await;
+    stay_two_after(json!({"tmdb_api_key": "key"}), &[["Night Ferry", "Night Ferry (2010)"]], french()).await;
+}
+
+/// What makes one show of them, or lets them go, does so after the title went
+/// too: the year in the folder's name, and Fix Match.
+#[tokio::test]
+async fn shows_kept_apart_by_a_title_that_went_can_be_settled() {
+    let (whole, plain) = ("Glass Harbor (2021)", "Glass Harbor");
+    for (way, shows) in [("year", 1), ("the same match", 1), ("another match", 2)] {
+        let (_mock, base) = start_mock().await;
+        let app = TestApp::new(&base).await;
+        let token = app.setup_admin().await;
+        app.media_file(&first_of(whole));
+        app.media_file(&first_of(plain));
+        let lib = app.library(&token, "shows", "tv").await;
+        app.change_settings(&token, json!({"tmdb_api_key": "key"})).await;
+        let (show, other) = (app.file_in(&first_of(plain)).await.0, app.file_in(&first_of(whole)).await.0);
+        assert_ne!(show, other, "{way}");
+        let mut folder = plain;
+        let rematch = async |id: i64| {
+            let uri = format!("/api/items/{show}/match");
+            let (status, body) = app.call(Method::POST, &uri, Some(&token), Some(json!({"tmdb_id": id}))).await;
+            assert!(status.is_success(), "{body}");
+        };
+        match way {
+            "year" => {
+                folder = "Glass.Harbor.2021";
+                app.rename(&format!("tv/{plain}"), &format!("tv/{folder}")).await;
+            }
+            "the same match" => rematch(290040).await,
+            _ => rematch(290010).await,
+        }
+        for force in [false, true] {
+            app.scan(&token, lib, force).await;
+            let one = app.file_in(&first_of(folder)).await.0 == app.file_in(&first_of(whole)).await.0;
+            assert_eq!(one, shows == 1, "{way}: {:?}", app.titles().await);
+        }
+    }
+}
+
+/// Fix Match settles the match of its own show only: a folder with a longer
+/// name, which its NFO file gives as the title too, stays apart until that
+/// match is chosen for it as well.
+#[tokio::test]
+async fn a_show_matched_by_hand_doesnt_take_in_a_folder_with_a_longer_name() {
+    let (bay, shorts) = ("Signal Bay", "Signal Bay Shorts");
+    for [first, second] in [[bay, shorts], [shorts, bay]] {
+        let (_mock, base) = start_mock().await;
+        let app = TestApp::new(&base).await;
+        let token = app.setup_admin().await;
+        app.media_file(&first_of(first));
+        app.media_file(&first_of(second));
+        let nfo = "<tvshow><title>Signal Bay Shorts</title></tvshow>";
+        std::fs::write(app.media.path().join("tv").join(shorts).join("tvshow.nfo"), nfo).unwrap();
+        let lib = app.library(&token, "shows", "tv").await;
+        app.change_settings(&token, json!({"tmdb_api_key": "key"})).await;
+        for (folder, shows) in [(bay, 2), (shorts, 1)] {
+            let uri = format!("/api/items/{}/match", app.file_in(&first_of(folder)).await.0);
+            let (status, body) = app.call(Method::POST, &uri, Some(&token), Some(json!({"tmdb_id": 290010}))).await;
+            assert!(status.is_success(), "{body}");
+            for force in [false, true] {
+                app.scan(&token, lib, force).await;
+                let ids = app.source_ids().await;
+                assert!(ids.len() == shows && ids.iter().all(|id| *id == Some(290010)), "{folder}: {ids:?}");
+            }
+        }
+    }
+}
+
+/// A title counts as long as the show has the id it was given with: matched to
+/// another show since, a folder is one with the others of that one.
+#[tokio::test]
+async fn a_new_match_forgets_the_title_of_the_earlier_one() {
+    let (_mock, base) = start_mock().await;
+    let app = TestApp::new(&base).await;
+    let token = app.setup_admin().await;
+    app.media_file(&first_of("Glass Harbor"));
+    let lib = app.library(&token, "shows", "tv").await;
+    assert_eq!(app.titles().await, [("Glass Harbor (2021)".to_owned(), Some(2021))]);
+    let nfo = "<tvshow><uniqueid type=\"tvdb\" default=\"true\">290010</uniqueid></tvshow>";
+    std::fs::write(app.media.path().join("tv/Glass Harbor/tvshow.nfo"), nfo).unwrap();
+    app.media_file(&first_of("Signal Bay"));
+    for force in [false, true] {
+        app.scan(&token, lib, force).await;
+        assert_eq!(app.titles().await, [("Signal Bay".to_owned(), Some(1978))]);
     }
 }
 

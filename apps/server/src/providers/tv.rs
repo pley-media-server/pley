@@ -224,6 +224,12 @@ pub async fn write(db: &Db, store: &Store, show: &ShowRow, meta: &ShowMeta) -> R
         ("release_date", meta.premiered.is_some()),
     ]);
     crate::overrides::keep_given(&mut tx, show.id, &given).await?;
+    // (TVmaze gives TheTVDB's id of a show too.)
+    let id = meta.tvmaze_id.map(|id| format!("tvmaze:{id}")).or(meta.tvdb_id.map(|id| format!("tvdb:{id}")));
+    if let Some(id) = id {
+        let original = meta.original_title.as_deref().filter(|_| original_title);
+        crate::library::keep_source_titles(&mut tx, show.id, &id, Some(&meta.title), original).await?;
+    }
     if let Some(rating) = &meta.content_rating {
         let country = meta.content_rating_country.as_deref();
         crate::overrides::keep_content_rating(&mut tx, show.id, Some(rating), country).await?;

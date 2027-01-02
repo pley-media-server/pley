@@ -736,7 +736,7 @@ pub(crate) fn title_score<'a>(wanted: &str, titles: impl IntoIterator<Item = &'a
 /// ([`plain`]). Only the marks Latin, Greek and Cyrillic letters take are
 /// accents: those of other scripts make another letter or are its vowel
 /// ("バリー" isn't "ハリー", nor "काला" "कला").
-fn without_accents(title: &str) -> String {
+pub(crate) fn without_accents(title: &str) -> String {
     let mut out = String::with_capacity(title.len());
     for c in title.nfd().filter(|c| !matches!(c, '\u{300}'..='\u{36F}')) {
         match plain(c) {

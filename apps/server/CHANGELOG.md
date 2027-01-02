@@ -32,7 +32,9 @@ describes how they are made.
 ### Fixed
 
 - A show whose folders have different names, such as `Show (2022)` and `Show`,
-  is listed once when both are matched to the same title.
+  is listed once when both are matched to the same title. A folder whose name
+  doesn't fit that title, such as `Show (2003)` for a show from 1978 or
+  `Show Shorts`, stays a show of its own until its name fits or has the show's id.
 - On Linux and NAS systems, Pley no longer watches folders that scans skip, such
   as Synology's `@eaDir` and recycle bins, so large libraries are less likely to
   reach the system's limit on watched folders.

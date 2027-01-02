@@ -610,6 +610,56 @@ mod tests {
         db.close().await;
     }
 
+    /// The titles that sources tell shows apart by are kept from the upgrade on
+    /// (0114), as the source gave them: not those of an NFO file, of an edit, or
+    /// of a show that isn't matched.
+    #[tokio::test]
+    async fn titles_that_tell_shows_apart_are_kept_by_the_upgrade() {
+        let dir = crate::testing::tempdir();
+        let path = dir.path().join("pley.db");
+        let pool = database_before(114, &path).await;
+        for sql in [
+            "INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'TV', 'shows', '[]', 0)",
+            "INSERT INTO items (id, library_id, kind, key, title, original_title, sort_title, metadata_at, tmdb_id,
+                                tvdb_id, tvmaze_id, added_at, updated_at)
+             VALUES (1, 1, 'show', 'a', 'The Lantern (US)', NULL, '', 5, 7, 10, 20, 0, 0),
+                    (2, 1, 'show', 'b', '灯', '灯（2021）', '', 5, NULL, NULL, 20, 0, 0),
+                    (3, 1, 'show', 'c', 'The Lantern', NULL, '', 5, NULL, 10, NULL, 0, 0),
+                    (4, 1, 'show', 'd', 'Mine (1)', NULL, '', 5, NULL, 10, NULL, 0, 0),
+                    (5, 1, 'show', 'e', 'Mine (1)', NULL, '', 5, NULL, 10, NULL, 0, 0),
+                    (6, 1, 'show', 'f', 'Mine (1)', 'The Lantern (2022)', '', 5, 7, NULL, NULL, 0, 0),
+                    (7, 1, 'show', 'g', 'The Lantern (US)', NULL, '', NULL, NULL, 10, NULL, 0, 0),
+                    (8, 1, 'show', 'h', 'The Lantern (US)', NULL, '', -5, NULL, 10, NULL, 0, 0),
+                    (9, 1, 'movie', 'i', 'The Lantern (US)', NULL, '', 5, 7, NULL, NULL, 0, 0),
+                    (10, 1, 'show', 'j', printf('%.*c (US)', 500, 'a'), NULL, '', 5, 7, NULL, NULL, 0, 0)",
+            "INSERT INTO item_overrides (item_id, field, value) VALUES (4, 'title', 'Mine (1)'), (5, 'title', 'Mine (1)')",
+            "INSERT INTO item_defaults (item_id, field, value) VALUES (4, 'title', 'The Lantern (UK)')",
+            r#"INSERT INTO item_nfo (item_id, path, size, mtime, ids, fields)
+               VALUES (6, '', 0, 0, '{}', '{"title": "Mine (1)", "original_title": null}'), (1, '', 0, 0, '{}', '')"#,
+        ] {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        let kept: Vec<(i64, String, String)> =
+            sqlx::query_as("SELECT item_id, id, title FROM source_titles ORDER BY item_id")
+                .fetch_all(&db.read)
+                .await
+                .unwrap();
+        let kept: Vec<(i64, &str, &str)> = kept.iter().map(|(item, id, title)| (*item, &**id, &**title)).collect();
+        assert_eq!(
+            kept,
+            [
+                (1, "tvdb:10", "The Lantern (US)"),
+                (2, "tvmaze:20", "灯（2021）"),
+                (4, "tvdb:10", "The Lantern (UK)"),
+                (6, "tmdb:7", "The Lantern (2022)"),
+            ]
+        );
+        db.close().await;
+    }
+
     /// Titles marked watched before Pley kept which are (0097) are told
     /// from those played, by each person.
     #[tokio::test]

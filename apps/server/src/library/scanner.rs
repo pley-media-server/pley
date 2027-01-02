@@ -44,6 +44,7 @@ use super::{LibraryKind, LibraryRow, get_library, list_libraries};
 use crate::db::Db;
 use crate::events::{EventBus, ScanPhase, ServerEvent};
 use crate::metadata::MetadataAgent;
+use crate::providers::TvSource;
 use crate::schedule::LibraryHold;
 use crate::settings::SettingsStore;
 use crate::store::Store;
@@ -3558,15 +3559,27 @@ impl ItemIds {
             || same(&self.tvmaze_id, &other.tvmaze_id)
     }
 
-    /// Whether two titles were matched to the same one: the first source
-    /// whose id both have decides. TMDB and TheTVDB don't always agree on
-    /// what is one show.
+    /// The id of `source`.
+    pub(super) fn of(&self, source: TvSource) -> Option<i64> {
+        match source {
+            TvSource::Tmdb => self.tmdb_id,
+            TvSource::Tvdb => self.tvdb_id,
+            TvSource::Tvmaze => self.tvmaze_id,
+        }
+    }
+
+    /// The source that decides whether two titles were matched to the same
+    /// one: the first whose id both have. TMDB and TheTVDB don't always agree
+    /// on what is one show.
+    pub(super) fn deciding(&self, other: &Self) -> Option<TvSource> {
+        [TvSource::Tmdb, TvSource::Tvdb, TvSource::Tvmaze]
+            .into_iter()
+            .find(|source| self.of(*source).is_some() && other.of(*source).is_some())
+    }
+
+    /// Whether two titles were matched to the same one.
     pub(super) fn same_match(&self, other: &Self) -> bool {
-        let same = |a: Option<i64>, b: Option<i64>| a.zip(b).map(|(a, b)| a == b);
-        same(self.tmdb_id, other.tmdb_id)
-            .or_else(|| same(self.tvdb_id, other.tvdb_id))
-            .or_else(|| same(self.tvmaze_id, other.tvmaze_id))
-            .unwrap_or(false)
+        self.deciding(other).is_some_and(|source| self.of(source) == other.of(source))
     }
 
     /// Whether the two have different ids of the same kind: they name

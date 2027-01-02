@@ -67,6 +67,7 @@ pub struct TrackName {
 }
 
 static YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b((?:19|20)\d{2})\b").unwrap());
+static YEAR_IN_BRACKETS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\[{]\s*((?:19|20)\d{2})\s*[\]}]").unwrap());
 /// `Season 1 Episode 4`, `season 2 - ep 5`.
 static SEASON_EPISODE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)(?:^|[^a-z0-9])season[ ._-]*(\d{1,4})[ ._,-]*(?:episode|ep|e)[ ._-]*(\d{1,4})(?:[^0-9]|$)")
@@ -140,7 +141,7 @@ static TRACK_PREFIX: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(?:(\d{1,2})[-.])?(\d{1,3})[ ._-]+(.+)$").unwrap());
 static PAREN_YEAR_SUFFIX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*[\[(]((?:19|20)\d{2})[\])]\s*$").unwrap());
 
-fn max_year() -> i32 {
+pub(super) fn max_year() -> i32 {
     // Rough current year without a date library; generous upper bound.
     let secs = crate::util::now();
     1970 + (secs / 31_556_952) as i32 + 2
@@ -210,6 +211,19 @@ fn year_in(s: &str) -> Option<(usize, usize, i32)> {
         }
     }
     chosen
+}
+
+/// Every year a show folder's name gives after the start of it: both of a span
+/// (`(1994-2004)`), and one alone in square brackets or braces. Not that of a
+/// full date, which is when an episode aired.
+pub(super) fn years_in(folder: &str) -> Vec<i64> {
+    let name = spaces(&strip_brackets(folder));
+    let dates: Vec<_> = DATE.find_iter(&name).map(|date| date.range()).collect();
+    let in_name =
+        YEAR.find_iter(&name).filter(|year| year.start() > 0 && !dates.iter().any(|d| d.contains(&year.start())));
+    let bracketed = YEAR_IN_BRACKETS.captures_iter(folder).filter_map(|year| year.get(1));
+    let max = i64::from(max_year());
+    in_name.chain(bracketed).filter_map(|year| year.as_str().parse().ok()).filter(|year| *year <= max).collect()
 }
 
 /// An edition's words as they are shown: `directors.cut` → "Director's Cut".
@@ -1449,6 +1463,24 @@ pub(crate) mod tests {
 
         let e = episode("Show Name/Season 3/Episode 7.mkv");
         assert_eq!((e.season, e.episode), (3, Some(7)));
+    }
+
+    #[test]
+    fn years_in_a_folders_name() {
+        for (name, years) in [
+            ("Lantern Bay (2003)", &[2003][..]),
+            ("Lantern.Bay.2003-2009.1080p.x264", &[2003, 2009]),
+            ("Lantern Bay (2003–2009) Complete", &[2003, 2009]),
+            ("Lantern Bay [2003] {tvdb-1978}", &[2003]),
+            ("Lantern 1999 (1975)", &[1999, 1975]),
+            ("Lantern.Bay.2024.01.15.A.Guest.1080p", &[]),
+            ("Lantern Bay (2003) 2024-01-15", &[2003]),
+            ("1923", &[]),
+            ("1923 (2022)", &[2022]),
+            ("Lantern Bay", &[]),
+        ] {
+            assert_eq!(years_in(name), years, "{name}");
+        }
     }
 
     #[test]

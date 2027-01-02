@@ -22,7 +22,9 @@
 //! matched to the same entry, of whichever source describes them (TMDB,
 //! TheTVDB or TVmaze), are one show in the same way: the seasons
 //! and episodes only one has go to the other, and an episode both have is one
-//! with a version from each. [`split_show`] undoes it.
+//! with a version from each. Not when what a show's folder says of it, by its
+//! name or its files, doesn't fit its match, which may be another show's of
+//! the same name ([`doubt`]). [`split_show`] undoes it.
 
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
@@ -32,7 +34,7 @@ use sqlx::SqliteConnection;
 
 use super::parse::show_dir;
 use super::scanner::{ItemIds, episode_apart, movie_for_file, movie_key, update_counts};
-use super::shows::{leave_folder, merged_from, name_key_of, remember_ids, show_key};
+use super::shows::{Doubt, Told, doubt, leave_folder, merged_from, name_key_of, remember_ids, show_key};
 use super::{LibraryRow, mixed};
 use crate::db::Db;
 use crate::util::now;
@@ -44,12 +46,60 @@ struct Matched {
     kind: String,
     #[sqlx(flatten)]
     ids: ItemIds,
+    /// What a show is compared by.
+    #[sqlx(skip)]
+    told: Option<Told>,
+    /// The first show it stays apart from though matched to the same title, and
+    /// why ([`doubt`]).
+    #[sqlx(skip)]
+    held: Option<(i64, Doubt)>,
+}
+
+impl Matched {
+    fn ids(&self) -> &ItemIds {
+        self.told.as_ref().map_or(&self.ids, |told| &told.matched)
+    }
+
+    /// Why this show and `other`, matched to the same title, stay two.
+    fn doubt(&self, other: &Self) -> Option<Doubt> {
+        let (a, b) = (other.told.as_ref()?, self.told.as_ref()?);
+        doubt(a, b, a.matched.deciding(&b.matched)?)
+    }
 }
 
 /// Merge the movies of a library that share a TMDB id, and its shows that
 /// share the id of a source ([`ItemIds::same_match`]), except those kept
-/// apart. Returns each title merged with the one it went into.
+/// apart ([`mergeable`]) and shows that may be two all the same ([`doubt`]).
+/// Returns each title merged with the one it went into.
 pub async fn same_titles(db: &Db, library_id: i64) -> sqlx::Result<Vec<(i64, i64)>> {
+    // Most scans have nothing to merge, and compare shows that stay two again
+    // all the same: only a merge holds up every other change to the database.
+    let mut reader = db.read.acquire().await?;
+    if merge_all(&mut reader, library_id, false).await?.is_empty() {
+        return Ok(Vec::new());
+    }
+    drop(reader);
+    let mut tx = db.write.begin().await?;
+    let merged = merge_all(&mut tx, library_id, true).await?;
+    if !merged.is_empty() {
+        update_counts(&mut tx, library_id).await?;
+    }
+    tx.commit().await?;
+    // Hand edits that came with the other copies show.
+    let mut into: Vec<i64> = merged.iter().map(|&(_, into)| into).collect();
+    into.sort_unstable();
+    into.dedup();
+    for id in into {
+        crate::overrides::apply_tree(db, id).await?;
+    }
+    Ok(merged)
+}
+
+/// Merges the titles of a library as [`same_titles`] says, or with `write`
+/// false only finds the first to merge. What a pair has in common is compared
+/// in memory and the database asked only about one that would merge: a library
+/// can have thousands of shows matched to one id.
+async fn merge_all(conn: &mut SqliteConnection, library_id: i64, write: bool) -> sqlx::Result<Vec<(i64, i64)>> {
     // The titles keyed by their TMDB id first, then the first added. A movie
     // and a show can have the same id.
     let rows: Vec<Matched> = sqlx::query_as(
@@ -63,49 +113,56 @@ pub async fn same_titles(db: &Db, library_id: i64) -> sqlx::Result<Vec<(i64, i64
          ORDER BY kind, key NOT LIKE kind || ':tmdb:%', added_at, id",
     )
     .bind(library_id)
-    .fetch_all(&db.read)
+    .fetch_all(&mut *conn)
     .await?;
-    if rows.is_empty() {
-        return Ok(Vec::new());
-    }
     let mut merged = Vec::new();
-    let mut tx = db.write.begin().await?;
     // The titles that stay, which the next goes into: the first it may go
     // into, or it stays too.
     let mut kept: Vec<Matched> = Vec::new();
-    for title in rows {
-        let (id, kind) = (title.id, title.kind.as_str());
+    for mut title in rows {
+        let id = title.id;
+        if title.kind == "show" {
+            title.told = Told::of(conn, id).await?;
+            if title.told.is_none() {
+                continue; // Gone since the list was read.
+            }
+        }
         let mut into = None;
-        for other in kept.iter().filter(|other| other.kind == kind && other.ids.same_match(&title.ids)) {
-            if mergeable(&mut tx, library_id, other.id, id).await? {
-                into = Some(other.id);
+        for other in kept.iter_mut().filter(|other| other.kind == title.kind) {
+            if !other.ids().same_match(title.ids()) {
+                continue;
+            }
+            if let Some(doubt) = title.doubt(other) {
+                title.held.get_or_insert((other.id, doubt));
+            } else if mergeable(conn, library_id, other.id, id).await? {
+                into = Some(other);
                 break;
             }
         }
-        match into {
-            Some(into) => {
-                if kind == "show" {
-                    remember_ids(&mut tx, into, id).await?;
-                    merge_seasons(&mut tx, into, id).await?;
-                    strictest_limits(&mut tx, into, id).await?;
-                }
-                merge_into(&mut tx, into, id).await?;
-                tracing::info!("merged {kind} {id} into {into}, matched to the same title");
-                merged.push((id, into));
-            }
-            None => kept.push(title),
+        let Some(other) = into else {
+            kept.push(title);
+            continue;
+        };
+        let into = other.id;
+        merged.push((id, into));
+        if !write {
+            return Ok(merged);
         }
+        let kind = title.kind.as_str();
+        if kind == "show" {
+            remember_ids(conn, into, id).await?;
+            merge_seasons(conn, into, id).await?;
+            strictest_limits(conn, into, id).await?;
+        }
+        merge_into(conn, into, id).await?;
+        if let Some((told, gone)) = other.told.take().zip(title.told) {
+            // The next is compared with what came with this one too.
+            other.told = told.with(conn, gone).await?;
+        }
+        tracing::info!("merged {kind} {id} into {into}, matched to the same title");
     }
-    if !merged.is_empty() {
-        update_counts(&mut tx, library_id).await?;
-    }
-    tx.commit().await?;
-    // Hand edits that came with the other copies show.
-    let mut into: Vec<i64> = merged.iter().map(|&(_, into)| into).collect();
-    into.sort_unstable();
-    into.dedup();
-    for id in into {
-        crate::overrides::apply_tree(db, id).await?;
+    for (id, (other, (show, reason))) in kept.iter().filter_map(|title| Some((title.id, title.held?))) {
+        tracing::debug!("show {id} stays apart from {other}, matched to the same title: show {show} {reason}");
     }
     Ok(merged)
 }
@@ -787,6 +844,141 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(kept, [(1, Some(20), None), (3, Some(30), Some("TV-14".to_owned()))]);
+    }
+
+    /// A library of shows matched to TheTVDB's 10 and given the title "The
+    /// Lantern" of 1978: each with its key after `show:`, and what else `sql`
+    /// does.
+    async fn lanterns(db: &Db, keys: &[&str], sql: &[&str]) {
+        sqlx::query("INSERT INTO libraries (id, name, kind, paths, created_at) VALUES (1, 'Shows', 'shows', '[]', 0)")
+            .execute(&db.write)
+            .await
+            .unwrap();
+        for key in keys {
+            sqlx::query(
+                "INSERT INTO items (library_id, kind, key, title, sort_title, year, tvdb_id, metadata_at, added_at,
+                                    updated_at)
+                 VALUES (1, 'show', 'show:' || ?, 'The Lantern', '', 1978, 10, 1, 0, 0)",
+            )
+            .bind(key)
+            .execute(&db.write)
+            .await
+            .unwrap();
+        }
+        for sql in sql {
+            sqlx::query(sqlx::AssertSqlSafe(*sql)).execute(&db.write).await.unwrap();
+        }
+    }
+
+    /// Every scan compares shows that stay two though they have one id. It asks
+    /// the database nothing about such a pair, which thousands of them would
+    /// make millions of questions, and doesn't wait for, or hold up, a change.
+    #[tokio::test]
+    async fn shows_in_doubt_are_compared_without_a_query_or_the_writer() {
+        let dir = crate::testing::tempdir();
+        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+        // Without what each question reads, it would fail.
+        lanterns(&db, &["the lantern:1978", "the lantern:1990", "the lantern:2003"], &["DROP TABLE titles_apart"])
+            .await;
+        let writer = db.write.acquire().await.unwrap();
+        let merged = tokio::time::timeout(std::time::Duration::from_secs(20), same_titles(&db, 1)).await;
+        assert_eq!(merged.expect("it waited for the writer").unwrap(), []);
+        drop(writer);
+        sqlx::query("UPDATE items SET key = 'show:la lanterne:1979' WHERE id = 3").execute(&db.write).await.unwrap();
+        same_titles(&db, 1).await.expect_err("a pair in no doubt asks it");
+    }
+
+    /// A show that another went into is compared with the next as it is then:
+    /// with the other's hand match, the ids that brings, the title that told it
+    /// apart and the country its folder has, and no more by a title that an edit
+    /// now covers.
+    #[tokio::test]
+    async fn what_came_with_a_show_counts_for_the_next() {
+        for (keys, sql, expected) in [
+            (
+                ["the lantern:0", "la lanterne:0", "the lantern us:0"],
+                "UPDATE items SET title = 'The Lantern (US)' WHERE id = 3",
+                1,
+            ),
+            (
+                ["the lantern:0", "la lanterne:0", "the lantern us:0"],
+                "UPDATE items SET title = 'The Lantern (US)' WHERE id = 3;
+                 INSERT INTO item_overrides (item_id, field, value) VALUES (2, 'match', '10')",
+                2,
+            ),
+            (
+                ["the lantern:1978", "la lanterne:1978", "die laterne:1978"],
+                "UPDATE items SET tmdb_id = 5 WHERE id IN (1, 2); UPDATE items SET tvdb_id = NULL WHERE id = 1;
+                 INSERT INTO item_overrides (item_id, field, value) VALUES (2, 'match', '5')",
+                2,
+            ),
+            (
+                ["the lantern:1978", "la lanterne:1978", "the lantern:0"],
+                "INSERT INTO source_titles (item_id, id, title) VALUES (2, 'tvdb:10', 'The Lantern (US)')",
+                1,
+            ),
+            (
+                ["the lantern:1978", "la lanterne:1978", "die laterne:1978"],
+                "UPDATE items SET path = '/a/La Lanterne (1978) {tvdb-10}' WHERE id = 2;
+                 INSERT INTO item_overrides (item_id, field, value) VALUES (2, 'title', 'Mine')",
+                1,
+            ),
+            (["the lantern:0", "the lantern uk:0", "the lantern us:0"], "SELECT 1", 1),
+            // Or of one that went into it in an earlier scan.
+            (
+                ["the lantern:0", "la lanterne:0", "the lantern us:0"],
+                "INSERT INTO item_aliases (library_id, key, item_id) VALUES (1, 'show:the lantern uk:0', 1)",
+                1,
+            ),
+            // Its key lacks a country that comes after the year.
+            (
+                ["the lantern:0", "the lantern:1978", "the lantern:1979"],
+                "UPDATE items SET path = '/a/The Lantern (1978) (UK)' WHERE id = 2;
+                 UPDATE items SET path = '/a/The Lantern (1979) (US)' WHERE id = 3",
+                1,
+            ),
+            // Also when the next one's own match is settled.
+            (
+                ["the lantern:0", "the lantern uk:0", "the lantern us:0"],
+                "UPDATE items SET path = '/a/The Lantern (US) {tvdb-10}' WHERE id = 3",
+                1,
+            ),
+            (["the lantern:1978", "la lanterne:1978", "die laterne:1978"], "SELECT 1", 2),
+        ] {
+            let dir = crate::testing::tempdir();
+            let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+            lanterns(&db, &keys, &sql.split(';').collect::<Vec<_>>()).await;
+            assert_eq!(same_titles(&db, 1).await.unwrap(), [(2, 1), (3, 1)][..expected], "{sql}");
+        }
+    }
+
+    /// The names of the shows that went into one are read with it once, not
+    /// again after each merge: thousands of folders may make one show.
+    #[tokio::test]
+    async fn the_names_of_merged_shows_are_read_once() {
+        let dir = crate::testing::tempdir();
+        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+        // A name that changes as its show goes: read again, it would keep the
+        // third apart.
+        let change = "CREATE TRIGGER change AFTER INSERT ON item_aliases WHEN new.key = 'show:la lanterne:0'
+                      BEGIN UPDATE item_aliases SET key = 'show:the lantern uk:0' WHERE key = new.key; END";
+        lanterns(&db, &["the lantern:0", "la lanterne:0", "the lantern us:0"], &[change]).await;
+        assert_eq!(same_titles(&db, 1).await.unwrap(), [(2, 1), (3, 1)]);
+    }
+
+    /// The merges of a scan are made all or none.
+    #[tokio::test]
+    async fn a_merge_that_fails_undoes_those_before_it() {
+        let dir = crate::testing::tempdir();
+        let db = Db::open(&dir.path().join("pley.db")).await.unwrap();
+        let fail = "CREATE TRIGGER fail BEFORE DELETE ON items WHEN old.id = 3 BEGIN SELECT RAISE(ABORT, 'no'); END";
+        lanterns(&db, &["the lantern:1978", "la lanterne:1978", "die laterne:1978"], &[fail]).await;
+        same_titles(&db, 1).await.unwrap_err();
+        let left = "SELECT (SELECT COUNT(*) FROM items), (SELECT COUNT(*) FROM item_aliases)";
+        let left: (i64, i64) = sqlx::query_as(left).fetch_one(&db.read).await.unwrap();
+        assert_eq!(left, (3, 0));
+        sqlx::query("DROP TRIGGER fail").execute(&db.write).await.unwrap();
+        assert_eq!(same_titles(&db, 1).await.unwrap(), [(2, 1), (3, 1)]);
     }
 
     /// Shows a scan makes one keep everyone out that either did: a rating by

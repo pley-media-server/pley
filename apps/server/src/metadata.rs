@@ -1375,6 +1375,7 @@ impl MetadataAgent {
         let poster = self.artwork(item.poster.as_deref(), words.poster_path.as_deref(), "w780").await;
         let backdrop = self.artwork(item.backdrop.as_deref(), details.backdrop_path.as_deref(), "w1280").await;
         let title = words.title.clone().unwrap_or_else(|| item.title.clone());
+        let original_name = details.original_name.filter(|o| *o != title);
         let genres: Vec<String> = details.genres.iter().map(|g| g.name.clone()).collect();
         let age = rating.as_deref().and_then(|r| crate::ratings::age(country.as_deref(), crate::ratings::Kind::Tv, r));
         let year = details.first_air_date.as_deref().and_then(year_of);
@@ -1390,7 +1391,7 @@ impl MetadataAgent {
         )))
         .bind(&title)
         .bind(sort_title(&title))
-        .bind(details.original_name.filter(|o| *o != title))
+        .bind(&original_name)
         .bind(year)
         .bind(words.overview.filter(|s| !s.is_empty()))
         .bind(words.tagline.filter(|s| !s.is_empty()))
@@ -1412,6 +1413,10 @@ impl MetadataAgent {
         .await
         .map_err(|e| TmdbError::Other(e.into()))?;
         keep_given(&mut tx, item.id, words.title.is_some(), year, rating.as_deref(), country.as_deref())
+            .await
+            .map_err(|e| TmdbError::Other(e.into()))?;
+        let (id, named) = (format!("tmdb:{tmdb_id}"), words.title.as_deref());
+        crate::library::keep_source_titles(&mut tx, item.id, &id, named, original_name.as_deref())
             .await
             .map_err(|e| TmdbError::Other(e.into()))?;
         tx.commit().await.map_err(|e| TmdbError::Other(e.into()))?;
