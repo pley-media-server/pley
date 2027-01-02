@@ -26,8 +26,8 @@ devices that can't play it takes a faster one.
 
 If your devices play your files as they are, almost any computer will do. Each video
 that Pley [has to convert](watch/playback.md#see-how-a-video-plays) needs a graphics
-card or several fast processor cores, and about 1 GB of memory. To only play files as
-they are, Pley [doesn't need FFmpeg](server/transcoding.md#without-ffmpeg).
+card or several fast processor cores, and about 1 GB of memory. For direct play
+alone, Pley [doesn't need FFmpeg](server/transcoding.md#without-ffmpeg).
 
 If your computer is too slow for that, turn off **Settings → Transcoder → Allow video
 transcoding**. Videos that need converting then don't start.

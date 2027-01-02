@@ -962,7 +962,7 @@
         "ok": "Läuft, Version {{version}}.",
         "down": "Er antwortet nicht, daher kann nichts umgewandelt werden.",
         "starting": "Startet noch.",
-        "no_ffmpeg": "FFmpeg oder ffprobe fehlt: Dateien werden unverändert abgespielt, aber nichts kann umgewandelt werden.",
+        "no_ffmpeg": "FFmpeg oder ffprobe fehlt: Nur die direkte Wiedergabe funktioniert, nichts kann umgewandelt werden.",
         "other_api": "Version {{version}} funktioniert nicht mit diesem Server. Aktualisiere beide.",
         "other_version": "Er hat Version {{version}}, der Server {{server}}. Aktualisiere beide."
       },

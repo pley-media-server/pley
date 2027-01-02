@@ -97,8 +97,9 @@ Pley](../reference/configuration.md#convert-on-another-computer).
 ## Without FFmpeg
 
 Pley converts with FFmpeg, which comes with it on Windows, on a Mac and in Docker,
-and which you install yourself on Linux. Without it, Pley still plays files as they
-are. That's enough if your TVs and phones play everything you have.
+and which you install yourself on Linux. Without it,
+[direct play](../watch/playback.md#direct-play-direct-stream-and-transcoding) still
+works. That's enough if your TVs and phones play everything you have.
 
 These need FFmpeg:
 

@@ -144,7 +144,7 @@ impl Ffmpeg {
             }
         } else {
             tracing::warn!(
-                "ffmpeg not found or not working at {}: files play as they are, and nothing is converted",
+                "ffmpeg not found or not working at {}: only direct play works, and nothing is converted",
                 ffmpeg.display()
             );
             newly_missing(ffmpeg.as_os_str());

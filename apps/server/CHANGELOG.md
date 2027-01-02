@@ -16,8 +16,7 @@ describes how they are made.
 - Italian (`it`) for the server's own words and the web app: hub titles, why
   a request couldn't be sent, and every page. Pick it on your Account page or
   in Settings → General, or let Pley follow your device's language.
-- Pley runs without FFmpeg, for devices that play your files as they are: MKV,
-  MP4, FLAC and MP3 files are read, and `.srt` subtitles shown, without it.
+- Pley runs without FFmpeg, for devices that direct play everything you have.
   Converting, seek previews and pictures taken from your files still need it.
 - DTS and Dolby TrueHD sound in movies and episodes plays without being
   converted in browsers that can play it.

@@ -962,7 +962,7 @@
         "ok": "Çalışıyor, sürüm {{version}}.",
         "down": "Yanıt vermiyor; bu yüzden hiçbir şey dönüştürülemez.",
         "starting": "Hâlâ başlatılıyor.",
-        "no_ffmpeg": "FFmpeg ya da ffprobe eksik: dosyalar olduğu gibi oynatılır, ama hiçbir şey dönüştürülemez.",
+        "no_ffmpeg": "FFmpeg ya da ffprobe eksik: yalnızca doğrudan oynatma çalışır, hiçbir şey dönüştürülemez.",
         "other_api": "{{version}} sürümü bu sunucuyla çalışmıyor. İkisini de güncelleyin.",
         "other_version": "Dönüştürücünün sürümü {{version}}, sunucununki {{server}}. İkisini de güncelleyin."
       },

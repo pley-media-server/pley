@@ -985,7 +985,7 @@
         "ok": "En marcha, versión {{version}}.",
         "down": "No responde, así que no se puede convertir nada.",
         "starting": "Aún está arrancando.",
-        "no_ffmpeg": "Falta FFmpeg o ffprobe: los archivos se reproducen tal cual, pero no se puede convertir nada.",
+        "no_ffmpeg": "Falta FFmpeg o ffprobe: solo funciona la reproducción directa y no se puede convertir nada.",
         "other_api": "La versión {{version}} no funciona con este servidor. Actualiza ambos.",
         "other_version": "Es la versión {{version}} y el servidor, la {{server}}. Actualiza ambos."
       },

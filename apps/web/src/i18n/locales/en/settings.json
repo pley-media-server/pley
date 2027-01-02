@@ -962,7 +962,7 @@
         "ok": "Running, version {{version}}.",
         "down": "It isn't answering, so nothing can be converted.",
         "starting": "Still starting.",
-        "no_ffmpeg": "FFmpeg or ffprobe is missing: files play as they are, but nothing can be converted.",
+        "no_ffmpeg": "FFmpeg or ffprobe is missing: only direct play works, and nothing can be converted.",
         "other_api": "Version {{version}} doesn't work with this server. Update both.",
         "other_version": "It is version {{version}}, the server {{server}}. Update both."
       },
