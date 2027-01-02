@@ -52,6 +52,7 @@ import { useToast } from "@/components/Toast";
 import { cn } from "@/lib/cn";
 import { canPlayNativeHls, streamCaps } from "@/lib/caps";
 import { loadHls } from "@/lib/hls";
+import { claimMediaSession } from "@/lib/mediaSession";
 import { loadMpegts } from "@/lib/mpegts";
 import { playingHere } from "@/lib/playingHere";
 import { useDocumentTitle, useLocalStorage } from "@/lib/hooks";
@@ -703,21 +704,8 @@ function LivePlayer({
   // of the browser's picture in picture window, and the keyboard's media keys.
   const onTrack = useEffectEvent((by: 1 | -1) => onStep(by));
   useEffect(() => {
-    if (!("mediaSession" in navigator)) return;
-    const session = navigator.mediaSession;
-    const set = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
-      try {
-        session.setActionHandler(action, handler);
-      } catch {
-        // A browser without that action.
-      }
-    };
-    set("nexttrack", () => onTrack(1));
-    set("previoustrack", () => onTrack(-1));
-    return () => {
-      set("nexttrack", null);
-      set("previoustrack", null);
-    };
+    const claim = claimMediaSession({ next: () => onTrack(1), previous: () => onTrack(-1) });
+    return claim.release;
   }, []);
 
   // Leaving the page (a closed tab) lets the connection go at once.

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useServerEvents } from "@/api/events";
 import type { ItemSummary, PlaybackInfo, ServerEvent } from "@/api/types";
+import { claimMediaSession } from "@/lib/mediaSession";
 import { isPlayingHere } from "@/lib/playingHere";
 import { makeItem } from "@/test/fixtures";
 import { mockApi, renderWithProviders, testUser, type FakeRequest } from "@/test/render";
@@ -360,5 +361,104 @@ describe("AudioPlayer once its queue has run out", () => {
     await userEvent.click(screen.getByRole("button", { name: "Forward" }));
     await new Promise((r) => setTimeout(r, 50));
     expect(startsAt(requests)).toEqual([0]);
+  });
+});
+
+describe("AudioPlayer and the system's media controls", () => {
+  const actions = new Map<string, (() => void) | null>();
+  const session = {
+    metadata: null as MediaMetadataInit | null,
+    setActionHandler: (action: string, handler: (() => void) | null) => actions.set(action, handler),
+  };
+  const songs = [
+    makeItem({ id: 21, kind: "track", title: "One", parent_id: 5, parent_title: "Record", grandparent_id: 4, grandparent_title: "Band" }),
+    makeItem({ id: 22, kind: "track", title: "Two", parent_id: 5, parent_title: "Record", grandparent_id: 4, grandparent_title: "Band" }),
+  ];
+
+  function Player({ items }: { items: ItemSummary[] }) {
+    const player = useAudioPlayer();
+    return (
+      <>
+        <button type="button" onClick={() => player.playQueue(items)}>
+          Play
+        </button>
+        <button type="button" onClick={player.close}>
+          Close
+        </button>
+        <p>{player.current?.title}</p>
+      </>
+    );
+  }
+  async function play(items: ItemSummary[]) {
+    serve();
+    const view = renderWithProviders(
+      <AudioPlayerProvider>
+        <Player items={items} />
+      </AudioPlayerProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Play" }));
+    return view;
+  }
+
+  beforeEach(() => {
+    actions.clear();
+    session.metadata = null;
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
+    Object.defineProperty(navigator, "mediaSession", { configurable: true, value: session });
+    vi.stubGlobal(
+      "MediaMetadata",
+      class {
+        constructor(init: MediaMetadataInit) {
+          Object.assign(this, init);
+        }
+      },
+    );
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "mediaSession");
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("says what song plays, and has a key only where there is a song to go to", async () => {
+    await play(songs);
+    expect(session.metadata).toMatchObject({ title: "One", artist: "Band", album: "Record" });
+    expect(session.metadata?.artwork?.[0]?.src).toContain("/api/items/5/images/poster");
+    expect(actions.get("previoustrack")).toBeNull();
+
+    act(() => actions.get("nexttrack")?.());
+    expect(screen.getByText("Two")).toBeInTheDocument();
+    expect(session.metadata).toMatchObject({ title: "Two" });
+    expect(actions.get("nexttrack")).toBeNull();
+
+    act(() => actions.get("previoustrack")?.());
+    expect(screen.getByText("One")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(session.metadata).toBeNull();
+    expect(actions.get("nexttrack")).toBeNull();
+  });
+
+  it("leaves the keys to a film or a channel over it, and has them again after", async () => {
+    await play(songs);
+    const channel = vi.fn();
+    const claim = claimMediaSession({ next: channel });
+    expect(session.metadata).toBeNull();
+    actions.get("nexttrack")?.();
+    expect(channel).toHaveBeenCalledOnce();
+    expect(screen.getByText("One")).toBeInTheDocument();
+
+    claim.release();
+    expect(session.metadata).toMatchObject({ title: "One" });
+    act(() => actions.get("nexttrack")?.());
+    expect(screen.getByText("Two")).toBeInTheDocument();
+  });
+
+  it("names an audiobook, whose parts no key skips", async () => {
+    await play(songs.map((s) => ({ ...s, kind: "part" as const })));
+    expect(session.metadata).toMatchObject({ title: "One", album: "Record" });
+    expect(actions.get("nexttrack")).toBeNull();
   });
 });
