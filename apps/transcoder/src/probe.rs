@@ -2068,6 +2068,8 @@ mod tests {
             let film = dir.path().join(format!("{name}-{left}.mkv"));
             std::fs::write(&film, &file).unwrap();
             assert_eq!(here.read_here(&film).await.is_none(), left, "{film:?}");
+            // Without ffprobe, one is probed again once there is.
+            assert!(crate::reader::read_alone(&film).unwrap().1.unfinished, "{film:?}");
             let said = says(&here, &film, name).await;
             assert_eq!(said, says(&ffprobes, &film, name).await, "{film:?}");
             assert_eq!(said["info"]["streams"][1]["profile"], name, "{film:?}");

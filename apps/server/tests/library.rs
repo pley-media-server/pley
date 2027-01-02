@@ -2811,7 +2811,8 @@ async fn a_show_in_a_grouping_folder_keeps_its_name_without_its_nfo_title() {
 }
 
 /// What is read of a file while FFmpeg is missing is kept, without reading it
-/// again in each scan, and the first scan with FFmpeg reads the rest.
+/// again in each scan, nor lost to a probe that fails, and the first scan
+/// with FFmpeg reads the rest.
 #[tokio::test]
 async fn files_read_without_ffmpeg_are_read_again_once_it_is_there() {
     use axum::extract::State;
@@ -2821,15 +2822,19 @@ async fn files_read_without_ffmpeg_are_read_again_once_it_is_there() {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 
-    /// Whether there is an ffprobe, and how many files were asked for.
-    type Stand = Arc<(AtomicBool, AtomicUsize)>;
+    /// Whether there is an ffprobe, how many files were asked for, and whether
+    /// probes take too long.
+    type Stand = Arc<(AtomicBool, AtomicUsize, AtomicBool)>;
     async fn info(State(stand): State<Stand>) -> Json<TranscoderInfo> {
         let there = stand.0.load(SeqCst);
         let capabilities = Capabilities { ffmpeg_available: there, ffprobe_available: there, ..Default::default() };
         Json(TranscoderInfo { api_version: API_VERSION, capabilities, ..Default::default() })
     }
-    async fn probe(State(stand): State<Stand>) -> Json<MediaInfo> {
+    async fn probe(State(stand): State<Stand>) -> Result<Json<MediaInfo>, StatusCode> {
         stand.1.fetch_add(1, SeqCst);
+        if stand.2.load(SeqCst) {
+            return Err(StatusCode::GATEWAY_TIMEOUT);
+        }
         let there = stand.0.load(SeqCst);
         let video = MediaStream {
             kind: StreamKind::Video,
@@ -2839,7 +2844,8 @@ async fn files_read_without_ffmpeg_are_read_again_once_it_is_there() {
             closed_captions: there.then_some(true),
             ..Default::default()
         };
-        Json(MediaInfo { duration_ms: Some(60_000), streams: vec![video], unfinished: !there, ..Default::default() })
+        let (duration_ms, unfinished) = (Some(60_000), !there);
+        Ok(Json(MediaInfo { duration_ms, streams: vec![video], unfinished, ..Default::default() }))
     }
     let stand = Stand::default();
     let routes = Router::new().route("/v1/info", get(info)).route("/v1/probe", post(probe)).with_state(stand.clone());
@@ -2866,17 +2872,26 @@ async fn files_read_without_ffmpeg_are_read_again_once_it_is_there() {
         app.wait_for_scans().await;
         stand.1.load(SeqCst)
     };
-    let (probed, lasts, _) = known(&app).await;
-    assert_eq!((probed, lasts, stand.1.load(SeqCst)), (false, Some(60_000), 1));
+    let without = known(&app).await;
+    assert_eq!((without.0, without.1, stand.1.load(SeqCst)), (false, Some(60_000), 1));
     assert_eq!(scan(&app).await, 1, "nothing more is known without FFmpeg");
 
     stand.0.store(true, SeqCst);
     app.restart().await;
     ready(&app).await;
+    stand.2.store(true, SeqCst);
     assert_eq!(scan(&app).await, 2);
+    assert_eq!(known(&app).await, without);
+    // Renamed meanwhile too.
+    let folder = app.media.path().join("films");
+    std::fs::rename(folder.join("Heat (1995).mkv"), folder.join("Heat (1995) - Cut.mkv")).unwrap();
+    assert_eq!(scan(&app).await, 3);
+    assert_eq!(known(&app).await, without);
+    stand.2.store(false, SeqCst);
+    assert_eq!(scan(&app).await, 4);
     let (probed, _, info) = known(&app).await;
     assert!(probed && info.contains("closed_captions") && !info.contains("unfinished"), "{info}");
-    assert_eq!(scan(&app).await, 2);
+    assert_eq!(scan(&app).await, 4);
 }
 
 /// A picture that FFmpeg, missing, couldn't take from a file is asked for

@@ -2024,7 +2024,7 @@ impl<'a> Writer<'a> {
                 let whole = !info.unfinished;
                 (Some(*info), whole, None, None)
             }
-            ProbeOutcome::Unavailable => (None, false, None, None),
+            ProbeOutcome::Unavailable => (self.read_before(conn, file).await?, false, None, None),
             ProbeOutcome::Failed => (None, true, None, None),
             ProbeOutcome::Link(key) => (None, true, Some(key), None),
             ProbeOutcome::Moved(duration) => (None, true, None, Some(duration)),
@@ -2092,6 +2092,19 @@ impl<'a> Writer<'a> {
         both.commit().await?;
         self.relinked.insert(id);
         Ok(Some(item_id))
+    }
+
+    /// What was read of `file` where it was, if it was renamed or moved: a
+    /// probe that can't be had now takes none of it away. (One that stayed in
+    /// its place isn't written then.)
+    async fn read_before(&self, conn: &mut SqliteConnection, file: &FoundFile) -> sqlx::Result<Option<MediaInfo>> {
+        let Some(id) = self.moved.get(&path_str(&file.path)) else { return Ok(None) };
+        let info: Option<String> =
+            sqlx::query_scalar("SELECT media_info FROM media_files WHERE id = ? AND media_info IS NOT NULL")
+                .bind(id)
+                .fetch_optional(conn)
+                .await?;
+        Ok(info.and_then(|info| serde_json::from_str(&info).ok()))
     }
 
     async fn container(&mut self, conn: &mut SqliteConnection, item: NewItem) -> anyhow::Result<i64> {

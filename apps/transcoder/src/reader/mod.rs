@@ -771,14 +771,18 @@ pub fn read(path: &Path) -> Sure<(Reader, MediaInfo, bool)> {
 /// certain stays unknown, and of a file that isn't read whole, its
 /// [`headers`] are, without the file to read more from.
 pub fn read_alone(path: &Path) -> Sure<(Option<Reader>, MediaInfo)> {
-    let (reader, mut info, whole) = match read_or(path, true) {
-        Ok((reader, info, frames_read)) => (Some(reader), info, frames_read),
+    let (reader, mut info, unfinished) = match read_or(path, true) {
+        Ok((mut reader, info, frames_read)) => {
+            // (Only ffprobe is sure of HE-AAC.)
+            let unfinished = !reader.unheard().is_empty() || (!frames_read && info.video().is_some());
+            (Some(reader), info, unfinished)
+        }
         Err(Unsure(why)) => {
             tracing::debug!("{}: only its headers are read: {why}", path.display());
-            (None, crate::probe::media_info(headers::read(path)?, path), false)
+            (None, crate::probe::media_info(headers::read(path)?, path), true)
         }
     };
-    info.unfinished = !whole && (reader.is_none() || info.video().is_some());
+    info.unfinished = unfinished;
     Ok((reader, info))
 }
 
