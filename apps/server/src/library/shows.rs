@@ -763,7 +763,9 @@ fn folder_doubt(show: &Told, other: &Told) -> Option<&'static str> {
         return Some("has a folder of another country");
     }
     let same = other.name.iter().chain(&other.titles).any(|name| own.is(name));
-    (show.differs && !same).then_some("has a folder with a longer or shorter name than the title")
+    // Its NFO file's title stands in the place of the source's.
+    let differs = show.differs || show.nfo_title.is_some() && other.titles.iter().any(|title| own.differs(title));
+    (differs && !same).then_some("has a folder with a longer or shorter name than the title")
 }
 
 /// A title as keys have it without the years in it, nor what the folders of a
@@ -2043,6 +2045,29 @@ mod tests {
         let (show, other) = (titled(1, "La Baie", "Another"), titled(2, "Lantern Bay", "Lantern Bay"));
         let given = given(&["Lantern Bay"], Some(2013));
         assert_eq!(doubt_with(&show, &given, &other, &given, TvSource::Tvdb), None);
+    }
+
+    /// A title that an NFO file gives doesn't make the folder's name one that the
+    /// source has: the other show still has those, here in two languages.
+    #[test]
+    fn an_nfo_files_title_is_none_of_the_sources() {
+        let source = given(&["La Baie", "Lantern Bay"], Some(1978));
+        for (folder, title, other, expected) in [
+            ("Lantern Bay Shorts", "Lantern Bay Shorts", "La Baie (1978)", NAMED),
+            ("Lantern Bay Shorts", "Lantern Bay Shorts", "La Baie (1978) {tvdb-10}", NAMED),
+            ("Lantern Bay Shorts", "Mine", "La Baie (1978)", NAMED),
+            ("Lantern Bay", "Lantern Bay", "La Baie (1978)", None),
+            ("Wan no Akari", "Wan no Akari", "La Baie (1978)", None),
+            ("Lantern Bay Shorts {tvdb-10}", "Lantern Bay Shorts", "La Baie (1978)", None),
+        ] {
+            let show = KnownShow { nfo_title: Some(title.to_owned()), ..in_folder(1, folder) };
+            // It may give the original title too.
+            for titles in [&[title][..], &[title, "Lantern Bay"], &[title, title]] {
+                let given = given(titles, Some(1978));
+                let found = doubt_with(&show, &given, &in_folder(2, other), &source, TvSource::Tvdb);
+                assert_eq!(found.as_deref(), expected, "{folder}, {titles:?}, {other}");
+            }
+        }
     }
 
     /// Two folders whose names say the same are one show whatever the source

@@ -951,6 +951,15 @@ async fn nfo_files_without_an_id_keep_two_shows_apart() {
     ] {
         become_shows([first, second], shows).await;
     }
+    // Nor does one that has none of the title in another language, where the
+    // other show has both.
+    for (first, second, shows) in [
+        (("Les Passeurs (2015)", None), own("The Ferrymen Shorts", ""), 2),
+        (("Les Passeurs (2015) {tvdb-290020}", None), own("The Ferrymen Shorts", ""), 2),
+        (("Les Passeurs (2015)", None), own("The Ferrymen (US)", ""), 1),
+    ] {
+        become_shows_with(json!({"metadata_language": "fr-FR"}), [first, second], shows).await;
+    }
 }
 
 /// Any year in a folder's name may be the show's: one in square brackets, or
