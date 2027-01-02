@@ -1057,8 +1057,8 @@ async fn library_hubs_show_what_has_content() {
 
     // Music has albums, never "continue watching".
     let hubs = app.get(&format!("/api/libraries/{music}/hubs"), &admin).await.body;
-    assert_eq!(keys(&hubs), [format!("recently_added:{music}")]);
-    assert_eq!(titles(&hubs["hubs"][0]["items"]), ["Record"]);
+    assert_eq!(keys(&hubs), [format!("not_played:{music}"), format!("recently_added:{music}")]);
+    assert_eq!(titles(&hubs["hubs"][1]["items"]), ["Record"]);
 }
 
 #[tokio::test]

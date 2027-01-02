@@ -540,6 +540,7 @@
     "emptyHint": "Pley 尚未找到任何媒体。请检查媒体库文件夹，然后重新扫描。",
     "scanStarted": "扫描已开始",
     "scan": "扫描媒体库",
+    "rediscover_other": "歌曲播放 {{count}} 次，上次是 {{month}}",
     "cantLoadRecommendations": "加载推荐失败",
     "nothingToRecommend": "暂无可推荐内容",
     "nothingToRecommendHint": "媒体库中有内容后才会显示推荐。",

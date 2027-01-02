@@ -1824,7 +1824,7 @@ Invitations have fixed limits only.
 | DELETE | `/api/libraries/{id}/artwork/cover` | `admin` | back to the drawn cover → `LibraryCover` |
 | GET | `/api/libraries/{id}/items` | `library` | `{ total, items: ItemSummary[] }`: top-level items, paged |
 | GET | `/api/libraries/{id}/filters` | `library` | `{ genres: string[], years: number[], resolutions: string[], dynamic_ranges: string[] }`: what the titles the user may see can be filtered by |
-| GET | `/api/libraries/{id}/hubs` | `library` | `{ hubs: Hub[] }`: movie and TV libraries `continue_watching:{id}`, then the collections on its Recommended tab ([Rows](#rows)); music libraries `recently_added:{id}`; audiobook libraries `continue_listening:{id}` and `recently_added:{id}`; empty hubs left out |
+| GET | `/api/libraries/{id}/hubs` | `library` | `{ hubs: Hub[] }`: movie and TV libraries `continue_watching:{id}`, then the collections on its Recommended tab ([Rows](#rows)); music libraries `recently_played:{id}`, `rediscover:{id}`, `because_you_played:{id}`, `not_played:{id}` ([Listening](#listening)) and `recently_added:{id}`; audiobook libraries `continue_listening:{id}` and `recently_added:{id}`; empty hubs left out |
 
 **Mixed libraries.** When creating or editing a movie or TV library, send
 `folder_kinds` with `paths` to give each folder a type. Use `["auto"]` for
@@ -2337,6 +2337,24 @@ to hear. Its items are the books; `on-deck` says where each goes on. A
 finished book leaves it. Audiobooks are never in Continue Watching, and an
 app's token gets no Continue Listening unless its request has
 `X-Pley-Features: audiobooks` ([Audiobooks](#libraries)).
+
+<a id="listening"></a>
+**A music library's hubs** come from the user's own plays, and no one else
+sees them. The picks of all but the first change once a day (UTC).
+
+- `recently_played` (Jump Back In): what was played in the last 90 days, newest first:
+  albums two tracks of which were played (or their only one), and, for an
+  artist three or more of whose albums were played a track each, the
+  artist. Albums of a single track played come after them.
+- `rediscover`: up to 10 albums played at least twice through (and 6
+  tracks) or 20 tracks in all, and not in the last 90 days. In this hub an
+  album's `user_state` has its tracks' plays together as `play_count`, and
+  the last of them as `last_played_at`.
+- `because_you_played`: albums by the artists most like one of the three
+  most played in the last 60 days, who take turns by the day, at most two of
+  each artist, without those in the hubs above; alike by the
+  genres they share. Its title names the artist.
+- `not_played` (Not Played Yet): albums no track of which was played.
 
 **`DELETE /api/continue-watching/{id}`** takes a movie, or for an episode
 (in progress or next up) its whole show, out of the user's Continue

@@ -446,7 +446,10 @@ paths:
         The rows of the library's first page, in order. Rows without titles are left out.
 
         - `movies` and `shows`: Continue Watching, then the collections administrators put there
-        - `music`: Recently Added, which has albums
+        - `music`: the user's own listening, Jump Back In (`recently_played`: albums, and artists
+          whose music was shuffled), Rediscover (`rediscover`: albums played a lot, then not for three
+          months), Because You Played (`because_you_played`: albums by artists like one played lately)
+          and Not Played Yet (`not_played`), then Recently Added, which has albums
         - `audiobooks`: Continue Listening and Recently Added
       security: [{session: []}, {app: [library]}]
       parameters:

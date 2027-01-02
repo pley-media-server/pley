@@ -553,6 +553,8 @@
     "emptyHint": "Pley henüz medya bulamadı. Kütüphane klasörlerini kontrol edin ve yeniden tarayın.",
     "scanStarted": "Tarama başladı",
     "scan": "Kütüphaneyi tara",
+    "rediscover_one": "{{count}} şarkı çalındı, son dinleme: {{month}}",
+    "rediscover_other": "{{count}} şarkı çalındı, son dinleme: {{month}}",
     "cantLoadRecommendations": "Öneriler yüklenemedi",
     "nothingToRecommend": "Henüz önerilecek bir şey yok",
     "nothingToRecommendHint": "Kütüphanede birkaç öğe olunca öneriler görünür.",

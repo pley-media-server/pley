@@ -190,6 +190,11 @@ export function formatDay(ts: number | null | undefined): string {
   return writeDate(new Date(ts * 1000), "full");
 }
 
+/** Unix seconds → the month, in words ("March 2026"). */
+export function formatMonth(ts: number): string {
+  return new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric" }).format(ts * 1000);
+}
+
 /** Unix seconds → the day and the time, as the Date format and Time format write them ("Oct 23, 2026, 9:05 PM"). */
 export function formatTimestamp(ts: number | null | undefined): string {
   if (!ts) return "";

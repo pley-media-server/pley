@@ -29,6 +29,7 @@ export function hubAspect(hub: Hub): CardAspect {
 export function hubLink(hub: Hub): string | null {
   if (hub.collection_ids?.length) return collectionsUrl(hub.collection_ids);
   if (hub.library_id == null) return null;
+  if (hub.key.startsWith("recently_played")) return libraryUrl(hub.library_id, "tab=library&list=albums&sort=last_played&order=desc");
   if (hub.key.startsWith("recently_added")) return libraryUrl(hub.library_id, "tab=library&sort=added&order=desc");
   if (hub.key.startsWith("recently_released")) return libraryUrl(hub.library_id, "tab=library&sort=release&order=desc");
   if (hub.key.startsWith("top_rated")) return libraryUrl(hub.library_id, "tab=library&sort=rating&order=desc");

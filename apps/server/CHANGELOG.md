@@ -9,6 +9,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- A music library's Recommended tab goes by what you play, with new picks each
+  day: Jump Back In, Rediscover, Because You Played and Not Played Yet.
+
 ## [0.2.3] - 2027-01-02
 
 ### Added

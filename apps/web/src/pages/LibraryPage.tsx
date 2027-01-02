@@ -13,6 +13,7 @@ import { LibraryIcon } from "@/components/Sidebar";
 import { useToast } from "@/components/Toast";
 import { Button, EmptyState, IconButton, Select } from "@/components/ui";
 import { NotFoundPage } from "./NotFoundPage";
+import { JumpBackIn, Rediscover } from "./MusicRows";
 import { SaveFiltersModal } from "./SaveFiltersModal";
 import { CollectionsTab } from "./collections/CollectionsTab";
 import { RecommendedRowsModal } from "./collections/RowsModal";
@@ -180,9 +181,15 @@ function RecommendedTab({ libraryId, kind }: { libraryId: number; kind: LibraryK
     <div className={arrange ? "pt-4" : "pt-6"}>
       {arrange}
       <div className={cn("space-y-10", arrange && "pt-2")}>
-        {visible.map((hub) => (
-          <HubRow key={hub.key} hub={hub} />
-        ))}
+        {visible.map((hub) =>
+          hub.key.startsWith("recently_played") ? (
+            <JumpBackIn key={hub.key} hub={hub} />
+          ) : hub.key.startsWith("rediscover") ? (
+            <Rediscover key={hub.key} hub={hub} />
+          ) : (
+            <HubRow key={hub.key} hub={hub} />
+          ),
+        )}
       </div>
     </div>
   );
